@@ -84,7 +84,9 @@ public final class ScytheHandler extends BaseHandler {
     private void throwScythe(Player p, ItemStack item) {
         if (!ready(p, "scythe_throw", "Scythe-Throw")) return;
         start(p, "scythe_throw", 60);
-        double range = num("scythe_throw", "range", 8.0);
+        double range = num("scythe_throw", "range", 14.0);
+        int hoverTicks = (int) Math.round(num("scythe_throw", "hover_seconds", 1.0) * 20);
+        double backSpeed = num("scythe_throw", "return_speed", 1.0);
         double hitR = num("scythe_throw", "hit_radius", 1.125);
         double dmg = num("scythe_throw", "damage", 6.0);
         Vector dir = p.getEyeLocation().getDirection().normalize();
@@ -104,39 +106,48 @@ public final class ScytheHandler extends BaseHandler {
         used(p, "scythe_throw", "Scythe-Throw", C);
         new BukkitRunnable() {
             double travelled = 0;
-            boolean back = false;
+            int phase = 0;                          // 0 = hinfliegen, 1 = am Wendepunkt schweben, 2 = zurueck zum Werfer
+            int hover = 0;
             int age = 0;
             float spin = 0f;
             final Set<UUID> hit = new HashSet<>();
 
             @Override
             public void run() {
-                if (!disp.isValid() || !p.isOnline() || age++ > 100) {
+                if (!disp.isValid() || !p.isOnline() || age++ > 400) {
                     end();
                     return;
                 }
                 Location cur = disp.getLocation();
                 Location next;
-                if (!back) {
+                if (phase == 0) {
                     next = cur.clone().add(dir.clone());
                     travelled += 1.0;
                     if (!next.getBlock().isPassable()) {
-                        back = true;
-                        hit.clear();
+                        phase = 1;
                         next = cur;
                     } else if (travelled >= range) {
-                        back = true;
-                        hit.clear();
+                        phase = 1;
+                    }
+                } else if (phase == 1) {
+                    next = cur.clone();
+                    if (hover == 0) Fx.sound(cur, Sound.ITEM_TRIDENT_RETURN, 0.8f, 1.6f);
+                    Fx.ring("SNOWFLAKE", cur, 1.3, 10, 0);
+                    if (++hover >= hoverTicks) {
+                        phase = 2;
+                        hit.clear();                // auf dem Rueckweg kann sie wieder treffen
+                        Fx.sound(cur, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 1.2f);
                     }
                 } else {
                     Vector toPlayer = p.getEyeLocation().add(0, -0.4, 0).toVector().subtract(cur.toVector());
-                    if (toPlayer.length() < 1.2) {
+                    if (toPlayer.length() < backSpeed + 0.3) {
+                        Fx.sound(p.getLocation(), Sound.ITEM_TRIDENT_RETURN, 1f, 1.2f);
                         end();
                         return;
                     }
-                    next = cur.clone().add(toPlayer.normalize().multiply(1.2));
+                    next = cur.clone().add(toPlayer.normalize().multiply(backSpeed));
                 }
-                spin += 0.9f;                       // flach rotieren wie ein geworfener Schild
+                spin += phase == 1 ? 1.3f : 0.9f;  // flach rotieren wie ein geworfener Schild, am Wendepunkt schneller
                 next.setYaw(0f);
                 next.setPitch(0f);
                 disp.teleport(next);
