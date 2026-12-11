@@ -20,6 +20,7 @@ public final class Messages {
         put("slow_motion", "Slow motion!", "Zeitlupe!");
         put("rewind_none", "{0}: no saved state yet - try again in a minute", "{0}: noch kein gespeicherter Stand - versuch es in einer Minute");
         put("rewind_done", "{0}: {1} items restored to their state from {2} min ago", "{0}: {1} Items auf den Stand von vor {2} Min. gesetzt");
+        put("warp_none", "{0}: no earlier position saved yet", "{0}: noch keine frühere Position gespeichert");
         put("dejavu", "Déjà-vu!", "Déjà-vu!");
         put("two_hands", "{0} needs both hands - no shield possible", "{0} braucht beide Hände - kein Schild möglich");
         put("stunned", "Stunned!", "Betäubt!");

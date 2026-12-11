@@ -26,7 +26,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-/** Chronos-Zepter: Zeitstopp (Zeitlupen-Zone), Zeit-Controll, Rewind, Zeitfluss, Deja-vu. */
+/** Chronos-Zepter: Zeitstopp (Zeitlupen-Zone), Zeitsprung, Rewind, Deja-vu. */
 public final class ZepterHandler extends BaseHandler {
 
     private static final TextColor C = TextColor.color(0x4FE3FF);
@@ -68,7 +68,7 @@ public final class ZepterHandler extends BaseHandler {
     @Override
     public void onTrigger(Player p, Trigger t, ItemStack item) {
         if (is(t, "zeitstopp", Trigger.RIGHT_CLICK)) zeitstopp(p);
-        else if (is(t, "zeit_controll", Trigger.SNEAK_RIGHT_CLICK)) zeitControll(p);
+        else if (is(t, "zeitsprung", Trigger.SNEAK_RIGHT_CLICK)) zeitsprung(p);
         else if (is(t, "rewind", Trigger.SWAP_HANDS)) rewind(p);
     }
 
@@ -167,13 +167,57 @@ public final class ZepterHandler extends BaseHandler {
 
     // ------------------------------------------------------------------ weitere Faehigkeiten
 
-    private void zeitControll(Player p) {
-        if (!ready(p, "zeit_controll", "Zeit-Controll")) return;
-        p.getWorld().setFullTime(p.getWorld().getFullTime() + intv("zeit_controll", "ticks", 12000));
-        start(p, "zeit_controll", 1800);
-        Fx.particle("ENCHANT", p.getLocation().add(0, 1, 0), 80, 0.8, 1.0, 0.8, 0.5);
-        Fx.sound(p.getLocation(), Sound.BLOCK_BEACON_ACTIVATE, 1f, 1.5f);
-        used(p, "zeit_controll", "Zeit-Controll", C);
+    // ------------------------------------------------------------------ Zeitsprung: zurueck an die Stelle von vor X Sekunden
+
+    private record Spot(long time, Location loc) {
+    }
+
+    private final java.util.Map<UUID, java.util.ArrayDeque<Spot>> history = new java.util.HashMap<>();
+
+    private void zeitsprung(Player p) {
+        if (!ready(p, "zeitsprung", "Time Warp")) return;
+        long back = (long) (num("zeitsprung", "seconds", 10) * 1000);
+        java.util.ArrayDeque<Spot> h = history.get(p.getUniqueId());
+        Location target = null;
+        if (h != null) {
+            long goal = System.currentTimeMillis() - back;
+            for (Spot s : h) if (s.time() <= goal) target = s.loc();     // neuester Punkt, der alt genug ist
+            if (target == null && !h.isEmpty()) target = h.peekFirst().loc();
+        }
+        if (target == null || target.getWorld() != p.getWorld()) {
+            info(p, msg(p, "warp_none", title(p, "zeitsprung", "Time Warp")));
+            return;
+        }
+        start(p, "zeitsprung", 60);
+        Location from = p.getLocation();
+        Fx.particle("REVERSE_PORTAL", from.clone().add(0, 1, 0), 60, 0.3, 0.8, 0.3, 0.05);
+        Fx.ring("END_ROD", from, 1.2, 20, 0.1);
+        Location dest = target.clone();
+        dest.setYaw(from.getYaw());
+        dest.setPitch(from.getPitch());
+        p.setFallDistance(0f);
+        plugin.fallGuard().add(p.getUniqueId(), 1500);
+        p.teleport(dest);
+        p.setVelocity(new org.bukkit.util.Vector(0, 0, 0));
+        Fx.particle("REVERSE_PORTAL", dest.clone().add(0, 1, 0), 60, 0.3, 0.8, 0.3, 0.05);
+        Fx.ring("END_ROD", dest, 1.2, 20, 0.1);
+        Fx.sound(from, Sound.BLOCK_BELL_RESONATE, 0.8f, 1.6f);
+        Fx.sound(dest, Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 0.7f);
+        used(p, "zeitsprung", "Time Warp", C);
+    }
+
+    /** Alle 10 Ticks die Position jedes Spielers merken (fuer den Zeitsprung). */
+    @Override
+    public void tick() {
+        long now = System.currentTimeMillis();
+        long keep = (long) (num("zeitsprung", "seconds", 10) * 1000) + 5000;
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            if (p.isDead()) continue;
+            java.util.ArrayDeque<Spot> h = history.computeIfAbsent(p.getUniqueId(), k -> new java.util.ArrayDeque<>());
+            h.addLast(new Spot(now, p.getLocation()));
+            while (!h.isEmpty() && now - h.peekFirst().time() > keep) h.pollFirst();
+        }
+        history.keySet().removeIf(id -> Bukkit.getPlayer(id) == null);
     }
 
     private void rewind(Player p) {
@@ -183,16 +227,10 @@ public final class ZepterHandler extends BaseHandler {
             info(p, msg(p, "rewind_none", title(p, "rewind", "Rewind")));
             return;
         }
-        start(p, "rewind", 1200);
+        start(p, "rewind", 900);
         Fx.particle("REVERSE_PORTAL", p.getLocation().add(0, 1, 0), 60, 0.4, 0.8, 0.4, 0.05);
         Fx.sound(p.getLocation(), Sound.ENTITY_ZOMBIE_VILLAGER_CURE, 0.7f, 1.6f);
         p.sendActionBar(Component.text(msg(p, "rewind_done", title(p, "rewind", "Rewind"), r.items(), r.minutes()), C));
-    }
-
-    /** Zeitfluss: jeder Treffer verkuerzt alle Abklingzeiten. */
-    @Override
-    public void onHit(Player p, LivingEntity v, EntityDamageByEntityEvent e) {
-        if (enabled("zeitfluss")) plugin.cooldowns().reduceAll(p, (long) (num("zeitfluss", "reduce_seconds", 2) * 1000));
     }
 
     /** Deja-vu: Chance, dass ein Treffer auf dich zurueckgespult wird. */

@@ -6,7 +6,7 @@
 #  Aenderungen: /waffe reload, dann die Waffe neu geben (/waffe give ...).
 # ===================================================================
 # Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann als .bak gesichert)
-config_version: 4
+config_version: 5
 
 item:
   material: NETHERITE_SWORD
@@ -34,12 +34,12 @@ faehigkeiten:
       de: "Iaido-Schnitt"
     trigger: RIGHT_CLICK
     cooldown: 50
-    distance: 8
-    dash_ticks: 3           # weniger = schneller
+    distance: 10
+    dash_ticks: 4           # weniger = schneller
     damage: 6.0
     description:
-      en: "You **dash 8 blocks** forward and deal **3 hearts** of damage to **every enemy in your path**."
-      de: "Du **dashst 8 Blöcke** nach vorn und fügst **allen Gegnern auf dem Weg 3 Herzen** Schaden zu."
+      en: "You **dash 10 blocks** forward and deal **3 hearts** of damage to **every enemy in your path**."
+      de: "Du **dashst 10 Blöcke** nach vorn und fügst **allen Gegnern auf dem Weg 3 Herzen** Schaden zu."
   parade:
     name:
       en: "Parry"

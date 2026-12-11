@@ -334,20 +334,14 @@ async function testZepter() {
   const speed = parseFloat((att.match(/(\d+\.\d+)/) || [])[1]);
   rec('Chronos-Zepter: Zeitstopp-Zone (Gegner 60 % langsamer)', speed > 0 && speed < 0.06, { bewegungstempo_b: speed, normal: 0.1, meldung: att });
 
-  let t = Date.now(); await use(); await sleep(400);
-  const n1 = (bars(t).join(' ').match(/noch (\d+) s/) || [])[1];
-  await arena(2); await sleep(300);
-  const tHits = Date.now();
-  for (let i = 0; i < 3; i++) { await hit(); await sleep(650); }
-  t = Date.now(); await use(); await sleep(400);
-  const n2 = (bars(t).join(' ').match(/noch (\d+) s/) || [])[1];
-  const elapsed = (Date.now() - tHits) / 1000 + 1.5;
-  rec('Chronos-Zepter: Zeitfluss (Treffer senken Abklingzeiten)', n1 && n2 && (+n1 - +n2) - elapsed >= 3.5, { vorher: n1, nachher: n2, vergangene_sekunden: +elapsed.toFixed(1) });
-
-  const time0 = A.time.timeOfDay;
-  await sneak(use); await sleep(800);
-  const delta = ((A.time.timeOfDay - time0) % 24000 + 24000) % 24000;
-  rec('Chronos-Zepter: Zeit-Controll (halber Tag = 12000 Ticks)', delta >= 11990 && delta <= 12020, { tageszeit_vorher: time0, tageszeit_nachher: A.time.timeOfDay });
+  // Zeitsprung: zurueck an die Stelle von vor 10 Sekunden
+  await cmd(`/tp TesterA 20.5 ${Y} 20.5`, 300);
+  await sleep(10500);
+  await cmd(`/tp TesterA 0.5 ${Y} 0.5`, 300);
+  await sleep(400);
+  await sneak(use); await sleep(700);
+  const dWarp = Math.hypot(A.entity.position.x - 20.5, A.entity.position.z - 20.5);
+  rec('Chronos-Zepter: Zeitsprung (zurueck an die Stelle von vor 10 s)', dWarp < 2.0, { abstand_zum_alten_punkt: +dWarp.toFixed(2) });
 
   const t2 = Date.now();
   swap(); await sleep(800);

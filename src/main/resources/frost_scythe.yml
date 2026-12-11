@@ -6,7 +6,7 @@
 #  Aenderungen: /waffe reload, dann die Waffe neu geben (/waffe give ...).
 # ===================================================================
 # Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann als .bak gesichert)
-config_version: 4
+config_version: 5
 
 item:
   material: NETHERITE_SWORD
@@ -46,12 +46,12 @@ faehigkeiten:
     trigger: SNEAK_RIGHT_CLICK
     cooldown: 60
     range: 8.0
-    hit_radius: 0.75
+    hit_radius: 1.125       # Trefferzone um die Sense (Bloecke)
     damage: 6.0
-    size: 0.72              # Groesse der geworfenen Sense
+    size: 1.08              # Groesse der geworfenen Sense
     description:
-      en: "Throws the scythe **8 blocks** - it **spins** through the air like a shield, hits everyone in its path for **3 hearts** and **returns to you**."
-      de: "Wirft die Sense **8 Blöcke** weit - sie **dreht sich** wie ein Schild durch die Luft, trifft alle in ihrer Bahn mit **3 Herzen** und **kehrt zu dir zurück**."
+      en: "Throws the scythe **8 blocks** - it **spins** through the air like a shield, hits everyone in its wide path for **3 hearts** and **returns to you**."
+      de: "Wirft die Sense **8 Blöcke** weit - sie **dreht sich** wie ein Schild durch die Luft, trifft alle in ihrer breiten Bahn mit **3 Herzen** und **kehrt zu dir zurück**."
   cyclone_spin:
     name:
       en: "Cyclone Spin"

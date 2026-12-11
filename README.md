@@ -33,7 +33,7 @@ Fähigkeiten benutzen: `artifactsmp.use` (Standard: alle).
 |---|---|---|---|---|
 | Bergspalter | Damage Immunity | Stun-Slam | Yeet | Zweihänder |
 | Blutmond-Katana | Iaido-Schnitt | Parade | Blutmond-Rausch | – |
-| Chronos-Zepter | Zeitstopp (Zeitlupen-Zone) | Zeit-Controll | Rewind | Zeitfluss, Déjà-vu |
+| Chronos-Zepter | Zeitstopp (Zeitlupen-Zone) | Zeitsprung | Rewind | Déjà-vu |
 | Frost-Scythe | Frost-Nova | Scythe-Throw | – | Cyclone-Spin |
 | Donnerhammer | Blitzschlag | Statische Ladung | – | Schockwelle, Donnerschlag |
 | Shadow-Blade | Dagger Slash | Shadow Leap | Schattenschritt | Backstab (gegen alle Lebewesen) |

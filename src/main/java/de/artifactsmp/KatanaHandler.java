@@ -41,9 +41,9 @@ public final class KatanaHandler extends BaseHandler {
     /** Dash: der Spieler wird ueber mehrere Ticks nach vorn geschoben und trifft alles auf dem Weg. */
     private void iaido(Player p) {
         if (!ready(p, "iaido", "Iaido-Schnitt")) return;
-        double dist = num("iaido", "distance", 8);
+        double dist = num("iaido", "distance", 10);
         double dmg = num("iaido", "damage", 6.0);
-        int ticks = Math.max(2, intv("iaido", "dash_ticks", 3));
+        int ticks = Math.max(2, intv("iaido", "dash_ticks", 4));
         double speed = dist / ticks;
         Vector dir = Fx.flat(p.getLocation().getDirection());
         Location start = p.getLocation();

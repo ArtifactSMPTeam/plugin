@@ -85,13 +85,13 @@ public final class ScytheHandler extends BaseHandler {
         if (!ready(p, "scythe_throw", "Scythe-Throw")) return;
         start(p, "scythe_throw", 60);
         double range = num("scythe_throw", "range", 8.0);
-        double hitR = num("scythe_throw", "hit_radius", 0.75);
+        double hitR = num("scythe_throw", "hit_radius", 1.125);
         double dmg = num("scythe_throw", "damage", 6.0);
         Vector dir = p.getEyeLocation().getDirection().normalize();
         Location start = p.getEyeLocation().add(0, -0.4, 0);
         start.setYaw(0f);
         start.setPitch(0f);
-        float size = (float) num("scythe_throw", "size", 0.72);
+        float size = (float) num("scythe_throw", "size", 1.08);
         ItemDisplay disp = p.getWorld().spawn(start, ItemDisplay.class, d -> {
             d.setItemStack(item.clone());
             d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
