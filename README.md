@@ -18,7 +18,10 @@ Zusammenarbeit: siehe [COWORK.md](COWORK.md).
 | `/waffe give <waffe> [spieler]` | `artifactsmp.admin` (OP) |
 | `/waffe list` | – |
 | `/waffe pack [spieler]` – Resourcepack erneut senden | – |
+| `/waffe resetcd [spieler]` – alle Abklingzeiten zurücksetzen | `artifactsmp.admin` |
 | `/language <en\|de>` (Alias `/sprache`) – Sprache der Waffen-Texte | – |
+| `/trust <spieler>` – Trust-Anfrage (der andere nimmt per Klick an), `/trust list` | – |
+| `/untrust <spieler>` – Trust sofort für beide beenden | – |
 | `/load` (Alias `/artifactload`) – Configs, Waffen in Inventaren und Resourcepack ohne Neustart neu laden | `artifactsmp.admin` |
 
 Alle Waffen-Texte gibt es auf Englisch und Deutsch. Beim ersten Beitritt wird jeder Spieler
@@ -44,6 +47,11 @@ Waffen-Config, wird die alte Datei automatisch in `plugins/ArtifactSMP-plugin/ba
 ArtifactSMP-Waffen lassen sich nicht im Zaubertisch oder Amboss verändern (`custom_items_enchantable`).
 Schaden von Fähigkeiten ignoriert Rüstung und Schutz-Verzauberungen: der Schaden im Tooltip kommt
 genau so beim Gegner an (`ability_damage_pierces_armor`).
+
+## Trust
+Spieler, die sich per `/trust` gegenseitig vertrauen, sind gegen die Fähigkeiten der Spezialwaffen des
+anderen immun: kein Schaden, keine Betäubung, Blindheit, Zeitlupe, kein Rückstoß und keine Treffer-Boni
+(Backstab, Bleeding ...). Normaler Nahkampf bleibt möglich. Gespeichert in `trust.yml`.
 
 ## Im Kampf
 Wer einen Spieler trifft oder von einem Spieler getroffen wird, ist 20 s **im Kampf** (Bossbar mit Restzeit).

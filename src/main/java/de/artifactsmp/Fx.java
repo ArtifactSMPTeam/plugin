@@ -82,6 +82,7 @@ public final class Fx {
 
     public static boolean valid(Entity e, Entity self) {
         if (!(e instanceof LivingEntity le) || e.equals(self) || e instanceof ArmorStand || le.isDead()) return false;
+        if (TrustManager.trusted(self, e)) return false;           // /trust: Freunde sind kein Ziel
         return !(e instanceof Player pl) || (pl.getGameMode() != GameMode.SPECTATOR && pl.getGameMode() != GameMode.CREATIVE);
     }
 

@@ -29,7 +29,11 @@ public final class Cooldowns {
         ends.computeIfAbsent(p.getUniqueId(), k -> new HashMap<>()).put(key, System.currentTimeMillis() + seconds * 1000L);
     }
 
-    /** Zeitfluss: alle laufenden Abklingzeiten verkuerzen. */
+    public void clear(Player p) {
+        ends.remove(p.getUniqueId());
+    }
+
+    /** Alle laufenden Abklingzeiten verkuerzen. */
     public void reduceAll(Player p, long ms) {
         Map<String, Long> m = ends.get(p.getUniqueId());
         if (m != null) m.replaceAll((k, v) -> v - ms);

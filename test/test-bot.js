@@ -327,6 +327,26 @@ async function testShadow() {
   rec('Shadow-Blade: Grundschaden ~6 + Schaerfe IV', normal >= 7 && normal <= 9.5, { schaden_normaler_treffer: +normal.toFixed(2), erwartet: '6 + 2.5 = 8.5' });
 }
 
+async function testTrust() {
+  await cmd('/trust TesterB', 500);
+  B.chat('/trust accept TesterA'); await sleep(800);
+  await giveWeapon('frost_scythe');
+  await cmd('/waffe resetcd TesterA', 200);
+  await arena(4);
+  let hp = B.health;
+  await use(); await sleep(600);
+  let ef = await effects('TesterB');
+  rec('Trust: Frost-Nova trifft getrusteten Spieler nicht', ef.slowness === undefined && hp - B.health < 0.5, { b_effekte: ef, schaden: +(hp - B.health).toFixed(1) });
+  await cmd('/untrust TesterB', 500);
+  await cmd('/waffe resetcd TesterA', 200);
+  await arena(4);
+  hp = B.health;
+  await use(); await sleep(600);
+  ef = await effects('TesterB');
+  rec('Trust: nach /untrust trifft Frost-Nova wieder', ef.slowness === 4, { b_effekte: ef });
+  await cmd('/waffe resetcd TesterA', 200);
+}
+
 async function testCombat() {
   await arena(2);
   await cmd('/item replace entity TesterA hotbar.1 with minecraft:ender_pearl 4', 200);
@@ -395,7 +415,7 @@ async function testZepter() {
     await cmd('/gamerule sendCommandFeedback true');
     await cmd('/item replace entity TesterA hotbar.8 with minecraft:iron_sword');
     for (const [name, fn] of [['Grundfunktionen', testSetup], ['Bergspalter', testBergspalter], ['Blutmond-Katana', testKatana],
-      ['Frost-Scythe', testScythe], ['Donnerhammer', testHammer], ['Shadow-Blade', testShadow], ['Im Kampf', testCombat], ['Chronos-Zepter', testZepter]]) {
+      ['Frost-Scythe', testScythe], ['Donnerhammer', testHammer], ['Shadow-Blade', testShadow], ['Trust', testTrust], ['Im Kampf', testCombat], ['Chronos-Zepter', testZepter]]) {
       L('---', name, '---');
       try { await fn(); } catch (e) { rec(`${name}: Test abgebrochen`, false, e.stack); }
       writeOut();

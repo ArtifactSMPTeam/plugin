@@ -48,6 +48,14 @@ public final class ArtifactSMP extends JavaPlugin {
         maces = new MaceManager(this);
         getServer().getPluginManager().registerEvents(maces, this);
         getServer().getPluginManager().registerEvents(languages, this);
+        TrustManager trust = new TrustManager(this);
+        for (String c : new String[]{"trust", "untrust"}) {
+            PluginCommand pc = getCommand(c);
+            if (pc != null) {
+                pc.setExecutor(trust);
+                pc.setTabCompleter(trust);
+            }
+        }
         PluginCommand langCmd = getCommand("language");
         if (langCmd != null) {
             langCmd.setExecutor(languages);

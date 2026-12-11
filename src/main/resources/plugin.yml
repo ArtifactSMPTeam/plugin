@@ -12,6 +12,12 @@ commands:
     description: Choose the language of weapon texts / Sprache der Waffen-Texte
     usage: /language <en|de>
     aliases: [sprache, lang]
+  trust:
+    description: Trust another player - you can't hurt each other with weapon abilities
+    usage: /trust <player> | accept <player> | deny <player> | list
+  untrust:
+    description: Remove a trust (for both players)
+    usage: /untrust <player>
   load:
     description: ArtifactSMP ohne Neustart neu laden (Configs, Waffen, Resourcepack)
     usage: /load

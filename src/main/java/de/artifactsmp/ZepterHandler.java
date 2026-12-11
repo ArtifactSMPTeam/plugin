@@ -102,11 +102,11 @@ public final class ZepterHandler extends BaseHandler {
             for (Entity e : z.center.getWorld().getNearbyEntities(z.center, z.radius, z.radius, z.radius)) {
                 if (e.getLocation().distanceSquared(z.center) > z.radius * z.radius) continue;
                 if (e instanceof Projectile pr) {
-                    boolean own = pr.getShooter() instanceof Player sh && sh.getUniqueId().equals(z.owner);
+                    boolean own = pr.getShooter() instanceof Player sh && (sh.getUniqueId().equals(z.owner) || TrustManager.trusted(sh, Bukkit.getPlayer(z.owner)));
                     if (!own && z.slowedProjectiles.add(pr.getUniqueId())) pr.setVelocity(pr.getVelocity().multiply(1 - z.slow));
                     continue;
                 }
-                if (!(e instanceof LivingEntity le) || e.getUniqueId().equals(z.owner) || !Fx.valid(e, null)) continue;
+                if (!(e instanceof LivingEntity le) || e.getUniqueId().equals(z.owner) || !Fx.valid(e, Bukkit.getPlayer(z.owner))) continue;
                 if (!(e instanceof Player) && !z.mobs) continue;
                 now_inside.add(e.getUniqueId());
                 if (!z.inside.contains(e.getUniqueId())) slowDown(le, z);

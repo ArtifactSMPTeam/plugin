@@ -124,6 +124,7 @@ public final class AbilityListener implements Listener {
         }
         if (Dmg.active() || e.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
         if (!(e.getEntity() instanceof LivingEntity victim)) return;
+        if (TrustManager.trusted(p, victim)) return;
         WeaponType t = plugin.items().identify(p.getInventory().getItemInMainHand());
         if (t != null && p.hasPermission("artifactsmp.use")) plugin.handler(t).onHit(p, victim, e);
     }

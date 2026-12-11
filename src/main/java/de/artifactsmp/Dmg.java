@@ -17,6 +17,7 @@ public final class Dmg {
 
     public static void deal(LivingEntity target, Player source, double amount) {
         if (target == null || target.isDead() || amount <= 0) return;
+        if (TrustManager.trusted(source, target)) return;
         active = true;
         try {
             target.setNoDamageTicks(0);

@@ -37,6 +37,16 @@ public final class WeaponCommand implements CommandExecutor, TabCompleter {
         switch (args[0].toLowerCase(Locale.ROOT)) {
             case "give" -> give(s, args);
             case "list" -> list(s);
+            case "resetcd" -> {
+                if (!admin(s)) return true;
+                Player target = args.length >= 2 ? Bukkit.getPlayerExact(args[1]) : (s instanceof Player p ? p : null);
+                if (target == null) {
+                    s.sendMessage(Component.text(t(s, "player_not_found"), NamedTextColor.RED));
+                    return true;
+                }
+                plugin.cooldowns().clear(target);
+                s.sendMessage(Component.text(t(s, "cooldowns_reset", target.getName()), NamedTextColor.GREEN));
+            }
             case "reload" -> {
                 if (!admin(s)) return true;
                 plugin.reloadAll(s);
@@ -99,10 +109,10 @@ public final class WeaponCommand implements CommandExecutor, TabCompleter {
     public List<String> onTabComplete(CommandSender s, Command cmd, String alias, String[] args) {
         List<String> out = new ArrayList<>();
         if (args.length == 1) {
-            for (String o : List.of("give", "list", "reload", "pack")) if (o.startsWith(args[0].toLowerCase(Locale.ROOT))) out.add(o);
+            for (String o : List.of("give", "list", "reload", "pack", "resetcd")) if (o.startsWith(args[0].toLowerCase(Locale.ROOT))) out.add(o);
         } else if (args.length == 2 && args[0].equalsIgnoreCase("give")) {
             for (WeaponType t : WeaponType.values()) if (t.id.startsWith(args[1].toLowerCase(Locale.ROOT))) out.add(t.id);
-        } else if ((args.length == 3 && args[0].equalsIgnoreCase("give")) || (args.length == 2 && args[0].equalsIgnoreCase("pack"))) {
+        } else if ((args.length == 3 && args[0].equalsIgnoreCase("give")) || (args.length == 2 && (args[0].equalsIgnoreCase("pack") || args[0].equalsIgnoreCase("resetcd")))) {
             for (Player p : Bukkit.getOnlinePlayers()) out.add(p.getName());
         }
         return out;

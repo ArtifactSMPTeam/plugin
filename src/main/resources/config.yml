@@ -49,6 +49,9 @@ combat:
   tag_on_mob_damage: false  # auch Treffer von Monstern zaehlen
   block_tnt_minecart_hotbar: true   # im Kampf keine TNT-Loren in Hotbar/Zweithand (werden beim Kampfbeginn fallen gelassen)
 
+trust:
+  request_seconds: 120      # so lange bleibt eine /trust-Anfrage offen
+
 # Gebannte Items (Speere und Lunge gibt es ab Minecraft 1.21.11)
 bans:
   spears: true              # Speere: nicht craftbar, kein Loot, keine Mobs mit Speer, werden aus Inventaren entfernt

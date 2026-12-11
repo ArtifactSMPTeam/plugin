@@ -221,7 +221,7 @@ public final class KatanaHandler extends BaseHandler {
         if (e instanceof EntityDamageByEntityEvent be) {
             Entity d = be.getDamager();
             if (d instanceof Projectile pr && pr.getShooter() instanceof LivingEntity shooter) d = shooter;
-            if (d instanceof LivingEntity att && !att.equals(victim)) plugin.stun().stun(att, intv("parade", "stun_ticks", 40));
+            if (d instanceof LivingEntity att && !att.equals(victim) && !TrustManager.trusted(victim, att)) plugin.stun().stun(att, intv("parade", "stun_ticks", 40));
         }
         Fx.sound(victim.getLocation(), Sound.ITEM_SHIELD_BLOCK, 1f, 1f);
         Fx.particle("CRIT", victim.getLocation().add(0, 1, 0), 10, 0.4, 0.5, 0.4, 0.1);

@@ -55,6 +55,24 @@ public final class Messages {
         put("combat_tnt_dropped", "TNT minecarts dropped - not allowed in your hotbar during combat!", "TNT-Loren fallen gelassen - im Kampf nicht in der Hotbar erlaubt!");
         put("combat_tnt_blocked", "No TNT minecarts in your hotbar during combat!", "Im Kampf keine TNT-Loren in der Hotbar!");
         put("spear_banned", "Spears are banned on this server.", "Speere sind auf diesem Server verboten.");
+        // Trust
+        put("trust_usage", "/trust <player> - weapon abilities can't hurt each other | /untrust <player>", "/trust <spieler> - Waffen-Fähigkeiten treffen euch gegenseitig nicht | /untrust <spieler>");
+        put("trust_sent", "Trust request sent to {0}.", "Trust-Anfrage an {0} gesendet.");
+        put("trust_request", "{0} wants to trust you - your weapon abilities won't hurt each other.", "{0} möchte dir vertrauen - eure Waffen-Fähigkeiten treffen euch gegenseitig nicht.");
+        put("trust_accept_btn", "[Accept]", "[Annehmen]");
+        put("trust_deny_btn", "[Deny]", "[Ablehnen]");
+        put("trust_accepted", "You and {0} now trust each other.", "Du und {0} vertraut euch jetzt.");
+        put("trust_denied", "{0} declined your trust request.", "{0} hat deine Trust-Anfrage abgelehnt.");
+        put("trust_denied_self", "Trust request declined.", "Trust-Anfrage abgelehnt.");
+        put("trust_no_request", "No open trust request from {0}.", "Keine offene Trust-Anfrage von {0}.");
+        put("trust_self", "You can't trust yourself.", "Du kannst dir nicht selbst vertrauen.");
+        put("trust_already", "You already trust {0}.", "Du vertraust {0} bereits.");
+        put("trust_offline", "{0} is not online.", "{0} ist nicht online.");
+        put("trust_removed", "Trust with {0} removed.", "Trust mit {0} beendet.");
+        put("trust_removed_other", "{0} removed your trust.", "{0} hat euren Trust beendet.");
+        put("trust_not", "You don't trust {0}.", "Du vertraust {0} nicht.");
+        put("trust_list", "You trust: {0}", "Du vertraust: {0}");
+        put("trust_none", "You don't trust anyone yet.", "Du vertraust noch niemandem.");
         // Sprache
         put("lang_prompt", "Choose the language for weapon texts:", "Wähle die Sprache für Waffen-Texte:");
         put("lang_hover", "Click to choose", "Klicken zum Auswählen");
@@ -63,7 +81,8 @@ public final class Messages {
         // Befehle
         put("no_permission", "You don't have permission to do that.", "Dafür hast du keine Rechte.");
         put("player_not_found", "Player not found.", "Spieler nicht gefunden.");
-        put("usage", "/{0} give <weapon> [player] | list | reload | pack [player]", "/{0} give <waffe> [spieler] | list | reload | pack [spieler]");
+        put("usage", "/{0} give <weapon> [player] | list | reload | pack [player] | resetcd [player]", "/{0} give <waffe> [spieler] | list | reload | pack [spieler] | resetcd [spieler]");
+        put("cooldowns_reset", "Cooldowns of {0} reset.", "Abklingzeiten von {0} zurückgesetzt.");
         put("which_weapon", "Which weapon? /{0} list", "Welche Waffe? /{0} list");
         put("unknown_weapon", "Unknown weapon: {0}", "Unbekannte Waffe: {0}");
         put("given", "{0} given to {1}.", "{0} an {1} gegeben.");
