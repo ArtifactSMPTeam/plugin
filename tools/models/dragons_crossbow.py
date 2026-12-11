@@ -217,12 +217,12 @@ def model(variant):
             "name": f"{mat}_{i}",
             "from": [r(8 + u1), r(8 + t1 - 11), r(8 + d1)],
             "to": [r(8 + u2), r(8 + t2 - 11), r(8 + d2)],
-            "rotation": {"angle": -45, "axis": "z", "origin": [8, 8, 8]},
+            "rotation": {"angle": 45, "axis": "z", "origin": [8, 8, 8]},   # Spitze nach oben links wie das Vanilla-Armbrust-Bild
             "faces": {f: {"uv": face_uv(f, e), "texture": "#0"} for f in FACES},
         })
     for el in els:
         assert all(-16 <= v <= 32 for v in el["from"] + el["to"]), el
-    # GUI: gedrehte Umrisse in 16x16 einpassen
+    # GUI: zusaetzlich -90 Grad gedreht (Spitze oben rechts); Umrisse in 16x16 einpassen
     c, s = math.cos(math.radians(-45)), math.sin(math.radians(-45))
     xs, ys = [], []
     for el in els:
@@ -237,9 +237,9 @@ def model(variant):
         "thirdperson_lefthand": {"rotation": [-90, 0, 30], "translation": [2, 0.1, -3], "scale": [0.9, 0.9, 0.9]},
         "firstperson_righthand": {"rotation": [-90, 0, -55], "translation": [1.13, 3.2, 1.13], "scale": [0.68, 0.68, 0.68]},
         "firstperson_lefthand": {"rotation": [-90, 0, 35], "translation": [1.13, 3.2, 1.13], "scale": [0.68, 0.68, 0.68]},
-        "gui": {"rotation": [0, 0, 0], "translation": [r(-sc * (cx - 8)), r(-sc * (cy - 8)), 0], "scale": [sc, sc, sc]},
-        "ground": {"rotation": [0, 0, 0], "translation": [0, 2, 0], "scale": [0.5, 0.5, 0.5]},
-        "fixed": {"rotation": [0, 180, 0], "translation": [r(sc * (cx - 8)), r(-sc * (cy - 8)), 0], "scale": [sc, sc, sc]},
+        "gui": {"rotation": [0, 0, -90], "translation": [r(-sc * (cx - 8)), r(-sc * (cy - 8)), 0], "scale": [sc, sc, sc]},
+        "ground": {"rotation": [0, 0, -90], "translation": [0, 2, 0], "scale": [0.5, 0.5, 0.5]},
+        "fixed": {"rotation": [0, 180, -90], "translation": [r(sc * (cx - 8)), r(-sc * (cy - 8)), 0], "scale": [sc, sc, sc]},
         "head": {"rotation": [0, 180, 0], "translation": [0, 13, 7], "scale": [1, 1, 1]},
     }
     return {"texture_size": [TS, TS], "textures": {"0": f"{NS}:item/{MID}", "particle": f"{NS}:item/{MID}"},

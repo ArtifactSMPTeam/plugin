@@ -8,7 +8,7 @@
 #  Aenderungen: /waffe reload, dann die Waffe neu geben (/waffe give ...).
 # ===================================================================
 # Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann in backups/ gesichert)
-config_version: 1
+config_version: 2
 
 item:
   material: CROSSBOW
@@ -46,14 +46,18 @@ faehigkeiten:
       de: "Meteor"
     trigger: SWAP_HANDS
     cooldown: 90
-    range: 40
-    radius: 3.5
-    damage: 8.0
+    speed: 1.6              # Bloecke pro Tick
+    gravity: 0.02           # leichter Bogen
+    range: 40               # danach explodiert er in der Luft
+    radius: 3.0
+    damage: 8.0             # 4 Herzen, ignoriert Ruestung
     knockback: 0.8
-    fall_ticks: 20
+    replace_blocks: true    # Bloecke im Radius werden zu Magma, Netherrack, Obsidian, Lava (+ Feuer). Kisten u. ae. bleiben.
+    lava_chance: 0.08
+    fire_chance: 0.4
     description:
-      en: "Calls down a **meteor** where you aim (up to **40 blocks**): **4 hearts** of damage in a **3.5 block** radius and sets everyone on fire."
-      de: "Lässt einen **Meteor** dort einschlagen, wo du hinzielst (bis **40 Blöcke**): **4 Herzen** Schaden im Umkreis von **3,5 Blöcken** und alle brennen."
+      en: "Fires a **meteor** that explodes on impact: **4 hearts** of damage **through armor** in a **3 block** radius, sets everyone on fire and turns the ground into **magma, netherrack, obsidian and lava**."
+      de: "Schießt einen **Meteor**, der beim Aufprall explodiert: **4 Herzen** Schaden **durch Rüstung** im Umkreis von **3 Blöcken**, alle brennen und der Boden wird zu **Magma, Netherrack, Obsidian und Lava**."
   hoellenfeuer:
     name:
       en: "Hellfire"

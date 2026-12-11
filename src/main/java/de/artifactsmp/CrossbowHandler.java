@@ -2,6 +2,7 @@ package de.artifactsmp;
 
 import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Bukkit;
+import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -183,84 +184,124 @@ public final class CrossbowHandler extends BaseHandler implements Listener {
 
     // ------------------------------------------------------------------ Meteor
 
+    /** Meteor wird aus der Armbrust abgefeuert, fliegt im leichten Bogen und explodiert beim Aufprall. */
     private void meteor(Player p) {
         if (!ready(p, "meteor", "Meteor")) return;
-        double range = num("meteor", "range", 40);
-        Location target;
-        LivingEntity aimed = Fx.target(p, range, 1.0);
-        if (aimed != null) {
-            target = aimed.getLocation();
-        } else {
-            RayTraceResult r = p.getWorld().rayTraceBlocks(p.getEyeLocation(), p.getEyeLocation().getDirection(), range);
-            if (r == null || r.getHitBlock() == null) {
-                info(p, msg(p, "no_target_range", (int) range));
-                return;
-            }
-            target = r.getHitPosition().toLocation(p.getWorld());
-        }
         start(p, "meteor", 90);
         used(p, "meteor", "Meteor", C);
-        int ticks = Math.max(5, intv("meteor", "fall_ticks", 20));
-        Vector back = Fx.flat(p.getLocation().getDirection()).multiply(-7);
-        Location start = target.clone().add(back).add(0, 20, 0);
-        BlockDisplay bd = p.getWorld().spawn(start, BlockDisplay.class, d -> {
+        double speed = num("meteor", "speed", 1.6);
+        double gravity = num("meteor", "gravity", 0.02);
+        int maxTicks = (int) Math.ceil(num("meteor", "range", 40) / speed) + 10;
+        Location eye = p.getEyeLocation();
+        Vector vel = eye.getDirection().multiply(speed);
+        Location pos = eye.clone().add(eye.getDirection().multiply(0.8)).add(Fx.flat(eye.getDirection()).crossProduct(new Vector(0, 1, 0)).multiply(0.3)).add(0, -0.25, 0);
+        BlockDisplay bd = p.getWorld().spawn(pos, BlockDisplay.class, d -> {
             d.setBlock(Material.MAGMA_BLOCK.createBlockData());
             d.setPersistent(false);
             d.setTeleportDuration(1);
             d.setBrightness(new Display.Brightness(15, 15));
-            d.setTransformation(new Transformation(new Vector3f(-0.75f, -0.75f, -0.75f), new Quaternionf(),
-                    new Vector3f(1.5f, 1.5f, 1.5f), new Quaternionf()));
+            d.setTransformation(meteorShape(0));
         });
         meteors.add(bd);
-        Vector step = target.toVector().subtract(start.toVector()).multiply(1.0 / ticks);
-        Fx.sound(target, Sound.ENTITY_BLAZE_AMBIENT, 1.5f, 0.5f);
+        Fx.sound(p.getLocation(), Sound.ITEM_CROSSBOW_SHOOT, 1.2f, 0.5f);
+        Fx.sound(p.getLocation(), Sound.ENTITY_GHAST_SHOOT, 1.0f, 0.6f);
+        p.setVelocity(p.getVelocity().add(eye.getDirection().multiply(-0.35)));   // Rueckstoss
         new BukkitRunnable() {
             int t = 0;
+            final Location cur = pos.clone();
+            final Vector v = vel.clone();
 
             @Override
             public void run() {
-                if (!bd.isValid()) {
-                    cancel();
+                if (!bd.isValid() || !p.isOnline() || t++ > maxTicks) {
+                    finish(null);
                     return;
                 }
-                t++;
-                Location loc = start.clone().add(step.clone().multiply(t));
-                bd.teleport(loc);
+                double len = v.length();
+                RayTraceResult hit = cur.getWorld().rayTrace(cur, v.clone().normalize(), len, FluidCollisionMode.NEVER, true, 0.6,
+                        e -> e instanceof LivingEntity le && e != p && Fx.valid(le, p));
+                if (hit != null) {
+                    finish(hit.getHitPosition().toLocation(cur.getWorld()));
+                    return;
+                }
+                cur.add(v);
+                v.setY(v.getY() - gravity);
+                bd.teleport(cur);
                 bd.setInterpolationDelay(0);
                 bd.setInterpolationDuration(1);
-                bd.setTransformation(new Transformation(new Vector3f(-0.75f, -0.75f, -0.75f),
-                        new Quaternionf().rotateXYZ(t * 0.35f, t * 0.25f, 0f), new Vector3f(1.5f, 1.5f, 1.5f), new Quaternionf()));
-                Fx.particle("FLAME", loc, 8, 0.4, 0.4, 0.4, 0.02);
-                Fx.particle("LARGE_SMOKE", loc, 3, 0.3, 0.3, 0.3, 0.01);
-                if (t % 2 == 0) Fx.particle("LAVA", loc, 1, 0.2, 0.2, 0.2, 0);
-                if (t % 3 == 0) {                         // Warnkreis am Einschlagsort
-                    Fx.ring("FLAME", target, num("meteor", "radius", 3.5), 28, 0.15);
-                }
-                if (t >= ticks) {
-                    cancel();
-                    bd.remove();
-                    meteors.remove(bd);
-                    impact(p, target);
-                }
+                bd.setTransformation(meteorShape(t));
+                Fx.particle("FLAME", cur, 10, 0.35, 0.35, 0.35, 0.03);
+                Fx.particle("LARGE_SMOKE", cur, 3, 0.25, 0.25, 0.25, 0.01);
+                if (t % 2 == 0) Fx.particle("LAVA", cur, 1, 0.2, 0.2, 0.2, 0);
+                if (t % 4 == 0) Fx.sound(cur, Sound.ENTITY_BLAZE_BURN, 0.8f, 0.6f);
+            }
+
+            private void finish(Location at) {
+                cancel();
+                bd.remove();
+                meteors.remove(bd);
+                if (at == null) at = cur;        // Reichweite zu Ende: explodiert in der Luft
+                if (p.isOnline()) impact(p, at);
             }
         }.runTaskTimer(plugin, 1L, 1L);
     }
 
+    private static Transformation meteorShape(int t) {
+        return new Transformation(new Vector3f(-0.6f, -0.6f, -0.6f), new Quaternionf().rotateXYZ(t * 0.35f, t * 0.25f, 0f),
+                new Vector3f(1.2f, 1.2f, 1.2f), new Quaternionf());
+    }
+
     private void impact(Player p, Location c) {
-        double r = num("meteor", "radius", 3.5);
+        double r = num("meteor", "radius", 3.0);
         double dmg = num("meteor", "damage", 8.0);
-        Fx.particle("EXPLOSION", c, 4, 1.0, 0.4, 1.0, 0);
-        Fx.particle("FLAME", c.clone().add(0, 0.5, 0), 90, 1.5, 0.6, 1.5, 0.15);
-        Fx.particle("LAVA", c, 25, 1.2, 0.3, 1.2, 0);
-        Fx.particle("LARGE_SMOKE", c.clone().add(0, 1, 0), 30, 1.2, 0.8, 1.2, 0.04);
-        Fx.sound(c, Sound.ENTITY_GENERIC_EXPLODE, 1.4f, 0.7f);
+        Fx.particle("EXPLOSION_EMITTER", c, 1, 0, 0, 0, 0);
+        Fx.particle("EXPLOSION", c, 6, 1.2, 0.6, 1.2, 0);
+        Fx.particle("FLAME", c.clone().add(0, 0.5, 0), 120, 1.6, 0.8, 1.6, 0.2);
+        Fx.particle("LAVA", c, 30, 1.4, 0.4, 1.4, 0);
+        Fx.particle("LARGE_SMOKE", c.clone().add(0, 1, 0), 40, 1.4, 1.0, 1.4, 0.05);
+        Fx.sound(c, Sound.ENTITY_GENERIC_EXPLODE, 1.6f, 0.7f);
         Fx.sound(c, Sound.ENTITY_BLAZE_SHOOT, 1.2f, 0.6f);
         for (LivingEntity le : Fx.nearby(c, r, p)) {
             Dmg.deal(le, p, dmg);
-            if (p.isOnline()) burn(le, p);
+            burn(le, p);
             Vector away = le.getLocation().toVector().subtract(c.toVector()).setY(0);
             if (away.lengthSquared() < 0.01) away = new Vector(1, 0, 0);
             le.setVelocity(away.normalize().multiply(num("meteor", "knockback", 0.8)).setY(0.45));
+        }
+        if (flag("meteor", "replace_blocks", true)) scorch(c, r);
+    }
+
+    /** Ersetzt Bloecke im Radius durch Magma, Netherrack, Obsidian und etwas Lava und legt Feuer. Kisten & Co. bleiben. */
+    private void scorch(Location c, double r) {
+        java.util.concurrent.ThreadLocalRandom rnd = java.util.concurrent.ThreadLocalRandom.current();
+        double lava = num("meteor", "lava_chance", 0.08);
+        double fire = num("meteor", "fire_chance", 0.4);
+        int ri = (int) Math.ceil(r);
+        org.bukkit.World w = c.getWorld();
+        int cx = c.getBlockX(), cy = c.getBlockY(), cz = c.getBlockZ();
+        java.util.List<org.bukkit.block.Block> changed = new java.util.ArrayList<>();
+        for (int x = -ri; x <= ri; x++) {
+            for (int y = -ri; y <= ri; y++) {
+                for (int z = -ri; z <= ri; z++) {
+                    double d = Math.sqrt(x * x + y * y + z * z);
+                    if (d > r + 0.3 || (d > r - 0.7 && rnd.nextDouble() < 0.5)) continue;   // ausgefranster Rand
+                    org.bukkit.block.Block b = w.getBlockAt(cx + x, cy + y, cz + z);
+                    Material m = b.getType();
+                    if (m.isAir() || !m.isSolid() || m.getHardness() < 0 || b.getState() instanceof org.bukkit.block.TileState) continue;
+                    double roll = rnd.nextDouble();
+                    Material to;
+                    if (roll < lava && d < r - 1 && b.getRelative(org.bukkit.block.BlockFace.UP).getType().isAir()) to = Material.LAVA;
+                    else if (roll < 0.40) to = Material.NETHERRACK;
+                    else if (roll < 0.72) to = Material.MAGMA_BLOCK;
+                    else to = Material.OBSIDIAN;
+                    b.setType(to, to == Material.LAVA);
+                    changed.add(b);
+                }
+            }
+        }
+        for (org.bukkit.block.Block b : changed) {
+            org.bukkit.block.Block up = b.getRelative(org.bukkit.block.BlockFace.UP);
+            if (b.getType() != Material.LAVA && up.getType().isAir() && rnd.nextDouble() < fire) up.setType(Material.FIRE);
         }
     }
 

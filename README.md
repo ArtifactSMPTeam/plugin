@@ -40,7 +40,7 @@ Fähigkeiten benutzen: `artifactsmp.use` (Standard: alle).
 | Frost-Scythe | Frost-Nova | Scythe-Throw | – | Cyclone-Spin |
 | Donnerhammer | Blitzschlag | Statische Ladung | – | Schockwelle, Donnerschlag |
 | Shadow-Blade | Dagger Slash | Shadow Leap | Schattenschritt | Backstab ×2 (gegen alle Lebewesen) |
-| Drachen-Armbrust | Feuerpfeil (2 Herzen, durch Rüstung) | normal laden | Meteor | Höllenfeuer: alle Pfeile brennen 3 s, auch durch Feuerresistenz |
+| Drachen-Armbrust | Feuerpfeil (2 Herzen, durch Rüstung) | normal laden | Meteor (Explosion 3 Blöcke, 4 Herzen, Boden wird zu Magma/Lava/Obsidian/Netherrack + Feuer) | Höllenfeuer: alle Pfeile brennen 3 s, auch durch Feuerresistenz |
 
 Drachen-Armbrust: Ist der Feuerpfeil bereit, schießt Rechtsklick ihn sofort. Während er abklingt
 (oder mit Schleichen + Rechtsklick) lädt und schießt die Armbrust ganz normal.
