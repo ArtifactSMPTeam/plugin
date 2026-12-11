@@ -6,7 +6,7 @@
 #  Aenderungen: /waffe reload, dann die Waffe neu geben (/waffe give ...).
 # ===================================================================
 # Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann in backups/ gesichert)
-config_version: 6
+config_version: 7
 
 item:
   material: NETHERITE_SWORD
@@ -19,6 +19,11 @@ item:
       - "Forged in the night of the blood moon."
     de:
       - "Geschmiedet in der Nacht des Blutmonds."
+  # Unsichtbare Zeilen: erscheinen nur mit einem Resourcepack, das diese Schluessel kennt (ArtifactSMP-ConNite)
+  hidden_lore:
+    - artifactsmp.connite.lore1
+    - artifactsmp.connite.lore2
+    - artifactsmp.connite.lore3
   unbreakable: true
   attack_damage: 8.0      # wie Netherite-Schwert
   attack_speed: 1.6
@@ -26,6 +31,10 @@ item:
     sharpness: 5
     sweeping_edge: 3
     looting: 3
+
+# Spieler, deren Katana-Faehigkeiten im rot-weissen Stil erscheinen (Partikel)
+worthy_players:
+  - ConNite
 
 faehigkeiten:
   iaido:

@@ -6,6 +6,7 @@ import net.kyori.adventure.resource.ResourcePackRequest;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.MiniMessage;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -20,31 +21,54 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HexFormat;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** Stellt das Resourcepack bereit (eingebauter Mini-Webserver oder eigene URL) und schickt es beim Beitritt. */
+/**
+ * Stellt die Resourcepacks bereit (eingebauter Mini-Webserver oder eigene URL) und schickt sie beim Beitritt.
+ * Normal bekommt jeder resourcepack.zip; unter resourcepack.player_packs kann ein Spieler ein eigenes Pack
+ * bekommen (statt des normalen), z. B. ConNite: ArtifactSMP-ConNite.zip.
+ */
 public final class ResourcePackManager implements Listener {
+
+    /** Ein bereitgestelltes Pack. */
+    private static final class Pack {
+        String file;
+        byte[] data;
+        String hash = "";
+        String url;
+        UUID id;
+    }
 
     private final ArtifactSMP plugin;
     private HttpServer server;
     private ExecutorService executor;
-    private String url;
-    private String hash;
-    private UUID packId;
-    private byte[] data;
+    private Pack main;
+    private final Map<String, Pack> perPlayer = new HashMap<>();   // Spielername (klein) -> Pack
     private String status = "not started";
 
     public ResourcePackManager(ArtifactSMP plugin) {
         this.plugin = plugin;
     }
 
+    private Pack load(File file) throws Exception {
+        Pack p = new Pack();
+        p.file = file.getName();
+        p.data = Files.readAllBytes(file.toPath());
+        p.hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-1").digest(p.data));
+        return p;
+    }
+
     public void start() {
-        url = null;
-        data = null;
-        hash = "";
+        main = null;
+        perPlayer.clear();
         status = "disabled (config.yml)";
         FileConfiguration c = plugin.getConfig();
         if (!c.getBoolean("resourcepack.enabled", true)) return;
@@ -52,24 +76,60 @@ public final class ResourcePackManager implements Listener {
             File file = new File(plugin.getDataFolder(), "resourcepack.zip");
             boolean urlMode = "url".equalsIgnoreCase(c.getString("resourcepack.mode", "self_host"));
             if (file.isFile()) {
-                data = Files.readAllBytes(file.toPath());
-                hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-1").digest(data));
+                main = load(file);
             } else if (!urlMode) {
                 status = "no resourcepack.zip in the plugin folder";
                 plugin.getLogger().warning("Keine resourcepack.zip in " + plugin.getDataFolder().getPath()
                         + " gefunden - lege die Datei dort ab und nutze /load.");
                 return;
+            } else {
+                main = new Pack();
+                main.file = "resourcepack.zip";
+            }
+
+            // Eigene Packs fuer einzelne Spieler
+            Map<String, Pack> byFile = new HashMap<>();
+            ConfigurationSection pp = c.getConfigurationSection("resourcepack.player_packs");
+            if (pp != null) {
+                for (String name : pp.getKeys(false)) {
+                    String value = pp.getString(name, "");
+                    if (value == null || value.isBlank()) continue;
+                    Pack pack = byFile.get(value);
+                    if (pack == null) {
+                        if (value.startsWith("http://") || value.startsWith("https://")) {
+                            pack = new Pack();
+                            pack.file = value;
+                            pack.url = value;
+                        } else {
+                            File f = new File(plugin.getDataFolder(), value);
+                            if (!f.isFile()) {
+                                plugin.getLogger().warning("Resourcepack fuer " + name + ": " + value + " fehlt in "
+                                        + plugin.getDataFolder().getPath() + " - " + name + " bekommt das normale Pack.");
+                                continue;
+                            }
+                            pack = load(f);
+                        }
+                        byFile.put(value, pack);
+                    }
+                    perPlayer.put(name.toLowerCase(Locale.ROOT), pack);
+                }
             }
 
             if (urlMode) {
-                url = c.getString("resourcepack.url", "");
-                if (data == null) hash = c.getString("resourcepack.sha1", "");
-                if (url == null || url.isBlank()) {
+                main.url = c.getString("resourcepack.url", "");
+                if (main.data == null) main.hash = c.getString("resourcepack.sha1", "");
+                if (main.url == null || main.url.isBlank()) {
                     status = "mode: url, but 'resourcepack.url' is empty";
                     plugin.getLogger().warning("Resourcepack: mode ist 'url', aber 'resourcepack.url' ist leer.");
-                    url = null;
+                    main = null;
                     return;
                 }
+                for (Pack pack : byFile.values()) {
+                    if (pack.url == null) {
+                        plugin.getLogger().warning("Resourcepack " + pack.file + ": bei mode 'url' bitte direkt den Link eintragen.");
+                    }
+                }
+                perPlayer.values().removeIf(pk -> pk.url == null);
             } else {
                 String address = c.getString("resourcepack.public_address", "");
                 if (address == null || address.isBlank()) address = plugin.getServer().getIp();
@@ -77,18 +137,29 @@ public final class ResourcePackManager implements Listener {
                     status = "'resourcepack.public_address' in config.yml is empty";
                     plugin.getLogger().warning("Resourcepack: 'resourcepack.public_address' in config.yml ist leer - "
                             + "trage die oeffentliche IP/Domain deines Servers ein und nutze /load.");
+                    main = null;
                     return;
                 }
                 int port = c.getInt("resourcepack.port", 8163);
+                Map<String, byte[]> served = new HashMap<>();
+                List<Pack> all = new ArrayList<>(byFile.values());
+                all.add(main);
+                for (Pack pack : all) {
+                    if (pack.data == null) continue;
+                    String path = "/artifactsmp-" + pack.hash.substring(0, 10) + ".zip";
+                    pack.url = "http://" + address + ":" + port + path;
+                    served.put(path, pack.data);
+                }
                 executor = Executors.newFixedThreadPool(2);
                 server = HttpServer.create(new InetSocketAddress(c.getString("resourcepack.bind", "0.0.0.0"), port), 0);
-                final byte[] served = data;
+                final byte[] fallback = main.data;
                 server.createContext("/", exchange -> {
                     try {
+                        byte[] body = served.getOrDefault(exchange.getRequestURI().getPath(), fallback);
                         exchange.getResponseHeaders().add("Content-Type", "application/zip");
-                        exchange.sendResponseHeaders(200, served.length);
+                        exchange.sendResponseHeaders(200, body.length);
                         try (OutputStream os = exchange.getResponseBody()) {
-                            os.write(served);
+                            os.write(body);
                         }
                     } finally {
                         exchange.close();
@@ -96,28 +167,39 @@ public final class ResourcePackManager implements Listener {
                 });
                 server.setExecutor(executor);
                 server.start();
-                url = "http://" + address + ":" + port + "/artifactsmp-" + hash.substring(0, 10) + ".zip";
             }
-            packId = UUID.nameUUIDFromBytes(("artifactsmp:" + hash + url).getBytes(StandardCharsets.UTF_8));
-            status = "ready" + (data != null ? " (" + (data.length / 1024) + " KB)" : "") + " - " + url;
-            plugin.getLogger().info("Resourcepack bereit: " + url + (hash.isEmpty() ? "" : " (SHA-1 " + hash + ")"));
+            List<Pack> all = new ArrayList<>(byFile.values());
+            all.add(main);
+            for (Pack pack : all) {
+                pack.id = UUID.nameUUIDFromBytes(("artifactsmp:" + pack.hash + pack.url).getBytes(StandardCharsets.UTF_8));
+            }
+            status = "ready" + (main.data != null ? " (" + (main.data.length / 1024) + " KB)" : "") + " - " + main.url
+                    + (perPlayer.isEmpty() ? "" : " | " + perPlayer.size() + " player pack(s)");
+            plugin.getLogger().info("Resourcepack bereit: " + main.url + (main.hash.isEmpty() ? "" : " (SHA-1 " + main.hash + ")"));
+            for (Map.Entry<String, Pack> en : perPlayer.entrySet()) {
+                plugin.getLogger().info("Eigenes Resourcepack fuer " + en.getKey() + ": " + en.getValue().file + " -> " + en.getValue().url);
+            }
         } catch (Exception ex) {
             status = "error: " + ex.getMessage();
             plugin.getLogger().severe("Resourcepack konnte nicht bereitgestellt werden: " + ex.getMessage());
-            url = null;
+            main = null;
         }
     }
 
     public boolean ready() {
-        return url != null && !url.isBlank();
+        return main != null && main.url != null && !main.url.isBlank();
     }
 
     public String status() {
         return status;
     }
 
+    /** Pruefsumme ueber alle Packs (fuer "hat sich etwas geaendert?"). */
     public String hash() {
-        return hash;
+        if (main == null) return "";
+        StringBuilder sb = new StringBuilder(main.hash);
+        perPlayer.keySet().stream().sorted().forEach(k -> sb.append('|').append(k).append('=').append(perPlayer.get(k).hash));
+        return sb.toString();
     }
 
     public void stop() {
@@ -131,15 +213,23 @@ public final class ResourcePackManager implements Listener {
         }
     }
 
+    /** Welches Pack bekommt dieser Spieler? */
+    private Pack packFor(Player p) {
+        Pack own = perPlayer.get(p.getName().toLowerCase(Locale.ROOT));
+        return own != null ? own : main;
+    }
+
     public boolean send(Player p) {
-        if (url == null || url.isBlank()) return false;
+        if (!ready()) return false;
+        Pack pack = packFor(p);
+        if (pack == null || pack.url == null || pack.url.isBlank()) return false;
         FileConfiguration c = plugin.getConfig();
-        ResourcePackInfo info = ResourcePackInfo.resourcePackInfo(packId, URI.create(url), hash == null ? "" : hash);
+        ResourcePackInfo info = ResourcePackInfo.resourcePackInfo(pack.id, URI.create(pack.url), pack.hash == null ? "" : pack.hash);
         ResourcePackRequest req = ResourcePackRequest.resourcePackRequest()
                 .packs(info)
                 .required(c.getBoolean("resourcepack.required", true))
                 .prompt(MiniMessage.miniMessage().deserialize(c.getString("resourcepack.prompt", "Bitte lade das Waffen-Resourcepack.")))
-                .replace(false)
+                .replace(true)
                 .build();
         p.sendResourcePacks(req);
         return true;

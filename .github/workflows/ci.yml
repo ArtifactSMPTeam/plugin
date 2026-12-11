@@ -51,29 +51,33 @@ jobs:
           done
           exit 1
 
-      - name: Resourcepack pruefen und packen
+      - name: Resourcepacks pruefen und packen
         run: |
+          # ArtifactSMP-ConNite = normales Pack + resourcepack-connite/ darueber
+          rm -rf build-connite && mkdir build-connite
+          cp -r resourcepack/. build-connite/ && cp -r resourcepack-connite/. build-connite/
           python3 - <<'PY'
           import json, pathlib, sys
           bad = []
-          for f in pathlib.Path("resourcepack").rglob("*"):
-              if f.suffix in (".json", ".mcmeta"):
-                  try: json.loads(f.read_text(encoding="utf-8"))
-                  except Exception as e: bad.append(f"{f}: {e}")
-          # jedes items/*.json muss auf ein vorhandenes Modell zeigen
-          for f in pathlib.Path("resourcepack/assets").glob("*/items/*.json"):
-              m = json.loads(f.read_text(encoding="utf-8")).get("model", {}).get("model", "")
-              if ":" in m:
-                  ns, path = m.split(":", 1)
-                  if not pathlib.Path(f"resourcepack/assets/{ns}/models/{path}.json").exists():
-                      bad.append(f"{f}: Modell {m} fehlt")
+          for root in ("resourcepack", "build-connite"):
+              for f in pathlib.Path(root).rglob("*"):
+                  if f.suffix in (".json", ".mcmeta"):
+                      try: json.loads(f.read_text(encoding="utf-8"))
+                      except Exception as e: bad.append(f"{f}: {e}")
+              # jedes items/*.json muss auf ein vorhandenes Modell zeigen
+              for f in pathlib.Path(root, "assets").glob("*/items/*.json"):
+                  m = json.loads(f.read_text(encoding="utf-8")).get("model", {}).get("model", "")
+                  if ":" in m:
+                      ns, path = m.split(":", 1)
+                      if not pathlib.Path(f"{root}/assets/{ns}/models/{path}.json").exists():
+                          bad.append(f"{f}: Modell {m} fehlt")
           if bad:
               print("\n".join(bad)); sys.exit(1)
-          print("Resourcepack OK")
+          print("Resourcepacks OK")
           PY
           cd resourcepack && zip -X -q -r ../target/resourcepack.zip . && cd ..
-          sha1sum target/resourcepack.zip | cut -d' ' -f1 > target/resourcepack.sha1
-          ls -la target/*.jar target/resourcepack.zip
+          cd build-connite && zip -X -q -r ../target/ArtifactSMP-ConNite.zip . && cd ..
+          ls -la target/*.jar target/*.zip
 
       - uses: actions/upload-artifact@v4
         with:
@@ -81,6 +85,7 @@ jobs:
           path: |
             target/ArtifactSMP-plugin-*.jar
             target/resourcepack.zip
+            target/ArtifactSMP-ConNite.zip
 
   release:
     needs: build
@@ -99,6 +104,8 @@ jobs:
             echo
             echo "**Installation:** \`ArtifactSMP-plugin-*.jar\` nach \`plugins/\`, \`resourcepack.zip\` nach \`plugins/ArtifactSMP-plugin/\`, dann \`/load\`."
             echo
+            echo "\`ArtifactSMP-ConNite.zip\` ebenfalls nach \`plugins/ArtifactSMP-plugin/\` - das bekommt nur ConNite (\`resourcepack.player_packs\` in der config.yml)."
+            echo
             echo "resourcepack.zip SHA-1: \`$(sha1sum dist/resourcepack.zip | cut -d' ' -f1)\`"
           } > notes.md
 
@@ -113,3 +120,4 @@ jobs:
           files: |
             dist/ArtifactSMP-plugin-*.jar
             dist/resourcepack.zip
+            dist/ArtifactSMP-ConNite.zip

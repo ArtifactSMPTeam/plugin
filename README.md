@@ -60,6 +60,14 @@ Spieler, die sich per `/trust` gegenseitig vertrauen, sind gegen die Fähigkeite
 anderen immun: kein Schaden, keine Betäubung, Blindheit, Zeitlupe, kein Rückstoß und keine Treffer-Boni
 (Backstab, Bleeding ...). Normaler Nahkampf bleibt möglich. Gespeichert in `trust.yml`.
 
+## Eigene Resourcepacks für einzelne Spieler
+Unter `resourcepack.player_packs` in der `config.yml` kann ein Spieler ein eigenes Pack bekommen (statt `resourcepack.zip`).
+Voreingestellt: **ConNite** bekommt `ArtifactSMP-ConNite.zip` (liegt in jedem Release, gehört nach `plugins/ArtifactSMP-plugin/`).
+Das Pack ist das normale Pack plus `resourcepack-connite/`: Das Blutmond-Katana wird zur weißen Riesenklinge mit Rot,
+und im Tooltip erscheinen versteckte Zeilen (`hidden_lore` in `blutmond_katana.yml`), die ohne dieses Pack leer bleiben.
+Spieler unter `worthy_players` in `blutmond_katana.yml` bekommen rot-weiße Katana-Partikel.
+Modell neu erzeugen: `python3 tools/models/connite_blade.py`.
+
 ## Im Kampf
 Wer einen Spieler trifft oder von einem Spieler getroffen wird, ist 20 s **im Kampf** (eine Bossbar mit Restzeit,
 auch bei mehreren Gegnern). Stirbt oder geht der letzte Gegner, ist man sofort aus dem Kampf.

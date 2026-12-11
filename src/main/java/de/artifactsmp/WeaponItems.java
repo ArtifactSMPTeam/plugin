@@ -125,6 +125,11 @@ public final class WeaponItems {
 
         List<Component> lore = new ArrayList<>();
         for (String line : c.locList("item.description", lang)) lore.add(MM.deserialize("<!italic><gray>" + MM.escapeTags(line)));
+        // Versteckte Zeilen: nur sichtbar mit einem Resourcepack, das diese Uebersetzungs-Schluessel kennt
+        for (String key : y.getStringList("item.hidden_lore")) {
+            lore.add(Component.translatable(key, "").decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, true)
+                    .color(net.kyori.adventure.text.format.NamedTextColor.WHITE));
+        }
 
         ConfigurationSection ench = y.getConfigurationSection("item.enchantments");
         java.util.Map<String, Integer> enchMap = new java.util.LinkedHashMap<>();
