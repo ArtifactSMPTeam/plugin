@@ -1,0 +1,106 @@
+# Baut Plugin + Resourcepack bei jedem Push und PR.
+# Jeder Push auf main wird automatisch als GitHub-Release veroeffentlicht.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Pushes auf main laufen nacheinander, damit sich Releases nicht ueberholen
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      tag: ${{ steps.ver.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Version bestimmen
+        id: ver
+        run: |
+          BASE=$(mvn -B -q -ntp -DforceStdout help:evaluate -Dexpression=project.version)
+          echo "version=${BASE}-b${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+          echo "tag=v${BASE}-b${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+          echo "Version: ${BASE}-b${{ github.run_number }}"
+
+      - name: Plugin bauen
+        run: mvn -B -ntp package -Dbuild.number=b${{ github.run_number }}
+
+      - name: Resourcepack pruefen und packen
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, sys
+          bad = []
+          for f in pathlib.Path("resourcepack").rglob("*"):
+              if f.suffix in (".json", ".mcmeta"):
+                  try: json.loads(f.read_text(encoding="utf-8"))
+                  except Exception as e: bad.append(f"{f}: {e}")
+          # jedes items/*.json muss auf ein vorhandenes Modell zeigen
+          for f in pathlib.Path("resourcepack/assets").glob("*/items/*.json"):
+              m = json.loads(f.read_text(encoding="utf-8")).get("model", {}).get("model", "")
+              if ":" in m:
+                  ns, path = m.split(":", 1)
+                  if not pathlib.Path(f"resourcepack/assets/{ns}/models/{path}.json").exists():
+                      bad.append(f"{f}: Modell {m} fehlt")
+          if bad:
+              print("\n".join(bad)); sys.exit(1)
+          print("Resourcepack OK")
+          PY
+          cd resourcepack && zip -X -q -r ../target/resourcepack.zip . && cd ..
+          sha1sum target/resourcepack.zip | cut -d' ' -f1 > target/resourcepack.sha1
+          ls -la target/*.jar target/resourcepack.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ArtifactSMP-${{ steps.ver.outputs.version }}
+          path: |
+            target/ArtifactSMP-plugin-*.jar
+            target/resourcepack.zip
+
+  release:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ArtifactSMP-${{ needs.build.outputs.version }}
+          path: dist
+
+      - name: Release-Text
+        run: |
+          {
+            echo "Automatischer Build von \`${GITHUB_SHA::7}\`."
+            echo
+            echo "**Installation:** \`ArtifactSMP-plugin-*.jar\` nach \`plugins/\`, \`resourcepack.zip\` nach \`plugins/ArtifactSMP-plugin/\`, dann \`/load\`."
+            echo
+            echo "resourcepack.zip SHA-1: \`$(sha1sum dist/resourcepack.zip | cut -d' ' -f1)\`"
+          } > notes.md
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.build.outputs.tag }}
+          name: ArtifactSMP ${{ needs.build.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          body_path: notes.md
+          generate_release_notes: true
+          make_latest: true
+          files: |
+            dist/ArtifactSMP-plugin-*.jar
+            dist/resourcepack.zip

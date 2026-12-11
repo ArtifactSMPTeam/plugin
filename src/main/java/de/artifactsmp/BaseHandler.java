@@ -1,0 +1,62 @@
+package de.artifactsmp;
+
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
+import org.bukkit.entity.Player;
+
+/** Gemeinsame Helfer: Werte aus der Waffen-Config, Abklingzeiten, Meldungen. */
+abstract class BaseHandler implements WeaponHandler {
+
+    protected final ArtifactSMP plugin;
+    protected final WeaponType type;
+
+    protected BaseHandler(ArtifactSMP plugin, WeaponType type) {
+        this.plugin = plugin;
+        this.type = type;
+    }
+
+    @Override
+    public WeaponType type() {
+        return type;
+    }
+
+    protected WeaponConfig cfg() { return plugin.config(type); }
+    protected double num(String a, String k, double def) { return cfg().num(a, k, def); }
+    protected int intv(String a, String k, int def) { return cfg().integer(a, k, def); }
+    protected boolean flag(String a, String k, boolean def) { return cfg().flag(a, k, def); }
+    protected boolean enabled(String a) { return cfg().flag(a, "enabled", true); }
+    protected String title(String a, String def) { return cfg().text(a, "name", def); }
+
+    /** Passt die gedrueckte Taste zur Faehigkeit (laut Config)? */
+    protected boolean is(Trigger t, String a, Trigger def) {
+        return enabled(a) && t == Trigger.parse(cfg().text(a, "trigger", null), def);
+    }
+
+    private String key(String a) {
+        return type.id + ":" + a;
+    }
+
+    protected boolean ready(Player p, String a, String def) {
+        long left = plugin.cooldowns().remainingMs(p, key(a));
+        if (left <= 0) return true;
+        p.sendActionBar(Component.text(title(a, def) + " - noch " + ((left + 999) / 1000) + " s", NamedTextColor.RED));
+        return false;
+    }
+
+    protected boolean readyQuiet(Player p, String a) {
+        return plugin.cooldowns().remainingMs(p, key(a)) <= 0;
+    }
+
+    protected void start(Player p, String a, int defSeconds) {
+        plugin.cooldowns().start(p, key(a), cfg().integer(a, "cooldown", defSeconds));
+    }
+
+    protected void info(Player p, String msg) {
+        p.sendActionBar(Component.text(msg, NamedTextColor.GRAY));
+    }
+
+    protected void used(Player p, String a, String def, TextColor color) {
+        p.sendActionBar(Component.text(title(a, def) + "!", color));
+    }
+}

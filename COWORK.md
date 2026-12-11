@@ -1,0 +1,26 @@
+# Zusammenarbeit
+
+Das Minimum, damit mehrere Leute gleichzeitig an diesem Repo arbeiten können.
+Wie du codest, strukturierst oder benennst, ist deine Sache.
+
+## Pushen
+- Es wird direkt auf `main` gearbeitet, PRs sind optional.
+- Vor jedem Push `git pull --rebase`. Kein Force-Push auf `main`, keine fremden Commits umschreiben.
+- `main` muss bauen. Nach dem Push kurz in *Actions* schauen. Ist der Build durch deinen Commit rot: fixen oder revertieren, bevor du etwas anderes machst.
+- Commit-Nachrichten sagen in einem Satz, was sich ändert.
+
+## Dinge, die andere oder Server kaputt machen können
+- **IDs nicht umbenennen oder löschen:** Waffen-IDs (`bergspalter`, `shadow_blade` ...) und Modell-IDs (`smp:...`) stecken in den Items der Spieler. Neue IDs sind okay; alte bleiben als Alias erhalten.
+- **Waffen-Configs** (`src/main/resources/<waffe>.yml`): Wenn du Fähigkeiten hinzufügst, entfernst oder Keys umbenennst, zähl `config_version` in der Datei hoch. Nur dann bekommen bestehende Server die neue Datei (die alte wird als `.bak` gesichert).
+- **Resourcepack:** Quelle ist der Ordner `resourcepack/`. Keine gebauten `.zip` committen, die baut CI.
+- **Keine** Server-Ordner, Welten, Logs, Passwörter, Tokens oder Server-IPs committen.
+
+## Größere Umbauten
+Wer etwas umbaut, das viele Dateien anfasst (Paketstruktur, Umbenennungen, Build-System), sagt vorher kurz im Team Bescheid, damit niemand parallel an denselben Dateien sitzt.
+
+## Releases
+- Jeder Push auf `main` wird automatisch als Release veröffentlicht (Plugin-Jar + `resourcepack.zip`, Version `X.Y.Z-bNN`).
+- Ändert sich für Server-Betreiber etwas Wesentliches, setzt `<version>` in der `pom.xml` hoch.
+
+## Sprache
+Texte, die Spieler sehen (Tooltips, Meldungen), sind auf Deutsch.

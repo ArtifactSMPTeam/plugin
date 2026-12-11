@@ -1,0 +1,35 @@
+# ===================================================================
+#  ArtifactSMP-plugin  -  Hauptkonfiguration
+#  Die Waffen haben jeweils eine eigene Datei in diesem Ordner
+#  (bergspalter.yml, blutmond_katana.yml, ...).
+# ===================================================================
+
+# Das Resourcepack ist NICHT in der Jar. Lege es als 'resourcepack.zip' in diesen Ordner
+# (plugins/ArtifactSMP-plugin/) und fuehre /load aus.
+resourcepack:
+  enabled: true
+  # self_host: das Plugin stellt das Pack selbst ueber einen kleinen Webserver bereit
+  # url:       du laedst das Pack selbst irgendwo hoch und traegst unten den Link ein
+  mode: self_host
+  # PFLICHT bei self_host: oeffentliche IP oder Domain deines Servers (ohne http://), z. B. play.meinserver.de
+  public_address: ""
+  # dieser Port muss von aussen erreichbar sein (Port-Freigabe / Firewall)
+  port: 8163
+  bind: 0.0.0.0
+  # nur bei mode: url
+  url: ""
+  # true = ohne Pack kein Beitritt
+  required: true
+  # nur bei mode: url ohne eigene resourcepack.zip im Ordner: SHA-1 des Packs (leer = ohne Pruefung)
+  sha1: ""
+  prompt: "<gradient:#c08cff:#ff4fd8>ArtifactSMP</gradient> <gray>braucht das Waffen-Resourcepack, damit du die Waffen sehen kannst."
+
+# F (Haende tauschen) wird fuer Faehigkeiten benutzt und tauscht die Waffe dann nicht in die Zweithand
+cancel_swap_hands: true
+
+lore:
+  wrap_width: 46     # Zeichen pro Zeile in den Faehigkeitsbeschreibungen
+
+rewind:
+  snapshot_interval_seconds: 60
+  keep_minutes: 12

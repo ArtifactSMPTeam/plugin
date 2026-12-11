@@ -1,0 +1,16 @@
+resourcepack:
+  enabled: true
+  mode: self_host
+  public_address: "127.0.0.1"
+  port: 8163
+  bind: 127.0.0.1
+  url: ""
+  required: true
+  sha1: ""
+  prompt: "<gradient:#c08cff:#ff4fd8>ArtifactSMP</gradient> <gray>braucht das Waffen-Resourcepack, damit du die Waffen sehen kannst."
+cancel_swap_hands: true
+lore:
+  wrap_width: 46
+rewind:
+  snapshot_interval_seconds: 60
+  keep_minutes: 12

@@ -1,0 +1,202 @@
+package de.artifactsmp;
+
+import net.kyori.adventure.text.format.TextColor;
+import org.bukkit.Location;
+import org.bukkit.Sound;
+import org.bukkit.entity.ItemDisplay;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
+import org.bukkit.scheduler.BukkitRunnable;
+import org.bukkit.util.Vector;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/** Frost-Scythe: Frost-Nova, Scythe-Throw, Cyclone-Spin (Combo). */
+public final class ScytheHandler extends BaseHandler {
+
+    private static final TextColor C = TextColor.color(0x9ED6F7);
+
+    private static final class Combo {
+        int count;
+        long last;
+    }
+
+    private final Map<UUID, Combo> combos = new HashMap<>();
+    private final Set<ItemDisplay> flying = new HashSet<>();
+
+    public ScytheHandler(ArtifactSMP plugin) {
+        super(plugin, WeaponType.FROST_SCYTHE);
+    }
+
+    @Override
+    public void onTrigger(Player p, Trigger t, ItemStack item) {
+        if (is(t, "frost_nova", Trigger.RIGHT_CLICK)) nova(p);
+        else if (is(t, "scythe_throw", Trigger.SNEAK_RIGHT_CLICK)) throwScythe(p, item);
+    }
+
+    /** Eisexplosion: Schaden + Langsamkeit V im Umkreis, mit sich ausbreitender Frostwelle. */
+    private void nova(Player p) {
+        if (!ready(p, "frost_nova", "Frost-Nova")) return;
+        double r = num("frost_nova", "radius", 6.0);
+        double dmg = num("frost_nova", "damage", 2.0);
+        int ticks = intv("frost_nova", "duration", 6) * 20;
+        Location c = p.getLocation();
+        for (LivingEntity le : Fx.nearby(c, r, p)) {
+            Dmg.deal(le, p, dmg);
+            le.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, ticks, 4, false, true, true));
+            le.setFreezeTicks(Math.max(le.getFreezeTicks(), 140));
+            Fx.particle("SNOWFLAKE", le.getLocation().add(0, 1, 0), 20, 0.3, 0.6, 0.3, 0.03);
+        }
+        start(p, "frost_nova", 45);
+        Fx.particle("EXPLOSION", c.clone().add(0, 1, 0), 2, 0.3, 0.3, 0.3, 0);
+        Fx.particle("SNOWFLAKE", c.clone().add(0, 1, 0), 120, 0.4, 0.4, 0.4, 0.45);
+        Fx.sound(c, Sound.ENTITY_GENERIC_EXPLODE, 0.8f, 1.6f);
+        Fx.sound(c, Sound.BLOCK_GLASS_BREAK, 1f, 0.8f);
+        Fx.sound(c, Sound.ENTITY_PLAYER_HURT_FREEZE, 1f, 0.8f);
+        new BukkitRunnable() {   // Frostwelle laeuft nach aussen
+            double rad = 0.8;
+
+            @Override
+            public void run() {
+                if (rad > r) {
+                    cancel();
+                    return;
+                }
+                Fx.ring("SNOWFLAKE", c, rad, (int) (rad * 8) + 8, 0.2);
+                for (int i = 0; i < 12; i++) {
+                    double a = 2 * Math.PI * i / 12 + rad;
+                    Fx.dust(c.clone().add(Math.cos(a) * rad, 0.3, Math.sin(a) * rad), 170, 225, 255, 1.4f, 1, 0.05);
+                }
+                rad += 0.9;
+            }
+        }.runTaskTimer(plugin, 0L, 1L);
+        used(p, "frost_nova", "Frost-Nova", C);
+    }
+
+    private void throwScythe(Player p, ItemStack item) {
+        if (!ready(p, "scythe_throw", "Scythe-Throw")) return;
+        start(p, "scythe_throw", 60);
+        double range = num("scythe_throw", "range", 8.0);
+        double hitR = num("scythe_throw", "hit_radius", 0.75);
+        double dmg = num("scythe_throw", "damage", 6.0);
+        Vector dir = p.getEyeLocation().getDirection().normalize();
+        Location start = p.getEyeLocation().add(0, -0.4, 0);
+        start.setYaw(0f);
+        start.setPitch(0f);
+        float size = (float) num("scythe_throw", "size", 0.6);
+        ItemDisplay disp = p.getWorld().spawn(start, ItemDisplay.class, d -> {
+            d.setItemStack(item.clone());
+            d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
+            d.setPersistent(false);
+            d.setTeleportDuration(1);
+            d.setTransformation(spin(0f, size));
+        });
+        flying.add(disp);
+        Fx.sound(start, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 1.5f);
+        used(p, "scythe_throw", "Scythe-Throw", C);
+        new BukkitRunnable() {
+            double travelled = 0;
+            boolean back = false;
+            int age = 0;
+            float spin = 0f;
+            final Set<UUID> hit = new HashSet<>();
+
+            @Override
+            public void run() {
+                if (!disp.isValid() || !p.isOnline() || age++ > 100) {
+                    end();
+                    return;
+                }
+                Location cur = disp.getLocation();
+                Location next;
+                if (!back) {
+                    next = cur.clone().add(dir.clone());
+                    travelled += 1.0;
+                    if (!next.getBlock().isPassable()) {
+                        back = true;
+                        hit.clear();
+                        next = cur;
+                    } else if (travelled >= range) {
+                        back = true;
+                        hit.clear();
+                    }
+                } else {
+                    Vector toPlayer = p.getEyeLocation().add(0, -0.4, 0).toVector().subtract(cur.toVector());
+                    if (toPlayer.length() < 1.2) {
+                        end();
+                        return;
+                    }
+                    next = cur.clone().add(toPlayer.normalize().multiply(1.2));
+                }
+                spin += 0.9f;                       // flach rotieren wie ein geworfener Schild
+                next.setYaw(0f);
+                next.setPitch(0f);
+                disp.teleport(next);
+                disp.setInterpolationDelay(0);
+                disp.setInterpolationDuration(1);
+                disp.setTransformation(spin(spin, size));
+                for (LivingEntity le : Fx.nearby(next, hitR + 1.0, p)) {
+                    double d = le.getLocation().add(0, le.getHeight() / 2, 0).distance(next);
+                    if (d <= hitR + le.getWidth() / 2 + 0.3 && hit.add(le.getUniqueId())) Dmg.deal(le, p, dmg);
+                }
+                Fx.particle("SNOWFLAKE", next, 4, 0.2, 0.2, 0.2, 0.01);
+            }
+
+            private void end() {
+                cancel();
+                if (disp.isValid()) disp.remove();
+                flying.remove(disp);
+            }
+        }.runTaskTimer(plugin, 1L, 1L);
+    }
+
+    /** Sense flach hinlegen (um X kippen) und um die senkrechte Achse drehen. */
+    private static org.bukkit.util.Transformation spin(float angle, float size) {
+        org.joml.Quaternionf rot = new org.joml.Quaternionf().rotateY(angle).rotateX((float) (Math.PI / 2));
+        return new org.bukkit.util.Transformation(new org.joml.Vector3f(), rot, new org.joml.Vector3f(size, size, size), new org.joml.Quaternionf());
+    }
+
+    /** Cyclone-Spin nach X Treffern in Folge. */
+    @Override
+    public void onHit(Player p, LivingEntity v, EntityDamageByEntityEvent e) {
+        if (!enabled("cyclone_spin")) return;
+        Combo c = combos.computeIfAbsent(p.getUniqueId(), k -> new Combo());
+        long now = System.currentTimeMillis();
+        if (now - c.last > (long) (num("cyclone_spin", "combo_window_seconds", 3.0) * 1000)) c.count = 0;
+        c.count++;
+        c.last = now;
+        if (c.count < intv("cyclone_spin", "combo", 5)) return;
+        c.count = 0;
+        int spins = Math.max(1, intv("cyclone_spin", "spins", 1));
+        for (int k = 0; k < spins; k++) {
+            plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+                if (p.isOnline() && !p.isDead()) spinOnce(p);
+            }, 1L + k * 4L);
+        }
+    }
+
+    private void spinOnce(Player p) {
+        Location c = p.getLocation();
+        double r = num("cyclone_spin", "radius", 3.5);
+        double dmg = num("cyclone_spin", "damage", 4.0);
+        Fx.ring("SWEEP_ATTACK", c, r * 0.8, 16, 1.0);
+        Fx.ring("SNOWFLAKE", c, r, 24, 0.9);
+        Fx.sound(c, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 0.7f);
+        for (LivingEntity le : Fx.nearby(c, r, p)) Dmg.deal(le, p, dmg);
+        p.sendActionBar(net.kyori.adventure.text.Component.text(title("cyclone_spin", "Cyclone-Spin") + "!", C));
+    }
+
+    @Override
+    public void shutdown() {
+        for (ItemDisplay d : flying) if (d.isValid()) d.remove();
+        flying.clear();
+    }
+}

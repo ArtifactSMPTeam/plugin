@@ -1,0 +1,49 @@
+# ArtifactSMP-plugin
+
+Plugin für Purpur/Paper 1.21.4+: Fähigkeiten, Tooltips und Resourcepack für die ArtifactSMP-Waffen.
+Zusammenarbeit: siehe [COWORK.md](COWORK.md).
+
+## Installation (Server)
+1. Neuestes [Release](../../releases/latest) laden.
+2. `ArtifactSMP-plugin-*.jar` nach `plugins/`, Server einmal starten.
+   Es entsteht `plugins/ArtifactSMP-plugin/` mit `config.yml` und einer Config pro Waffe.
+3. `resourcepack.zip` in `plugins/ArtifactSMP-plugin/` legen.
+4. In `config.yml` bei `resourcepack.public_address` die öffentliche IP/Domain eintragen
+   und den Port (Standard `8163`, TCP) freigeben. Alternativ `mode: url` mit eigenem Link.
+5. `/load` – ab jetzt bekommt jeder Spieler das Pack beim Beitritt.
+
+## Befehle
+| Befehl | Recht |
+|---|---|
+| `/waffe give <waffe> [spieler]` | `artifactsmp.admin` (OP) |
+| `/waffe list` | – |
+| `/waffe pack [spieler]` – Resourcepack erneut senden | – |
+| `/load` (Alias `/artifactload`) – Configs, Waffen in Inventaren und Resourcepack ohne Neustart neu laden | `artifactsmp.admin` |
+
+Waffen-IDs: `bergspalter`, `blutmond_katana`, `chronos_zepter`, `frost_scythe`, `donnerhammer`, `shadow_blade`.
+Fähigkeiten benutzen: `artifactsmp.use` (Standard: alle).
+
+## Steuerung
+| Waffe | Rechtsklick | Schleichen + Rechtsklick | F | Passiv |
+|---|---|---|---|---|
+| Bergspalter | Damage Immunity | Stun-Slam (im Fall > 10 Blöcke) | Yeet | Zweihänder |
+| Blutmond-Katana | Iaido-Schnitt | Parade | Blutmond-Rausch | – |
+| Chronos-Zepter | Zeitstopp (Zeitlupen-Zone) | Zeit-Controll | Rewind | Zeitfluss, Déjà-vu |
+| Frost-Scythe | Frost-Nova | Scythe-Throw | – | Cyclone-Spin |
+| Donnerhammer | Blitzschlag | Statische Ladung | – | Schockwelle, Donnerschlag |
+| Shadow-Blade | Dagger Slash | Shadow Leap | Schattenschritt | Backstep |
+
+Tasten, Abklingzeiten, Schaden, Texte, Verzauberungen und Werte stehen in der jeweiligen
+Waffen-Config und lassen sich mit `/load` live übernehmen.
+
+## Entwicklung
+- Bauen: Java 21 + Maven, `mvn package` → `target/ArtifactSMP-plugin-*.jar`.
+- Resourcepack-Quelle: `resourcepack/` (CI baut daraus `resourcepack.zip`).
+- Andere Serverversion: `<purpur.version>` in der `pom.xml` anpassen.
+
+### Automatischer Test
+`test/` enthält einen lokalen Testlauf (Windows): Purpur-Server nur auf `127.0.0.1` und zwei
+headless Bots (mineflayer), die alle Fähigkeiten auslösen und prüfen.
+1. Release-Jar und `resourcepack.zip` in den Ordner `test/` legen.
+2. `TEST-STARTEN.bat` ausführen (akzeptiert die Minecraft-EULA, lädt bei Bedarf Java 21 und Node.js portabel).
+3. Ergebnis: `test/ergebnisse/test-bericht.txt`.

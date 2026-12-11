@@ -1,0 +1,12 @@
+{
+ "pack": {
+  "description": "SMP Waffen (animiert) - Bergspalter, Blutmond-Katana, Chronos-Zepter, Frost-Scythe, Donnerhammer, Shadow-Dagger",
+  "pack_format": 46,
+  "supported_formats": [
+   46,
+   64
+  ],
+  "min_format": 46,
+  "max_format": 97
+ }
+}

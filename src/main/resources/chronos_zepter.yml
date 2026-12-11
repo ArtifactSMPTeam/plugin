@@ -1,0 +1,55 @@
+# ===================================================================
+#  Chronos-Zepter
+#  cooldown = Sekunden | *_ticks = Ticks (20 = 1 s) | Schaden 2.0 = 1 Herz
+#  trigger: RIGHT_CLICK | SNEAK_RIGHT_CLICK | SWAP_HANDS (F) | SNEAK_SWAP_HANDS (Schleichen + F)
+#  beschreibung: **Text** wird im Tooltip weiss hervorgehoben. enabled: false schaltet eine Faehigkeit ab.
+#  Aenderungen: /waffe reload, dann die Waffe neu geben (/waffe give ...).
+# ===================================================================
+# Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann als .bak gesichert)
+config_version: 2
+
+item:
+  material: NETHERITE_SWORD
+  model: smp:chronos_zepter
+  name: "<gradient:#ffe08a:#4fe3ff>Chronos-Zepter</gradient>"
+  beschreibung:
+    - "Wer es hält, gebietet über die Zeit."
+  unbreakable: true
+  attack_damage: 8.0
+  attack_speed: 1.6
+  enchantments:
+    sharpness: 3
+    sweeping_edge: 3
+    looting: 3
+
+faehigkeiten:
+  zeitstopp:
+    name: "Zeitstopp"
+    trigger: RIGHT_CLICK
+    cooldown: 180
+    radius: 6.0
+    duration: 10
+    slow: 0.6               # 0.6 = alle anderen 60 % langsamer
+    include_mobs: true
+    beschreibung: "Erschafft für **10 Sekunden** eine **Zeitzone** mit **6 Blöcken** Radius. Alle anderen darin sind in **Zeitlupe** und **60 % langsamer** - nur du nicht."
+  zeit_controll:
+    name: "Zeit-Controll"
+    trigger: SNEAK_RIGHT_CLICK
+    cooldown: 1800
+    ticks: 12000            # 12000 Ticks = ein halber Minecraft-Tag
+    beschreibung: "Lässt **einen halben Tag** vergehen."
+  rewind:
+    name: "Rewind"
+    trigger: SWAP_HANDS
+    cooldown: 1200
+    minutes: 10
+    only_repair: true
+    beschreibung: "Setzt die **Haltbarkeit** deiner Items auf den Stand von **vor 10 Minuten** zurück."
+  zeitfluss:
+    name: "Zeitfluss"
+    reduce_seconds: 2
+    beschreibung: "Jeder Treffer senkt **alle Abklingzeiten** um **2 Sekunden**."
+  deja_vu:
+    name: "Déjà-vu"
+    chance: 0.05
+    beschreibung: "**5 % Chance**, dass ein Treffer auf dich **zurückgespult** wird und **keinen Schaden** macht."

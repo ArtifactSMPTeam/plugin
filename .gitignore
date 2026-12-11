@@ -1,0 +1,21 @@
+# Build
+target/
+*.class
+
+# IDEs / OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Test-Kit: lokal erzeugte Dateien
+test/server/
+test/runtime/
+test/bot/
+test/ergebnisse/
+test/*.jar
+test/resourcepack.zip
+
+# gebaute Packs (Quelle ist resourcepack/)
+*.zip

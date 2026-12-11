@@ -1,0 +1,57 @@
+# ===================================================================
+#  Bergspalter - Zweihaender
+#  cooldown = Sekunden | *_ticks = Ticks (20 = 1 s) | Schaden 2.0 = 1 Herz
+#  trigger: RIGHT_CLICK | SNEAK_RIGHT_CLICK | SWAP_HANDS (F) | SNEAK_SWAP_HANDS (Schleichen + F)
+#  beschreibung: **Text** wird im Tooltip weiss hervorgehoben. enabled: false schaltet eine Faehigkeit ab.
+#  Aenderungen: /waffe reload, dann die Waffe neu geben (/waffe give ...).
+# ===================================================================
+# Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann als .bak gesichert)
+config_version: 2
+
+item:
+  material: NETHERITE_SWORD
+  model: smp:bergspalter
+  name: "<gradient:#e3e6ea:#ff7a1a>Bergspalter</gradient>"
+  beschreibung:
+    - "Ein Zweihänder, aus einem gespaltenen Berg gehauen."
+  unbreakable: true
+  attack_damage: 8.0      # wie Netherite-Schwert
+  attack_speed: 1.6
+  enchantments:
+    sharpness: 7
+    fire_aspect: 5
+    knockback: 1
+    sweeping_edge: 3
+    looting: 3
+
+faehigkeiten:
+  damage_immunity:
+    name: "Damage Immunity"
+    trigger: RIGHT_CLICK
+    cooldown: 150
+    duration: 10
+    beschreibung: "Für **10 Sekunden** erhältst du **Resistenz X** und kaum etwas kann dich verletzen - dafür bist du **stark verlangsamt**."
+  stun_slam:
+    name: "Stun-Slam"
+    trigger: SNEAK_RIGHT_CLICK
+    cooldown: 600
+    min_fall: 10
+    radius: 5.0
+    damage: 6.0
+    stun_ticks: 60
+    knockback: 1.5
+    beschreibung: "Fällst du aus über **10 Blöcken**, schmetterst du in den Boden: Gegner im Umkreis werden **3 Sek. betäubt**, **7 Blöcke** weggeschleudert und erleiden **3 Herzen** Schaden."
+  yeet:
+    name: "Yeet"
+    trigger: SWAP_HANDS
+    cooldown: 60
+    range: 5.0
+    velocity: 1.34
+    knockback: 0.55
+    damage: 4.0
+    beschreibung: "Schleudert den **anvisierten Gegner** etwa **10 Blöcke** hoch und **5-7 Blöcke nach hinten** und fügt ihm **2 Herzen** Schaden zu."
+  zweihand:
+    name: "Zweihänder"
+    resistance_level: 1
+    block_shield: true
+    beschreibung: "Solange du ihn **im Inventar** trägst, hast du **dauerhaft Resistenz I** - aber du kannst **kein Schild** benutzen."

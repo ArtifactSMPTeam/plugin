@@ -1,0 +1,22 @@
+name: ArtifactSMP-plugin
+version: '${project.version}-${build.number}'
+main: de.artifactsmp.ArtifactSMP
+api-version: '1.21'
+description: Faehigkeiten, Tooltips und Resourcepack fuer die ArtifactSMP-Waffen
+commands:
+  waffe:
+    description: Waffen geben, auflisten, Config neu laden, Resourcepack senden
+    usage: /waffe <give|list|reload|pack>
+    aliases: [waffen, artifact]
+  load:
+    description: ArtifactSMP ohne Neustart neu laden (Configs, Waffen, Resourcepack)
+    usage: /load
+    permission: artifactsmp.admin
+    aliases: [artifactload]
+permissions:
+  artifactsmp.admin:
+    description: Waffen geben, Config neu laden
+    default: op
+  artifactsmp.use:
+    description: Waffenfaehigkeiten benutzen
+    default: true

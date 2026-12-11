@@ -1,0 +1,56 @@
+# ===================================================================
+#  Shadow-Blade - Dolch (Modell: smp:shadow_dagger)
+#  cooldown = Sekunden | *_ticks = Ticks (20 = 1 s) | Schaden 2.0 = 1 Herz
+#  trigger: RIGHT_CLICK | SNEAK_RIGHT_CLICK | SWAP_HANDS (F) | SNEAK_SWAP_HANDS (Schleichen + F)
+#  beschreibung: **Text** wird im Tooltip weiss hervorgehoben. enabled: false schaltet eine Faehigkeit ab.
+#  Aenderungen: /waffe reload, dann die Waffe neu geben (/waffe give ...).
+# ===================================================================
+# Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann als .bak gesichert)
+config_version: 2
+
+item:
+  material: NETHERITE_SWORD
+  model: smp:shadow_blade
+  name: "<gradient:#d9b3ff:#6a2bd6>Shadow-Blade</gradient>"
+  beschreibung:
+    - "Eine Klinge aus purem Schatten."
+  unbreakable: true
+  attack_damage: 6.0
+  attack_speed: 1.6
+  enchantments:
+    sharpness: 4
+    smite: 4
+    fire_aspect: 2
+    sweeping_edge: 3
+    looting: 3
+
+faehigkeiten:
+  dagger_slash:
+    name: "Dagger Slash"
+    trigger: RIGHT_CLICK
+    cooldown: 45
+    range: 16
+    speed: 1.2
+    blind_seconds: 15
+    damage: 0.0
+    beschreibung: "Schießt ein **X aus Schatten** nach vorn. Wer getroffen wird, **erblindet 15 Sekunden** und wird für dich **markiert**."
+  shadow_leap:
+    name: "Shadow Leap"
+    trigger: SNEAK_RIGHT_CLICK
+    cooldown: 60
+    speed: 1.2
+    beschreibung: "Ein weiter **Schattensprung** nach vorn - **ohne Fallschaden**."
+  schattenschritt:
+    name: "Schattenschritt"
+    trigger: SWAP_HANDS
+    cooldown: 60
+    range: 30
+    mark_seconds: 15
+    beschreibung: "Teleportiert dich **hinter** den Gegner, den du **markiert** hast (bis **30 Blöcke**). Deine Treffer markieren Gegner - **nur du** siehst die Markierung."
+  backstep:
+    name: "Backstep"
+    cooldown: 15
+    multiplier: 3.0
+    only_players: true
+    back_angle: 0.35        # wie genau "von hinten" sein muss (0 = seitlich reicht, 1 = genau von hinten)
+    beschreibung: "Triffst du einen Spieler **in den Rücken**, macht der Schlag **3x Schaden**."

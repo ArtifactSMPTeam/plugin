@@ -1,0 +1,55 @@
+# ===================================================================
+#  Donnerhammer - Streitkolben (Basis: Mace, damit Smash-Angriffe und Dichte funktionieren)
+#  cooldown = Sekunden | *_ticks = Ticks (20 = 1 s) | Schaden 2.0 = 1 Herz
+#  trigger: RIGHT_CLICK | SNEAK_RIGHT_CLICK | SWAP_HANDS (F) | SNEAK_SWAP_HANDS (Schleichen + F)
+#  beschreibung: **Text** wird im Tooltip weiss hervorgehoben. enabled: false schaltet eine Faehigkeit ab.
+#  Aenderungen: /waffe reload, dann die Waffe neu geben (/waffe give ...).
+# ===================================================================
+# Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann als .bak gesichert)
+config_version: 2
+
+item:
+  material: MACE
+  model: smp:donnerhammer
+  name: "<gradient:#fff3a0:#5cc8ff>Donnerhammer</gradient>"
+  beschreibung:
+    - "Jeder Schlag ruft den Donner."
+  unbreakable: true
+  attack_damage: 6.0      # wie Vanilla-Mace
+  attack_speed: 0.6
+  enchantments:
+    density: 4
+    looting: 3
+
+faehigkeiten:
+  blitzschlag:
+    name: "Blitzschlag"
+    trigger: RIGHT_CLICK
+    cooldown: 120
+    range: 20
+    damage: 8.0
+    stun_ticks: 40
+    splash_radius: 2.5
+    beschreibung: "Ruft einen **Blitz** auf das anvisierte Ziel oder die anvisierte Stelle (bis **20 Blöcke**): **4 Herzen** Schaden und **2 Sek. Betäubung**."
+  statische_ladung:
+    name: "Statische Ladung"
+    trigger: SNEAK_RIGHT_CLICK
+    cooldown: 45
+    hits: 3
+    bonus_damage: 2.0
+    beschreibung: "Deine **nächsten 3 Treffer** verursachen **+1 Herz** Schaden."
+  schockwelle:
+    name: "Schockwelle"
+    cooldown: 90
+    min_fall: 8
+    radius: 6.0
+    knockback: 1.2
+    slow_ticks: 100
+    beschreibung: "Landest du nach einem Sturz aus über **8 Blöcken**, schleudert eine Schockwelle Gegner im Umkreis von **6 Blöcken** weg und gibt ihnen **Langsamkeit II** für **5 Sek.**"
+  donnerschlag:
+    name: "Donnerschlag"
+    min_fall: 1.5
+    damage: 4.0
+    fire_ticks: 60
+    real_lightning: false   # true = echter Blitz (kann auch dich und Tiere treffen)
+    beschreibung: "Jeder **Smash-Treffer im Fallen** ruft einen **Blitz** auf das getroffene Ziel."

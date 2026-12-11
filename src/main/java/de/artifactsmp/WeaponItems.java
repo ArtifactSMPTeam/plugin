@@ -1,0 +1,225 @@
+package de.artifactsmp;
+
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.MiniMessage;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Registry;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeModifier;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.enchantments.Enchantment;
+import org.bukkit.inventory.EquipmentSlotGroup;
+import org.bukkit.inventory.ItemFlag;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataType;
+
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+/** Baut die Waffen-Items (Name, Modell, Werte, Verzauberungen, Tooltip) und erkennt sie wieder. */
+public final class WeaponItems {
+
+    private static final MiniMessage MM = MiniMessage.miniMessage();
+    // Farben wie im Tooltip-Vorbild
+    private static final String HEAD = "#ff4fd8";   // Name der Faehigkeit
+    private static final String META = "#8c6f8c";   // Uhr + Abklingzeit
+    private static final String TRIG = "#c04fbf";   // Taste
+    private static final String TEXT = "#d6cfd6";   // Beschreibung
+    private static final Map<String, String> NAMES = Map.ofEntries(
+            Map.entry("sharpness", "Schärfe"), Map.entry("smite", "Bann"),
+            Map.entry("bane_of_arthropods", "Nemesis der Gliederfüßer"), Map.entry("fire_aspect", "Verbrennung"),
+            Map.entry("knockback", "Rückstoß"), Map.entry("looting", "Plünderung"),
+            Map.entry("sweeping_edge", "Schwungkraft"), Map.entry("density", "Dichte"),
+            Map.entry("breach", "Bresche"), Map.entry("wind_burst", "Windstoß"),
+            Map.entry("unbreaking", "Haltbarkeit"), Map.entry("mending", "Reparatur"));
+
+    private final ArtifactSMP plugin;
+    private final NamespacedKey idKey;
+
+    public WeaponItems(ArtifactSMP plugin) {
+        this.plugin = plugin;
+        this.idKey = new NamespacedKey(plugin, "waffe");
+    }
+
+    public ItemStack create(WeaponType t) {
+        WeaponConfig c = plugin.config(t);
+        YamlConfiguration y = c.yaml();
+        Material mat = Material.matchMaterial(y.getString("item.material", "NETHERITE_SWORD"));
+        if (mat == null) mat = Material.NETHERITE_SWORD;
+        ItemStack it = new ItemStack(mat);
+        ItemMeta m = it.getItemMeta();
+
+        m.displayName(MM.deserialize(y.getString("item.name", t.id)));
+        NamespacedKey model = NamespacedKey.fromString(c.model());
+        if (model != null) m.setItemModel(model);
+        m.getPersistentDataContainer().set(idKey, PersistentDataType.STRING, t.id);
+        m.setUnbreakable(y.getBoolean("item.unbreakable", true));
+
+        // Angriffswerte als Gesamtwerte (Spieler-Grundwerte: 1 Schaden, 4 Angriffe/s)
+        m.addAttributeModifier(Attribute.ATTACK_DAMAGE, new AttributeModifier(new NamespacedKey(plugin, t.id + "_damage"),
+                y.getDouble("item.attack_damage", 8.0) - 1.0, AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND));
+        m.addAttributeModifier(Attribute.ATTACK_SPEED, new AttributeModifier(new NamespacedKey(plugin, t.id + "_speed"),
+                y.getDouble("item.attack_speed", 1.6) - 4.0, AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND));
+
+        List<Component> lore = new ArrayList<>();
+        for (String line : y.getStringList("item.beschreibung")) lore.add(MM.deserialize("<!italic><gray>" + MM.escapeTags(line)));
+
+        ConfigurationSection ench = y.getConfigurationSection("item.enchantments");
+        if (ench != null) {
+            for (String key : ench.getKeys(false)) {
+                String k = key.toLowerCase(Locale.ROOT);
+                Enchantment e = Registry.ENCHANTMENT.get(NamespacedKey.minecraft(k));
+                int lvl = ench.getInt(key);
+                if (e == null || lvl <= 0) {
+                    plugin.getLogger().warning(t.fileName() + ": unbekannte Verzauberung '" + key + "'");
+                    continue;
+                }
+                m.addEnchant(e, lvl, true);
+                String color = lvl > e.getMaxLevel() ? "<gold>" : "<gray>";
+                lore.add(MM.deserialize("<!italic>" + color + NAMES.getOrDefault(k, key) + " " + roman(lvl)));
+            }
+        }
+
+        ConfigurationSection abil = c.abilities();
+        if (abil != null) {
+            for (String key : abil.getKeys(false)) {
+                ConfigurationSection a = abil.getConfigurationSection(key);
+                if (a == null || !a.getBoolean("enabled", true)) continue;
+                lore.add(Component.empty());
+                lore.add(MM.deserialize("<!italic><" + HEAD + "><bold>" + MM.escapeTags(a.getString("name", key).toUpperCase(Locale.GERMAN))));
+                int cd = a.getInt("cooldown", 0);
+                Trigger tr = Trigger.parse(a.getString("trigger"), null);
+                String meta = (cd > 0 ? "<" + META + ">⏲ " + cd + "s " : "") + "<" + TRIG + ">▸ " + (tr == null ? "PASSIV" : tr.label());
+                lore.add(MM.deserialize("<!italic>" + meta));
+                for (String l : wrap(a.getString("beschreibung", ""), plugin.getConfig().getInt("lore.wrap_width", 46))) {
+                    lore.add(MM.deserialize("<!italic><" + TEXT + ">" + l));
+                }
+            }
+        }
+        m.lore(lore);
+        m.addItemFlags(ItemFlag.HIDE_ENCHANTS, ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_UNBREAKABLE);
+        it.setItemMeta(m);
+        return it;
+    }
+
+    /** Ersetzt alle Plugin-Waffen im Inventar durch neu gebaute (neue Config-Werte). Gibt die Anzahl zurueck. */
+    public int refresh(org.bukkit.entity.Player p) {
+        NamespacedKey rewindKey = new NamespacedKey(plugin, "rewind_uid");
+        org.bukkit.inventory.PlayerInventory inv = p.getInventory();
+        ItemStack[] contents = inv.getContents();
+        int n = 0;
+        for (int i = 0; i < contents.length; i++) {
+            ItemStack it = contents[i];
+            if (it == null || !it.hasItemMeta()) continue;
+            String id = it.getItemMeta().getPersistentDataContainer().get(idKey, PersistentDataType.STRING);
+            WeaponType t = WeaponType.byId(id);
+            if (t == null) continue;
+            ItemStack fresh = create(t);
+            fresh.setAmount(it.getAmount());
+            String uid = it.getItemMeta().getPersistentDataContainer().get(rewindKey, PersistentDataType.STRING);
+            if (uid != null) {
+                ItemMeta fm = fresh.getItemMeta();
+                fm.getPersistentDataContainer().set(rewindKey, PersistentDataType.STRING, uid);
+                fresh.setItemMeta(fm);
+            }
+            inv.setItem(i, fresh);
+            n++;
+        }
+        return n;
+    }
+
+    /** Erkennt eine Waffe am Plugin-Tag oder - fuer /give-Items - am item_model. */
+    public WeaponType identify(ItemStack it) {
+        if (it == null || it.getType().isAir() || !it.hasItemMeta()) return null;
+        if (!materials().contains(it.getType())) return null;
+        ItemMeta m = it.getItemMeta();
+        String id = m.getPersistentDataContainer().get(idKey, PersistentDataType.STRING);
+        if (id != null) return WeaponType.byId(id);
+        if (m.hasItemModel()) {
+            NamespacedKey k = m.getItemModel();
+            if (k != null) {
+                for (WeaponType t : WeaponType.values()) if (k.toString().equalsIgnoreCase(plugin.config(t).model())) return t;
+            }
+        }
+        return null;
+    }
+
+    private Set<Material> materials() {
+        Set<Material> set = EnumSet.noneOf(Material.class);
+        for (WeaponType t : WeaponType.values()) {
+            Material mat = Material.matchMaterial(plugin.config(t).yaml().getString("item.material", "NETHERITE_SWORD"));
+            if (mat != null) set.add(mat);
+        }
+        return set;
+    }
+
+    private static String roman(int n) {
+        String[] r = {"", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"};
+        return n >= 0 && n < r.length ? r[n] : String.valueOf(n);
+    }
+
+    /** Zeilenumbruch; **Text** wird weiss hervorgehoben. */
+    static List<String> wrap(String text, int width) {
+        record Tok(String s, boolean hl, boolean space) {
+        }
+        List<Tok> toks = new ArrayList<>();
+        StringBuilder cur = new StringBuilder();
+        boolean hl = false;
+        boolean curHl = false;
+        boolean curSpace = false;
+        boolean pending = false;
+        for (int i = 0; i < text.length(); i++) {
+            if (text.startsWith("**", i)) {
+                if (cur.length() > 0) {
+                    toks.add(new Tok(cur.toString(), curHl, curSpace));
+                    cur.setLength(0);
+                }
+                hl = !hl;
+                i++;
+                continue;
+            }
+            char ch = text.charAt(i);
+            if (ch == ' ') {
+                if (cur.length() > 0) {
+                    toks.add(new Tok(cur.toString(), curHl, curSpace));
+                    cur.setLength(0);
+                }
+                pending = true;
+                continue;
+            }
+            if (cur.length() == 0) {
+                curHl = hl;
+                curSpace = pending && !toks.isEmpty();
+                pending = false;
+            }
+            cur.append(ch);
+        }
+        if (cur.length() > 0) toks.add(new Tok(cur.toString(), curHl, curSpace));
+
+        List<String> lines = new ArrayList<>();
+        StringBuilder line = new StringBuilder();
+        int len = 0;
+        for (Tok t : toks) {
+            int add = (t.space() && len > 0 ? 1 : 0) + t.s().length();
+            if (len > 0 && t.space() && len + add > width) {
+                lines.add(line.toString());
+                line.setLength(0);
+                len = 0;
+                add = t.s().length();
+            }
+            if (t.space() && len > 0) line.append(' ');
+            String esc = MM.escapeTags(t.s());
+            line.append(t.hl() ? "<white>" + esc + "</white>" : esc);
+            len += add;
+        }
+        if (len > 0) lines.add(line.toString());
+        return lines;
+    }
+}

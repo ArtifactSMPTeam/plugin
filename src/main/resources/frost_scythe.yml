@@ -1,0 +1,49 @@
+# ===================================================================
+#  Frost-Scythe
+#  cooldown = Sekunden | *_ticks = Ticks (20 = 1 s) | Schaden 2.0 = 1 Herz
+#  trigger: RIGHT_CLICK | SNEAK_RIGHT_CLICK | SWAP_HANDS (F) | SNEAK_SWAP_HANDS (Schleichen + F)
+#  beschreibung: **Text** wird im Tooltip weiss hervorgehoben. enabled: false schaltet eine Faehigkeit ab.
+#  Aenderungen: /waffe reload, dann die Waffe neu geben (/waffe give ...).
+# ===================================================================
+# Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann als .bak gesichert)
+config_version: 2
+
+item:
+  material: NETHERITE_SWORD
+  model: smp:frost_scythe
+  name: "<gradient:#e8f9ff:#4a90d9>Frost-Scythe</gradient>"
+  beschreibung:
+    - "Eine Sense aus ewigem Eis."
+  unbreakable: true
+  attack_damage: 8.0
+  attack_speed: 1.6
+  enchantments:
+    sweeping_edge: 3
+    looting: 3
+
+faehigkeiten:
+  frost_nova:
+    name: "Frost-Nova"
+    trigger: RIGHT_CLICK
+    cooldown: 45
+    radius: 6.0
+    damage: 2.0
+    duration: 6
+    beschreibung: "Eine **Eisexplosion** um dich herum: Alles im Umkreis von **6 Blöcken** erleidet **1 Herz** Schaden und hat **6 Sekunden Langsamkeit V**."
+  scythe_throw:
+    name: "Scythe-Throw"
+    trigger: SNEAK_RIGHT_CLICK
+    cooldown: 60
+    range: 8.0
+    hit_radius: 0.75
+    damage: 6.0
+    size: 0.6
+    beschreibung: "Wirft die Sense **8 Blöcke** weit - sie **dreht sich** wie ein Schild durch die Luft, trifft alle in ihrer Bahn mit **3 Herzen** und **kehrt zu dir zurück**."
+  cyclone_spin:
+    name: "Cyclone-Spin"
+    combo: 5
+    combo_window_seconds: 3.0
+    spins: 1
+    damage: 4.0
+    radius: 3.5
+    beschreibung: "Nach **5 Treffern in Folge** drehst du dich um **360°** und triffst alles um dich herum mit **2 Herzen** Schaden."

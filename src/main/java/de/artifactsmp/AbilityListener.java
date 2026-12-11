@@ -1,0 +1,138 @@
+package de.artifactsmp;
+
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
+import org.bukkit.event.Event;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerMoveEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerSwapHandItemsEvent;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
+
+/** Leitet Tasten, Treffer und Schaden an die passende Waffe weiter. */
+public final class AbilityListener implements Listener {
+
+    private final ArtifactSMP plugin;
+
+    public AbilityListener(ArtifactSMP plugin) {
+        this.plugin = plugin;
+    }
+
+    private final java.util.Map<java.util.UUID, Long> lastFire = new java.util.HashMap<>();
+
+    /** Loest eine Taste aus - hoechstens einmal pro Tick (Rechtsklick auf Spieler schickt zwei Pakete). */
+    private void fire(Player p, Trigger t, ItemStack item, WeaponType type) {
+        long now = System.currentTimeMillis();
+        Long last = lastFire.get(p.getUniqueId());
+        if (last != null && now - last < 120) return;
+        lastFire.put(p.getUniqueId(), now);
+        plugin.handler(type).onTrigger(p, t, item);
+    }
+
+    private boolean canUse(Player p) {
+        return p.hasPermission("artifactsmp.use") && p.getGameMode() != GameMode.SPECTATOR && !plugin.stun().isStunned(p);
+    }
+
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onInteract(PlayerInteractEvent e) {
+        Player p = e.getPlayer();
+        // Bergspalter im Inventar: Schild kann nicht benutzt werden
+        if (e.getItem() != null && e.getItem().getType() == Material.SHIELD
+                && plugin.handler(WeaponType.BERGSPALTER) instanceof BergspalterHandler b && b.blocksShield(p)) {
+            e.setUseItemInHand(Event.Result.DENY);
+            return;
+        }
+        if (e.getHand() != EquipmentSlot.HAND) return;
+        Action a = e.getAction();
+        if (a != Action.RIGHT_CLICK_AIR && a != Action.RIGHT_CLICK_BLOCK) return;
+        ItemStack item = p.getInventory().getItemInMainHand();
+        WeaponType t = plugin.items().identify(item);
+        if (t == null) return;
+        // Truhen, Tueren usw. normal oeffnen lassen
+        if (a == Action.RIGHT_CLICK_BLOCK && !p.isSneaking() && e.getClickedBlock() != null
+                && e.getClickedBlock().getType().isInteractable()) return;
+        if (!canUse(p)) return;
+        fire(p, p.isSneaking() ? Trigger.SNEAK_RIGHT_CLICK : Trigger.RIGHT_CLICK, item, t);
+    }
+
+    /** Rechtsklick direkt auf ein Lebewesen (z. B. Gegner in Nahkampfreichweite). */
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onInteractEntity(org.bukkit.event.player.PlayerInteractEntityEvent e) {
+        if (e.getHand() != EquipmentSlot.HAND) return;
+        Player p = e.getPlayer();
+        ItemStack item = p.getInventory().getItemInMainHand();
+        WeaponType t = plugin.items().identify(item);
+        if (t == null || !canUse(p)) return;
+        fire(p, p.isSneaking() ? Trigger.SNEAK_RIGHT_CLICK : Trigger.RIGHT_CLICK, item, t);
+    }
+
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onSwap(PlayerSwapHandItemsEvent e) {
+        Player p = e.getPlayer();
+        ItemStack held = e.getOffHandItem(); // war vorher in der Haupthand
+        WeaponType t = plugin.items().identify(held);
+        if (t == null) return;
+        if (plugin.getConfig().getBoolean("cancel_swap_hands", true)) e.setCancelled(true);
+        if (!canUse(p)) return;
+        fire(p, p.isSneaking() ? Trigger.SNEAK_SWAP_HANDS : Trigger.SWAP_HANDS, held, t);
+    }
+
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void onDamage(EntityDamageEvent e) {
+        if (!(e.getEntity() instanceof Player p)) return;
+        if (e.getCause() == EntityDamageEvent.DamageCause.FALL && plugin.fallGuard().active(p.getUniqueId())) {
+            e.setCancelled(true);
+            return;
+        }
+        for (WeaponHandler h : plugin.handlers()) {
+            if (h.absorbs(p, e)) {
+                e.setCancelled(true);
+                return;
+            }
+        }
+        WeaponType t = plugin.items().identify(p.getInventory().getItemInMainHand());
+        if (t != null) plugin.handler(t).onDamaged(p, e);
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onHit(EntityDamageByEntityEvent e) {
+        if (!(e.getDamager() instanceof Player p)) return;
+        if (plugin.stun().isStunned(p)) {
+            e.setCancelled(true);
+            return;
+        }
+        if (Dmg.active() || e.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
+        if (!(e.getEntity() instanceof LivingEntity victim)) return;
+        WeaponType t = plugin.items().identify(p.getInventory().getItemInMainHand());
+        if (t != null && p.hasPermission("artifactsmp.use")) plugin.handler(t).onHit(p, victim, e);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onMove(PlayerMoveEvent e) {
+        if (!plugin.stun().isStunned(e.getPlayer())) return;
+        Location from = e.getFrom();
+        Location to = e.getTo();
+        if (from.getX() == to.getX() && from.getZ() == to.getZ() && to.getY() <= from.getY()) return;
+        Location n = from.clone();
+        n.setY(Math.min(from.getY(), to.getY()));
+        n.setYaw(to.getYaw());
+        n.setPitch(to.getPitch());
+        e.setTo(n);
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent e) {
+        plugin.stun().clear(e.getPlayer().getUniqueId());
+        lastFire.remove(e.getPlayer().getUniqueId());
+    }
+}
