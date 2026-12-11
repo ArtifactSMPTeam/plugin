@@ -31,7 +31,7 @@ Fähigkeiten benutzen: `artifactsmp.use` (Standard: alle).
 ## Steuerung
 | Waffe | Rechtsklick | Schleichen + Rechtsklick | F | Passiv |
 |---|---|---|---|---|
-| Bergspalter | Damage Immunity | Stun-Slam (im Fall > 10 Blöcke) | Yeet | Zweihänder |
+| Bergspalter | Damage Immunity | Stun-Slam | Yeet | Zweihänder |
 | Blutmond-Katana | Iaido-Schnitt | Parade | Blutmond-Rausch | – |
 | Chronos-Zepter | Zeitstopp (Zeitlupen-Zone) | Zeit-Controll | Rewind | Zeitfluss, Déjà-vu |
 | Frost-Scythe | Frost-Nova | Scythe-Throw | – | Cyclone-Spin |

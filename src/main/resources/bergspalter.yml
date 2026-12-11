@@ -6,7 +6,7 @@
 #  Aenderungen: /waffe reload, dann die Waffe neu geben (/waffe give ...).
 # ===================================================================
 # Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann als .bak gesichert)
-config_version: 4
+config_version: 5
 
 item:
   material: NETHERITE_SWORD
@@ -46,14 +46,14 @@ faehigkeiten:
       de: "Stun-Slam"
     trigger: SNEAK_RIGHT_CLICK
     cooldown: 600
-    min_fall: 10
+    min_fall: 0             # 0 = jederzeit; >0 = nur nach Sturz aus so vielen Bloecken
     radius: 5.0
     damage: 6.0
     stun_ticks: 60
     knockback: 1.5
     description:
-      en: "If you fall more than **10 blocks**, you smash into the ground: enemies nearby are **stunned for 3 s**, knocked back **7 blocks** and take **3 hearts** of damage."
-      de: "Fällst du aus über **10 Blöcken**, schmetterst du in den Boden: Gegner im Umkreis werden **3 Sek. betäubt**, **7 Blöcke** weggeschleudert und erleiden **3 Herzen** Schaden."
+      en: "You **smash into the ground** - in the air you plunge down first: enemies nearby are **stunned for 3 s**, knocked back **7 blocks** and take **3 hearts** of damage."
+      de: "Du **schmetterst in den Boden** - in der Luft stürzt du vorher nach unten: Gegner im Umkreis werden **3 Sek. betäubt**, **7 Blöcke** weggeschleudert und erleiden **3 Herzen** Schaden."
   yeet:
     name:
       en: "Yeet"

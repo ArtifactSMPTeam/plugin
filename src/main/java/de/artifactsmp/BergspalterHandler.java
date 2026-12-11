@@ -44,12 +44,18 @@ public final class BergspalterHandler extends BaseHandler {
 
     private void slam(Player p) {
         if (!ready(p, "stun_slam", "Stun-Slam")) return;
-        double minFall = num("stun_slam", "min_fall", 10);
-        if (Fx.onGround(p) || p.getFallDistance() < minFall) {
+        double minFall = num("stun_slam", "min_fall", 0);   // 0 = jederzeit
+        boolean ground = Fx.onGround(p);
+        if (minFall > 0 && (ground || p.getFallDistance() < minFall)) {
             info(p, msg(p, "stun_slam_fall", title(p, "stun_slam", "Stun-Slam"), (int) minFall));
             return;
         }
         start(p, "stun_slam", 600);
+        if (ground) {                       // am Boden: sofort einschlagen
+            used(p, "stun_slam", "Stun-Slam", C);
+            impact(p);
+            return;
+        }
         plugin.fallGuard().add(p.getUniqueId(), 8000);
         used(p, "stun_slam", "Stun-Slam", C);
         new BukkitRunnable() {
