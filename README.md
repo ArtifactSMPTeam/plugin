@@ -31,6 +31,12 @@ passen sich automatisch an die Sprache ihres Besitzers an.
 Waffen-IDs: `bergspalter`, `blutmond_katana`, `chronos_zepter`, `frost_scythe`, `donnerhammer`, `shadow_blade`, `dragons_crossbow`, `poseidons_trident`.
 Fähigkeiten benutzen: `artifactsmp.use` (Standard: alle).
 
+## Updates ohne Neustart
+Neue `ArtifactSMP-plugin-*.jar` einfach zusätzlich in `plugins/` legen (die alte darf liegen bleiben), neue
+`resourcepack.zip` nach `plugins/ArtifactSMP-plugin/`, dann **`/load`**. Das Plugin erkennt die neuere Jar, entlädt
+die alte Version, verschiebt die alte Jar nach `plugins/ArtifactSMP-plugin/old-jars/` und startet die neue -
+inklusive neuem Resourcepack für alle Online-Spieler. Geht nur ab Version 1.15.0 (einmal neu starten, um sie zu installieren).
+
 ## Steuerung
 | Waffe | Rechtsklick | Schleichen + Rechtsklick | F | Passiv |
 |---|---|---|---|---|

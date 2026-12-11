@@ -18,12 +18,16 @@ public final class ArtifactSMP extends JavaPlugin {
     private WeaponItems items;
     private RewindManager rewind;
     private ResourcePackManager packs;
+    private long jarStamp;
     private Languages languages;
     private MaceManager maces;
     private CombatManager combat;
 
     @Override
     public void onEnable() {
+        jarStamp = getFile().lastModified();
+        // alte, liegengebliebene Jars dieses Plugins wegraeumen (sonst laedt der Server beim Neustart evtl. die falsche)
+        for (java.io.File f : HotSwap.leftovers(this, getFile())) HotSwap.moveToOld(f, getDataFolder(), getLogger());
         saveDefaultConfig();
         addNewConfigKeys();
         reloadWeaponConfigs();
@@ -98,6 +102,34 @@ public final class ArtifactSMP extends JavaPlugin {
         getServer().getScheduler().runTaskTimer(this, () -> rewind.snapshotAll(), 100L, interval);
         getServer().getScheduler().runTaskTimer(this, () -> handlers.values().forEach(WeaponHandler::tick), 20L, 10L);
         getLogger().info("ArtifactSMP aktiv - " + handlers.size() + " Waffen geladen.");
+        afterHotSwap();
+    }
+
+    /** Wurde diese Version per /load eingewechselt: Items/Pack der Online-Spieler aktualisieren und Bescheid geben. */
+    private void afterHotSwap() {
+        String from = System.getProperty(HotSwap.PROP_FROM);
+        if (from == null) return;
+        String oldHash = System.getProperty(HotSwap.PROP_HASH, "");
+        String senderName = System.getProperty(HotSwap.PROP_SENDER, "");
+        System.clearProperty(HotSwap.PROP_FROM);
+        System.clearProperty(HotSwap.PROP_HASH);
+        System.clearProperty(HotSwap.PROP_SENDER);
+        getServer().getScheduler().runTask(this, () -> {
+            int items = 0, resent = 0;
+            boolean packChanged = packs != null && packs.ready() && !packs.hash().equals(oldHash);
+            for (org.bukkit.entity.Player p : getServer().getOnlinePlayers()) {
+                items += this.items.refresh(p);
+                if (packChanged && packs.send(p)) resent++;
+            }
+            org.bukkit.command.CommandSender s = getServer().getPlayerExact(senderName);
+            if (s == null) s = getServer().getConsoleSender();
+            Lang l = languages.of(s);
+            net.kyori.adventure.text.format.NamedTextColor g = net.kyori.adventure.text.format.NamedTextColor.GREEN;
+            s.sendMessage(net.kyori.adventure.text.Component.text(Messages.t(l, "update_done", from, getPluginMeta().getVersion()), g));
+            s.sendMessage(net.kyori.adventure.text.Component.text(Messages.t(l, "reloaded_items", items), g));
+            s.sendMessage(net.kyori.adventure.text.Component.text(Messages.t(l, "reloaded_pack", packs == null ? "-" : packs.status()), g));
+            if (packChanged) s.sendMessage(net.kyori.adventure.text.Component.text(Messages.t(l, "reloaded_sent", resent), g));
+        });
     }
 
     @Override
@@ -109,6 +141,17 @@ public final class ArtifactSMP extends JavaPlugin {
 
     /** /load und /waffe reload: Configs, Waffen-Configs und Resourcepack ohne Neustart neu laden. */
     public void reloadAll(org.bukkit.command.CommandSender s) {
+        // Neue Plugin-Jar im plugins-Ordner? Dann ohne Neustart einwechseln (die neue Version laedt alles frisch)
+        java.io.File newer = HotSwap.findNewer(this, getFile(), jarStamp);
+        if (newer != null) {
+            String[] d = HotSwap.describe(newer);
+            String ver = d == null ? newer.getName() : d[1];
+            getLogger().info("Neue Version " + ver + " (" + newer.getName() + ") wird ohne Neustart geladen ...");
+            if (s != null) s.sendMessage(net.kyori.adventure.text.Component.text(Messages.t(languages.of(s), "update_found", ver),
+                    net.kyori.adventure.text.format.NamedTextColor.YELLOW));
+            HotSwap.swap(this, getFile(), newer, getDataFolder(), s, packs == null ? "" : packs.hash());
+            return;
+        }
         net.kyori.adventure.text.format.NamedTextColor g = net.kyori.adventure.text.format.NamedTextColor.GREEN;
         net.kyori.adventure.text.format.NamedTextColor y = net.kyori.adventure.text.format.NamedTextColor.YELLOW;
         saveDefaultConfig();

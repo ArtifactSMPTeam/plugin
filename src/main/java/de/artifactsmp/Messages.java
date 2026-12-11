@@ -96,6 +96,8 @@ public final class Messages {
         put("reloaded_items", " - {0} weapons in inventories updated", " - {0} Waffen in Inventaren aktualisiert");
         put("reloaded_pack", " - Resource pack: {0}", " - Resourcepack: {0}");
         put("reloaded_sent", " - new pack sent to {0} players", " - neues Pack an {0} Spieler gesendet");
+        put("update_found", "New plugin version {0} found - switching without restart ...", "Neue Plugin-Version {0} gefunden - wird ohne Neustart geladen ...");
+        put("update_done", "ArtifactSMP updated without restart: {0} -> {1}", "ArtifactSMP ohne Neustart aktualisiert: {0} -> {1}");
     }
 
     private Messages() {
