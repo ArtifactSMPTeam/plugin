@@ -58,7 +58,8 @@ def obsidian():
 
 
 TILEPOS = {"obsidian": (0, 0), "obsidian_edge": (1, 0), "lava": (2, 0), "bone": (3, 0),
-           "membrane": (0, 1), "gold": (1, 1), "string": (2, 1), "eye": (3, 1), "ember": (0, 2)}
+           "membrane": (0, 1), "gold": (1, 1), "string": (2, 1), "eye": (3, 1), "ember": (0, 2),
+           "hot": (1, 2), "hot_edge": (2, 2)}
 BASE = {
     "obsidian": obsidian(),
     "obsidian_edge": quant(0.6 * vnoise(5, 5) + 0.4 * rng.random((TILE, TILE)), ["#3a2357", "#4a2d6e", "#5b3885", "#6d469c"]),
@@ -68,6 +69,20 @@ BASE = {
     "string": quant(rng.random((TILE, TILE)), ["#2b2a2a", "#3a3838", "#4a4646"]),
     "ember": quant(0.6 * vnoise(4, 4) + 0.4 * rng.random((TILE, TILE)), ["#3b0a0a", "#5a0f0f", "#7a1a10"]),
 }
+# Glühender Drachenkopf (geladen): Obsidian mit leuchtenden Lava-Rissen
+def hot(base, seed):
+    a = base.copy()
+    n = vnoise(4, 4)
+    crack = np.abs(n - 0.5) < 0.09
+    a = a * 0.5 + hx("#a8320c") * 0.7
+    a[crack] = hx("#ffd36a")
+    a[np.abs(n - 0.5) < 0.03] = hx("#fff2b0")
+    speck(a, "#ff9a2a", 30, seed)
+    return np.clip(a, 0, 255)
+
+
+BASE["hot"] = hot(BASE["obsidian"], 41)
+BASE["hot_edge"] = hot(BASE["obsidian_edge"], 42)
 # Flughaut: Verlauf von dunkelrot (innen) nach orange (aussen) mit Adern
 mem = np.zeros((TILE, TILE, 3))
 for y in range(TILE):
@@ -84,6 +99,8 @@ def frame_tile(name, k):
     ph = 2 * math.pi * k / N
     if name == "lava":                        # Lava fliesst
         a = np.roll(a, int(round(k * TILE / N)), axis=0) * (1 + 0.12 * math.sin(ph))
+    elif name in ("hot", "hot_edge"):          # Kopf pulsiert
+        a = a * (1 + 0.18 * math.sin(ph))
     elif name == "membrane":                  # Flughaut glueht leicht
         a = a * (1 + 0.15 * math.sin(ph))
     elif name == "ember":                     # Glut flackert
@@ -130,16 +147,16 @@ def base_parts():
     box(-0.65, 0.65, 5.4, 7.2, -2.9, -1.0, "obsidian")
     box(-0.72, 0.72, 5.9, 6.3, -2.5, -2.2, "gold")
     # Drachenkopf
-    box(-1.3, 1.3, 16.5, 18.0, -1.2, 1.2, "obsidian_edge")
-    box(-1.7, 1.7, 18.0, 20.2, -1.4, 1.4, "obsidian")
-    box(-1.15, 1.15, 20.2, 22.4, -0.95, 0.85, "obsidian")
-    box(-0.95, 0.95, 19.5, 22.0, -1.6, -0.95, "obsidian_edge")
-    box(-0.75, 0.75, 21.0, 22.45, -0.95, -0.75, "lava")             # glühendes Maul
-    box(0.45, 0.85, 22.4, 22.6, 0.2, 0.55, "ember", mirror=True)     # Nüstern
-    box(1.7, 1.85, 19.2, 19.9, 0.3, 0.9, "eye", mirror=True)         # Augen seitlich
-    box(0.95, 1.5, 19.3, 20.0, 1.4, 1.52, "eye", mirror=True)        # Augen oben
+    box(-1.3, 1.3, 16.5, 18.0, -1.2, 1.2, "obsidian_edge#head")
+    box(-1.7, 1.7, 18.0, 20.2, -1.4, 1.4, "obsidian#head")
+    box(-1.15, 1.15, 20.2, 22.4, -0.95, 0.85, "obsidian#head")
+    box(-0.95, 0.95, 19.5, 22.0, -1.6, -0.95, "obsidian_edge#head")
+    box(-0.75, 0.75, 21.0, 22.45, -0.95, -0.75, "lava#head")             # glühendes Maul
+    box(0.45, 0.85, 22.4, 22.6, 0.2, 0.55, "ember#head", mirror=True)     # Nüstern
+    box(1.7, 1.85, 19.2, 19.9, 0.3, 0.9, "eye#head", mirror=True)         # Augen seitlich
+    box(0.95, 1.5, 19.3, 20.0, 1.4, 1.52, "eye#head", mirror=True)        # Augen oben
     for u0, t0, d0 in ((1.3, 17.2, 1.1), (1.7, 16.2, 1.4), (2.1, 15.2, 1.7)):   # Hörner
-        box(u0, u0 + 0.45, t0, t0 + 1.2, d0, d0 + 0.6, "bone", mirror=True)
+        box(u0, u0 + 0.45, t0, t0 + 1.2, d0, d0 + 0.6, "bone#head", mirror=True)
     wing(box)
     return E, box
 
@@ -215,8 +232,20 @@ def bolt_parts(box):
     box(0.3, 0.75, 8.6, 9.8, 1.17, 1.42, "membrane@2", mirror=True)  # Federn
 
 
+HOT = {"obsidian": "hot", "obsidian_edge": "hot_edge"}
+
+
 def build(variant):
     E, box = base_parts()
+    out = []
+    for e in E:                       # Kopfteile: geladen glühend, sonst normal
+        mat = e[6]
+        if mat.endswith("#head"):
+            mat = mat[:-5]
+            if variant == "loaded":
+                mat = HOT.get(mat, mat) + "#glow"
+        out.append(e[:6] + (mat,))
+    E[:] = out
     if variant == "loaded":
         bolt_parts(box)
     return E
@@ -229,6 +258,7 @@ uvrng = np.random.default_rng(5)
 
 def face_uv(face, e):
     u1, u2, t1, t2, d1, d2, mat = e
+    mat = mat.split("#")[0]
     wx, wy, wz = u2 - u1, t2 - t1, d2 - d1
     w, h = {"north": (wx, wy), "south": (wx, wy), "east": (wz, wy), "west": (wz, wy), "up": (wx, wz), "down": (wx, wz)}[face]
     cw, ch = max(1, min(TILE, round(w * 2))), max(1, min(TILE, round(h * 2)))
@@ -250,13 +280,17 @@ def model(variant):
     els = []
     for i, e in enumerate(E):
         u1, u2, t1, t2, d1, d2, mat = e
-        els.append({
-            "name": f"{mat.split('@')[0]}_{i}",
+        glow = mat.endswith("#glow")
+        el = {
+            "name": f"{mat.split('#')[0].split('@')[0]}_{i}",
             "from": [r(8 + u1), r(8 + t1 - 11), r(8 + d1)],
             "to": [r(8 + u2), r(8 + t2 - 11), r(8 + d2)],
             "rotation": {"angle": 45, "axis": "z", "origin": [8, 8, 8]},   # Spitze nach oben links wie das Vanilla-Armbrust-Bild
             "faces": {f: {"uv": face_uv(f, e), "texture": "#0"} for f in FACES},
-        })
+        }
+        if glow:
+            el["light_emission"] = 15      # leuchtet auch im Dunkeln
+        els.append(el)
     for el in els:
         assert all(-16 <= v <= 32 for v in el["from"] + el["to"]), el
     # GUI: zusaetzlich -90 Grad gedreht (Spitze oben rechts); Umrisse in 16x16 einpassen

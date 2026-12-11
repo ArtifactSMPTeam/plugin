@@ -49,6 +49,8 @@ combat:
   tag_on_mob_damage: false  # auch Treffer von Monstern zaehlen
   end_on_opponent_death: true   # stirbt (oder geht) dein letzter Gegner, bist du sofort aus dem Kampf
   block_tnt_minecart_hotbar: true   # im Kampf keine TNT-Loren in Hotbar/Zweithand (werden beim Kampfbeginn fallen gelassen)
+  block_attribute_swapping: true    # kein "Attribute Swapping": Nahkampftreffer direkt nach Item-/Handwechsel zaehlen nicht (gilt immer, nicht nur im Kampf)
+  attribute_swap_ms: 150            # so lange (Millisekunden) nach einem Wechsel zaehlt ein Schlag nicht (50 = 1 Tick)
 
 trust:
   request_seconds: 120      # so lange bleibt eine /trust-Anfrage offen

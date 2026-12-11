@@ -65,6 +65,8 @@ Items fallen; beim nächsten Beitritt ist das Inventar leer und er landet an sei
 (Spawnpunkt/Bett, sonst Welt-Spawn). Server-Stopps und Kicks zählen nicht. Einstellungen unter `combat:` in der `config.yml`.
 TNT-Loren dürfen im Kampf nicht in der Hotbar oder Zweithand liegen: Beim Kampfbeginn fallen sie heraus,
 danach lassen sie sich bis Kampfende nicht dorthin legen.
+**Attribute Swapping** ist immer aus: Ein Nahkampftreffer innerhalb von 150 ms nach einem Hotbar- oder
+Handwechsel zählt nicht (`combat.block_attribute_swapping`, `combat.attribute_swap_ms`).
 
 ## Gebannt
 - **Speere** (ab 1.21.11): nicht craftbar, nicht im Loot, Mobs spawnen ohne Speer, aus Inventaren entfernt, Angriffe mit Speer zählen nicht.
