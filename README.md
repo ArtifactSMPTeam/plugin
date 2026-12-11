@@ -62,7 +62,9 @@ anderen immun: kein Schaden, keine Betäubung, Blindheit, Zeitlupe, kein Rückst
 
 ## Eigene Resourcepacks für einzelne Spieler
 Unter `resourcepack.player_packs` in der `config.yml` kann ein Spieler ein eigenes Pack bekommen (statt `resourcepack.zip`).
-Voreingestellt: **ConNite** bekommt `ArtifactSMP-ConNite.zip` (liegt in jedem Release, gehört nach `plugins/ArtifactSMP-plugin/`).
+Voreingestellt: **ConNite** bekommt `ArtifactSMP-ConNite.zip` (gehört nach `plugins/ArtifactSMP-plugin/`).
+**Die ConNite-Zip ist eingefroren:** Sie wird nicht mehr verändert und ist ab v1.14.0 nicht mehr in den Releases
+(letzte Version: Release v1.14.0-b26). `resourcepack-connite/` und `tools/models/connite_blade.py` bitte nicht mehr anfassen.
 Das Pack ist das normale Pack plus `resourcepack-connite/`: Das Blutmond-Katana wird zur weißen Riesenklinge mit Rot,
 und im Tooltip erscheinen versteckte Zeilen (`hidden_lore` in `blutmond_katana.yml`), die ohne dieses Pack leer bleiben.
 Spieler unter `worthy_players` in `blutmond_katana.yml` bekommen rot-weiße Katana-Partikel.

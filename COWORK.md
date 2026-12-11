@@ -13,6 +13,7 @@ Wie du codest, strukturierst oder benennst, ist deine Sache.
 - **IDs nicht umbenennen oder löschen:** Waffen-IDs (`bergspalter`, `shadow_blade` ...) und Modell-IDs (`smp:...`) stecken in den Items der Spieler. Neue IDs sind okay; alte bleiben als Alias erhalten.
 - **Waffen-Configs** (`src/main/resources/<waffe>.yml`): Wenn du Fähigkeiten hinzufügst, entfernst oder Keys umbenennst, zähl `config_version` in der Datei hoch. Nur dann bekommen bestehende Server die neue Datei (die alte wird in `backups/` gesichert).
 - **Resourcepack:** Quelle ist der Ordner `resourcepack/`. Keine gebauten `.zip` committen, die baut CI.
+- **ConNite-Pack eingefroren:** `resourcepack-connite/` und `tools/models/connite_blade.py` nicht mehr ändern; die `ArtifactSMP-ConNite.zip` wird nicht mehr gebaut oder veröffentlicht.
 - **Keine** Server-Ordner, Welten, Logs, Passwörter, Tokens oder Server-IPs committen.
 
 ## Größere Umbauten

@@ -53,13 +53,10 @@ jobs:
 
       - name: Resourcepacks pruefen und packen
         run: |
-          # ArtifactSMP-ConNite = normales Pack + resourcepack-connite/ darueber
-          rm -rf build-connite && mkdir build-connite
-          cp -r resourcepack/. build-connite/ && cp -r resourcepack-connite/. build-connite/
           python3 - <<'PY'
           import json, pathlib, sys
           bad = []
-          for root in ("resourcepack", "build-connite"):
+          for root in ("resourcepack",):
               for f in pathlib.Path(root).rglob("*"):
                   if f.suffix in (".json", ".mcmeta"):
                       try: json.loads(f.read_text(encoding="utf-8"))
@@ -76,7 +73,6 @@ jobs:
           print("Resourcepacks OK")
           PY
           cd resourcepack && zip -X -q -r ../target/resourcepack.zip . && cd ..
-          cd build-connite && zip -X -q -r ../target/ArtifactSMP-ConNite.zip . && cd ..
           ls -la target/*.jar target/*.zip
 
       - uses: actions/upload-artifact@v4
@@ -85,7 +81,6 @@ jobs:
           path: |
             target/ArtifactSMP-plugin-*.jar
             target/resourcepack.zip
-            target/ArtifactSMP-ConNite.zip
 
   release:
     needs: build
@@ -104,8 +99,6 @@ jobs:
             echo
             echo "**Installation:** \`ArtifactSMP-plugin-*.jar\` nach \`plugins/\`, \`resourcepack.zip\` nach \`plugins/ArtifactSMP-plugin/\`, dann \`/load\`."
             echo
-            echo "\`ArtifactSMP-ConNite.zip\` ebenfalls nach \`plugins/ArtifactSMP-plugin/\` - das bekommt nur ConNite (\`resourcepack.player_packs\` in der config.yml)."
-            echo
             echo "resourcepack.zip SHA-1: \`$(sha1sum dist/resourcepack.zip | cut -d' ' -f1)\`"
           } > notes.md
 
@@ -120,4 +113,3 @@ jobs:
           files: |
             dist/ArtifactSMP-plugin-*.jar
             dist/resourcepack.zip
-            dist/ArtifactSMP-ConNite.zip
