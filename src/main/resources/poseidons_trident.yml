@@ -4,11 +4,11 @@
 #  trigger: RIGHT_CLICK | SNEAK_RIGHT_CLICK | SWAP_HANDS (F) | SNEAK_SWAP_HANDS (Schleichen + F)
 #  name/description: Texte auf Englisch (en) und Deutsch (de). **Text** wird im Tooltip weiss hervorgehoben. enabled: false schaltet eine Faehigkeit ab.
 #  Rechtsklick: ist die Flutwelle bereit, wird sie geschickt. Waehrend der Abklingzeit (oder mit Schleichen + Rechtsklick)
-#  wird der Dreizack ganz normal geworfen und kommt mit Loyalty zurueck.
+#  wird der Dreizack ganz normal geworfen und kommt mit Loyalty zurueck. Im Wasser: Riptide IV statt Loyalty V (Rechtsklick = Riptide).
 #  Aenderungen: /waffe reload, dann die Waffe neu geben (/waffe give ...).
 # ===================================================================
 # Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann in backups/ gesichert)
-config_version: 1
+config_version: 2
 
 item:
   material: TRIDENT
@@ -65,6 +65,14 @@ faehigkeiten:
     description:
       en: "Every hit - melee or thrown - **slows** the enemy for **2 seconds**."
       de: "Jeder Treffer - geschlagen oder geworfen - **verlangsamt** den Gegner **2 Sekunden**."
+  gezeitenwechsel:
+    name:
+      en: "Tidal Shift"
+      de: "Gezeitenwechsel"
+    riptide_level: 4        # Vanilla-Maximum ist 3
+    description:
+      en: "In the water **Loyalty V** turns into **Riptide IV** - right-click launches you through the water. On land it is Loyalty V again."
+      de: "Im Wasser wird aus **Loyalty V** **Riptide IV** - Rechtsklick schleudert dich durchs Wasser. An Land ist es wieder Loyalty V."
   meeresgunst:
     name:
       en: "Favor of the Sea"

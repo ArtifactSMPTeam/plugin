@@ -38,6 +38,11 @@ public interface WeaponHandler {
         return java.util.List.of();
     }
 
+    /** Verzauberungen beim Bauen des Items anpassen (z. B. je nach gespeichertem Zustand). */
+    default java.util.Map<String, Integer> enchantments(org.bukkit.persistence.PersistentDataContainer pdc, java.util.Map<String, Integer> fromConfig) {
+        return fromConfig;
+    }
+
     /** Alle 10 Ticks. */
     default void tick() {
     }

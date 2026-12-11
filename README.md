@@ -41,7 +41,7 @@ Fähigkeiten benutzen: `artifactsmp.use` (Standard: alle).
 | Donnerhammer | Blitzschlag | Statische Ladung | – | Schockwelle, Donnerschlag |
 | Shadow-Blade | Dagger Slash | Shadow Leap | Schattenschritt | Backstab ×2 (gegen alle Lebewesen) |
 | Drachen-Armbrust | Feuerpfeil (2 Herzen, durch Rüstung) | normal laden | Meteor (Explosion 3 Blöcke, 4 Herzen, Boden wird zu Magma/Lava/Obsidian/Netherrack + Feuer) | Höllenfeuer: alle Pfeile brennen 3 s, auch durch Feuerresistenz |
-| Poseidons Dreizack | Flutwelle | normal werfen (Loyalty V) | Sturmflut (Riptide überall) | Gezeitengriff (Treffer verlangsamen), Meeresgunst (Conduit Power + Dolphin's Grace im Wasser) |
+| Poseidons Dreizack | Flutwelle (im Wasser: Riptide IV) | normal werfen (Loyalty V) | Sturmflut (Riptide überall) | Gezeitengriff (Treffer verlangsamen), Meeresgunst (Conduit Power + Dolphin's Grace im Wasser), Gezeitenwechsel (im Wasser Riptide IV statt Loyalty V) |
 
 Drachen-Armbrust: Ist der Feuerpfeil bereit, schießt Rechtsklick ihn sofort. Während er abklingt
 (oder mit Schleichen + Rechtsklick) lädt und schießt die Armbrust ganz normal.

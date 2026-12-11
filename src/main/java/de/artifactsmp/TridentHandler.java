@@ -43,13 +43,18 @@ public final class TridentHandler extends BaseHandler implements Listener {
     /** Rechtsklick schickt die Welle, solange sie bereit ist - sonst wird ganz normal geworfen (Loyalty). */
     @Override
     public boolean blocksVanillaUse(Player p, Trigger t, ItemStack item) {
-        return is(t, "flutwelle", Trigger.RIGHT_CLICK) && readyQuiet(p, "flutwelle");
+        return is(t, "flutwelle", Trigger.RIGHT_CLICK) && readyQuiet(p, "flutwelle") && !underwaterMode(p);
+    }
+
+    /** Im Wasser ist Rechtsklick normales Riptide (Gezeitenwechsel) statt Flutwelle. */
+    private boolean underwaterMode(Player p) {
+        return enabled("gezeitenwechsel") && p.isInWater();
     }
 
     @Override
     public void onTrigger(Player p, Trigger t, ItemStack item) {
         if (is(t, "flutwelle", Trigger.RIGHT_CLICK)) {
-            if (readyQuiet(p, "flutwelle")) wave(p);
+            if (readyQuiet(p, "flutwelle") && !underwaterMode(p)) wave(p);
         } else if (is(t, "sturmflut", Trigger.SWAP_HANDS)) {
             riptide(p, item);
         }
@@ -57,11 +62,40 @@ public final class TridentHandler extends BaseHandler implements Listener {
 
     // ------------------------------------------------------------------ Meeresgunst (passiv)
 
+    private org.bukkit.NamespacedKey modeKey() {
+        return new org.bukkit.NamespacedKey(plugin, "trident_mode");
+    }
+
+    /** Gezeitenwechsel: im Riptide-Modus wird Loyalty durch Riptide ersetzt. */
+    @Override
+    public java.util.Map<String, Integer> enchantments(org.bukkit.persistence.PersistentDataContainer pdc, java.util.Map<String, Integer> fromConfig) {
+        if (!"riptide".equals(pdc.get(modeKey(), org.bukkit.persistence.PersistentDataType.STRING))) return fromConfig;
+        java.util.Map<String, Integer> m = new java.util.LinkedHashMap<>(fromConfig);
+        m.remove("loyalty");
+        m.put("riptide", Math.max(1, intv("gezeitenwechsel", "riptide_level", 4)));
+        return m;
+    }
+
+    /** Dreizack in der Haupthand passend zum Wasser umbauen (Loyalty an Land, Riptide im Wasser). */
+    private void updateMode(Player p, ItemStack it) {
+        boolean wantRiptide = underwaterMode(p);
+        org.bukkit.inventory.meta.ItemMeta meta = it.getItemMeta();
+        boolean isRiptide = "riptide".equals(meta.getPersistentDataContainer().get(modeKey(), org.bukkit.persistence.PersistentDataType.STRING));
+        if (wantRiptide == isRiptide || p.isHandRaised()) return;   // nicht waehrend man auflaedt
+        meta.getPersistentDataContainer().set(modeKey(), org.bukkit.persistence.PersistentDataType.STRING, wantRiptide ? "riptide" : "loyalty");
+        it.setItemMeta(meta);
+        p.getInventory().setItemInMainHand(plugin.items().rebuild(it, plugin.items().langOf(it)));
+        Fx.particle("BUBBLE_POP", p.getLocation().add(0, 1, 0), 15, 0.4, 0.5, 0.4, 0.05);
+        Fx.sound(p.getLocation(), wantRiptide ? Sound.ITEM_TRIDENT_RIPTIDE_1 : Sound.ITEM_TRIDENT_RETURN, 0.6f, 1.3f);
+    }
+
     @Override
     public void tick() {
-        if (!enabled("meeresgunst")) return;
         for (Player p : Bukkit.getOnlinePlayers()) {
-            if (plugin.items().identify(p.getInventory().getItemInMainHand()) != type) continue;
+            ItemStack hand = p.getInventory().getItemInMainHand();
+            if (plugin.items().identify(hand) != type) continue;
+            updateMode(p, hand);
+            if (!enabled("meeresgunst")) continue;
             if (!p.isInWater() && !(flag("meeresgunst", "rain_counts", false) && p.isInRain())) continue;
             p.addPotionEffect(new PotionEffect(PotionEffectType.CONDUIT_POWER, 60, 0, true, false, true));
             p.addPotionEffect(new PotionEffect(PotionEffectType.DOLPHINS_GRACE, 60, 0, true, false, true));

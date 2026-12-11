@@ -70,7 +70,7 @@ public final class WeaponItems {
     }
 
     /** Gespeicherte Werte (Rewind-ID, Bleeding-Level ...), die beim Neuaufbau eines Items erhalten bleiben. */
-    private static final String[] KEEP_STRING = {"rewind_uid"};
+    private static final String[] KEEP_STRING = {"rewind_uid", "trident_mode"};
     private static final String[] KEEP_INT = {"bleeding_level", "bleeding_kills"};
 
     /** Item neu bauen (neue Texte/Werte), gespeicherte Werte vom alten Item uebernehmen. */
@@ -127,11 +127,16 @@ public final class WeaponItems {
         for (String line : c.locList("item.description", lang)) lore.add(MM.deserialize("<!italic><gray>" + MM.escapeTags(line)));
 
         ConfigurationSection ench = y.getConfigurationSection("item.enchantments");
-        if (ench != null) {
-            for (String key : ench.getKeys(false)) {
-                String k = key.toLowerCase(Locale.ROOT);
+        java.util.Map<String, Integer> enchMap = new java.util.LinkedHashMap<>();
+        if (ench != null) for (String key : ench.getKeys(false)) enchMap.put(key.toLowerCase(Locale.ROOT), ench.getInt(key));
+        WeaponHandler eh = plugin.handler(t);
+        if (eh != null) enchMap = eh.enchantments(m.getPersistentDataContainer(), enchMap);
+        if (!enchMap.isEmpty()) {
+            for (java.util.Map.Entry<String, Integer> en : enchMap.entrySet()) {
+                String key = en.getKey();
+                String k = key;
                 Enchantment e = Registry.ENCHANTMENT.get(NamespacedKey.minecraft(k));
-                int lvl = ench.getInt(key);
+                int lvl = en.getValue();
                 if (e == null || lvl <= 0) {
                     plugin.getLogger().warning(t.fileName() + ": unbekannte Verzauberung '" + key + "'");
                     continue;
