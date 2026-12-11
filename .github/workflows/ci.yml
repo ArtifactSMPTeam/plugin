@@ -19,6 +19,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     outputs:
       version: ${{ steps.ver.outputs.version }}
       tag: ${{ steps.ver.outputs.tag }}
@@ -34,13 +35,21 @@ jobs:
       - name: Version bestimmen
         id: ver
         run: |
-          BASE=$(mvn -B -q -ntp -DforceStdout help:evaluate -Dexpression=project.version)
+          BASE=$(python3 -c "import xml.etree.ElementTree as E; print(E.parse('pom.xml').getroot().find('{http://maven.apache.org/POM/4.0.0}version').text)")
           echo "version=${BASE}-b${{ github.run_number }}" >> "$GITHUB_OUTPUT"
           echo "tag=v${BASE}-b${{ github.run_number }}" >> "$GITHUB_OUTPUT"
           echo "Version: ${BASE}-b${{ github.run_number }}"
 
       - name: Plugin bauen
-        run: mvn -B -ntp package -Dbuild.number=b${{ github.run_number }}
+        timeout-minutes: 15
+        run: |
+          # bis zu 3 Versuche, falls ein Maven-Repository kurz nicht erreichbar ist
+          for i in 1 2 3; do
+            mvn -B -ntp package -Dbuild.number=b${{ github.run_number }} \
+              -Dmaven.wagon.http.retryHandler.count=3 -Dmaven.wagon.httpconnectionManager.ttlSeconds=25 && exit 0
+            echo "Build-Versuch $i fehlgeschlagen, neuer Versuch in 20 s"; sleep 20
+          done
+          exit 1
 
       - name: Resourcepack pruefen und packen
         run: |
