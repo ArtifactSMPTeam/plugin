@@ -48,6 +48,9 @@ public final class Messages {
         put("combat_logged_broadcast", "{0} logged out during combat and dropped all items.", "{0} hat sich im Kampf ausgeloggt und alle Items fallen gelassen.");
         put("combat_logged_join", "You logged out during combat: your items were dropped and you were sent back to your spawn.",
                 "Du hast dich im Kampf ausgeloggt: deine Items wurden fallen gelassen und du wurdest an deinen Spawn gebracht.");
+        put("combat_tnt_dropped", "TNT minecarts dropped - not allowed in your hotbar during combat!", "TNT-Loren fallen gelassen - im Kampf nicht in der Hotbar erlaubt!");
+        put("combat_tnt_blocked", "No TNT minecarts in your hotbar during combat!", "Im Kampf keine TNT-Loren in der Hotbar!");
+        put("spear_banned", "Spears are banned on this server.", "Speere sind auf diesem Server verboten.");
         // Sprache
         put("lang_prompt", "Choose the language for weapon texts:", "Wähle die Sprache für Waffen-Texte:");
         put("lang_hover", "Click to choose", "Klicken zum Auswählen");

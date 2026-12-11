@@ -79,6 +79,7 @@ public final class CombatManager implements Listener {
         boolean was = inCombat(p);
         until.put(p.getUniqueId(), System.currentTimeMillis() + cfg().getInt("combat.duration_seconds", 20) * 1000L);
         if (!was) p.sendMessage(Component.text(t(p, "combat_tagged"), NamedTextColor.RED));
+        dropHotbarTnt(p);
         if (cfg().getBoolean("combat.block_elytra", true) && p.isGliding()) p.setGliding(false);
     }
 
@@ -87,6 +88,87 @@ public final class CombatManager implements Listener {
         BossBar bar = bars.remove(p.getUniqueId());
         if (bar != null) p.hideBossBar(bar);
         if (message) p.sendMessage(Component.text(t(p, "combat_end"), NamedTextColor.GREEN));
+    }
+
+    // ------------------------------------------------------------------ TNT-Loren im Kampf nicht in der Hotbar
+
+    private boolean tntRule() {
+        return enabled() && cfg().getBoolean("combat.block_tnt_minecart_hotbar", true);
+    }
+
+    private static boolean tnt(ItemStack it) {
+        return it != null && it.getType() == Material.TNT_MINECART;
+    }
+
+    /** TNT-Loren aus Hotbar und Zweithand fallen lassen. */
+    private void dropHotbarTnt(Player p) {
+        if (!tntRule()) return;
+        PlayerInventory inv = p.getInventory();
+        boolean dropped = false;
+        for (int slot = 0; slot <= 8; slot++) {
+            ItemStack it = inv.getItem(slot);
+            if (!tnt(it)) continue;
+            p.getWorld().dropItemNaturally(p.getLocation(), it);
+            inv.setItem(slot, null);
+            dropped = true;
+        }
+        if (tnt(inv.getItemInOffHand())) {
+            p.getWorld().dropItemNaturally(p.getLocation(), inv.getItemInOffHand());
+            inv.setItemInOffHand(null);
+            dropped = true;
+        }
+        if (dropped) p.sendMessage(Component.text(t(p, "combat_tnt_dropped"), NamedTextColor.RED));
+    }
+
+    private void tntBlocked(Player p) {
+        p.sendActionBar(Component.text(t(p, "combat_tnt_blocked"), NamedTextColor.RED));
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onInventoryClick(org.bukkit.event.inventory.InventoryClickEvent e) {
+        if (!tntRule() || !(e.getWhoClicked() instanceof Player p) || !inCombat(p)) return;
+        ItemStack current = e.getCurrentItem();
+        ItemStack cursor = e.getCursor();
+        org.bukkit.event.inventory.ClickType click = e.getClick();
+        boolean intoHotbar =
+                (e.getSlotType() == org.bukkit.event.inventory.InventoryType.SlotType.QUICKBAR && tnt(cursor))   // ablegen in die Hotbar
+                || (click == org.bukkit.event.inventory.ClickType.NUMBER_KEY && tnt(current))                     // Zifferntaste
+                || (click == org.bukkit.event.inventory.ClickType.SWAP_OFFHAND && tnt(current))                   // F im Inventar
+                || (e.isShiftClick() && tnt(current))                                                             // Shift-Klick kann in die Hotbar
+                || (e.getSlot() == 40 && e.getClickedInventory() instanceof PlayerInventory && tnt(cursor));      // Zweithand-Slot
+        if (intoHotbar) {
+            e.setCancelled(true);
+            tntBlocked(p);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onInventoryDrag(org.bukkit.event.inventory.InventoryDragEvent e) {
+        if (!tntRule() || !(e.getWhoClicked() instanceof Player p) || !inCombat(p) || !tnt(e.getOldCursor())) return;
+        for (int raw : e.getRawSlots()) {
+            if (e.getView().getInventory(raw) instanceof PlayerInventory) {
+                int slot = e.getView().convertSlot(raw);
+                if (slot <= 8 || slot == 40) {
+                    e.setCancelled(true);
+                    tntBlocked(p);
+                    return;
+                }
+            }
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onSwapHands(org.bukkit.event.player.PlayerSwapHandItemsEvent e) {
+        if (tntRule() && inCombat(e.getPlayer()) && (tnt(e.getMainHandItem()) || tnt(e.getOffHandItem()))) {
+            e.setCancelled(true);
+            tntBlocked(e.getPlayer());
+        }
+    }
+
+    /** Aufheben im Kampf wuerde TNT-Loren evtl. in die Hotbar legen. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onPickupTnt(org.bukkit.event.entity.EntityPickupItemEvent e) {
+        if (tntRule() && e.getEntity() instanceof Player p && inCombat(p) && tnt(e.getItem().getItemStack())) e.setCancelled(true);
     }
 
     /** Bossbar mit Restzeit; abgelaufene Kaempfe beenden. */
@@ -105,6 +187,7 @@ public final class CombatManager implements Listener {
                 untag(p, true);
                 continue;
             }
+            dropHotbarTnt(p);                       // Sicherheitsnetz, falls doch eine in die Hotbar kam
             int sec = (int) ((left + 999) / 1000);
             Component title = Component.text(t(p, "combat_bar", sec), NamedTextColor.RED);
             float progress = Math.max(0f, Math.min(1f, left / (total * 1000f)));

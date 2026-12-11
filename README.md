@@ -50,6 +50,13 @@ Wer einen Spieler trifft oder von einem Spieler getroffen wird, ist 20 s **im Ka
 Im Kampf gehen keine **Enderperlen** und keine **Elytra**. Wer sich im Kampf **ausloggt**, lässt alle
 Items fallen; beim nächsten Beitritt ist das Inventar leer und er landet an seinem Spawn
 (Spawnpunkt/Bett, sonst Welt-Spawn). Server-Stopps und Kicks zählen nicht. Einstellungen unter `combat:` in der `config.yml`.
+TNT-Loren dürfen im Kampf nicht in der Hotbar oder Zweithand liegen: Beim Kampfbeginn fallen sie heraus,
+danach lassen sie sich bis Kampfende nicht dorthin legen.
+
+## Gebannt
+- **Speere** (ab 1.21.11): nicht craftbar, nicht im Loot, Mobs spawnen ohne Speer, aus Inventaren entfernt, Angriffe mit Speer zählen nicht.
+- **Lunge:** aus Truhen-Loot, Handel, Angeln, Mob-Drops und Zaubertisch entfernt.
+Abschaltbar unter `bans:` in der `config.yml`.
 
 ## Vanilla-Streitkolben (Mace)
 Einstellbar unter `mace:` in der `config.yml` (der Donnerhammer ist ausgenommen):

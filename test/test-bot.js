@@ -324,7 +324,10 @@ async function testCombat() {
   await arena(2);
   await cmd('/item replace entity TesterA hotbar.1 with minecraft:ender_pearl 4', 200);
   await cmd('/item replace entity TesterB hotbar.0 with minecraft:diamond 5', 200);
-  await hit(); await sleep(500);                       // A trifft B -> beide im Kampf
+  await cmd('/item replace entity TesterA hotbar.2 with minecraft:tnt_minecart 2', 300);
+  await hit(); await sleep(700);                       // A trifft B -> beide im Kampf
+  const tntSlot = A.inventory.slots[38];
+  rec('Im Kampf: TNT-Loren fallen beim Kampfbeginn aus der Hotbar', !tntSlot || tntSlot.name !== 'tnt_minecart', { hotbar_slot_3: tntSlot && tntSlot.name });
   A.setQuickBarSlot(1); await sleep(300);
   const t0 = Date.now(); await use(); await sleep(700);
   rec('Im Kampf: Enderperle blockiert', !A.spawns.some((x) => x.t >= t0 && x.name === 'ender_pearl') && bar(/Enderperlen|ender pearls/i, t0), bars(t0));
