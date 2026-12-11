@@ -26,6 +26,8 @@ resourcepack:
   # (bei mode: url stattdessen direkt der Link). Fehlt die Datei, bekommt der Spieler das normale Pack.
   player_packs:
     ConNite: ArtifactSMP-ConNite.zip
+  # Dieses Pack bekommen alle Spieler unter "worthy_players" in blutmond_katana.yml (leer = keins)
+  worthy_pack: ArtifactSMP-ConNite.zip
   prompt: "<gradient:#c08cff:#ff4fd8>ArtifactSMP</gradient> <gray>needs the weapon resource pack to show the weapons. / braucht das Waffen-Resourcepack."
 
 language:

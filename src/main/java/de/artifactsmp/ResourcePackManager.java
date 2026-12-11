@@ -52,6 +52,7 @@ public final class ResourcePackManager implements Listener {
     private ExecutorService executor;
     private Pack main;
     private final Map<String, Pack> perPlayer = new HashMap<>();   // Spielername (klein) -> Pack
+    private Pack worthyPack;                                        // fuer worthy_players des Blutmond-Katanas
     private String status = "not started";
 
     public ResourcePackManager(ArtifactSMP plugin) {
@@ -68,6 +69,7 @@ public final class ResourcePackManager implements Listener {
 
     public void start() {
         main = null;
+        worthyPack = null;
         perPlayer.clear();
         status = "disabled (config.yml)";
         FileConfiguration c = plugin.getConfig();
@@ -92,28 +94,12 @@ public final class ResourcePackManager implements Listener {
             ConfigurationSection pp = c.getConfigurationSection("resourcepack.player_packs");
             if (pp != null) {
                 for (String name : pp.getKeys(false)) {
-                    String value = pp.getString(name, "");
-                    if (value == null || value.isBlank()) continue;
-                    Pack pack = byFile.get(value);
-                    if (pack == null) {
-                        if (value.startsWith("http://") || value.startsWith("https://")) {
-                            pack = new Pack();
-                            pack.file = value;
-                            pack.url = value;
-                        } else {
-                            File f = new File(plugin.getDataFolder(), value);
-                            if (!f.isFile()) {
-                                plugin.getLogger().warning("Resourcepack fuer " + name + ": " + value + " fehlt in "
-                                        + plugin.getDataFolder().getPath() + " - " + name + " bekommt das normale Pack.");
-                                continue;
-                            }
-                            pack = load(f);
-                        }
-                        byFile.put(value, pack);
-                    }
-                    perPlayer.put(name.toLowerCase(Locale.ROOT), pack);
+                    Pack pack = resolve(pp.getString(name, ""), name, byFile);
+                    if (pack != null) perPlayer.put(name.toLowerCase(Locale.ROOT), pack);
                 }
             }
+            // Pack fuer die "worthy_players" aus blutmond_katana.yml
+            worthyPack = resolve(c.getString("resourcepack.worthy_pack", ""), "worthy_players", byFile);
 
             if (urlMode) {
                 main.url = c.getString("resourcepack.url", "");
@@ -130,6 +116,7 @@ public final class ResourcePackManager implements Listener {
                     }
                 }
                 perPlayer.values().removeIf(pk -> pk.url == null);
+                if (worthyPack != null && worthyPack.url == null) worthyPack = null;
             } else {
                 String address = c.getString("resourcepack.public_address", "");
                 if (address == null || address.isBlank()) address = plugin.getServer().getIp();
@@ -174,7 +161,8 @@ public final class ResourcePackManager implements Listener {
                 pack.id = UUID.nameUUIDFromBytes(("artifactsmp:" + pack.hash + pack.url).getBytes(StandardCharsets.UTF_8));
             }
             status = "ready" + (main.data != null ? " (" + (main.data.length / 1024) + " KB)" : "") + " - " + main.url
-                    + (perPlayer.isEmpty() ? "" : " | " + perPlayer.size() + " player pack(s)");
+                    + (perPlayer.isEmpty() ? "" : " | " + perPlayer.size() + " player pack(s)")
+                    + (worthyPack == null ? "" : " | worthy: " + worthyPack.file + " -> " + String.join(", ", worthyNames()));
             plugin.getLogger().info("Resourcepack bereit: " + main.url + (main.hash.isEmpty() ? "" : " (SHA-1 " + main.hash + ")"));
             for (Map.Entry<String, Pack> en : perPlayer.entrySet()) {
                 plugin.getLogger().info("Eigenes Resourcepack fuer " + en.getKey() + ": " + en.getValue().file + " -> " + en.getValue().url);
@@ -184,6 +172,33 @@ public final class ResourcePackManager implements Listener {
             plugin.getLogger().severe("Resourcepack konnte nicht bereitgestellt werden: " + ex.getMessage());
             main = null;
         }
+    }
+
+    /** Datei (im Plugin-Ordner) oder Link -> Pack; gleiche Datei wird nur einmal geladen. */
+    private Pack resolve(String value, String who, Map<String, Pack> byFile) throws Exception {
+        if (value == null || value.isBlank()) return null;
+        Pack pack = byFile.get(value);
+        if (pack != null) return pack;
+        if (value.startsWith("http://") || value.startsWith("https://")) {
+            pack = new Pack();
+            pack.file = value;
+            pack.url = value;
+        } else {
+            File f = new File(plugin.getDataFolder(), value);
+            if (!f.isFile()) {
+                plugin.getLogger().warning("Resourcepack fuer " + who + ": " + value + " fehlt in "
+                        + plugin.getDataFolder().getPath() + " - es wird das normale Pack geschickt.");
+                return null;
+            }
+            pack = load(f);
+        }
+        byFile.put(value, pack);
+        return pack;
+    }
+
+    private List<String> worthyNames() {
+        WeaponConfig k = plugin.config(WeaponType.BLUTMOND_KATANA);
+        return k == null ? List.of() : k.yaml().getStringList("worthy_players");
     }
 
     public boolean ready() {
@@ -199,6 +214,7 @@ public final class ResourcePackManager implements Listener {
         if (main == null) return "";
         StringBuilder sb = new StringBuilder(main.hash);
         perPlayer.keySet().stream().sorted().forEach(k -> sb.append('|').append(k).append('=').append(perPlayer.get(k).hash));
+        if (worthyPack != null) sb.append("|worthy=").append(worthyPack.hash).append(worthyNames());
         return sb.toString();
     }
 
@@ -216,7 +232,11 @@ public final class ResourcePackManager implements Listener {
     /** Welches Pack bekommt dieser Spieler? */
     private Pack packFor(Player p) {
         Pack own = perPlayer.get(p.getName().toLowerCase(Locale.ROOT));
-        return own != null ? own : main;
+        if (own != null) return own;
+        if (worthyPack != null) {
+            for (String n : worthyNames()) if (n.equalsIgnoreCase(p.getName())) return worthyPack;
+        }
+        return main;
     }
 
     public boolean send(Player p) {

@@ -67,7 +67,7 @@ Voreingestellt: **ConNite** bekommt `ArtifactSMP-ConNite.zip` (gehört nach `plu
 (letzte Version: Release v1.14.0-b26). `resourcepack-connite/` und `tools/models/connite_blade.py` bitte nicht mehr anfassen.
 Das Pack ist das normale Pack plus `resourcepack-connite/`: Das Blutmond-Katana wird zur weißen Riesenklinge mit Rot,
 und im Tooltip erscheinen versteckte Zeilen (`hidden_lore` in `blutmond_katana.yml`), die ohne dieses Pack leer bleiben.
-Spieler unter `worthy_players` in `blutmond_katana.yml` bekommen rot-weiße Katana-Partikel.
+Spieler unter `worthy_players` in `blutmond_katana.yml` bekommen rot-weiße Katana-Partikel und automatisch das Pack aus `resourcepack.worthy_pack`.
 Modell neu erzeugen: `python3 tools/models/connite_blade.py`.
 
 ## Im Kampf
