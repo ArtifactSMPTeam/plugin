@@ -6,7 +6,7 @@
 #  Aenderungen: /waffe reload, dann die Waffe neu geben (/waffe give ...).
 # ===================================================================
 # Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann in backups/ gesichert)
-config_version: 4
+config_version: 5
 
 item:
   material: NETHERITE_SWORD
@@ -69,9 +69,9 @@ faehigkeiten:
       en: "Backstab"
       de: "Backstab"
     cooldown: 15
-    multiplier: 3.0
+    multiplier: 2.0
     only_players: false     # true = nur gegen Spieler
     back_angle: 0.35        # wie genau "von hinten" sein muss (0 = seitlich reicht, 1 = genau von hinten)
     description:
-      en: "Hitting any creature **in the back** deals **3x damage**."
-      de: "Triffst du ein Lebewesen **in den Rücken**, macht der Schlag **3x Schaden**."
+      en: "Hitting any creature **in the back** deals **2x damage**."
+      de: "Triffst du ein Lebewesen **in den Rücken**, macht der Schlag **2x Schaden**."

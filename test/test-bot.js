@@ -323,7 +323,7 @@ async function testShadow() {
   await sleep(900);
   hp = B.health; await hit(); await sleep(250);
   const boosted = hp - B.health;
-  rec('Shadow-Blade: Backstab passiv (Treffer in den Ruecken 3x)', normal > 0 && boosted / normal >= 2.5, { von_vorn: +normal.toFixed(2), von_hinten: +boosted.toFixed(2) });
+  rec('Shadow-Blade: Backstab passiv (Treffer in den Ruecken 2x)', normal > 0 && boosted / normal >= 1.7 && boosted / normal <= 2.3, { von_vorn: +normal.toFixed(2), von_hinten: +boosted.toFixed(2) });
   rec('Shadow-Blade: Grundschaden ~6 + Schaerfe IV', normal >= 7 && normal <= 9.5, { schaden_normaler_treffer: +normal.toFixed(2), erwartet: '6 + 2.5 = 8.5' });
 }
 

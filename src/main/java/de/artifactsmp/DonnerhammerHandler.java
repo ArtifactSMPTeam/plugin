@@ -80,15 +80,19 @@ public final class DonnerhammerHandler extends BaseHandler {
 
     @Override
     public void onHit(Player p, LivingEntity v, EntityDamageByEntityEvent e) {
-        // Statische Ladung: Bonus-Schaden auf die naechsten Treffer
-        Charge c = charges.get(p.getUniqueId());
+        boolean smash = p.getFallDistance() > num("donnerschlag", "min_fall", 1.5);
+        // Smash-Treffer deckeln (Dichte + Staerke + Fallhoehe sonst One-Hit)
+        double cap = num("donnerschlag", "max_smash_damage", 12.0);
+        if (smash && cap > 0 && e.getDamage() > cap) e.setDamage(cap);
+        // Statische Ladung: Bonus-Schaden auf die naechsten normalen Treffer (nicht auf Smash-Treffer)
+        Charge c = smash && !flag("statische_ladung", "smash_hits", false) ? null : charges.get(p.getUniqueId());
         if (c != null) {
             e.setDamage(e.getDamage() + num("statische_ladung", "bonus_damage", 2.0));
             Fx.particle("ELECTRIC_SPARK", v.getLocation().add(0, 1, 0), 20, 0.3, 0.5, 0.3, 0.1);
             if (--c.hits <= 0) charges.remove(p.getUniqueId());
         }
         // Donnerschlag: jeder Smash-Treffer im Fallen ruft einen Blitz auf das Ziel
-        if (enabled("donnerschlag") && p.getFallDistance() > num("donnerschlag", "min_fall", 1.5)) {
+        if (enabled("donnerschlag") && smash) {
             boolean real = flag("donnerschlag", "real_lightning", false);
             double bonus = num("donnerschlag", "damage", 4.0);
             int fire = intv("donnerschlag", "fire_ticks", 60);

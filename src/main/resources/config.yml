@@ -47,6 +47,7 @@ combat:
   punish_combat_log: true   # Ausloggen im Kampf: alle Items fallen, beim Wiederkommen Inventar leer + Spawn
   punish_on_kick: false     # auch bestrafen, wenn ein Admin/Plugin den Spieler kickt
   tag_on_mob_damage: false  # auch Treffer von Monstern zaehlen
+  end_on_opponent_death: true   # stirbt (oder geht) dein letzter Gegner, bist du sofort aus dem Kampf
   block_tnt_minecart_hotbar: true   # im Kampf keine TNT-Loren in Hotbar/Zweithand (werden beim Kampfbeginn fallen gelassen)
 
 trust:

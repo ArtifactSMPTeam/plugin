@@ -160,11 +160,12 @@ public final class ShadowBladeHandler extends BaseHandler {
         if (facing.dot(toAttacker) > -num("backstab", "back_angle", 0.35)) return;   // nicht von hinten
         if (!readyQuiet(p, "backstab")) return;
         start(p, "backstab", 15);
-        e.setDamage(e.getDamage() * num("backstab", "multiplier", 3.0));
+        double mult = num("backstab", "multiplier", 2.0);
+        e.setDamage(e.getDamage() * mult);
         Fx.particle("CRIT", v.getLocation().add(0, 1, 0), 30, 0.3, 0.5, 0.3, 0.25);
         Fx.dust(v.getLocation().add(0, 1.2, 0), 120, 40, 220, 1.6f, 20, 0.4);
         Fx.sound(v.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 1f, 0.6f);
-        p.sendActionBar(Component.text(msg(p, "backstab", title(p, "backstab", "Backstab")), C));
+        p.sendActionBar(Component.text(msg(p, "backstab", title(p, "backstab", "Backstab"), mult == Math.rint(mult) ? String.valueOf((long) mult) : String.valueOf(mult)), C));
     }
 
     /** Markierungen zeichnen - nur der markierende Spieler sieht sie. */

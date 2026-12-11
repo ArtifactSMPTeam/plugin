@@ -16,7 +16,7 @@ public final class Messages {
         put("no_target_range", "No target in range (max. {0} blocks)", "Kein Ziel in Reichweite (max. {0} Blöcke)");
         put("stun_slam_fall", "{0}: you must fall more than {1} blocks", "{0}: du musst aus über {1} Blöcken fallen");
         put("no_mark", "No marked enemy in range - hit an enemy to mark it", "Kein markierter Gegner in Reichweite - triff einen Gegner, um ihn zu markieren");
-        put("backstab", "{0}! 3x damage", "{0}! 3x Schaden");
+        put("backstab", "{0}! {1}x damage", "{0}! {1}x Schaden");
         put("slow_motion", "Slow motion!", "Zeitlupe!");
         put("rewind_none", "{0}: no saved state yet - try again in a minute", "{0}: noch kein gespeicherter Stand - versuch es in einer Minute");
         put("rewind_done", "{0}: {1} items restored to their state from {2} min ago", "{0}: {1} Items auf den Stand von vor {2} Min. gesetzt");
@@ -45,6 +45,7 @@ public final class Messages {
         put("mace_cooldown", "Mace - {0} s left", "Streitkolben - noch {0} s");
         // Im Kampf
         put("combat_bar", "In combat: {0} s", "Im Kampf: {0} s");
+        put("combat_bar_multi", "In combat: {0} s ({1} opponents)", "Im Kampf: {0} s ({1} Gegner)");
         put("combat_tagged", "You are in combat - don't log out!", "Du bist im Kampf - nicht ausloggen!");
         put("combat_end", "You are no longer in combat.", "Du bist nicht mehr im Kampf.");
         put("combat_no_pearl", "No ender pearls while in combat!", "Im Kampf keine Enderperlen!");

@@ -45,7 +45,9 @@ public final class CombatManager implements Listener {
 
     private final ArtifactSMP plugin;
     private final Map<UUID, Long> until = new HashMap<>();
-    private final Map<UUID, BossBar> bars = new HashMap<>();
+    private final Map<UUID, BossBar> bars = new HashMap<>();        // genau eine Bossbar pro Spieler, wird wiederverwendet
+    private final Set<UUID> barShown = new HashSet<>();
+    private final Map<UUID, Set<UUID>> opponents = new HashMap<>();  // gegen wen kaempft der Spieler gerade
     private final Set<UUID> kicked = new HashSet<>();
     private final File file;
     private final YamlConfiguration loggers;
@@ -84,10 +86,25 @@ public final class CombatManager implements Listener {
     }
 
     private void untag(Player p, boolean message) {
-        until.remove(p.getUniqueId());
-        BossBar bar = bars.remove(p.getUniqueId());
-        if (bar != null) p.hideBossBar(bar);
-        if (message) p.sendMessage(Component.text(t(p, "combat_end"), NamedTextColor.GREEN));
+        boolean was = until.remove(p.getUniqueId()) != null;
+        opponents.remove(p.getUniqueId());
+        hideBar(p);
+        if (message && was) p.sendMessage(Component.text(t(p, "combat_end"), NamedTextColor.GREEN));
+    }
+
+    private void hideBar(Player p) {
+        BossBar bar = bars.get(p.getUniqueId());
+        if (bar != null && barShown.remove(p.getUniqueId())) p.hideBossBar(bar);
+    }
+
+    /** Gegner ist tot oder weg: bei allen, die gegen ihn gekaempft haben, austragen - ohne weitere Gegner sofort aus dem Kampf. */
+    private void opponentGone(UUID gone) {
+        for (UUID id : Set.copyOf(opponents.keySet())) {
+            Set<UUID> set = opponents.get(id);
+            if (set == null || !set.remove(gone) || !set.isEmpty()) continue;
+            Player p = Bukkit.getPlayer(id);
+            if (p != null) untag(p, true);
+        }
     }
 
     // ------------------------------------------------------------------ TNT-Loren im Kampf nicht in der Hotbar
@@ -180,6 +197,7 @@ public final class CombatManager implements Listener {
             if (p == null) {
                 until.remove(id);
                 bars.remove(id);
+                barShown.remove(id);
                 continue;
             }
             long left = until.get(id) - now;
@@ -189,17 +207,13 @@ public final class CombatManager implements Listener {
             }
             dropHotbarTnt(p);                       // Sicherheitsnetz, falls doch eine in die Hotbar kam
             int sec = (int) ((left + 999) / 1000);
-            Component title = Component.text(t(p, "combat_bar", sec), NamedTextColor.RED);
+            int foes = opponents.getOrDefault(id, Set.of()).size();
+            Component title = Component.text(foes > 1 ? t(p, "combat_bar_multi", sec, foes) : t(p, "combat_bar", sec), NamedTextColor.RED);
             float progress = Math.max(0f, Math.min(1f, left / (total * 1000f)));
-            BossBar bar = bars.get(id);
-            if (bar == null) {
-                bar = BossBar.bossBar(title, progress, BossBar.Color.RED, BossBar.Overlay.PROGRESS);
-                bars.put(id, bar);
-                p.showBossBar(bar);
-            } else {
-                bar.name(title);
-                bar.progress(progress);
-            }
+            BossBar bar = bars.computeIfAbsent(id, k -> BossBar.bossBar(title, progress, BossBar.Color.RED, BossBar.Overlay.PROGRESS));
+            bar.name(title);
+            bar.progress(progress);
+            if (barShown.add(id)) p.showBossBar(bar);
         }
     }
 
@@ -214,14 +228,19 @@ public final class CombatManager implements Listener {
             if (attacker.equals(victim)) return;
             tag(victim);
             tag(attacker);
+            if (inCombat(victim) && inCombat(attacker)) {
+                opponents.computeIfAbsent(victim.getUniqueId(), k -> new HashSet<>()).add(attacker.getUniqueId());
+                opponents.computeIfAbsent(attacker.getUniqueId(), k -> new HashSet<>()).add(victim.getUniqueId());
+            }
         } else if (cfg().getBoolean("combat.tag_on_mob_damage", false) && d instanceof org.bukkit.entity.Monster) {
             tag(victim);
         }
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.MONITOR)
     public void onDeath(PlayerDeathEvent e) {
         untag(e.getEntity(), false);
+        if (cfg().getBoolean("combat.end_on_opponent_death", true)) opponentGone(e.getEntity().getUniqueId());
     }
 
     // ------------------------------------------------------------------ Sperren im Kampf
@@ -267,6 +286,8 @@ public final class CombatManager implements Listener {
         boolean wasKicked = kicked.remove(p.getUniqueId());
         boolean fight = inCombat(p);
         untag(p, false);
+        bars.remove(p.getUniqueId());
+        opponentGone(p.getUniqueId());
         if (!enabled() || !fight || wasKicked || Bukkit.isStopping()) return;
         if (!cfg().getBoolean("combat.punish_combat_log", true)) return;
 
@@ -324,6 +345,8 @@ public final class CombatManager implements Listener {
             if (p != null) p.hideBossBar(en.getValue());
         }
         bars.clear();
+        barShown.clear();
         until.clear();
+        opponents.clear();
     }
 }

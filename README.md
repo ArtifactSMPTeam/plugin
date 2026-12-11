@@ -39,7 +39,7 @@ Fähigkeiten benutzen: `artifactsmp.use` (Standard: alle).
 | Chronos-Zepter | Zeitstopp (Zeitlupen-Zone) | Zeitsprung | Rewind | Déjà-vu |
 | Frost-Scythe | Frost-Nova | Scythe-Throw | – | Cyclone-Spin |
 | Donnerhammer | Blitzschlag | Statische Ladung | – | Schockwelle, Donnerschlag |
-| Shadow-Blade | Dagger Slash | Shadow Leap | Schattenschritt | Backstab (gegen alle Lebewesen) |
+| Shadow-Blade | Dagger Slash | Shadow Leap | Schattenschritt | Backstab ×2 (gegen alle Lebewesen) |
 
 Tasten, Abklingzeiten, Schaden, Texte, Verzauberungen und Werte stehen in der jeweiligen
 Waffen-Config und lassen sich mit `/load` live übernehmen. Ändert ein Plugin-Update eine
@@ -54,7 +54,8 @@ anderen immun: kein Schaden, keine Betäubung, Blindheit, Zeitlupe, kein Rückst
 (Backstab, Bleeding ...). Normaler Nahkampf bleibt möglich. Gespeichert in `trust.yml`.
 
 ## Im Kampf
-Wer einen Spieler trifft oder von einem Spieler getroffen wird, ist 20 s **im Kampf** (Bossbar mit Restzeit).
+Wer einen Spieler trifft oder von einem Spieler getroffen wird, ist 20 s **im Kampf** (eine Bossbar mit Restzeit,
+auch bei mehreren Gegnern). Stirbt oder geht der letzte Gegner, ist man sofort aus dem Kampf.
 Im Kampf gehen keine **Enderperlen** und keine **Elytra**. Wer sich im Kampf **ausloggt**, lässt alle
 Items fallen; beim nächsten Beitritt ist das Inventar leer und er landet an seinem Spawn
 (Spawnpunkt/Bett, sonst Welt-Spawn). Server-Stopps und Kicks zählen nicht. Einstellungen unter `combat:` in der `config.yml`.
