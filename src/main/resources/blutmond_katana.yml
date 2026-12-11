@@ -2,18 +2,23 @@
 #  Blutmond-Katana
 #  cooldown = Sekunden | *_ticks = Ticks (20 = 1 s) | Schaden 2.0 = 1 Herz
 #  trigger: RIGHT_CLICK | SNEAK_RIGHT_CLICK | SWAP_HANDS (F) | SNEAK_SWAP_HANDS (Schleichen + F)
-#  beschreibung: **Text** wird im Tooltip weiss hervorgehoben. enabled: false schaltet eine Faehigkeit ab.
+#  name/description: Texte auf Englisch (en) und Deutsch (de). **Text** wird im Tooltip weiss hervorgehoben. enabled: false schaltet eine Faehigkeit ab.
 #  Aenderungen: /waffe reload, dann die Waffe neu geben (/waffe give ...).
 # ===================================================================
 # Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann als .bak gesichert)
-config_version: 3
+config_version: 4
 
 item:
   material: NETHERITE_SWORD
   model: smp:blutmond_katana
-  name: "<gradient:#ff5470:#8f1220>Blutmond-Katana</gradient>"
-  beschreibung:
-    - "Geschmiedet in der Nacht des Blutmonds."
+  name:
+    en: "<gradient:#ff5470:#8f1220>Blood Moon Katana</gradient>"
+    de: "<gradient:#ff5470:#8f1220>Blutmond-Katana</gradient>"
+  description:
+    en:
+      - "Forged in the night of the blood moon."
+    de:
+      - "Geschmiedet in der Nacht des Blutmonds."
   unbreakable: true
   attack_damage: 8.0      # wie Netherite-Schwert
   attack_speed: 1.6
@@ -24,23 +29,35 @@ item:
 
 faehigkeiten:
   iaido:
-    name: "Iaido-Schnitt"
+    name:
+      en: "Iaido Slash"
+      de: "Iaido-Schnitt"
     trigger: RIGHT_CLICK
     cooldown: 50
     distance: 8
     dash_ticks: 3           # weniger = schneller
     damage: 6.0
-    beschreibung: "Du **dashst 8 Blöcke** nach vorn und fügst **allen Gegnern auf dem Weg 3 Herzen** Schaden zu."
+    description:
+      en: "You **dash 8 blocks** forward and deal **3 hearts** of damage to **every enemy in your path**."
+      de: "Du **dashst 8 Blöcke** nach vorn und fügst **allen Gegnern auf dem Weg 3 Herzen** Schaden zu."
   parade:
-    name: "Parade"
+    name:
+      en: "Parry"
+      de: "Parade"
     trigger: SNEAK_RIGHT_CLICK
     cooldown: 80
     duration: 5
     stun_ticks: 40
-    beschreibung: "Blockt **5 Sekunden** lang **jeden Schaden**. Wer dich in dieser Zeit trifft, wird **2 Sek. betäubt**."
+    description:
+      en: "Blocks **all damage** for **5 seconds**. Anyone who hits you during that time is **stunned for 2 s**."
+      de: "Blockt **5 Sekunden** lang **jeden Schaden**. Wer dich in dieser Zeit trifft, wird **2 Sek. betäubt**."
   blutmond_rausch:
-    name: "Blutmond-Rausch"
+    name:
+      en: "Blood Moon Frenzy"
+      de: "Blutmond-Rausch"
     trigger: SWAP_HANDS
     cooldown: 120
     duration: 8
-    beschreibung: "Du erhältst **Schnelligkeit II** und **Eile III** für **8 Sekunden**."
+    description:
+      en: "You get **Speed II** and **Haste III** for **8 seconds**."
+      de: "Du erhältst **Schnelligkeit II** und **Eile III** für **8 Sekunden**."

@@ -53,5 +53,27 @@ public final class WeaponConfig {
     public boolean flag(String a, String key, boolean def) { return yaml.getBoolean(path(a, key), def); }
     public String text(String a, String key, String def) { return yaml.getString(path(a, key), def); }
     public ConfigurationSection abilities() { return yaml.getConfigurationSection("faehigkeiten"); }
+    /** Text in der gewuenschten Sprache: 'pfad: {en: ..., de: ...}' oder ein einfacher String. */
+    public String loc(String path, Lang lang, String def) {
+        if (yaml.isConfigurationSection(path)) {
+            org.bukkit.configuration.ConfigurationSection s = yaml.getConfigurationSection(path);
+            String v = s.getString(lang.code);
+            return v != null ? v : s.getString("en", def);
+        }
+        return yaml.getString(path, def);
+    }
+
+    public java.util.List<String> locList(String path, Lang lang) {
+        if (yaml.isConfigurationSection(path)) {
+            org.bukkit.configuration.ConfigurationSection s = yaml.getConfigurationSection(path);
+            return s.isList(lang.code) ? s.getStringList(lang.code) : s.getStringList("en");
+        }
+        return yaml.getStringList(path);
+    }
+
+    public String abilityName(String ability, Lang lang, String def) {
+        return loc("faehigkeiten." + ability + ".name", lang, def);
+    }
+
     public String model() { return yaml.getString("item.model", "smp:" + type.id); }
 }

@@ -18,7 +18,12 @@ Zusammenarbeit: siehe [COWORK.md](COWORK.md).
 | `/waffe give <waffe> [spieler]` | `artifactsmp.admin` (OP) |
 | `/waffe list` | – |
 | `/waffe pack [spieler]` – Resourcepack erneut senden | – |
+| `/language <en\|de>` (Alias `/sprache`) – Sprache der Waffen-Texte | – |
 | `/load` (Alias `/artifactload`) – Configs, Waffen in Inventaren und Resourcepack ohne Neustart neu laden | `artifactsmp.admin` |
+
+Alle Waffen-Texte gibt es auf Englisch und Deutsch. Beim ersten Beitritt wird jeder Spieler
+gefragt (anklickbar), bis dahin gilt `language.default` aus der `config.yml`. Waffen im Inventar
+passen sich automatisch an die Sprache ihres Besitzers an.
 
 Waffen-IDs: `bergspalter`, `blutmond_katana`, `chronos_zepter`, `frost_scythe`, `donnerhammer`, `shadow_blade`.
 Fähigkeiten benutzen: `artifactsmp.use` (Standard: alle).
@@ -31,7 +36,7 @@ Fähigkeiten benutzen: `artifactsmp.use` (Standard: alle).
 | Chronos-Zepter | Zeitstopp (Zeitlupen-Zone) | Zeit-Controll | Rewind | Zeitfluss, Déjà-vu |
 | Frost-Scythe | Frost-Nova | Scythe-Throw | – | Cyclone-Spin |
 | Donnerhammer | Blitzschlag | Statische Ladung | – | Schockwelle, Donnerschlag |
-| Shadow-Blade | Dagger Slash | Shadow Leap | Schattenschritt | Backstep |
+| Shadow-Blade | Dagger Slash | Shadow Leap | Schattenschritt | Backstab (gegen alle Lebewesen) |
 
 Tasten, Abklingzeiten, Schaden, Texte, Verzauberungen und Werte stehen in der jeweiligen
 Waffen-Config und lassen sich mit `/load` live übernehmen.

@@ -22,7 +22,11 @@ resourcepack:
   required: true
   # nur bei mode: url ohne eigene resourcepack.zip im Ordner: SHA-1 des Packs (leer = ohne Pruefung)
   sha1: ""
-  prompt: "<gradient:#c08cff:#ff4fd8>ArtifactSMP</gradient> <gray>braucht das Waffen-Resourcepack, damit du die Waffen sehen kannst."
+  prompt: "<gradient:#c08cff:#ff4fd8>ArtifactSMP</gradient> <gray>needs the weapon resource pack to show the weapons. / braucht das Waffen-Resourcepack."
+
+language:
+  default: en               # en oder de - gilt, bis ein Spieler selbst waehlt
+  ask_on_first_join: true   # beim ersten Beitritt fragen (anklickbar: English / Deutsch)
 
 # F (Haende tauschen) wird fuer Faehigkeiten benutzt und tauscht die Waffe dann nicht in die Zweithand
 cancel_swap_hands: true

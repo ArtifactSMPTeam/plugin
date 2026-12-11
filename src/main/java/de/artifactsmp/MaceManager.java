@@ -43,6 +43,7 @@ public final class MaceManager implements Listener {
 
     private final ArtifactSMP plugin;
     private final NamespacedKey numberKey;
+    private final NamespacedKey langKey;
     private final File dataFile;
     private final YamlConfiguration data;
     private final Map<UUID, Long> cooldownUntil = new HashMap<>();
@@ -50,6 +51,7 @@ public final class MaceManager implements Listener {
     public MaceManager(ArtifactSMP plugin) {
         this.plugin = plugin;
         this.numberKey = new NamespacedKey(plugin, "mace_nr");
+        this.langKey = new NamespacedKey(plugin, "lang");
         this.dataFile = new File(plugin.getDataFolder(), "data.yml");
         this.data = YamlConfiguration.loadConfiguration(dataFile);
     }
@@ -91,13 +93,36 @@ public final class MaceManager implements Listener {
 
     // ------------------------------------------------------------------ Craften
 
-    private ItemStack numbered(ItemStack base, int nr) {
+    private List<Component> lore(int nr, Lang lang) {
+        MiniMessage mm = MiniMessage.miniMessage();
+        List<Component> lore = new ArrayList<>();
+        lore.add(mm.deserialize("<!italic><gray>" + Messages.t(lang, "mace_number", "<white>" + nr + "</white>", limit())));
+        lore.add(mm.deserialize("<!italic>" + (nr == 1 ? "<gold>" + Messages.t(lang, "mace_first") : "<red>" + Messages.t(lang, "mace_no_enchant"))));
+        return lore;
+    }
+
+    /** Streitkolben-Texte an die Sprache des Spielers anpassen. */
+    public void relocalize(Player p) {
+        Lang lang = plugin.languages().of(p);
+        ItemStack[] contents = p.getInventory().getContents();
+        for (int i = 0; i < contents.length; i++) {
+            ItemStack it = contents[i];
+            Integer nr = maceNumber(it);
+            if (nr == null) continue;
+            ItemMeta m = it.getItemMeta();
+            if (lang.code.equals(m.getPersistentDataContainer().get(langKey, PersistentDataType.STRING))) continue;
+            m.lore(lore(nr, lang));
+            m.getPersistentDataContainer().set(langKey, PersistentDataType.STRING, lang.code);
+            it.setItemMeta(m);
+            p.getInventory().setItem(i, it);
+        }
+    }
+
+    private ItemStack numbered(ItemStack base, int nr, Lang lang) {
         ItemStack it = base.clone();
         ItemMeta m = it.getItemMeta();
         m.getPersistentDataContainer().set(numberKey, PersistentDataType.INTEGER, nr);
-        List<Component> lore = new ArrayList<>();
-        MiniMessage mm = MiniMessage.miniMessage();
-        lore.add(mm.deserialize("<!italic><gray>Streitkolben <white>" + nr + "</white> von " + limit()));
+        m.getPersistentDataContainer().set(langKey, PersistentDataType.STRING, lang.code);
         if (nr == 1) {
             ConfigurationSection ench = plugin.getConfig().getConfigurationSection("mace.first_enchantments");
             if (ench != null) for (String key : ench.getKeys(false)) {
@@ -105,11 +130,8 @@ public final class MaceManager implements Listener {
                 if (e != null && ench.getInt(key) > 0) m.addEnchant(e, ench.getInt(key), true);
                 else plugin.getLogger().warning("config.yml mace.first_enchantments: unbekannte Verzauberung '" + key + "'");
             }
-            lore.add(mm.deserialize("<!italic><gold>Der erste Streitkolben dieser Welt"));
-        } else {
-            lore.add(mm.deserialize("<!italic><red>Kann nicht verzaubert werden"));
         }
-        m.lore(lore);
+        m.lore(lore(nr, lang));
         it.setItemMeta(m);
         return it;
     }
@@ -127,17 +149,17 @@ public final class MaceManager implements Listener {
         if (res.getType() != Material.MACE || !(e.getWhoClicked() instanceof Player p)) return;
         if (crafted() >= limit()) {
             e.setCancelled(true);
-            p.sendMessage(Component.text("Es wurden bereits alle " + limit() + " Streitkolben gecraftet.", NamedTextColor.RED));
+            p.sendMessage(Component.text(Messages.t(plugin.languages().of(p), "mace_limit", limit()), NamedTextColor.RED));
             return;
         }
         if (e.getAction() == InventoryAction.NOTHING) return;
         if (e.isShiftClick() && p.getInventory().firstEmpty() == -1) return;
         int nr = crafted() + 1;
-        ItemStack out = numbered(res, nr);
+        ItemStack out = numbered(res, nr, plugin.languages().of(p));
         e.getInventory().setResult(out);
         e.setCurrentItem(out);
         setCrafted(nr);
-        p.sendMessage(Component.text("Streitkolben " + nr + " von " + limit() + " gecraftet" + (nr == 1 ? " - er ist bereits verzaubert." : "."),
+        p.sendMessage(Component.text(Messages.t(plugin.languages().of(p), nr == 1 ? "mace_crafted_first" : "mace_crafted", nr, limit()),
                 NamedTextColor.GOLD));
     }
 
@@ -149,7 +171,7 @@ public final class MaceManager implements Listener {
             return;
         }
         int nr = crafted() + 1;
-        e.setResult(numbered(e.getResult(), nr));
+        e.setResult(numbered(e.getResult(), nr, plugin.languages().def()));
         setCrafted(nr);
     }
 
@@ -188,7 +210,7 @@ public final class MaceManager implements Listener {
         Long until = cooldownUntil.get(p.getUniqueId());
         if (until != null && until > now) {
             e.setCancelled(true);
-            p.sendActionBar(Component.text("Streitkolben - noch " + ((until - now + 999) / 1000) + " s", NamedTextColor.RED));
+            p.sendActionBar(Component.text(Messages.t(plugin.languages().of(p), "mace_cooldown", (until - now + 999) / 1000), NamedTextColor.RED));
             return;
         }
         cooldownUntil.put(p.getUniqueId(), now + seconds * 1000L);

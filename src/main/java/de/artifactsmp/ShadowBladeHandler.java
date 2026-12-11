@@ -19,7 +19,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-/** Shadow-Blade (Dolch): Dagger Slash (X-Projektil), Shadow Leap, Schattenschritt, Backstep (passiv). */
+/** Shadow-Blade (Dolch): Dagger Slash (X-Projektil), Shadow Leap, Schattenschritt, Backstab (passiv). */
 public final class ShadowBladeHandler extends BaseHandler {
 
     private static final TextColor C = TextColor.color(0xC08CFF);
@@ -119,7 +119,7 @@ public final class ShadowBladeHandler extends BaseHandler {
         LivingEntity t = marked(p, range);
         if (t == null) t = Fx.target(p, range, 0.8);
         if (t == null) {
-            info(p, "Kein markierter Gegner in Reichweite - triff einen Gegner, um ihn zu markieren");
+            info(p, msg(p, "no_mark"));
             return;
         }
         Location tl = t.getLocation();
@@ -152,19 +152,19 @@ public final class ShadowBladeHandler extends BaseHandler {
     @Override
     public void onHit(Player p, LivingEntity v, EntityDamageByEntityEvent e) {
         mark(p, v);
-        // Backstep (passiv): Treffer in den Ruecken eines Spielers
-        if (!enabled("backstep")) return;
-        if (flag("backstep", "only_players", true) && !(v instanceof Player)) return;
+        // Backstab (passiv): Treffer in den Ruecken - gegen jedes Lebewesen
+        if (!enabled("backstab")) return;
+        if (flag("backstab", "only_players", false) && !(v instanceof Player)) return;
         Vector facing = Fx.flat(v.getLocation().getDirection());
         Vector toAttacker = Fx.flat(p.getLocation().toVector().subtract(v.getLocation().toVector()));
-        if (facing.dot(toAttacker) > -num("backstep", "back_angle", 0.35)) return;   // nicht von hinten
-        if (!readyQuiet(p, "backstep")) return;
-        start(p, "backstep", 15);
-        e.setDamage(e.getDamage() * num("backstep", "multiplier", 3.0));
+        if (facing.dot(toAttacker) > -num("backstab", "back_angle", 0.35)) return;   // nicht von hinten
+        if (!readyQuiet(p, "backstab")) return;
+        start(p, "backstab", 15);
+        e.setDamage(e.getDamage() * num("backstab", "multiplier", 3.0));
         Fx.particle("CRIT", v.getLocation().add(0, 1, 0), 30, 0.3, 0.5, 0.3, 0.25);
         Fx.dust(v.getLocation().add(0, 1.2, 0), 120, 40, 220, 1.6f, 20, 0.4);
         Fx.sound(v.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 1f, 0.6f);
-        p.sendActionBar(Component.text(title("backstep", "Backstep") + "! 3x Schaden", C));
+        p.sendActionBar(Component.text(msg(p, "backstab", title(p, "backstab", "Backstab")), C));
     }
 
     /** Markierungen zeichnen - nur der markierende Spieler sieht sie. */

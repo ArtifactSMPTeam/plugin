@@ -110,7 +110,7 @@ public final class ZepterHandler extends BaseHandler {
                 if (!(e instanceof Player) && !z.mobs) continue;
                 now_inside.add(e.getUniqueId());
                 if (!z.inside.contains(e.getUniqueId())) slowDown(le, z);
-                if (z.age % 10 == 0 && le instanceof Player pl) pl.sendActionBar(Component.text("Zeitlupe!", C));
+                if (z.age % 10 == 0 && le instanceof Player pl) pl.sendActionBar(Component.text(Messages.t(plugin.languages().of(pl), "slow_motion"), C));
             }
             for (UUID id : z.inside) if (!now_inside.contains(id)) release(Bukkit.getEntity(id), z);
             z.inside.clear();
@@ -180,13 +180,13 @@ public final class ZepterHandler extends BaseHandler {
         if (!ready(p, "rewind", "Rewind")) return;
         RewindManager.Result r = plugin.rewind().rewind(p, intv("rewind", "minutes", 10), flag("rewind", "only_repair", true));
         if (r == null) {
-            info(p, "Rewind: noch kein gespeicherter Stand - versuch es in einer Minute");
+            info(p, msg(p, "rewind_none", title(p, "rewind", "Rewind")));
             return;
         }
         start(p, "rewind", 1200);
         Fx.particle("REVERSE_PORTAL", p.getLocation().add(0, 1, 0), 60, 0.4, 0.8, 0.4, 0.05);
         Fx.sound(p.getLocation(), Sound.ENTITY_ZOMBIE_VILLAGER_CURE, 0.7f, 1.6f);
-        p.sendActionBar(Component.text("Rewind: " + r.items() + " Items auf den Stand von vor " + r.minutes() + " Min. gesetzt", C));
+        p.sendActionBar(Component.text(msg(p, "rewind_done", title(p, "rewind", "Rewind"), r.items(), r.minutes()), C));
     }
 
     /** Zeitfluss: jeder Treffer verkuerzt alle Abklingzeiten. */
@@ -203,7 +203,7 @@ public final class ZepterHandler extends BaseHandler {
         e.setCancelled(true);
         Fx.particle("REVERSE_PORTAL", p.getLocation().add(0, 1, 0), 30, 0.3, 0.6, 0.3, 0.05);
         Fx.sound(p.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 0.6f);
-        p.sendActionBar(Component.text("Déjà-vu!", C));
+        p.sendActionBar(Component.text(msg(p, "dejavu"), C));
     }
 
     @Override

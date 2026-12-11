@@ -19,6 +19,10 @@ public enum Trigger {
         return label;
     }
 
+    public String label(Lang lang) {
+        return Messages.t(lang, "trigger_" + name());
+    }
+
     public static Trigger parse(String s, Trigger def) {
         if (s == null || s.isBlank()) return def;
         try {

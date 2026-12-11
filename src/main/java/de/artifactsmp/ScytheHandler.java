@@ -191,7 +191,7 @@ public final class ScytheHandler extends BaseHandler {
         Fx.ring("SNOWFLAKE", c, r, 24, 0.9);
         Fx.sound(c, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 1f, 0.7f);
         for (LivingEntity le : Fx.nearby(c, r, p)) Dmg.deal(le, p, dmg);
-        p.sendActionBar(net.kyori.adventure.text.Component.text(title("cyclone_spin", "Cyclone-Spin") + "!", C));
+        p.sendActionBar(net.kyori.adventure.text.Component.text(msg(p, "used", title(p, "cyclone_spin", "Cyclone-Spin")), C));
     }
 
     @Override

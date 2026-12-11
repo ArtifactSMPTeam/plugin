@@ -7,7 +7,11 @@ commands:
   waffe:
     description: Waffen geben, auflisten, Config neu laden, Resourcepack senden
     usage: /waffe <give|list|reload|pack>
-    aliases: [waffen, artifact]
+    aliases: [waffen, weapon, artifact]
+  language:
+    description: Choose the language of weapon texts / Sprache der Waffen-Texte
+    usage: /language <en|de>
+    aliases: [sprache, lang]
   load:
     description: ArtifactSMP ohne Neustart neu laden (Configs, Waffen, Resourcepack)
     usage: /load

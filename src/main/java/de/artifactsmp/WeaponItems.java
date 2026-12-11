@@ -39,16 +39,29 @@ public final class WeaponItems {
             Map.entry("sweeping_edge", "Schwungkraft"), Map.entry("density", "Dichte"),
             Map.entry("breach", "Bresche"), Map.entry("wind_burst", "Windstoß"),
             Map.entry("unbreaking", "Haltbarkeit"), Map.entry("mending", "Reparatur"));
+    private static final Map<String, String> NAMES_EN = Map.ofEntries(
+            Map.entry("sharpness", "Sharpness"), Map.entry("smite", "Smite"),
+            Map.entry("bane_of_arthropods", "Bane of Arthropods"), Map.entry("fire_aspect", "Fire Aspect"),
+            Map.entry("knockback", "Knockback"), Map.entry("looting", "Looting"),
+            Map.entry("sweeping_edge", "Sweeping Edge"), Map.entry("density", "Density"),
+            Map.entry("breach", "Breach"), Map.entry("wind_burst", "Wind Burst"),
+            Map.entry("unbreaking", "Unbreaking"), Map.entry("mending", "Mending"));
 
     private final ArtifactSMP plugin;
     private final NamespacedKey idKey;
+    private final NamespacedKey langKey;
 
     public WeaponItems(ArtifactSMP plugin) {
         this.plugin = plugin;
         this.idKey = new NamespacedKey(plugin, "waffe");
+        this.langKey = new NamespacedKey(plugin, "lang");
     }
 
     public ItemStack create(WeaponType t) {
+        return create(t, plugin.languages().def());
+    }
+
+    public ItemStack create(WeaponType t, Lang lang) {
         WeaponConfig c = plugin.config(t);
         YamlConfiguration y = c.yaml();
         Material mat = Material.matchMaterial(y.getString("item.material", "NETHERITE_SWORD"));
@@ -56,10 +69,11 @@ public final class WeaponItems {
         ItemStack it = new ItemStack(mat);
         ItemMeta m = it.getItemMeta();
 
-        m.displayName(MM.deserialize(y.getString("item.name", t.id)));
+        m.displayName(MM.deserialize(c.loc("item.name", lang, t.id)));
         NamespacedKey model = NamespacedKey.fromString(c.model());
         if (model != null) m.setItemModel(model);
         m.getPersistentDataContainer().set(idKey, PersistentDataType.STRING, t.id);
+        m.getPersistentDataContainer().set(langKey, PersistentDataType.STRING, lang.code);
         m.setUnbreakable(y.getBoolean("item.unbreakable", true));
         org.bukkit.inventory.meta.components.UseCooldownComponent group = m.getUseCooldown();
         group.setCooldownSeconds(0.05f);
@@ -73,7 +87,7 @@ public final class WeaponItems {
                 y.getDouble("item.attack_speed", 1.6) - 4.0, AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND));
 
         List<Component> lore = new ArrayList<>();
-        for (String line : y.getStringList("item.beschreibung")) lore.add(MM.deserialize("<!italic><gray>" + MM.escapeTags(line)));
+        for (String line : c.locList("item.description", lang)) lore.add(MM.deserialize("<!italic><gray>" + MM.escapeTags(line)));
 
         ConfigurationSection ench = y.getConfigurationSection("item.enchantments");
         if (ench != null) {
@@ -87,7 +101,8 @@ public final class WeaponItems {
                 }
                 m.addEnchant(e, lvl, true);
                 String color = lvl > e.getMaxLevel() ? "<gold>" : "<gray>";
-                lore.add(MM.deserialize("<!italic>" + color + NAMES.getOrDefault(k, key) + " " + roman(lvl)));
+                String en = (lang == Lang.DE ? NAMES : NAMES_EN).getOrDefault(k, key);
+                lore.add(MM.deserialize("<!italic>" + color + en + " " + roman(lvl)));
             }
         }
 
@@ -97,12 +112,14 @@ public final class WeaponItems {
                 ConfigurationSection a = abil.getConfigurationSection(key);
                 if (a == null || !a.getBoolean("enabled", true)) continue;
                 lore.add(Component.empty());
-                lore.add(MM.deserialize("<!italic><" + HEAD + "><bold>" + MM.escapeTags(a.getString("name", key).toUpperCase(Locale.GERMAN))));
+                lore.add(MM.deserialize("<!italic><" + HEAD + "><bold>" + MM.escapeTags(c.abilityName(key, lang, key).toUpperCase(lang.locale()))));
                 int cd = a.getInt("cooldown", 0);
                 Trigger tr = Trigger.parse(a.getString("trigger"), null);
-                String meta = (cd > 0 ? "<" + META + ">⏲ " + cd + "s " : "") + "<" + TRIG + ">▸ " + (tr == null ? "PASSIV" : tr.label());
+                String meta = (cd > 0 ? "<" + META + ">⏲ " + cd + "s " : "") + "<" + TRIG + ">▸ "
+                        + (tr == null ? Messages.t(lang, "passive") : tr.label(lang));
                 lore.add(MM.deserialize("<!italic>" + meta));
-                for (String l : wrap(a.getString("beschreibung", ""), plugin.getConfig().getInt("lore.wrap_width", 46))) {
+                String desc = c.loc("faehigkeiten." + key + ".description", lang, "");
+                for (String l : wrap(desc, plugin.getConfig().getInt("lore.wrap_width", 46))) {
                     lore.add(MM.deserialize("<!italic><" + TEXT + ">" + l));
                 }
             }
@@ -115,6 +132,16 @@ public final class WeaponItems {
 
     /** Ersetzt alle Plugin-Waffen im Inventar durch neu gebaute (neue Config-Werte). Gibt die Anzahl zurueck. */
     public int refresh(org.bukkit.entity.Player p) {
+        return rebuild(p, false);
+    }
+
+    /** Nur Waffen neu bauen, deren Texte nicht in der Sprache des Spielers sind. */
+    public int relocalize(org.bukkit.entity.Player p) {
+        return rebuild(p, true);
+    }
+
+    private int rebuild(org.bukkit.entity.Player p, boolean onlyWrongLanguage) {
+        Lang lang = plugin.languages().of(p);
         NamespacedKey rewindKey = new NamespacedKey(plugin, "rewind_uid");
         org.bukkit.inventory.PlayerInventory inv = p.getInventory();
         ItemStack[] contents = inv.getContents();
@@ -125,7 +152,8 @@ public final class WeaponItems {
             String id = it.getItemMeta().getPersistentDataContainer().get(idKey, PersistentDataType.STRING);
             WeaponType t = WeaponType.byId(id);
             if (t == null) continue;
-            ItemStack fresh = create(t);
+            if (onlyWrongLanguage && lang.code.equals(it.getItemMeta().getPersistentDataContainer().get(langKey, PersistentDataType.STRING))) continue;
+            ItemStack fresh = create(t, lang);
             fresh.setAmount(it.getAmount());
             String uid = it.getItemMeta().getPersistentDataContainer().get(rewindKey, PersistentDataType.STRING);
             if (uid != null) {

@@ -35,7 +35,7 @@ public final class ResourcePackManager implements Listener {
     private String hash;
     private UUID packId;
     private byte[] data;
-    private String status = "nicht gestartet";
+    private String status = "not started";
 
     public ResourcePackManager(ArtifactSMP plugin) {
         this.plugin = plugin;
@@ -45,7 +45,7 @@ public final class ResourcePackManager implements Listener {
         url = null;
         data = null;
         hash = "";
-        status = "deaktiviert (config.yml)";
+        status = "disabled (config.yml)";
         FileConfiguration c = plugin.getConfig();
         if (!c.getBoolean("resourcepack.enabled", true)) return;
         try {
@@ -55,7 +55,7 @@ public final class ResourcePackManager implements Listener {
                 data = Files.readAllBytes(file.toPath());
                 hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-1").digest(data));
             } else if (!urlMode) {
-                status = "keine resourcepack.zip im Plugin-Ordner";
+                status = "no resourcepack.zip in the plugin folder";
                 plugin.getLogger().warning("Keine resourcepack.zip in " + plugin.getDataFolder().getPath()
                         + " gefunden - lege die Datei dort ab und nutze /load.");
                 return;
@@ -65,7 +65,7 @@ public final class ResourcePackManager implements Listener {
                 url = c.getString("resourcepack.url", "");
                 if (data == null) hash = c.getString("resourcepack.sha1", "");
                 if (url == null || url.isBlank()) {
-                    status = "mode: url, aber 'resourcepack.url' ist leer";
+                    status = "mode: url, but 'resourcepack.url' is empty";
                     plugin.getLogger().warning("Resourcepack: mode ist 'url', aber 'resourcepack.url' ist leer.");
                     url = null;
                     return;
@@ -74,7 +74,7 @@ public final class ResourcePackManager implements Listener {
                 String address = c.getString("resourcepack.public_address", "");
                 if (address == null || address.isBlank()) address = plugin.getServer().getIp();
                 if (address == null || address.isBlank()) {
-                    status = "'resourcepack.public_address' in config.yml ist leer";
+                    status = "'resourcepack.public_address' in config.yml is empty";
                     plugin.getLogger().warning("Resourcepack: 'resourcepack.public_address' in config.yml ist leer - "
                             + "trage die oeffentliche IP/Domain deines Servers ein und nutze /load.");
                     return;
@@ -99,10 +99,10 @@ public final class ResourcePackManager implements Listener {
                 url = "http://" + address + ":" + port + "/artifactsmp-" + hash.substring(0, 10) + ".zip";
             }
             packId = UUID.nameUUIDFromBytes(("artifactsmp:" + hash + url).getBytes(StandardCharsets.UTF_8));
-            status = "bereit" + (data != null ? " (" + (data.length / 1024) + " KB)" : "") + " - " + url;
+            status = "ready" + (data != null ? " (" + (data.length / 1024) + " KB)" : "") + " - " + url;
             plugin.getLogger().info("Resourcepack bereit: " + url + (hash.isEmpty() ? "" : " (SHA-1 " + hash + ")"));
         } catch (Exception ex) {
-            status = "Fehler: " + ex.getMessage();
+            status = "error: " + ex.getMessage();
             plugin.getLogger().severe("Resourcepack konnte nicht bereitgestellt werden: " + ex.getMessage());
             url = null;
         }
@@ -156,7 +156,7 @@ public final class ResourcePackManager implements Listener {
     @EventHandler
     public void onStatus(PlayerResourcePackStatusEvent e) {
         if (e.getStatus() == PlayerResourcePackStatusEvent.Status.FAILED_DOWNLOAD) {
-            e.getPlayer().sendMessage(Component.text("Das Waffen-Resourcepack konnte nicht geladen werden. Melde dich bei einem Admin.", NamedTextColor.RED));
+            e.getPlayer().sendMessage(Component.text(Messages.t(plugin.languages().of(e.getPlayer()), "pack_failed"), NamedTextColor.RED));
         }
     }
 }

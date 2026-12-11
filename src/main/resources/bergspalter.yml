@@ -2,18 +2,23 @@
 #  Bergspalter - Zweihaender
 #  cooldown = Sekunden | *_ticks = Ticks (20 = 1 s) | Schaden 2.0 = 1 Herz
 #  trigger: RIGHT_CLICK | SNEAK_RIGHT_CLICK | SWAP_HANDS (F) | SNEAK_SWAP_HANDS (Schleichen + F)
-#  beschreibung: **Text** wird im Tooltip weiss hervorgehoben. enabled: false schaltet eine Faehigkeit ab.
+#  name/description: Texte auf Englisch (en) und Deutsch (de). **Text** wird im Tooltip weiss hervorgehoben. enabled: false schaltet eine Faehigkeit ab.
 #  Aenderungen: /waffe reload, dann die Waffe neu geben (/waffe give ...).
 # ===================================================================
 # Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann als .bak gesichert)
-config_version: 3
+config_version: 4
 
 item:
   material: NETHERITE_SWORD
   model: smp:bergspalter
-  name: "<gradient:#e3e6ea:#ff7a1a>Bergspalter</gradient>"
-  beschreibung:
-    - "Ein Zweihänder, aus einem gespaltenen Berg gehauen."
+  name:
+    en: "<gradient:#e3e6ea:#ff7a1a>Mountain Cleaver</gradient>"
+    de: "<gradient:#e3e6ea:#ff7a1a>Bergspalter</gradient>"
+  description:
+    en:
+      - "A two-hander hewn from a split mountain."
+    de:
+      - "Ein Zweihänder, aus einem gespaltenen Berg gehauen."
   unbreakable: true
   attack_damage: 8.0      # wie Netherite-Schwert
   attack_speed: 1.6
@@ -26,13 +31,19 @@ item:
 
 faehigkeiten:
   damage_immunity:
-    name: "Damage Immunity"
+    name:
+      en: "Damage Immunity"
+      de: "Damage Immunity"
     trigger: RIGHT_CLICK
     cooldown: 150
     duration: 10
-    beschreibung: "Für **10 Sekunden** erhältst du **Resistenz X** und kaum etwas kann dich verletzen - dafür bist du **stark verlangsamt**."
+    description:
+      en: "For **10 seconds** you get **Resistance X** and hardly anything can hurt you - but you are **heavily slowed**."
+      de: "Für **10 Sekunden** erhältst du **Resistenz X** und kaum etwas kann dich verletzen - dafür bist du **stark verlangsamt**."
   stun_slam:
-    name: "Stun-Slam"
+    name:
+      en: "Stun Slam"
+      de: "Stun-Slam"
     trigger: SNEAK_RIGHT_CLICK
     cooldown: 600
     min_fall: 10
@@ -40,18 +51,28 @@ faehigkeiten:
     damage: 6.0
     stun_ticks: 60
     knockback: 1.5
-    beschreibung: "Fällst du aus über **10 Blöcken**, schmetterst du in den Boden: Gegner im Umkreis werden **3 Sek. betäubt**, **7 Blöcke** weggeschleudert und erleiden **3 Herzen** Schaden."
+    description:
+      en: "If you fall more than **10 blocks**, you smash into the ground: enemies nearby are **stunned for 3 s**, knocked back **7 blocks** and take **3 hearts** of damage."
+      de: "Fällst du aus über **10 Blöcken**, schmetterst du in den Boden: Gegner im Umkreis werden **3 Sek. betäubt**, **7 Blöcke** weggeschleudert und erleiden **3 Herzen** Schaden."
   yeet:
-    name: "Yeet"
+    name:
+      en: "Yeet"
+      de: "Yeet"
     trigger: SWAP_HANDS
     cooldown: 60
     range: 5.0
     velocity: 1.34
     distance: 8.0           # so weit fliegt der Gegner nach hinten (Bloecke)
     damage: 4.0
-    beschreibung: "Schleudert den **anvisierten Gegner** etwa **10 Blöcke** hoch und **8 Blöcke nach hinten** und fügt ihm **2 Herzen** Schaden zu."
+    description:
+      en: "Launches the **targeted enemy** about **10 blocks** up and **8 blocks back** and deals **2 hearts** of damage."
+      de: "Schleudert den **anvisierten Gegner** etwa **10 Blöcke** hoch und **8 Blöcke nach hinten** und fügt ihm **2 Herzen** Schaden zu."
   zweihand:
-    name: "Zweihänder"
+    name:
+      en: "Two-Handed"
+      de: "Zweihänder"
     resistance_level: 1
     block_shield: true
-    beschreibung: "Solange du ihn **im Inventar** trägst, hast du **dauerhaft Resistenz I** - aber du kannst **kein Schild** benutzen."
+    description:
+      en: "While it is **in your inventory** you have **permanent Resistance I** - but you **can't use a shield**."
+      de: "Solange du ihn **im Inventar** trägst, hast du **dauerhaft Resistenz I** - aber du kannst **kein Schild** benutzen."

@@ -1,0 +1,76 @@
+package de.artifactsmp;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/** Alle Meldungen in Englisch und Deutsch. Platzhalter: {0}, {1}, ... */
+public final class Messages {
+
+    private static final Map<String, String[]> M = new HashMap<>();
+
+    static {
+        // Faehigkeiten
+        put("cooldown", "{0} - {1} s left", "{0} - noch {1} s");
+        put("used", "{0}!", "{0}!");
+        put("no_target", "No target in range", "Kein Ziel in Reichweite");
+        put("no_target_range", "No target in range (max. {0} blocks)", "Kein Ziel in Reichweite (max. {0} Blöcke)");
+        put("stun_slam_fall", "{0}: you must fall more than {1} blocks", "{0}: du musst aus über {1} Blöcken fallen");
+        put("no_mark", "No marked enemy in range - hit an enemy to mark it", "Kein markierter Gegner in Reichweite - triff einen Gegner, um ihn zu markieren");
+        put("backstab", "{0}! 3x damage", "{0}! 3x Schaden");
+        put("slow_motion", "Slow motion!", "Zeitlupe!");
+        put("rewind_none", "{0}: no saved state yet - try again in a minute", "{0}: noch kein gespeicherter Stand - versuch es in einer Minute");
+        put("rewind_done", "{0}: {1} items restored to their state from {2} min ago", "{0}: {1} Items auf den Stand von vor {2} Min. gesetzt");
+        put("dejavu", "Déjà-vu!", "Déjà-vu!");
+        put("two_hands", "{0} needs both hands - no shield possible", "{0} braucht beide Hände - kein Schild möglich");
+        put("stunned", "Stunned!", "Betäubt!");
+        // Tooltip
+        put("trigger_RIGHT_CLICK", "RIGHT-CLICK", "RECHTSKLICK");
+        put("trigger_SNEAK_RIGHT_CLICK", "RIGHT-CLICK + SNEAK", "RECHTSKLICK + SCHLEICHEN");
+        put("trigger_SWAP_HANDS", "OFFHAND [F]", "ZWEITHAND [F]");
+        put("trigger_SNEAK_SWAP_HANDS", "OFFHAND [F] + SNEAK", "ZWEITHAND [F] + SCHLEICHEN");
+        put("passive", "PASSIVE", "PASSIV");
+        // Streitkolben
+        put("mace_number", "Mace {0} of {1}", "Streitkolben {0} von {1}");
+        put("mace_first", "The first mace of this world", "Der erste Streitkolben dieser Welt");
+        put("mace_no_enchant", "Cannot be enchanted", "Kann nicht verzaubert werden");
+        put("mace_limit", "All {0} maces have already been crafted.", "Es wurden bereits alle {0} Streitkolben gecraftet.");
+        put("mace_crafted", "Mace {0} of {1} crafted.", "Streitkolben {0} von {1} gecraftet.");
+        put("mace_crafted_first", "Mace {0} of {1} crafted - it is already enchanted.", "Streitkolben {0} von {1} gecraftet - er ist bereits verzaubert.");
+        put("mace_cooldown", "Mace - {0} s left", "Streitkolben - noch {0} s");
+        // Sprache
+        put("lang_prompt", "Choose the language for weapon texts:", "Wähle die Sprache für Waffen-Texte:");
+        put("lang_hover", "Click to choose", "Klicken zum Auswählen");
+        put("lang_set", "Weapon texts are now in English. Change it anytime with /language.", "Waffen-Texte sind jetzt auf Deutsch. Ändern jederzeit mit /sprache.");
+        put("lang_usage", "/language <en|de>", "/sprache <de|en>");
+        // Befehle
+        put("no_permission", "You don't have permission to do that.", "Dafür hast du keine Rechte.");
+        put("player_not_found", "Player not found.", "Spieler nicht gefunden.");
+        put("usage", "/{0} give <weapon> [player] | list | reload | pack [player]", "/{0} give <waffe> [spieler] | list | reload | pack [spieler]");
+        put("which_weapon", "Which weapon? /{0} list", "Welche Waffe? /{0} list");
+        put("unknown_weapon", "Unknown weapon: {0}", "Unbekannte Waffe: {0}");
+        put("given", "{0} given to {1}.", "{0} an {1} gegeben.");
+        put("weapons", "Weapons:", "Waffen:");
+        put("pack_sent", "Resource pack sent.", "Resourcepack gesendet.");
+        put("pack_not_ready", "Resource pack is not set up (config.yml).", "Resourcepack ist nicht eingerichtet (config.yml).");
+        put("pack_failed", "The weapon resource pack could not be loaded. Please contact an admin.", "Das Waffen-Resourcepack konnte nicht geladen werden. Melde dich bei einem Admin.");
+        put("reloaded", "ArtifactSMP reloaded:", "ArtifactSMP neu geladen:");
+        put("reloaded_configs", " - config.yml + {0} weapon configs", " - config.yml + {0} Waffen-Configs");
+        put("reloaded_items", " - {0} weapons in inventories updated", " - {0} Waffen in Inventaren aktualisiert");
+        put("reloaded_pack", " - Resource pack: {0}", " - Resourcepack: {0}");
+        put("reloaded_sent", " - new pack sent to {0} players", " - neues Pack an {0} Spieler gesendet");
+    }
+
+    private Messages() {
+    }
+
+    private static void put(String key, String en, String de) {
+        M.put(key, new String[]{en, de});
+    }
+
+    public static String t(Lang lang, String key, Object... args) {
+        String[] v = M.get(key);
+        String s = v == null ? key : v[lang == Lang.DE ? 1 : 0];
+        for (int i = 0; i < args.length; i++) s = s.replace("{" + i + "}", String.valueOf(args[i]));
+        return s;
+    }
+}

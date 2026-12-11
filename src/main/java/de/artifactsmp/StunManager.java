@@ -53,7 +53,7 @@ public final class StunManager {
                 if (mob.isValid() && !isStunned(mob)) mob.setAware(true);
             }, ticks + 1L);
         }
-        if (e instanceof Player p) p.sendActionBar(Component.text("Betäubt!", NamedTextColor.RED));
+        if (e instanceof Player p) p.sendActionBar(Component.text(Messages.t(plugin.languages().of(p), "stunned"), NamedTextColor.RED));
         Fx.particle("CRIT", e.getLocation().add(0, e.getHeight() + 0.3, 0), 12, 0.25, 0.1, 0.25, 0.05);
     }
 

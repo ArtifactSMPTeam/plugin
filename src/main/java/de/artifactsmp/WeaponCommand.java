@@ -24,6 +24,10 @@ public final class WeaponCommand implements CommandExecutor, TabCompleter {
         this.plugin = plugin;
     }
 
+    private String t(CommandSender s, String key, Object... args) {
+        return Messages.t(plugin.languages().of(s), key, args);
+    }
+
     @Override
     public boolean onCommand(CommandSender s, Command cmd, String label, String[] args) {
         if (args.length == 0) {
@@ -40,11 +44,11 @@ public final class WeaponCommand implements CommandExecutor, TabCompleter {
             case "pack" -> {
                 Player target = args.length >= 2 ? Bukkit.getPlayerExact(args[1]) : (s instanceof Player p ? p : null);
                 if (target == null) {
-                    s.sendMessage(Component.text("Spieler nicht gefunden.", NamedTextColor.RED));
+                    s.sendMessage(Component.text(t(s, "player_not_found"), NamedTextColor.RED));
                     return true;
                 }
                 boolean ok = plugin.packs().send(target);
-                s.sendMessage(Component.text(ok ? "Resourcepack gesendet." : "Resourcepack ist nicht eingerichtet (config.yml).",
+                s.sendMessage(Component.text(ok ? t(s, "pack_sent") : t(s, "pack_not_ready"),
                         ok ? NamedTextColor.GREEN : NamedTextColor.RED));
             }
             default -> usage(s, label);
@@ -54,39 +58,39 @@ public final class WeaponCommand implements CommandExecutor, TabCompleter {
 
     private boolean admin(CommandSender s) {
         if (s.hasPermission("artifactsmp.admin")) return true;
-        s.sendMessage(Component.text("Dafür hast du keine Rechte.", NamedTextColor.RED));
+        s.sendMessage(Component.text(t(s, "no_permission"), NamedTextColor.RED));
         return false;
     }
 
     private void usage(CommandSender s, String label) {
-        s.sendMessage(Component.text("/" + label + " give <waffe> [spieler] | list | reload | pack [spieler]", NamedTextColor.GRAY));
+        s.sendMessage(Component.text(t(s, "usage", label), NamedTextColor.GRAY));
     }
 
     private void give(CommandSender s, String[] args) {
         if (!admin(s)) return;
         if (args.length < 2) {
-            s.sendMessage(Component.text("Welche Waffe? /waffe list", NamedTextColor.RED));
+            s.sendMessage(Component.text(t(s, "which_weapon", "waffe"), NamedTextColor.RED));
             return;
         }
         WeaponType t = WeaponType.byId(args[1]);
         if (t == null) {
-            s.sendMessage(Component.text("Unbekannte Waffe: " + args[1], NamedTextColor.RED));
+            s.sendMessage(Component.text(t(s, "unknown_weapon", args[1]), NamedTextColor.RED));
             return;
         }
         Player target = args.length >= 3 ? Bukkit.getPlayerExact(args[2]) : (s instanceof Player p ? p : null);
         if (target == null) {
-            s.sendMessage(Component.text("Spieler nicht gefunden.", NamedTextColor.RED));
+            s.sendMessage(Component.text(t(s, "player_not_found"), NamedTextColor.RED));
             return;
         }
-        ItemStack item = plugin.items().create(t);
+        ItemStack item = plugin.items().create(t, plugin.languages().of(target));
         for (ItemStack rest : target.getInventory().addItem(item).values()) target.getWorld().dropItemNaturally(target.getLocation(), rest);
-        s.sendMessage(Component.text(t.id + " an " + target.getName() + " gegeben.", NamedTextColor.GREEN));
+        s.sendMessage(Component.text(t(s, "given", t.id, target.getName()), NamedTextColor.GREEN));
     }
 
     private void list(CommandSender s) {
-        s.sendMessage(Component.text("Waffen:", NamedTextColor.GOLD));
+        s.sendMessage(Component.text(t(s, "weapons"), NamedTextColor.GOLD));
         for (WeaponType t : WeaponType.values()) {
-            String name = plugin.config(t).yaml().getString("item.name", t.id);
+            String name = plugin.config(t).loc("item.name", plugin.languages().of(s), t.id);
             s.sendMessage(Component.text(" - " + t.id + "  ", NamedTextColor.GRAY).append(MiniMessage.miniMessage().deserialize(name)));
         }
     }

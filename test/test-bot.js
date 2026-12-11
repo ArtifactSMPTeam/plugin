@@ -123,7 +123,7 @@ async function giveWeapon(id) {
   const held = A.heldItem;
   const cfg = fs.readFileSync(path.join(SRV, 'plugins', 'ArtifactSMP-plugin', id + '.yml'), 'utf8');
   const model = (cfg.match(/model:\s*(\S+)/) || [])[1];
-  const abilityNames = [...cfg.matchAll(/^\s{4}name:\s*"([^"]+)"/gm)].map((m) => m[1].toUpperCase());
+  const abilityNames = [...cfg.matchAll(/^\s{4}name:\s*\n\s+en:\s*"[^"]*"\s*\n\s+de:\s*"([^"]+)"/gm)].map((m) => m[1].toUpperCase());
   const missing = abilityNames.filter((n) => !nbt.toUpperCase().includes(n));
   rec(`${id}: Item mit Modell, Tooltip und Unzerstörbarkeit`,
     !!held && nbt.includes(model) && nbt.includes('unbreakable') && missing.length === 0 && /lore/.test(nbt),
@@ -157,7 +157,7 @@ async function testSetup() {
   const t0 = Date.now();
   await cmd('/load', 1500);
   const out = A.chats.filter((c) => c.t >= t0).map((c) => c.s);
-  rec('/load laedt Configs, Waffen und Resourcepack neu', out.some((x) => /neu geladen/.test(x)) && out.some((x) => /Resourcepack: bereit/.test(x)), out);
+  rec('/load laedt Configs, Waffen und Resourcepack neu', out.some((x) => /neu geladen/.test(x)) && out.some((x) => /Resourcepack: ready/.test(x)), out);
   rec('/waffe list zeigt 6 Waffen', A.chats.slice(before).filter((c) => / - [a-z_]+ /.test(c.s)).length >= 6, A.chats.slice(before).map((c) => c.s));
 }
 
@@ -313,7 +313,7 @@ async function testShadow() {
   await sleep(900);
   hp = B.health; await hit(); await sleep(250);
   const boosted = hp - B.health;
-  rec('Shadow-Blade: Backstep passiv (Treffer in den Ruecken 3x)', normal > 0 && boosted / normal >= 2.5, { von_vorn: +normal.toFixed(2), von_hinten: +boosted.toFixed(2) });
+  rec('Shadow-Blade: Backstab passiv (Treffer in den Ruecken 3x)', normal > 0 && boosted / normal >= 2.5, { von_vorn: +normal.toFixed(2), von_hinten: +boosted.toFixed(2) });
   rec('Shadow-Blade: Grundschaden ~6 + Schaerfe IV', normal >= 7 && normal <= 9.5, { schaden_normaler_treffer: +normal.toFixed(2), erwartet: '6 + 2.5 = 8.5' });
 }
 
@@ -363,6 +363,7 @@ async function testZepter() {
     await sleep(1500);
     B = await makeBot('TesterB');
     await sleep(2500);
+    await cmd('/language de');
     await cmd('/gamemode survival TesterA');
     await cmd('/gamemode survival TesterB');
     await cmd('/attribute TesterB minecraft:max_health base set 1000');

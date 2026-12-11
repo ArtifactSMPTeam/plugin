@@ -23,4 +23,5 @@ Wer etwas umbaut, das viele Dateien anfasst (Paketstruktur, Umbenennungen, Build
 - Ändert sich für Server-Betreiber etwas Wesentliches, setzt `<version>` in der `pom.xml` hoch.
 
 ## Sprache
-Texte, die Spieler sehen (Tooltips, Meldungen), sind auf Deutsch.
+Texte, die Spieler sehen, gibt es auf Englisch und Deutsch: Waffen-Texte in den Waffen-Configs
+(`en:` / `de:`), Meldungen in `Messages.java`. Neue Texte bitte in beiden Sprachen anlegen.

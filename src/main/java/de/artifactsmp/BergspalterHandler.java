@@ -46,7 +46,7 @@ public final class BergspalterHandler extends BaseHandler {
         if (!ready(p, "stun_slam", "Stun-Slam")) return;
         double minFall = num("stun_slam", "min_fall", 10);
         if (Fx.onGround(p) || p.getFallDistance() < minFall) {
-            info(p, "Stun-Slam: du musst aus über " + (int) minFall + " Blöcken fallen");
+            info(p, msg(p, "stun_slam_fall", title(p, "stun_slam", "Stun-Slam"), (int) minFall));
             return;
         }
         start(p, "stun_slam", 600);
@@ -98,7 +98,7 @@ public final class BergspalterHandler extends BaseHandler {
         if (!ready(p, "yeet", "Yeet")) return;
         LivingEntity t = Fx.target(p, num("yeet", "range", 5.0), 0.6);
         if (t == null) {
-            info(p, "Kein Gegner in Reichweite");
+            info(p, msg(p, "no_target"));
             return;
         }
         start(p, "yeet", 60);
@@ -152,7 +152,9 @@ public final class BergspalterHandler extends BaseHandler {
             if (off.getType() != Material.SHIELD) continue;
             p.getInventory().setItemInOffHand(null);
             for (ItemStack rest : p.getInventory().addItem(off).values()) p.getWorld().dropItemNaturally(p.getLocation(), rest);
-            p.sendActionBar(Component.text("Der Bergspalter braucht beide Hände - kein Schild möglich", NamedTextColor.RED));
+            String weapon = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(
+                    net.kyori.adventure.text.minimessage.MiniMessage.miniMessage().deserialize(cfg().loc("item.name", lang(p), "Bergspalter")));
+            p.sendActionBar(Component.text(msg(p, "two_hands", weapon), NamedTextColor.RED));
         }
     }
 }

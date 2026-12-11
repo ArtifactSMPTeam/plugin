@@ -48,7 +48,7 @@ public final class DonnerhammerHandler extends BaseHandler {
         } else {
             org.bukkit.block.Block b = p.getTargetBlockExact((int) range);
             if (b == null) {
-                info(p, "Kein Ziel in Reichweite (max. " + (int) range + " Blöcke)");
+                info(p, msg(p, "no_target_range", (int) range));
                 return;
             }
             at = b.getLocation().add(0.5, 1.0, 0.5);

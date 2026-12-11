@@ -18,12 +18,15 @@ public final class ArtifactSMP extends JavaPlugin {
     private WeaponItems items;
     private RewindManager rewind;
     private ResourcePackManager packs;
+    private Languages languages;
+    private MaceManager maces;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
         addNewConfigKeys();
         reloadWeaponConfigs();
+        languages = new Languages(this);
         cooldowns = new Cooldowns();
         stun = new StunManager(this);
         fallGuard = new FallGuard();
@@ -38,7 +41,16 @@ public final class ArtifactSMP extends JavaPlugin {
         register(new ShadowBladeHandler(this));
 
         getServer().getPluginManager().registerEvents(new AbilityListener(this), this);
-        getServer().getPluginManager().registerEvents(new MaceManager(this), this);
+        maces = new MaceManager(this);
+        getServer().getPluginManager().registerEvents(maces, this);
+        getServer().getPluginManager().registerEvents(languages, this);
+        PluginCommand langCmd = getCommand("language");
+        if (langCmd != null) {
+            langCmd.setExecutor(languages);
+            langCmd.setTabCompleter(languages);
+        }
+        // Waffen und Streitkolben in die Sprache ihres Besitzers bringen
+        getServer().getScheduler().runTaskTimer(this, () -> getServer().getOnlinePlayers().forEach(this::relocalize), 40L, 20L);
         packs = new ResourcePackManager(this);
         packs.start();
         getServer().getPluginManager().registerEvents(packs, this);
@@ -53,7 +65,7 @@ public final class ArtifactSMP extends JavaPlugin {
         if (load != null) {
             load.setExecutor((sender, c, label, args) -> {
                 if (!sender.hasPermission("artifactsmp.admin")) {
-                    sender.sendMessage(net.kyori.adventure.text.Component.text("Dafür hast du keine Rechte.",
+                    sender.sendMessage(net.kyori.adventure.text.Component.text(Messages.t(languages.of(sender), "no_permission"),
                             net.kyori.adventure.text.format.NamedTextColor.RED));
                     return true;
                 }
@@ -96,12 +108,13 @@ public final class ArtifactSMP extends JavaPlugin {
             if (packChanged && packs.send(p)) resent++;
         }
         if (s == null) return;
-        s.sendMessage(net.kyori.adventure.text.Component.text("ArtifactSMP neu geladen:", g));
-        s.sendMessage(net.kyori.adventure.text.Component.text(" - config.yml + " + configs.size() + " Waffen-Configs", g));
-        s.sendMessage(net.kyori.adventure.text.Component.text(" - " + items + " Waffen in Inventaren aktualisiert", g));
-        s.sendMessage(net.kyori.adventure.text.Component.text(" - Resourcepack: " + (packs == null ? "-" : packs.status()),
+        Lang l = languages.of(s);
+        s.sendMessage(net.kyori.adventure.text.Component.text(Messages.t(l, "reloaded"), g));
+        s.sendMessage(net.kyori.adventure.text.Component.text(Messages.t(l, "reloaded_configs", configs.size()), g));
+        s.sendMessage(net.kyori.adventure.text.Component.text(Messages.t(l, "reloaded_items", items), g));
+        s.sendMessage(net.kyori.adventure.text.Component.text(Messages.t(l, "reloaded_pack", packs == null ? "-" : packs.status()),
                 packs != null && packs.ready() ? g : y));
-        if (packChanged) s.sendMessage(net.kyori.adventure.text.Component.text(" - neues Pack an " + resent + " Spieler gesendet", g));
+        if (packChanged) s.sendMessage(net.kyori.adventure.text.Component.text(Messages.t(l, "reloaded_sent", resent), g));
     }
 
     /** Neue Einstellungen aus Plugin-Updates in die bestehende config.yml schreiben (vorhandene Werte bleiben). */
@@ -119,6 +132,14 @@ public final class ArtifactSMP extends JavaPlugin {
     }
 
     public WeaponConfig config(WeaponType t) { return configs.get(t); }
+    public Languages languages() { return languages; }
+    public MaceManager maces() { return maces; }
+
+    /** Waffen- und Streitkolben-Texte im Inventar an die Sprache des Spielers anpassen. */
+    public void relocalize(org.bukkit.entity.Player p) {
+        if (items != null) items.relocalize(p);
+        if (maces != null) maces.relocalize(p);
+    }
     public WeaponHandler handler(WeaponType t) { return handlers.get(t); }
     public Collection<WeaponHandler> handlers() { return handlers.values(); }
     public Cooldowns cooldowns() { return cooldowns; }

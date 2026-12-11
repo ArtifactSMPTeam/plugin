@@ -26,7 +26,9 @@ abstract class BaseHandler implements WeaponHandler {
     protected int intv(String a, String k, int def) { return cfg().integer(a, k, def); }
     protected boolean flag(String a, String k, boolean def) { return cfg().flag(a, k, def); }
     protected boolean enabled(String a) { return cfg().flag(a, "enabled", true); }
-    protected String title(String a, String def) { return cfg().text(a, "name", def); }
+    protected Lang lang(Player p) { return plugin.languages().of(p); }
+    protected String title(Player p, String a, String def) { return cfg().abilityName(a, lang(p), def); }
+    protected String msg(Player p, String key, Object... args) { return Messages.t(lang(p), key, args); }
 
     /** Passt die gedrueckte Taste zur Faehigkeit (laut Config)? */
     protected boolean is(Trigger t, String a, Trigger def) {
@@ -40,7 +42,7 @@ abstract class BaseHandler implements WeaponHandler {
     protected boolean ready(Player p, String a, String def) {
         long left = plugin.cooldowns().remainingMs(p, key(a));
         if (left <= 0) return true;
-        p.sendActionBar(Component.text(title(a, def) + " - noch " + ((left + 999) / 1000) + " s", NamedTextColor.RED));
+        p.sendActionBar(Component.text(msg(p, "cooldown", title(p, a, def), (left + 999) / 1000), NamedTextColor.RED));
         return false;
     }
 
@@ -57,6 +59,6 @@ abstract class BaseHandler implements WeaponHandler {
     }
 
     protected void used(Player p, String a, String def, TextColor color) {
-        p.sendActionBar(Component.text(title(a, def) + "!", color));
+        p.sendActionBar(Component.text(msg(p, "used", title(p, a, def)), color));
     }
 }
