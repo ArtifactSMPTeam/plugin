@@ -110,12 +110,37 @@ TILEPOS = {"water": (0, 0), "foam": (1, 0), "shaft": (2, 0), "steel": (3, 0),
            "prismarine": (0, 1), "gold": (1, 1), "gem": (2, 1), "grip": (3, 1)}
 
 
+STREAM = N            # Strahl wiederholt sich alle 12 Stücke -> 1 Stück pro Animationsbild nach oben
+SY = 2 * TILE         # Strahl-Bereich: Zeilen ab y=64, Spalte = Phase
+
+
+def stream(k):
+    """12 Spalten x 4 Zeilen RGBA. Spalte j: Abstand zur Wellenspitze e = (k - j) mod 12."""
+    out = np.zeros((4, STREAM, 4), np.uint8)
+    for j in range(STREAM):
+        e = (k - j) % STREAM
+        if e == 0:
+            col, a = "#f2fdff", 255          # Schaumspitze
+        elif e <= 2:
+            col, a = "#7fd6f5", 245
+        elif e <= 5:
+            col, a = "#2f9be0", 215
+        else:
+            col, a = "#1565c0", 95           # dünner, durchsichtiger Strahl dazwischen
+        for row in range(4):
+            c = np.clip(hx(col) * (1.0 - 0.06 * row), 0, 255)
+            out[row, j, :3] = c.astype(np.uint8)
+            out[row, j, 3] = a
+    return out
+
+
 def atlas_frame(k):
     img = np.zeros((TS, TS, 4), np.uint8)
     ph = 2 * math.pi * k / N
     for name, (cx, cy) in TILEPOS.items():
         img[cy * TILE:(cy + 1) * TILE, cx * TILE:(cx + 1) * TILE, :3] = np.clip(TEX[name](ph), 0, 255).astype(np.uint8)
         img[cy * TILE:(cy + 1) * TILE, cx * TILE:(cx + 1) * TILE, 3] = 255
+    img[SY:SY + 4, 0:STREAM] = stream(k)
     return img
 
 
@@ -138,14 +163,23 @@ def build():
     for t in (-2.9, 2.5):
         box(-0.82, 0.82, t, t + 0.4, -0.82, 0.82, "gold")
     box(-0.85, 0.85, 12.5, 13.2, -0.85, 0.85, "gold")
-    # Wasserspirale um den Schaft (nicht am Griff)
-    t = -11.0
-    while t < 12.0:
-        if not -3.3 < t < 3.0:
-            a = t * 0.75
-            cu, cd = 0.82 * math.cos(a), 0.82 * math.sin(a)
-            box(cu - 0.24, cu + 0.24, t, t + 0.5, cd - 0.24, cd + 0.24, "water")
-        t += 0.55
+    # Animierter Wasserstrahl: windet sich vom Knauf bis zur Mittelzinke. Jedes Stück bekommt eine eigene
+    # Spalte im Strahl-Bereich der Textur; die Animation schiebt helle Wellen Spalte für Spalte nach oben.
+    t, i = -12.6, 0
+    while t < 25.0:
+        a = t * 0.8
+        rad = 0.85
+        if -3.2 < t < 3.2:
+            rad = 1.0                                   # über den Griff
+        elif 12.3 < t < 16.4:
+            rad = 1.45                                  # um Kragen und Querstange
+        elif t > 21.0:
+            rad = 0.85 - 0.25 * (t - 21.0) / 4.0       # wird zur Spitze hin enger
+        cu, cd = rad * math.cos(a), rad * math.sin(a)
+        s = 0.26 if t < 21.0 else 0.26 - 0.1 * (t - 21.0) / 4.0
+        box(cu - s, cu + s, t, t + 0.5, cd - s, cd + s, "stream@%d" % (i % STREAM))
+        t += 0.42
+        i += 1
     # Kopf: Kragen, Querstange, Edelstein
     box(-1.1, 1.1, 13.2, 15.0, -0.9, 0.9, "prismarine")
     for u0 in (1.25, 2.45):
@@ -190,6 +224,10 @@ uvrng = np.random.default_rng(5)
 def face_uv(face, e):
     u1, u2, t1, t2, d1, d2, mat = e
     mat = mat.split("#")[0]
+    if mat.startswith("stream@"):           # 1 Texel aus der Spalte dieses Stücks
+        j = int(mat.split("@")[1])
+        row = FACES.index(face) % 4
+        return [round(v * 16 / TS, 4) for v in (j + 0.1, SY + row + 0.1, j + 0.9, SY + row + 0.9)]
     wx, wy, wz = u2 - u1, t2 - t1, d2 - d1
     w, h = {"north": (wx, wy), "south": (wx, wy), "east": (wz, wy), "west": (wz, wy), "up": (wx, wz), "down": (wx, wz)}[face]
     cw, ch = max(1, min(TILE, round(w * 2))), max(1, min(TILE, round(h * 2)))
@@ -217,7 +255,7 @@ def model(throwing):
     for e in E:
         u1, u2, t1, t2, d1, d2, mat = e
         el = {
-            "name": mat.split("#")[0],
+            "name": mat.split("#")[0].split("@")[0],
             "from": [r(gx + u1), r(gy + t1), r(gz + d1)],
             "to": [r(gx + u2), r(gy + t2), r(gz + d2)],
             "rotation": {"angle": ANGLE, "axis": "z", "origin": [gx, gy, gz]},
@@ -274,7 +312,7 @@ def main():
     strip = np.concatenate([atlas_frame(k) for k in range(N)], axis=0)
     Image.fromarray(strip, "RGBA").save(os.path.join(ROOT, "textures", "item", MID + ".png"))
     with open(os.path.join(ROOT, "textures", "item", MID + ".png.mcmeta"), "w") as f:
-        json.dump({"animation": {"interpolate": True, "width": TS, "height": TS, "frametime": 3}}, f, indent=1)
+        json.dump({"animation": {"interpolate": True, "width": TS, "height": TS, "frametime": 2}}, f, indent=1)
     m = lambda n: {"type": "minecraft:model", "model": f"{NS}:item/{n}"}
     item = {"model": {"type": "minecraft:condition", "property": "minecraft:using_item",
                       "on_true": m(MID + "_throwing"), "on_false": m(MID)}}
