@@ -1,0 +1,287 @@
+#!/usr/bin/env python3
+"""Poseidons Dreizack: erzeugt Modell (in der Hand + Wurfhaltung), animierte Wasser-Textur und Item-Definition
+direkt in resourcepack/assets/smp/.  Aufruf:  python3 tools/models/poseidons_trident.py   (braucht numpy + Pillow)
+
+Aufbau (lokale Koordinaten): t = entlang des Schafts (0 = Griffmitte, ~29 = Spitze der Mittelzinke),
+u = seitlich (Seitenzinken), d = Tiefe. Wie beim Chronos-Zepter wird alles um -45 Grad um den Griff gedreht,
+damit der Dreizack wie ein Schwert-Sprite diagonal in der Hand liegt.
+"""
+import json
+import math
+import os
+
+import numpy as np
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.normpath(os.path.join(HERE, "..", "..", "resourcepack", "assets", "smp"))
+NS, MID = "smp", "poseidons_trident"
+TS, TILE, N = 128, 32, 12          # Atlas 128x128, Kacheln 32x32, 12 Animationsbilder
+GRIP = (6.9919, 2.7607, 8.0)       # Drehpunkt = Griffmitte (wie Chronos-Zepter)
+ANGLE = -45
+rng = np.random.default_rng(7)
+
+
+# ------------------------------------------------------------------ Texturen
+def hx(h):
+    h = h.lstrip("#")
+    return np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)], float)
+
+
+def vnoise(cx, cy, seed=None):
+    r = rng if seed is None else np.random.default_rng(seed)
+    g = (r.random((cy + 1, cx + 1)) * 255).astype(np.uint8)
+    return np.asarray(Image.fromarray(g).resize((TILE, TILE), Image.BICUBIC)).astype(float) / 255
+
+
+def pal(v, cols, edges):
+    """v in beliebigem Bereich -> Farbe nach Schwellen (edges aufsteigend, len = len(cols) - 1)."""
+    idx = np.digitize(v, edges)
+    out = np.zeros(v.shape + (3,))
+    for i, c in enumerate(cols):
+        out[idx == i] = hx(c)
+    return out
+
+
+YY, XX = np.mgrid[0:TILE, 0:TILE].astype(float)
+NOISE = vnoise(4, 4, 11)
+NOISE2 = vnoise(8, 8, 12)
+
+
+def water(ph):
+    """Fliessendes Wasser: zwei gegenlaeufige Wellenmuster, helle Schaumkaemme auf den Spitzen."""
+    v = (np.sin(2 * math.pi * (XX * 2 + YY) / TILE + ph)
+         + 0.7 * np.sin(2 * math.pi * (XX - 2 * YY) / TILE - 2 * ph)
+         + 0.6 * (NOISE - 0.5) * 2)
+    return pal(v, ["#0b3d91", "#1565c0", "#1e88e5", "#42a5f5", "#81d4fa", "#e1f5fe"], [-1.2, -0.4, 0.3, 0.9, 1.45])
+
+
+def foam(ph):
+    v = NOISE2 + 0.25 * np.sin(2 * math.pi * (XX + YY) / TILE * 2 + ph)
+    return pal(v, ["#9fe3f2", "#c9f3fb", "#e8fdff", "#ffffff"], [0.35, 0.55, 0.75])
+
+
+def shaft(ph):
+    base = pal(NOISE + 0.3 * NOISE2, ["#0a2238", "#0d2f4c", "#123d60", "#174b73"], [0.45, 0.7, 0.95])
+    band = np.sin(2 * math.pi * (XX + YY) / 16 - ph)          # wandernde Wasserstreifen
+    base[band > 0.82] = hx("#2a8fb8")
+    base[band > 0.96] = hx("#7fd6f0")
+    return base
+
+
+def steel(ph):
+    """Zinken: aqua-silbernes Metall mit wanderndem Glanz."""
+    g = YY / (TILE - 1)
+    a = hx("#e4fbff") * (1 - g)[..., None] + hx("#4a9fb8") * g[..., None]
+    a *= (0.92 + 0.12 * NOISE)[..., None]
+    shine = ((XX - YY) % TILE - (ph / (2 * math.pi)) * TILE) % TILE
+    a[shine < 2.5] = hx("#ffffff")
+    return a
+
+
+def prismarine(ph):
+    a = pal(NOISE2 * 0.7 + 0.3 * rng.random((TILE, TILE)), ["#1d5953", "#2a786c", "#3f9884", "#63bfa5"], [0.35, 0.55, 0.72])
+    a[(YY % 8 == 0) | (XX % 8 == 0)] = hx("#16443f")
+    return a * (1 + 0.06 * math.sin(ph))
+
+
+def gold(ph):
+    a = pal(NOISE * 0.6 + 0.4 * NOISE2, ["#8a6a1f", "#a98428", "#c9a03a", "#e2bf55", "#f6dd8a"], [0.35, 0.5, 0.62, 0.75])
+    shine = ((XX + YY) % TILE - (ph / (2 * math.pi)) * TILE) % TILE
+    a[shine < 1.5] = hx("#fff3c4")
+    return a
+
+
+def gem(ph):
+    d = np.hypot(XX - 15.5, YY - 15.5) / 16
+    glow = np.clip(1.2 - d + 0.2 * math.sin(ph), 0, 1)[..., None]
+    return hx("#00897b") * (1 - glow) + hx("#b9fff3") * glow
+
+
+def grip(ph):
+    a = pal(NOISE2, ["#0b1633", "#10214a", "#16305f"], [0.45, 0.65])
+    a[((XX + YY) % 8 < 1) | ((XX - YY) % 8 < 1)] = hx("#c9a03a")
+    return a
+
+
+TEX = {"water": water, "foam": foam, "shaft": shaft, "steel": steel, "prismarine": prismarine,
+       "gold": gold, "gem": gem, "grip": grip}
+TILEPOS = {"water": (0, 0), "foam": (1, 0), "shaft": (2, 0), "steel": (3, 0),
+           "prismarine": (0, 1), "gold": (1, 1), "gem": (2, 1), "grip": (3, 1)}
+
+
+def atlas_frame(k):
+    img = np.zeros((TS, TS, 4), np.uint8)
+    ph = 2 * math.pi * k / N
+    for name, (cx, cy) in TILEPOS.items():
+        img[cy * TILE:(cy + 1) * TILE, cx * TILE:(cx + 1) * TILE, :3] = np.clip(TEX[name](ph), 0, 255).astype(np.uint8)
+        img[cy * TILE:(cy + 1) * TILE, cx * TILE:(cx + 1) * TILE, 3] = 255
+    return img
+
+
+# ------------------------------------------------------------------ Geometrie
+def build():
+    E = []
+
+    def box(u1, u2, t1, t2, d1, d2, mat, mirror=False):
+        E.append((min(u1, u2), max(u1, u2), min(t1, t2), max(t1, t2), min(d1, d2), max(d1, d2), mat))
+        if mirror:
+            E.append((-max(u1, u2), -min(u1, u2), min(t1, t2), max(t1, t2), min(d1, d2), max(d1, d2), mat))
+
+    # Knauf: leuchtender Meeres-Edelstein mit Goldkappe
+    box(-0.3, 0.3, -16.0, -15.2, -0.3, 0.3, "gold")
+    box(-0.8, 0.8, -15.2, -13.8, -0.8, 0.8, "gem#glow")
+    box(-1.0, 1.0, -13.8, -13.0, -1.0, 1.0, "gold")
+    # Schaft mit Griff
+    box(-0.55, 0.55, -13.0, 13.2, -0.55, 0.55, "shaft")
+    box(-0.7, 0.7, -2.5, 2.5, -0.7, 0.7, "grip")
+    for t in (-2.9, 2.5):
+        box(-0.82, 0.82, t, t + 0.4, -0.82, 0.82, "gold")
+    box(-0.85, 0.85, 12.5, 13.2, -0.85, 0.85, "gold")
+    # Wasserspirale um den Schaft (nicht am Griff)
+    t = -11.0
+    while t < 12.0:
+        if not -3.3 < t < 3.0:
+            a = t * 0.75
+            cu, cd = 0.82 * math.cos(a), 0.82 * math.sin(a)
+            box(cu - 0.24, cu + 0.24, t, t + 0.5, cd - 0.24, cd + 0.24, "water")
+        t += 0.55
+    # Kopf: Kragen, Querstange, Edelstein
+    box(-1.1, 1.1, 13.2, 15.0, -0.9, 0.9, "prismarine")
+    for u0 in (1.25, 2.45):
+        box(u0, u0 + 0.8, 14.2, 15.0, -0.45, 0.45, "prismarine", mirror=True)
+    box(-3.7, 3.7, 15.0, 16.2, -0.6, 0.6, "gold")
+    box(-0.6, 0.6, 14.1, 15.7, -1.0, 1.0, "gem#glow")
+    # Mittelzinke, spitz zulaufend, mit Widerhaken
+    box(-0.55, 0.55, 16.2, 24.0, -0.45, 0.45, "steel")
+    box(-0.4, 0.4, 24.0, 26.5, -0.33, 0.33, "steel")
+    box(-0.25, 0.25, 26.5, 28.2, -0.2, 0.2, "steel")
+    box(-0.12, 0.12, 28.2, 29.0, -0.1, 0.1, "foam")
+    box(0.4, 0.95, 24.0, 25.0, -0.25, 0.25, "steel", mirror=True)
+    box(0.7, 1.05, 23.3, 24.0, -0.2, 0.2, "steel", mirror=True)
+    # Seitenzinken mit Widerhaken nach aussen
+    box(2.6, 3.5, 16.2, 21.5, -0.4, 0.4, "steel", mirror=True)
+    box(2.75, 3.35, 21.5, 23.0, -0.3, 0.3, "steel", mirror=True)
+    box(2.88, 3.22, 23.0, 24.2, -0.18, 0.18, "foam", mirror=True)
+    box(3.5, 4.1, 21.0, 22.0, -0.25, 0.25, "steel", mirror=True)
+    box(3.85, 4.25, 20.3, 21.0, -0.2, 0.2, "steel", mirror=True)
+    # Brechende Welle an beiden Seiten des Kopfes (Wasser mit Schaumkrone)
+    curl = [(3.8, 15.0), (4.7, 15.6), (5.2, 16.6), (5.35, 17.6), (5.05, 18.5), (4.45, 19.05), (3.85, 18.9)]
+    pts = []
+    for (a0, b0), (a1, b1) in zip(curl, curl[1:]):          # dicht entlang der Kurve verteilen
+        for f in np.linspace(0, 1, 4, endpoint=False):
+            pts.append((a0 + (a1 - a0) * f, b0 + (b1 - b0) * f))
+    for i, (cu, ct) in enumerate(pts):
+        s = 0.5 - 0.22 * i / len(pts)
+        box(cu - s, cu + s, ct - s, ct + s, -0.4 + 0.1 * i / len(pts), 0.4 - 0.1 * i / len(pts), "water", mirror=True)
+    for cu, ct in ((3.55, 18.6), (3.4, 18.1), (4.6, 19.45), (5.4, 19.0)):
+        box(cu - 0.22, cu + 0.22, ct - 0.22, ct + 0.22, -0.28, 0.28, "foam", mirror=True)
+    # Luftblasen im Wasser
+    for cu, ct, dd in ((5.6, 16.0, 0.1), (5.9, 17.2, -0.1), (5.6, 18.6, 0.15)):
+        box(cu - 0.15, cu + 0.15, ct - 0.15, ct + 0.15, dd - 0.15, dd + 0.15, "foam", mirror=True)
+    return E
+
+
+# ------------------------------------------------------------------ Modell-JSON
+FACES = ("north", "south", "east", "west", "up", "down")
+uvrng = np.random.default_rng(5)
+
+
+def face_uv(face, e):
+    u1, u2, t1, t2, d1, d2, mat = e
+    mat = mat.split("#")[0]
+    wx, wy, wz = u2 - u1, t2 - t1, d2 - d1
+    w, h = {"north": (wx, wy), "south": (wx, wy), "east": (wz, wy), "west": (wz, wy), "up": (wx, wz), "down": (wx, wz)}[face]
+    cw, ch = max(1, min(TILE, round(w * 2))), max(1, min(TILE, round(h * 2)))
+    ox, oy = int(uvrng.integers(0, TILE - cw + 1)), int(uvrng.integers(0, TILE - ch + 1))
+    px, py = TILEPOS[mat]
+    x0, y0 = px * TILE + ox, py * TILE + oy
+    return [round(v * 16 / TS, 4) for v in (x0, y0, x0 + cw, y0 + ch)]
+
+
+def r(v):
+    return round(v + 0.0, 4)
+
+
+def rotm(axis, deg):
+    a = math.radians(deg)
+    c, s = math.cos(a), math.sin(a)
+    return {"x": np.array([[1, 0, 0], [0, c, -s], [0, s, c]]), "y": np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]]),
+            "z": np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])}[axis]
+
+
+def model(throwing):
+    E = build()
+    gx, gy, gz = GRIP
+    els = []
+    for e in E:
+        u1, u2, t1, t2, d1, d2, mat = e
+        el = {
+            "name": mat.split("#")[0],
+            "from": [r(gx + u1), r(gy + t1), r(gz + d1)],
+            "to": [r(gx + u2), r(gy + t2), r(gz + d2)],
+            "rotation": {"angle": ANGLE, "axis": "z", "origin": [gx, gy, gz]},
+            "faces": {f: {"uv": face_uv(f, e), "texture": "#0"} for f in FACES},
+        }
+        if mat.endswith("#glow"):
+            el["light_emission"] = 12
+        els.append(el)
+    for el in els:
+        assert all(-16 <= v <= 32 for v in el["from"] + el["to"]), el
+    # GUI: gedrehte Umrisse in 16x16 einpassen
+    c, s = math.cos(math.radians(ANGLE)), math.sin(math.radians(ANGLE))
+    xs, ys = [], []
+    for el in els:
+        for x in (el["from"][0], el["to"][0]):
+            for y in (el["from"][1], el["to"][1]):
+                xs.append(gx + c * (x - gx) - s * (y - gy))
+                ys.append(gy + s * (x - gx) + c * (y - gy))
+    sc = round(15.5 / max(max(xs) - min(xs), max(ys) - min(ys)), 3)
+    cx, cy = (max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2
+    tp_r = {"rotation": [0, -90, 55], "translation": [0, 4, 0.5], "scale": [0.58, 0.58, 0.58]}
+    tp_l = {"rotation": [0, 90, -55], "translation": [0, 4, 0.5], "scale": [0.58, 0.58, 0.58]}
+    if throwing:
+        # Arm ist beim Ausholen ueber dem Kopf: Dreizack um 180 Grad drehen (Spitze nach vorn),
+        # Verschiebung so anpassen, dass der Griff in der Hand bleibt.
+        def flip(d, sign):
+            R = rotm("x", 0) @ rotm("y", d["rotation"][1]) @ rotm("z", d["rotation"][2])
+            off = R @ (np.array(GRIP) - 8) * d["scale"][0]
+            t2 = np.array(d["translation"]) + off - rotm("x", 180) @ off
+            return {"rotation": [180, d["rotation"][1], d["rotation"][2]], "translation": [r(v) for v in t2],
+                    "scale": d["scale"]}
+        tp_r, tp_l = flip(tp_r, 1), flip(tp_l, -1)
+    display = {
+        "thirdperson_righthand": tp_r,
+        "thirdperson_lefthand": tp_l,
+        "firstperson_righthand": {"rotation": [0, -90, 25], "translation": [1.13, 3.2, 1.13], "scale": [0.45, 0.45, 0.45]},
+        "firstperson_lefthand": {"rotation": [0, 90, -25], "translation": [1.13, 3.2, 1.13], "scale": [0.45, 0.45, 0.45]},
+        "gui": {"rotation": [0, 0, 0], "translation": [r(-sc * (cx - 8)), r(-sc * (cy - 8)), 0], "scale": [sc, sc, sc]},
+        "ground": {"rotation": [0, 0, 0], "translation": [0, 2, 0], "scale": [0.4, 0.4, 0.4]},
+        "fixed": {"rotation": [0, 180, 0], "translation": [r(sc * (cx - 8)), r(-sc * (cy - 8)), 0], "scale": [sc, sc, sc]},
+        "head": {"rotation": [0, 180, 0], "translation": [0, 13, 7], "scale": [0.7, 0.7, 0.7]},
+    }
+    return {"texture_size": [TS, TS], "textures": {"0": f"{NS}:item/{MID}", "particle": f"{NS}:item/{MID}"},
+            "elements": els, "display": display, "gui_light": "front"}
+
+
+def main():
+    os.makedirs(os.path.join(ROOT, "models", "item"), exist_ok=True)
+    os.makedirs(os.path.join(ROOT, "textures", "item"), exist_ok=True)
+    os.makedirs(os.path.join(ROOT, "items"), exist_ok=True)
+    for throwing, name in ((False, MID), (True, MID + "_throwing")):
+        with open(os.path.join(ROOT, "models", "item", name + ".json"), "w") as f:
+            json.dump(model(throwing), f, indent=1)
+    strip = np.concatenate([atlas_frame(k) for k in range(N)], axis=0)
+    Image.fromarray(strip, "RGBA").save(os.path.join(ROOT, "textures", "item", MID + ".png"))
+    with open(os.path.join(ROOT, "textures", "item", MID + ".png.mcmeta"), "w") as f:
+        json.dump({"animation": {"interpolate": True, "width": TS, "height": TS, "frametime": 3}}, f, indent=1)
+    m = lambda n: {"type": "minecraft:model", "model": f"{NS}:item/{n}"}
+    item = {"model": {"type": "minecraft:condition", "property": "minecraft:using_item",
+                      "on_true": m(MID + "_throwing"), "on_false": m(MID)}}
+    with open(os.path.join(ROOT, "items", MID + ".json"), "w") as f:
+        json.dump(item, f, indent=1)
+    print("Poseidons Dreizack erzeugt | Elemente:", len(build()))
+
+
+if __name__ == "__main__":
+    main()

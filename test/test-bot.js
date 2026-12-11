@@ -348,6 +348,30 @@ async function testCrossbow() {
   await cmd('/effect clear TesterB', 200);
 }
 
+async function testTrident() {
+  await arena(6);
+  await giveWeapon('poseidons_trident');
+  await lookB();
+  let hp = B.health; const t0 = Date.now();
+  await use(); await sleep(1500);
+  const waveDmg = hp - B.health;
+  let ef = await effects('TesterB');
+  rec('Poseidons Dreizack: Flutwelle (3 Herzen + Slowness)', waveDmg >= 5.5 && ef.slowness !== undefined && bar(/Tidal Wave|Flutwelle/, t0), { schaden: +waveDmg.toFixed(2), b_effekte: ef });
+
+  await arena(8); await cmd('/effect clear TesterB', 200);
+  hp = B.health;
+  const p0 = A.entity.position.clone();
+  swap(); await sleep(1200);
+  const moved = A.entity.position.distanceTo(p0);
+  rec('Poseidons Dreizack: Sturmflut (Riptide an Land)', moved >= 4 && hp - B.health >= 5.5, { strecke: +moved.toFixed(2), schaden: +(hp - B.health).toFixed(2) });
+
+  await arena(2); await cmd('/effect clear TesterB', 200); await sleep(800);
+  await hit(); await sleep(300);
+  ef = await effects('TesterB');
+  rec('Poseidons Dreizack: Gezeitengriff (Treffer verlangsamt)', ef.slowness !== undefined, { b_effekte: ef });
+  await cmd('/effect clear TesterB', 200);
+}
+
 async function testTrust() {
   await cmd('/trust TesterB', 500);
   B.chat('/trust accept TesterA'); await sleep(800);
@@ -436,7 +460,7 @@ async function testZepter() {
     await cmd('/gamerule sendCommandFeedback true');
     await cmd('/item replace entity TesterA hotbar.8 with minecraft:iron_sword');
     for (const [name, fn] of [['Grundfunktionen', testSetup], ['Bergspalter', testBergspalter], ['Blutmond-Katana', testKatana],
-      ['Frost-Scythe', testScythe], ['Donnerhammer', testHammer], ['Shadow-Blade', testShadow], ['Drachen-Armbrust', testCrossbow], ['Trust', testTrust], ['Im Kampf', testCombat], ['Chronos-Zepter', testZepter]]) {
+      ['Frost-Scythe', testScythe], ['Donnerhammer', testHammer], ['Shadow-Blade', testShadow], ['Drachen-Armbrust', testCrossbow], ['Poseidons Dreizack', testTrident], ['Trust', testTrust], ['Im Kampf', testCombat], ['Chronos-Zepter', testZepter]]) {
       L('---', name, '---');
       try { await fn(); } catch (e) { rec(`${name}: Test abgebrochen`, false, e.stack); }
       writeOut();

@@ -28,7 +28,7 @@ Alle Waffen-Texte gibt es auf Englisch und Deutsch. Beim ersten Beitritt wird je
 gefragt (anklickbar), bis dahin gilt `language.default` aus der `config.yml`. Waffen im Inventar
 passen sich automatisch an die Sprache ihres Besitzers an.
 
-Waffen-IDs: `bergspalter`, `blutmond_katana`, `chronos_zepter`, `frost_scythe`, `donnerhammer`, `shadow_blade`, `dragons_crossbow`.
+Waffen-IDs: `bergspalter`, `blutmond_katana`, `chronos_zepter`, `frost_scythe`, `donnerhammer`, `shadow_blade`, `dragons_crossbow`, `poseidons_trident`.
 Fähigkeiten benutzen: `artifactsmp.use` (Standard: alle).
 
 ## Steuerung
@@ -41,9 +41,12 @@ Fähigkeiten benutzen: `artifactsmp.use` (Standard: alle).
 | Donnerhammer | Blitzschlag | Statische Ladung | – | Schockwelle, Donnerschlag |
 | Shadow-Blade | Dagger Slash | Shadow Leap | Schattenschritt | Backstab ×2 (gegen alle Lebewesen) |
 | Drachen-Armbrust | Feuerpfeil (2 Herzen, durch Rüstung) | normal laden | Meteor (Explosion 3 Blöcke, 4 Herzen, Boden wird zu Magma/Lava/Obsidian/Netherrack + Feuer) | Höllenfeuer: alle Pfeile brennen 3 s, auch durch Feuerresistenz |
+| Poseidons Dreizack | Flutwelle | normal werfen (Loyalty V) | Sturmflut (Riptide überall) | Gezeitengriff (Treffer verlangsamen), Meeresgunst (Conduit Power + Dolphin's Grace im Wasser) |
 
 Drachen-Armbrust: Ist der Feuerpfeil bereit, schießt Rechtsklick ihn sofort. Während er abklingt
 (oder mit Schleichen + Rechtsklick) lädt und schießt die Armbrust ganz normal.
+Poseidons Dreizack genauso: Ist die Flutwelle bereit, schickt Rechtsklick sie, sonst wird normal geworfen.
+Geworfen sieht er wie ein normaler Dreizack aus (das Wurf-Modell lässt sich per Resourcepack nicht pro Item ändern).
 
 Tasten, Abklingzeiten, Schaden, Texte, Verzauberungen und Werte stehen in der jeweiligen
 Waffen-Config und lassen sich mit `/load` live übernehmen. Ändert ein Plugin-Update eine

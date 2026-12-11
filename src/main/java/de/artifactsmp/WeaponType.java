@@ -8,7 +8,8 @@ public enum WeaponType {
     FROST_SCYTHE("frost_scythe"),
     DONNERHAMMER("donnerhammer"),
     SHADOW_BLADE("shadow_blade"),
-    DRAGONS_CROSSBOW("dragons_crossbow");
+    DRAGONS_CROSSBOW("dragons_crossbow"),
+    POSEIDONS_TRIDENT("poseidons_trident");
 
     public final String id;
 

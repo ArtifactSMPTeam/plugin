@@ -1,0 +1,75 @@
+# ===================================================================
+#  Poseidons Dreizack / Poseidon's Trident (Modell: smp:poseidons_trident)
+#  cooldown = Sekunden | *_ticks = Ticks (20 = 1 s) | Schaden 2.0 = 1 Herz
+#  trigger: RIGHT_CLICK | SNEAK_RIGHT_CLICK | SWAP_HANDS (F) | SNEAK_SWAP_HANDS (Schleichen + F)
+#  name/description: Texte auf Englisch (en) und Deutsch (de). **Text** wird im Tooltip weiss hervorgehoben. enabled: false schaltet eine Faehigkeit ab.
+#  Rechtsklick: ist die Flutwelle bereit, wird sie geschickt. Waehrend der Abklingzeit (oder mit Schleichen + Rechtsklick)
+#  wird der Dreizack ganz normal geworfen und kommt mit Loyalty zurueck.
+#  Aenderungen: /waffe reload, dann die Waffe neu geben (/waffe give ...).
+# ===================================================================
+# Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann in backups/ gesichert)
+config_version: 1
+
+item:
+  material: TRIDENT
+  model: smp:poseidons_trident
+  name:
+    en: "<gradient:#b9fff3:#1e88e5>Poseidon's Trident</gradient>"
+    de: "<gradient:#b9fff3:#1e88e5>Poseidons Dreizack</gradient>"
+  description:
+    en:
+      - "The sea itself answers to its bearer."
+    de:
+      - "Das Meer selbst gehorcht seinem Träger."
+  unbreakable: true
+  attack_damage: 9.0        # wie ein normaler Dreizack
+  attack_speed: 1.1
+  enchantments:
+    loyalty: 5              # Vanilla-Maximum ist 3; 5 = kommt schneller zurueck
+
+faehigkeiten:
+  flutwelle:
+    name:
+      en: "Tidal Wave"
+      de: "Flutwelle"
+    trigger: RIGHT_CLICK
+    cooldown: 60
+    range: 16
+    width: 5
+    speed: 0.8              # Bloecke pro Tick
+    damage: 6.0             # 3 Herzen, ignoriert Ruestung
+    knockback: 1.3
+    slow_seconds: 3
+    description:
+      en: "Sends a **wave** forward (**16 blocks**, **5 wide**): **3 hearts** of damage, washes enemies away and **slows** them for 3 seconds."
+      de: "Schickt eine **Welle** nach vorn (**16 Blöcke**, **5 breit**): **3 Herzen** Schaden, spült Gegner weg und **verlangsamt** sie 3 Sekunden."
+  sturmflut:
+    name:
+      en: "Riptide Surge"
+      de: "Sturmflut"
+    trigger: SWAP_HANDS
+    cooldown: 30
+    speed: 2.6
+    spin_ticks: 20
+    radius: 2.2
+    damage: 6.0
+    description:
+      en: "A **Riptide** that works **everywhere**, even without water or rain. Enemies you spin into take **3 hearts** of damage - **no fall damage**."
+      de: "Ein **Riptide**, der **überall** geht, auch ohne Wasser oder Regen. Gegner, in die du wirbelst, bekommen **3 Herzen** Schaden - **ohne Fallschaden**."
+  gezeitengriff:
+    name:
+      en: "Grip of the Tide"
+      de: "Gezeitengriff"
+    seconds: 2.0
+    level: 2                # Slowness II
+    description:
+      en: "Every hit - melee or thrown - **slows** the enemy for **2 seconds**."
+      de: "Jeder Treffer - geschlagen oder geworfen - **verlangsamt** den Gegner **2 Sekunden**."
+  meeresgunst:
+    name:
+      en: "Favor of the Sea"
+      de: "Meeresgunst"
+    rain_counts: false      # true = auch im Regen
+    description:
+      en: "In the water with the trident in your main hand you get **Conduit Power** and **Dolphin's Grace**."
+      de: "Im Wasser mit dem Dreizack in der Haupthand bekommst du **Conduit Power** und **Dolphin's Grace**."

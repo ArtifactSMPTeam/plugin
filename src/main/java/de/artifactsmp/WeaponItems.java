@@ -39,7 +39,8 @@ public final class WeaponItems {
             Map.entry("sweeping_edge", "Schwungkraft"), Map.entry("density", "Dichte"),
             Map.entry("breach", "Bresche"), Map.entry("wind_burst", "Windstoß"),
             Map.entry("quick_charge", "Schnellladen"), Map.entry("multishot", "Mehrfachschuss"),
-            Map.entry("piercing", "Durchschuss"), Map.entry("unbreaking", "Haltbarkeit"), Map.entry("mending", "Reparatur"));
+            Map.entry("piercing", "Durchschuss"), Map.entry("loyalty", "Treue"), Map.entry("impaling", "Harpune"),
+            Map.entry("riptide", "Sog"), Map.entry("channeling", "Entladung"), Map.entry("unbreaking", "Haltbarkeit"), Map.entry("mending", "Reparatur"));
     private static final Map<String, String> NAMES_EN = Map.ofEntries(
             Map.entry("sharpness", "Sharpness"), Map.entry("smite", "Smite"),
             Map.entry("bane_of_arthropods", "Bane of Arthropods"), Map.entry("fire_aspect", "Fire Aspect"),
@@ -47,7 +48,8 @@ public final class WeaponItems {
             Map.entry("sweeping_edge", "Sweeping Edge"), Map.entry("density", "Density"),
             Map.entry("breach", "Breach"), Map.entry("wind_burst", "Wind Burst"),
             Map.entry("quick_charge", "Quick Charge"), Map.entry("multishot", "Multishot"),
-            Map.entry("piercing", "Piercing"), Map.entry("unbreaking", "Unbreaking"), Map.entry("mending", "Mending"));
+            Map.entry("piercing", "Piercing"), Map.entry("loyalty", "Loyalty"), Map.entry("impaling", "Impaling"),
+            Map.entry("riptide", "Riptide"), Map.entry("channeling", "Channeling"), Map.entry("unbreaking", "Unbreaking"), Map.entry("mending", "Mending"));
 
     private final ArtifactSMP plugin;
     private final NamespacedKey idKey;
