@@ -1,0 +1,65 @@
+# ===================================================================
+#  Drachen-Armbrust / Dragon's Crossbow (Modell: smp:dragons_crossbow)
+#  cooldown = Sekunden | *_ticks = Ticks (20 = 1 s) | Schaden 2.0 = 1 Herz
+#  trigger: RIGHT_CLICK | SNEAK_RIGHT_CLICK | SWAP_HANDS (F) | SNEAK_SWAP_HANDS (Schleichen + F)
+#  name/description: Texte auf Englisch (en) und Deutsch (de). **Text** wird im Tooltip weiss hervorgehoben. enabled: false schaltet eine Faehigkeit ab.
+#  Rechtsklick: ist der Feuerpfeil bereit (und die Armbrust nicht geladen), wird er geschossen.
+#  Waehrend der Abklingzeit laedt und schiesst die Armbrust ganz normal (Schleichen + Rechtsklick laedt immer normal).
+#  Aenderungen: /waffe reload, dann die Waffe neu geben (/waffe give ...).
+# ===================================================================
+# Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann in backups/ gesichert)
+config_version: 1
+
+item:
+  material: CROSSBOW
+  model: smp:dragons_crossbow
+  name:
+    en: "<gradient:#ffb13b:#c41e3a>Dragon's Crossbow</gradient>"
+    de: "<gradient:#ffb13b:#c41e3a>Drachen-Armbrust</gradient>"
+  description:
+    en:
+      - "Forged from dragon bone, still glowing with its fire."
+    de:
+      - "Aus Drachenknochen geschmiedet, glüht noch von seinem Feuer."
+  unbreakable: true
+  attack_damage: 1.0       # wie die Faust
+  attack_speed: 4.0
+  enchantments:
+    quick_charge: 3
+    piercing: 1
+
+faehigkeiten:
+  feuerpfeil:
+    name:
+      en: "Fire Arrow"
+      de: "Feuerpfeil"
+    trigger: RIGHT_CLICK
+    cooldown: 10
+    damage: 4.0             # 2 Herzen, ignoriert Ruestung
+    speed: 3.15
+    description:
+      en: "Shoots a **fire arrow** that deals **2 hearts** of damage **through armor** and sets the target on fire."
+      de: "Schießt einen **Feuerpfeil**, der **2 Herzen** Schaden **durch Rüstung** macht und das Ziel anzündet."
+  meteor:
+    name:
+      en: "Meteor"
+      de: "Meteor"
+    trigger: SWAP_HANDS
+    cooldown: 90
+    range: 40
+    radius: 3.5
+    damage: 8.0
+    knockback: 0.8
+    fall_ticks: 20
+    description:
+      en: "Calls down a **meteor** where you aim (up to **40 blocks**): **4 hearts** of damage in a **3.5 block** radius and sets everyone on fire."
+      de: "Lässt einen **Meteor** dort einschlagen, wo du hinzielst (bis **40 Blöcke**): **4 Herzen** Schaden im Umkreis von **3,5 Blöcken** und alle brennen."
+  hoellenfeuer:
+    name:
+      en: "Hellfire"
+      de: "Höllenfeuer"
+    seconds: 3
+    damage_per_second: 1.0
+    description:
+      en: "All your arrows set targets on fire for **3 seconds** - this fire **ignores Fire Resistance**."
+      de: "Alle deine Pfeile setzen Ziele **3 Sekunden** in Brand - dieses Feuer **ignoriert Feuerresistenz**."

@@ -40,6 +40,9 @@ public final class ArtifactSMP extends JavaPlugin {
         register(new ScytheHandler(this));
         register(new ZepterHandler(this));
         register(new ShadowBladeHandler(this));
+        CrossbowHandler crossbow = new CrossbowHandler(this);
+        register(crossbow);
+        getServer().getPluginManager().registerEvents(crossbow, this);
 
         getServer().getPluginManager().registerEvents(new AbilityListener(this), this);
         combat = new CombatManager(this);

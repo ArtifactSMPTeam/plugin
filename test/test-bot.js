@@ -327,6 +327,27 @@ async function testShadow() {
   rec('Shadow-Blade: Grundschaden ~6 + Schaerfe IV', normal >= 7 && normal <= 9.5, { schaden_normaler_treffer: +normal.toFixed(2), erwartet: '6 + 2.5 = 8.5' });
 }
 
+async function testCrossbow() {
+  await arena(8);
+  await giveWeapon('dragons_crossbow');
+  await cmd('/effect give TesterB minecraft:fire_resistance 60 0 true', 200);
+  await lookB();
+  let hp = B.health; const t0 = Date.now();
+  await use(); await sleep(1200);
+  const arrowDmg = hp - B.health;
+  rec('Drachen-Armbrust: Feuerpfeil (2 Herzen durch Ruestung + Brennen trotz Feuerresistenz)', arrowDmg >= 3.9 && bar(/Fire Arrow|Feuerpfeil/, t0), { schaden_nach_1_2s: +arrowDmg.toFixed(2) });
+  await sleep(3000);
+  const total = hp - B.health;
+  rec('Drachen-Armbrust: Hoellenfeuer (3 s Brennen, ignoriert Feuerresistenz)', total >= arrowDmg + 1.5, { schaden_gesamt: +total.toFixed(2), erwartet: '4 + 3' });
+
+  await arena(10); await healAll(); await sleep(500);
+  hp = B.health;
+  swap(); await sleep(2500);
+  const meteorDmg = hp - B.health;
+  rec('Drachen-Armbrust: Meteor (4 Herzen im Umkreis)', meteorDmg >= 7.5, { schaden: +meteorDmg.toFixed(2) });
+  await cmd('/effect clear TesterB', 200);
+}
+
 async function testTrust() {
   await cmd('/trust TesterB', 500);
   B.chat('/trust accept TesterA'); await sleep(800);
@@ -415,7 +436,7 @@ async function testZepter() {
     await cmd('/gamerule sendCommandFeedback true');
     await cmd('/item replace entity TesterA hotbar.8 with minecraft:iron_sword');
     for (const [name, fn] of [['Grundfunktionen', testSetup], ['Bergspalter', testBergspalter], ['Blutmond-Katana', testKatana],
-      ['Frost-Scythe', testScythe], ['Donnerhammer', testHammer], ['Shadow-Blade', testShadow], ['Trust', testTrust], ['Im Kampf', testCombat], ['Chronos-Zepter', testZepter]]) {
+      ['Frost-Scythe', testScythe], ['Donnerhammer', testHammer], ['Shadow-Blade', testShadow], ['Drachen-Armbrust', testCrossbow], ['Trust', testTrust], ['Im Kampf', testCombat], ['Chronos-Zepter', testZepter]]) {
       L('---', name, '---');
       try { await fn(); } catch (e) { rec(`${name}: Test abgebrochen`, false, e.stack); }
       writeOut();

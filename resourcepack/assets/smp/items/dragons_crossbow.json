@@ -1,0 +1,34 @@
+{
+ "model": {
+  "type": "minecraft:condition",
+  "property": "minecraft:using_item",
+  "on_true": {
+   "type": "minecraft:model",
+   "model": "smp:item/dragons_crossbow_pulling"
+  },
+  "on_false": {
+   "type": "minecraft:select",
+   "property": "minecraft:charge_type",
+   "cases": [
+    {
+     "when": "arrow",
+     "model": {
+      "type": "minecraft:model",
+      "model": "smp:item/dragons_crossbow_loaded"
+     }
+    },
+    {
+     "when": "rocket",
+     "model": {
+      "type": "minecraft:model",
+      "model": "smp:item/dragons_crossbow_loaded"
+     }
+    }
+   ],
+   "fallback": {
+    "type": "minecraft:model",
+    "model": "smp:item/dragons_crossbow"
+   }
+  }
+ }
+}

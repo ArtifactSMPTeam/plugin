@@ -15,6 +15,11 @@ public interface WeaponHandler {
     default void onTrigger(Player p, Trigger t, ItemStack item) {
     }
 
+    /** true = normale Item-Benutzung (z. B. Armbrust laden) bei diesem Rechtsklick verhindern. */
+    default boolean blocksVanillaUse(Player p, Trigger t, ItemStack item) {
+        return false;
+    }
+
     /** Nahkampftreffer mit der Waffe in der Haupthand. */
     default void onHit(Player p, LivingEntity victim, EntityDamageByEntityEvent e) {
     }

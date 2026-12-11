@@ -62,7 +62,10 @@ public final class AbilityListener implements Listener {
         if (a == Action.RIGHT_CLICK_BLOCK && !p.isSneaking() && e.getClickedBlock() != null
                 && e.getClickedBlock().getType().isInteractable()) return;
         if (!canUse(p)) return;
-        fire(p, p.isSneaking() ? Trigger.SNEAK_RIGHT_CLICK : Trigger.RIGHT_CLICK, item, t);
+        Trigger trig = p.isSneaking() ? Trigger.SNEAK_RIGHT_CLICK : Trigger.RIGHT_CLICK;
+        WeaponHandler h = plugin.handler(t);
+        if (h != null && h.blocksVanillaUse(p, trig, item)) e.setUseItemInHand(Event.Result.DENY);
+        fire(p, trig, item, t);
     }
 
     /** Rechtsklick direkt auf ein Lebewesen (z. B. Gegner in Nahkampfreichweite). */

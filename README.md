@@ -28,7 +28,7 @@ Alle Waffen-Texte gibt es auf Englisch und Deutsch. Beim ersten Beitritt wird je
 gefragt (anklickbar), bis dahin gilt `language.default` aus der `config.yml`. Waffen im Inventar
 passen sich automatisch an die Sprache ihres Besitzers an.
 
-Waffen-IDs: `bergspalter`, `blutmond_katana`, `chronos_zepter`, `frost_scythe`, `donnerhammer`, `shadow_blade`.
+Waffen-IDs: `bergspalter`, `blutmond_katana`, `chronos_zepter`, `frost_scythe`, `donnerhammer`, `shadow_blade`, `dragons_crossbow`.
 Fähigkeiten benutzen: `artifactsmp.use` (Standard: alle).
 
 ## Steuerung
@@ -40,6 +40,10 @@ Fähigkeiten benutzen: `artifactsmp.use` (Standard: alle).
 | Frost-Scythe | Frost-Nova | Scythe-Throw | – | Cyclone-Spin |
 | Donnerhammer | Blitzschlag | Statische Ladung | – | Schockwelle, Donnerschlag |
 | Shadow-Blade | Dagger Slash | Shadow Leap | Schattenschritt | Backstab ×2 (gegen alle Lebewesen) |
+| Drachen-Armbrust | Feuerpfeil (2 Herzen, durch Rüstung) | normal laden | Meteor | Höllenfeuer: alle Pfeile brennen 3 s, auch durch Feuerresistenz |
+
+Drachen-Armbrust: Ist der Feuerpfeil bereit, schießt Rechtsklick ihn sofort. Während er abklingt
+(oder mit Schleichen + Rechtsklick) lädt und schießt die Armbrust ganz normal.
 
 Tasten, Abklingzeiten, Schaden, Texte, Verzauberungen und Werte stehen in der jeweiligen
 Waffen-Config und lassen sich mit `/load` live übernehmen. Ändert ein Plugin-Update eine
