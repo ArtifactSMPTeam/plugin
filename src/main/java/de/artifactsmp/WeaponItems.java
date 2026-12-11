@@ -62,6 +62,28 @@ public final class WeaponItems {
     }
 
     public ItemStack create(WeaponType t, Lang lang) {
+        return create(t, lang, null);
+    }
+
+    /** Gespeicherte Werte (Rewind-ID, Bleeding-Level ...), die beim Neuaufbau eines Items erhalten bleiben. */
+    private static final String[] KEEP_STRING = {"rewind_uid"};
+    private static final String[] KEEP_INT = {"bleeding_level", "bleeding_kills"};
+
+    /** Item neu bauen (neue Texte/Werte), gespeicherte Werte vom alten Item uebernehmen. */
+    public ItemStack rebuild(ItemStack old, Lang lang) {
+        WeaponType t = identify(old);
+        if (t == null) return old;
+        ItemStack fresh = create(t, lang, old);
+        fresh.setAmount(old.getAmount());
+        return fresh;
+    }
+
+    public Lang langOf(ItemStack it) {
+        if (it == null || !it.hasItemMeta()) return plugin.languages().def();
+        return Lang.parse(it.getItemMeta().getPersistentDataContainer().get(langKey, PersistentDataType.STRING), plugin.languages().def());
+    }
+
+    public ItemStack create(WeaponType t, Lang lang, ItemStack source) {
         WeaponConfig c = plugin.config(t);
         YamlConfiguration y = c.yaml();
         Material mat = Material.matchMaterial(y.getString("item.material", "NETHERITE_SWORD"));
@@ -74,6 +96,17 @@ public final class WeaponItems {
         if (model != null) m.setItemModel(model);
         m.getPersistentDataContainer().set(idKey, PersistentDataType.STRING, t.id);
         m.getPersistentDataContainer().set(langKey, PersistentDataType.STRING, lang.code);
+        if (source != null && source.hasItemMeta()) {
+            org.bukkit.persistence.PersistentDataContainer from = source.getItemMeta().getPersistentDataContainer();
+            for (String k : KEEP_STRING) {
+                String v = from.get(new NamespacedKey(plugin, k), PersistentDataType.STRING);
+                if (v != null) m.getPersistentDataContainer().set(new NamespacedKey(plugin, k), PersistentDataType.STRING, v);
+            }
+            for (String k : KEEP_INT) {
+                Integer v = from.get(new NamespacedKey(plugin, k), PersistentDataType.INTEGER);
+                if (v != null) m.getPersistentDataContainer().set(new NamespacedKey(plugin, k), PersistentDataType.INTEGER, v);
+            }
+        }
         m.setUnbreakable(y.getBoolean("item.unbreakable", true));
         org.bukkit.inventory.meta.components.UseCooldownComponent group = m.getUseCooldown();
         group.setCooldownSeconds(0.05f);
@@ -105,6 +138,9 @@ public final class WeaponItems {
                 lore.add(MM.deserialize("<!italic>" + color + en + " " + roman(lvl)));
             }
         }
+
+        WeaponHandler h = plugin.handler(t);
+        if (h != null) for (String line : h.extraEnchantLines(m.getPersistentDataContainer(), lang)) lore.add(MM.deserialize("<!italic>" + line));
 
         if (plugin.getConfig().getBoolean("ability_damage_pierces_armor", true)) {
             lore.add(MM.deserialize("<!italic><dark_gray>" + Messages.t(lang, "pierce_note")));
@@ -146,7 +182,6 @@ public final class WeaponItems {
 
     private int rebuild(org.bukkit.entity.Player p, boolean onlyWrongLanguage) {
         Lang lang = plugin.languages().of(p);
-        NamespacedKey rewindKey = new NamespacedKey(plugin, "rewind_uid");
         org.bukkit.inventory.PlayerInventory inv = p.getInventory();
         ItemStack[] contents = inv.getContents();
         int n = 0;
@@ -157,15 +192,7 @@ public final class WeaponItems {
             WeaponType t = WeaponType.byId(id);
             if (t == null) continue;
             if (onlyWrongLanguage && lang.code.equals(it.getItemMeta().getPersistentDataContainer().get(langKey, PersistentDataType.STRING))) continue;
-            ItemStack fresh = create(t, lang);
-            fresh.setAmount(it.getAmount());
-            String uid = it.getItemMeta().getPersistentDataContainer().get(rewindKey, PersistentDataType.STRING);
-            if (uid != null) {
-                ItemMeta fm = fresh.getItemMeta();
-                fm.getPersistentDataContainer().set(rewindKey, PersistentDataType.STRING, uid);
-                fresh.setItemMeta(fm);
-            }
-            inv.setItem(i, fresh);
+            inv.setItem(i, rebuild(it, lang));
             n++;
         }
         return n;
@@ -196,7 +223,7 @@ public final class WeaponItems {
         return set;
     }
 
-    private static String roman(int n) {
+    static String roman(int n) {
         String[] r = {"", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"};
         return n >= 0 && n < r.length ? r[n] : String.valueOf(n);
     }

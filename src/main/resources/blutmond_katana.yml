@@ -6,7 +6,7 @@
 #  Aenderungen: /waffe reload, dann die Waffe neu geben (/waffe give ...).
 # ===================================================================
 # Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann in backups/ gesichert)
-config_version: 5
+config_version: 6
 
 item:
   material: NETHERITE_SWORD
@@ -61,3 +61,18 @@ faehigkeiten:
     description:
       en: "You get **Speed II** and **Haste III** for **8 seconds**."
       de: "Du erhältst **Schnelligkeit II** und **Eile III** für **8 Sekunden**."
+  bleeding:
+    name:
+      en: "Bleeding"
+      de: "Blutung"
+    start_level: 1          # Stufe nach dem Fallenlassen
+    max_level: 3
+    kills_per_level: 4      # so viele Kills bis zur naechsten Stufe
+    count_mobs: false       # true = auch Mob-Kills zaehlen
+    combo_window_seconds: 1.0   # Combo bricht ab, wenn so lange kein Treffer kommt
+    hits_per_step: 3        # alle X Treffer in Folge steigt der Bonus
+    damage_per_level: 1.0   # Bonus pro Schritt und Bleeding-Stufe (Angriffsschaden)
+    max_bonus: 0            # Obergrenze fuer den Bonus, 0 = keine
+    description:
+      en: "Hits build a **combo** that breaks after **1 second** without a hit. Every **3 hits** in a row add **+1 attack damage per Bleeding level**. Bleeding rises one level every **4 player kills** (max **III**) and drops back to **I** when the katana is dropped."
+      de: "Treffer bauen eine **Combo** auf, die nach **1 Sekunde** ohne Treffer abbricht. Alle **3 Treffer** in Folge gibt es **+1 Angriffsschaden pro Bleeding-Stufe**. Bleeding steigt alle **4 Spieler-Kills** um eine Stufe (max. **III**) und fällt beim **Fallenlassen** auf **I** zurück."

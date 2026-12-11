@@ -141,6 +141,25 @@ public final class AbilityListener implements Listener {
         e.setTo(n);
     }
 
+    /** Kills mit dem Katana zaehlen (Bleeding-Level). */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onKill(org.bukkit.event.entity.EntityDeathEvent e) {
+        Player killer = e.getEntity().getKiller();
+        if (killer == null || killer.equals(e.getEntity())) return;
+        if (plugin.items().identify(killer.getInventory().getItemInMainHand()) == WeaponType.BLUTMOND_KATANA
+                && plugin.handler(WeaponType.BLUTMOND_KATANA) instanceof KatanaHandler k) k.onKill(killer, e.getEntity());
+    }
+
+    /** Katana faellt als Item auf den Boden (Q, Tod, Ausloggen im Kampf ...) -> Bleeding zurueck auf Stufe I. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onItemSpawn(org.bukkit.event.entity.ItemSpawnEvent e) {
+        ItemStack it = e.getEntity().getItemStack();
+        if (plugin.items().identify(it) == WeaponType.BLUTMOND_KATANA && plugin.handler(WeaponType.BLUTMOND_KATANA) instanceof KatanaHandler k) {
+            ItemStack reset = k.resetBleeding(it);
+            if (reset != it) e.getEntity().setItemStack(reset);
+        }
+    }
+
     @EventHandler
     public void onQuit(PlayerQuitEvent e) {
         plugin.stun().clear(e.getPlayer().getUniqueId());

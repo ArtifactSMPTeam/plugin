@@ -224,6 +224,13 @@ async function testKatana() {
   await sleep(600);
   ef = await effects('TesterB');
   rec('Katana: Parade (Schaden geblockt, Angreifer betaeubt)', A.health >= hpA - 0.01 && ef.slowness === 6, { leben_a: [hpA, A.health], b_effekte: ef });
+
+  // Bleeding: 3 Treffer in Folge -> +1 Schaden (Stufe I)
+  await sleep(5200);                                   // Parade + Betaeubung abwarten
+  await arena(2); await sleep(400);
+  const tc = Date.now();
+  for (let k = 0; k < 3; k++) { await hit(); await sleep(650); }
+  rec('Katana: Bleeding-Combo (3 Treffer = +1 Schaden)', bar(/Combo x3\s+\+1/, tc), bars(tc));
 }
 
 async function testScythe() {

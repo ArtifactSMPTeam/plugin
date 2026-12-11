@@ -1,5 +1,6 @@
 package de.artifactsmp;
 
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Location;
 import org.bukkit.Sound;
@@ -26,9 +27,95 @@ public final class KatanaHandler extends BaseHandler {
 
     private static final TextColor C = TextColor.color(0xFF3B5C);
     private final Map<UUID, Long> parade = new HashMap<>();
+    private final Map<UUID, long[]> combos = new HashMap<>();   // [Treffer, Zeit des letzten Treffers]
+    private final org.bukkit.NamespacedKey levelKey;
+    private final org.bukkit.NamespacedKey killsKey;
 
     public KatanaHandler(ArtifactSMP plugin) {
         super(plugin, WeaponType.BLUTMOND_KATANA);
+        this.levelKey = new org.bukkit.NamespacedKey(plugin, "bleeding_level");
+        this.killsKey = new org.bukkit.NamespacedKey(plugin, "bleeding_kills");
+    }
+
+    // ------------------------------------------------------------------ Bleeding
+
+    private int startLevel() { return intv("bleeding", "start_level", 1); }
+    private int maxLevel() { return intv("bleeding", "max_level", 3); }
+
+    private int level(org.bukkit.persistence.PersistentDataContainer pdc) {
+        return Math.max(1, Math.min(maxLevel(), pdc.getOrDefault(levelKey, org.bukkit.persistence.PersistentDataType.INTEGER, startLevel())));
+    }
+
+    private int kills(org.bukkit.persistence.PersistentDataContainer pdc) {
+        return pdc.getOrDefault(killsKey, org.bukkit.persistence.PersistentDataType.INTEGER, 0);
+    }
+
+    @Override
+    public java.util.List<String> extraEnchantLines(org.bukkit.persistence.PersistentDataContainer pdc, Lang lang) {
+        if (!enabled("bleeding")) return java.util.List.of();
+        int lvl = level(pdc);
+        String line = "<dark_red>" + Messages.t(lang, "bleeding_name") + " " + WeaponItems.roman(lvl);
+        if (lvl < maxLevel()) line += " <dark_gray>(" + Messages.t(lang, "bleeding_kills", kills(pdc), intv("bleeding", "kills_per_level", 4)) + ")";
+        return java.util.List.of(line);
+    }
+
+    /** Combo: alle X Treffer in Folge +1 Angriffsschaden pro Bleeding-Stufe; bricht nach 1 s ohne Treffer ab. */
+    @Override
+    public void onHit(Player p, LivingEntity v, EntityDamageByEntityEvent e) {
+        if (!enabled("bleeding")) return;
+        long now = System.currentTimeMillis();
+        long[] c = combos.computeIfAbsent(p.getUniqueId(), k -> new long[2]);
+        if (now - c[1] > (long) (num("bleeding", "combo_window_seconds", 1.0) * 1000)) c[0] = 0;
+        c[0]++;
+        c[1] = now;
+        ItemStack it = p.getInventory().getItemInMainHand();
+        int lvl = it.hasItemMeta() ? level(it.getItemMeta().getPersistentDataContainer()) : startLevel();
+        long steps = c[0] / Math.max(1, intv("bleeding", "hits_per_step", 3));
+        double bonus = steps * lvl * num("bleeding", "damage_per_level", 1.0);
+        double cap = num("bleeding", "max_bonus", 0);
+        if (cap > 0) bonus = Math.min(bonus, cap);
+        if (bonus > 0) {
+            e.setDamage(e.getDamage() + bonus);
+            Fx.dust(v.getLocation().add(0, v.getHeight() * 0.6, 0), 150, 0, 20, 1.3f, (int) Math.min(30, 6 + bonus * 2), 0.3);
+        }
+        if (c[0] >= 2) p.sendActionBar(Component.text(msg(p, "bleeding_combo", c[0], fmt(bonus)), C));
+    }
+
+    private static String fmt(double d) {
+        return d == Math.rint(d) ? String.valueOf((long) d) : String.format(java.util.Locale.ROOT, "%.1f", d);
+    }
+
+    public void onKill(Player killer, LivingEntity victim) {
+        if (!enabled("bleeding")) return;
+        if (!(victim instanceof Player) && !flag("bleeding", "count_mobs", false)) return;
+        ItemStack it = killer.getInventory().getItemInMainHand();
+        org.bukkit.inventory.meta.ItemMeta m = it.getItemMeta();
+        int lvl = level(m.getPersistentDataContainer());
+        if (lvl >= maxLevel()) return;
+        int kills = kills(m.getPersistentDataContainer()) + 1;
+        if (kills >= intv("bleeding", "kills_per_level", 4)) {
+            lvl++;
+            kills = 0;
+            killer.sendMessage(Component.text(msg(killer, "bleeding_up", WeaponItems.roman(lvl)), C));
+            Fx.sound(killer.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 0.6f);
+        }
+        m.getPersistentDataContainer().set(levelKey, org.bukkit.persistence.PersistentDataType.INTEGER, lvl);
+        m.getPersistentDataContainer().set(killsKey, org.bukkit.persistence.PersistentDataType.INTEGER, kills);
+        it.setItemMeta(m);
+        killer.getInventory().setItemInMainHand(plugin.items().rebuild(it, lang(killer)));
+    }
+
+    /** Beim Fallenlassen zurueck auf die Startstufe. Gibt dasselbe Objekt zurueck, wenn nichts zu tun ist. */
+    public ItemStack resetBleeding(ItemStack it) {
+        if (!it.hasItemMeta()) return it;
+        org.bukkit.persistence.PersistentDataContainer pdc = it.getItemMeta().getPersistentDataContainer();
+        if (level(pdc) == startLevel() && kills(pdc) == 0) return it;
+        ItemStack copy = it.clone();
+        org.bukkit.inventory.meta.ItemMeta m = copy.getItemMeta();
+        m.getPersistentDataContainer().set(levelKey, org.bukkit.persistence.PersistentDataType.INTEGER, startLevel());
+        m.getPersistentDataContainer().set(killsKey, org.bukkit.persistence.PersistentDataType.INTEGER, 0);
+        copy.setItemMeta(m);
+        return plugin.items().rebuild(copy, plugin.items().langOf(copy));
     }
 
     @Override

@@ -32,7 +32,7 @@ Fähigkeiten benutzen: `artifactsmp.use` (Standard: alle).
 | Waffe | Rechtsklick | Schleichen + Rechtsklick | F | Passiv |
 |---|---|---|---|---|
 | Bergspalter | Damage Immunity | Stun-Slam | Yeet | Zweihänder |
-| Blutmond-Katana | Iaido-Schnitt | Parade | Blutmond-Rausch | – |
+| Blutmond-Katana | Iaido-Schnitt | Parade | Blutmond-Rausch | Bleeding (Combo, steigt mit Kills) |
 | Chronos-Zepter | Zeitstopp (Zeitlupen-Zone) | Zeitsprung | Rewind | Déjà-vu |
 | Frost-Scythe | Frost-Nova | Scythe-Throw | – | Cyclone-Spin |
 | Donnerhammer | Blitzschlag | Statische Ladung | – | Schockwelle, Donnerschlag |
@@ -55,7 +55,8 @@ danach lassen sie sich bis Kampfende nicht dorthin legen.
 
 ## Gebannt
 - **Speere** (ab 1.21.11): nicht craftbar, nicht im Loot, Mobs spawnen ohne Speer, aus Inventaren entfernt, Angriffe mit Speer zählen nicht.
-- **Lunge:** aus Truhen-Loot, Handel, Angeln, Mob-Drops und Zaubertisch entfernt.
+- **Lunge:** aus Truhen-Loot, Handel, Angeln, Mob-Drops und Zaubertisch entfernt. Stattdessen gibt es
+  **Bleeding I–III** als eigene Verzauberung, aber nur auf dem Blutmond-Katana.
 Abschaltbar unter `bans:` in der `config.yml`.
 
 ## Vanilla-Streitkolben (Mace)
