@@ -8,7 +8,7 @@
 #  Aenderungen: /waffe reload, dann die Waffe neu geben (/waffe give ...).
 # ===================================================================
 # Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann in backups/ gesichert)
-config_version: 2
+config_version: 3
 
 item:
   material: CROSSBOW
@@ -25,7 +25,7 @@ item:
   attack_damage: 1.0       # wie die Faust
   attack_speed: 4.0
   enchantments:
-    quick_charge: 3
+    quick_charge: 4         # Vanilla-Maximum ist 3; 5+ wuerde die Armbrust kaputt machen
     piercing: 1
 
 faehigkeiten:

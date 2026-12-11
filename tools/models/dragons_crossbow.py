@@ -3,7 +3,7 @@
 direkt in resourcepack/assets/smp/.  Aufruf:  python3 tools/models/dragons_crossbow.py   (braucht numpy + Pillow)
 
 Aufbau (lokale Koordinaten): t = entlang des Schafts (0 = Kolben, 22 = Drachenmaul), u = seitlich (Flügel),
-d = Höhe (oben liegt der Bolzen). Wie beim Vanilla-Sprite liegt die Armbrust diagonal (-45 Grad), damit die
+d = Höhe (oben liegt der Bolzen). Wie beim Vanilla-Sprite liegt die Armbrust diagonal (+45 Grad, Spitze oben links), damit die
 Vanilla-Haltewerte der Armbrust passen.
 """
 import json
@@ -114,75 +114,109 @@ def base_parts():
         if mirror:
             E.append((-max(u1, u2), -min(u1, u2), min(t1, t2), max(t1, t2), min(d1, d2), max(d1, d2), mat))
 
-    # Kolben und Schaft
-    box(-1.9, 1.9, -0.6, 0.2, -1.7, 1.7, "gold")
-    box(-1.7, 1.7, 0.2, 2.2, -1.5, 1.5, "obsidian_edge")
-    box(-1.1, 1.1, 2.2, 16.5, -1.1, 1.1, "obsidian")
-    box(-0.45, 0.45, 3.0, 16.0, 1.1, 1.22, "lava")                 # glühende Rinne oben
-    box(1.1, 1.2, 4.0, 14.0, -0.3, 0.3, "lava", mirror=True)        # Lava-Adern an den Seiten
-    for t in (4.0, 7.0, 10.0, 13.0):
-        box(1.2, 1.45, t, t + 1.6, -0.8, 0.8, "obsidian_edge", mirror=True)
-    for i, (t0, h) in enumerate(((0.5, 1.0), (1.2, 0.7), (1.8, 0.45))):   # Rückenstacheln am Kolben
-        box(-0.25, 0.25, t0, t0 + 0.6, 1.5, 1.5 + h, "bone")
-    # Abzug und Griff
-    box(-0.8, 0.8, 6.0, 9.0, -2.2, -1.1, "obsidian_edge")
-    box(-0.25, 0.25, 7.0, 7.6, -3.2, -2.2, "gold")
-    box(-0.9, 0.9, 3.0, 5.6, -3.6, -1.1, "obsidian")
-    box(-1.0, 1.0, 3.6, 4.1, -3.0, -2.5, "gold")
+    # Kolben und Schaft (Kolben/Griff schlank gehalten)
+    box(-1.4, 1.4, -0.5, 0.2, -1.3, 1.3, "gold")
+    box(-1.25, 1.25, 0.2, 2.0, -1.15, 1.15, "obsidian_edge")
+    box(-1.0, 1.0, 2.0, 16.5, -1.0, 1.0, "obsidian")
+    box(-0.4, 0.4, 3.0, 16.0, 1.0, 1.12, "lava")                   # glühende Rinne oben
+    box(1.0, 1.1, 4.0, 14.0, -0.3, 0.3, "lava", mirror=True)        # Lava-Adern an den Seiten
+    for t in (4.5, 8.0, 11.5):
+        box(1.1, 1.3, t, t + 1.4, -0.7, 0.7, "obsidian_edge", mirror=True)
+    for t0, h in ((0.5, 0.8), (1.2, 0.55)):                        # Rückenstacheln am Kolben
+        box(-0.2, 0.2, t0, t0 + 0.5, 1.15, 1.15 + h, "bone")
+    # Abzug und Griff (kleiner)
+    box(-0.6, 0.6, 6.4, 8.4, -1.7, -1.0, "obsidian_edge")
+    box(-0.2, 0.2, 7.0, 7.5, -2.4, -1.7, "gold")
+    box(-0.65, 0.65, 3.4, 5.4, -2.9, -1.0, "obsidian")
+    box(-0.72, 0.72, 3.9, 4.3, -2.5, -2.2, "gold")
     # Drachenkopf
-    box(-1.4, 1.4, 16.5, 18.0, -1.3, 1.3, "obsidian_edge")
-    box(-1.8, 1.8, 18.0, 20.2, -1.5, 1.5, "obsidian")
-    box(-1.2, 1.2, 20.2, 22.4, -1.0, 0.9, "obsidian")
-    box(-1.0, 1.0, 19.5, 22.0, -1.7, -1.0, "obsidian_edge")
-    box(-0.8, 0.8, 21.0, 22.45, -1.0, -0.8, "lava")                 # glühendes Maul
-    box(0.5, 0.9, 22.4, 22.6, 0.2, 0.6, "ember", mirror=True)        # Nüstern
-    box(1.8, 1.95, 19.2, 19.9, 0.3, 0.9, "eye", mirror=True)         # Augen seitlich
-    box(1.0, 1.6, 19.3, 20.0, 1.5, 1.62, "eye", mirror=True)         # Augen oben
-    for u0, t0, d0 in ((1.4, 17.2, 1.2), (1.8, 16.2, 1.5), (2.2, 15.2, 1.8)):   # Hörner
-        box(u0, u0 + 0.5, t0, t0 + 1.2, d0, d0 + 0.65, "bone", mirror=True)
-    # Flügel als Bogenarme: Knochenspange + Flughaut, nach hinten geschwungen
-    spar = [(1.1, 16.6), (4.0, 16.0), (6.8, 14.8), (9.0, 13.2), (10.4, 11.6)]
-
-    def spar_t(u):
-        for (u0, t0), (u1, t1) in zip(spar, spar[1:]):
-            if u0 <= u <= u1:
-                return t0 + (t1 - t0) * (u - u0) / (u1 - u0)
-        return spar[-1][1]
-
-    u = 1.1
-    while u < 10.4:
-        tc = spar_t(u + 0.4)
-        box(u, u + 0.9, tc - 0.45, tc + 0.45, -0.5, 0.5, "bone", mirror=True)
-        edge = tc - 0.45 - (2.8 - 1.3 * abs(math.sin(u * 1.25)))     # gezackter Hautrand
-        box(u, u + 0.9, edge, tc - 0.45, -0.22, 0.22, "membrane", mirror=True)
-        u += 0.8
-    box(10.2, 10.9, 10.4, 11.8, -0.6, 0.6, "bone", mirror=True)      # Kralle an der Flügelspitze
-    box(10.5, 10.95, 9.9, 10.4, -0.4, 0.4, "gold", mirror=True)
+    box(-1.3, 1.3, 16.5, 18.0, -1.2, 1.2, "obsidian_edge")
+    box(-1.7, 1.7, 18.0, 20.2, -1.4, 1.4, "obsidian")
+    box(-1.15, 1.15, 20.2, 22.4, -0.95, 0.85, "obsidian")
+    box(-0.95, 0.95, 19.5, 22.0, -1.6, -0.95, "obsidian_edge")
+    box(-0.75, 0.75, 21.0, 22.45, -0.95, -0.75, "lava")             # glühendes Maul
+    box(0.45, 0.85, 22.4, 22.6, 0.2, 0.55, "ember", mirror=True)     # Nüstern
+    box(1.7, 1.85, 19.2, 19.9, 0.3, 0.9, "eye", mirror=True)         # Augen seitlich
+    box(0.95, 1.5, 19.3, 20.0, 1.4, 1.52, "eye", mirror=True)        # Augen oben
+    for u0, t0, d0 in ((1.3, 17.2, 1.1), (1.7, 16.2, 1.4), (2.1, 15.2, 1.7)):   # Hörner
+        box(u0, u0 + 0.45, t0, t0 + 1.2, d0, d0 + 0.6, "bone", mirror=True)
+    wing(box)
     return E, box
 
 
-def string_parts(box, center_t):
-    """Sehne von den Flügelspitzen (u=+-10.4, t=11.6) zur Mitte (u=0, t=center_t)."""
-    if abs(center_t - 11.6) < 0.05:
-        box(-10.4, 10.4, 11.45, 11.75, 1.25, 1.42, "string")
-        return
-    u = 0.0
-    while u < 10.4:
-        f = (u + 0.35) / 10.4
-        tc = center_t + (11.6 - center_t) * f
-        box(u, min(u + 0.75, 10.4), tc - 0.16, tc + 0.16, 1.25, 1.42, "string", mirror=True)
-        u += 0.7
+def _seg_dist(p, a, b):
+    ax, ay = a; bx, by = b; px, py = p
+    dx, dy = bx - ax, by - ay
+    f = max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)))
+    return math.hypot(px - ax - f * dx, py - ay - f * dy)
+
+
+def _inside(pt, poly):
+    x, y = pt
+    c = False
+    for (x1, y1), (x2, y2) in zip(poly, poly[1:] + poly[:1]):
+        if (y1 > y) != (y2 > y) and x < x1 + (y - y1) * (x2 - x1) / (y2 - y1):
+            c = not c
+    return c
+
+
+def wing(box):
+    """Fledermaus-/Drachenflügel als Bogenarm (rechte Seite, gespiegelt): Armknochen bis zum Handgelenk,
+    drei Fingerknochen fächern nach hinten, dazwischen Flughaut mit nach innen geschwungenem Rand.
+    Wird auf einem 0.5er-Raster gezeichnet und zeilenweise zu Quadern zusammengefasst."""
+    S = 0.5
+    shoulder, wrist = (1.0, 15.2), (5.2, 17.6)
+    tips = [(10.8, 13.6), (9.0, 9.6), (5.8, 7.4)]
+    body = (1.0, 9.2)
+    bones = [(shoulder, wrist)] + [(wrist, t) for t in tips]
+
+    def scallop(a, b, depth):
+        mx, my = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+        cx, cy = mx + (wrist[0] - mx) * depth, my + (wrist[1] - my) * depth
+        return [((1 - f) ** 2 * a[0] + 2 * (1 - f) * f * cx + f * f * b[0],
+                 (1 - f) ** 2 * a[1] + 2 * (1 - f) * f * cy + f * f * b[1]) for f in np.linspace(0, 1, 12)]
+
+    poly = [shoulder, wrist, tips[0]]
+    poly += scallop(tips[0], tips[1], 0.35)[1:]
+    poly += scallop(tips[1], tips[2], 0.35)[1:]
+    poly += scallop(tips[2], body, 0.25)[1:]
+    reach = max(math.hypot(t[0] - wrist[0], t[1] - wrist[1]) for t in tips)
+
+    def cell(u, t):
+        c = (u + S / 2, t + S / 2)
+        if any(_seg_dist(c, a, b) <= 0.33 for a, b in bones):
+            return "bone"
+        if _inside(c, poly):
+            g = min(1.0, math.hypot(c[0] - wrist[0], c[1] - wrist[1]) / reach)
+            return "membrane@%d" % round(g * 4)       # 5 Farbstufen: innen dunkelrot, aussen orange
+        return None
+
+    for k in range(int(6.5 / S), int(18.5 / S)):
+        t = k * S
+        run, start = None, None
+        us = [1.0 + i * S for i in range(int(10.5 / S))]
+        for u in us + [None]:
+            m = cell(u, t) if u is not None else None
+            if m != run:
+                if run is not None:
+                    th = 0.38 if run == "bone" else 0.14
+                    box(start, u if u is not None else us[-1] + S, t, t + S, -th, th, run, mirror=True)
+                run, start = m, u
+    # Krallen an Flügelspitze und Handgelenk
+    box(10.8, 11.6, 13.3, 13.9, -0.4, 0.4, "gold", mirror=True)
+    box(11.5, 12.0, 13.0, 13.5, -0.3, 0.3, "bone", mirror=True)
+    box(5.0, 5.6, 17.6, 18.8, -0.35, 0.35, "bone", mirror=True)
+    box(5.1, 5.5, 18.8, 19.4, -0.25, 0.25, "gold", mirror=True)
 
 
 def bolt_parts(box):
-    box(-0.3, 0.3, 8.6, 21.0, 1.25, 1.62, "ember")                   # Bolzen
-    box(-0.6, 0.6, 21.0, 22.7, 1.2, 1.7, "lava")                     # glühende Spitze
-    box(0.3, 0.75, 8.6, 9.8, 1.3, 1.55, "membrane", mirror=True)     # Federn
+    box(-0.3, 0.3, 8.6, 21.0, 1.12, 1.48, "ember")                   # Bolzen
+    box(-0.6, 0.6, 21.0, 22.7, 1.07, 1.57, "lava")                   # glühende Spitze
+    box(0.3, 0.75, 8.6, 9.8, 1.17, 1.42, "membrane@2", mirror=True)  # Federn
 
 
 def build(variant):
     E, box = base_parts()
-    string_parts(box, {"standby": 11.6, "pulling": 10.0, "loaded": 8.6}[variant])
     if variant == "loaded":
         bolt_parts(box)
     return E
@@ -199,6 +233,9 @@ def face_uv(face, e):
     w, h = {"north": (wx, wy), "south": (wx, wy), "east": (wz, wy), "west": (wz, wy), "up": (wx, wz), "down": (wx, wz)}[face]
     cw, ch = max(1, min(TILE, round(w * 2))), max(1, min(TILE, round(h * 2)))
     ox, oy = int(uvrng.integers(0, TILE - cw + 1)), int(uvrng.integers(0, TILE - ch + 1))
+    if "@" in mat:                         # Flughaut: Farbstufe 0..4 waehlt die Hoehe im Verlauf
+        mat, g = mat.split("@")
+        oy = round(int(g) / 4 * (TILE - ch))
     px, py = TILEPOS[mat]
     x0, y0 = px * TILE + ox, py * TILE + oy
     return [round(v * 16 / TS, 4) for v in (x0, y0, x0 + cw, y0 + ch)]
@@ -214,7 +251,7 @@ def model(variant):
     for i, e in enumerate(E):
         u1, u2, t1, t2, d1, d2, mat = e
         els.append({
-            "name": f"{mat}_{i}",
+            "name": f"{mat.split('@')[0]}_{i}",
             "from": [r(8 + u1), r(8 + t1 - 11), r(8 + d1)],
             "to": [r(8 + u2), r(8 + t2 - 11), r(8 + d2)],
             "rotation": {"angle": 45, "axis": "z", "origin": [8, 8, 8]},   # Spitze nach oben links wie das Vanilla-Armbrust-Bild
