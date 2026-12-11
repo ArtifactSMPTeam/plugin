@@ -17,7 +17,22 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", "..", "resourcepack", "assets", "smp"))
 NS, MID = "smp", "poseidons_trident"
 TS, TILE, N = 128, 32, 12          # Atlas 128x128, Kacheln 32x32, 12 Animationsbilder
-GRIP = (6.9919, 2.7607, 8.0)       # Drehpunkt = Griffmitte (wie Chronos-Zepter)
+GRIP = (3.0, 3.0, 8.0)             # Drehpunkt = Griffmitte = da, wo die Hand ein Schwert-Sprite haelt
+G = 0.75                           # Geometrie verkleinert (passt in die Modellgrenzen), Anzeige entsprechend groesser
+SIZE = 1.12 * 0.58 / G             # 1.12x so gross wie vorher (vorher Skala 0.58 bei G = 1)
+
+
+def stretch(t):
+    """Verlaengert den Dreizack: Schaft unter dem Griff x1.3, ueber dem Griff x1.41, Griff bleibt gleich."""
+    if t <= -13.0:
+        return t - 3.0
+    if t < -3.0:
+        return -3.0 + (t + 3.0) * 1.3
+    if t <= 3.0:
+        return t
+    if t < 12.3:
+        return 3.0 + (t - 3.0) * (13.1 / 9.3)
+    return t + 3.8
 ANGLE = -45
 rng = np.random.default_rng(7)
 
@@ -149,6 +164,8 @@ def build():
     E = []
 
     def box(u1, u2, t1, t2, d1, d2, mat, mirror=False):
+        u1, u2, d1, d2 = u1 * G, u2 * G, d1 * G, d2 * G
+        t1, t2 = stretch(t1) * G, stretch(t2) * G
         E.append((min(u1, u2), max(u1, u2), min(t1, t2), max(t1, t2), min(d1, d2), max(d1, d2), mat))
         if mirror:
             E.append((-max(u1, u2), -min(u1, u2), min(t1, t2), max(t1, t2), min(d1, d2), max(d1, d2), mat))
@@ -276,23 +293,25 @@ def model(throwing):
                 ys.append(gy + s * (x - gx) + c * (y - gy))
     sc = round(15.5 / max(max(xs) - min(xs), max(ys) - min(ys)), 3)
     cx, cy = (max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2
-    tp_r = {"rotation": [0, -90, 55], "translation": [0, 4, 0.5], "scale": [0.58, 0.58, 0.58]}
-    tp_l = {"rotation": [0, 90, -55], "translation": [0, 4, 0.5], "scale": [0.58, 0.58, 0.58]}
+    fp_size, tp_size = round(SIZE * 0.45 / 0.58, 3), round(SIZE, 3)
+    tp_r = {"rotation": [0, -90, 55], "translation": [0, 4, 0.5], "scale": [tp_size] * 3}
+    fp_r = {"rotation": [0, -90, 25], "translation": [1.13, 3.2, 1.13], "scale": [fp_size] * 3}
     if throwing:
-        # Arm ist beim Ausholen ueber dem Kopf: Dreizack um 180 Grad drehen (Spitze nach vorn),
-        # Verschiebung so anpassen, dass der Griff in der Hand bleibt.
-        def flip(d, sign):
-            R = rotm("x", 0) @ rotm("y", d["rotation"][1]) @ rotm("z", d["rotation"][2])
-            off = R @ (np.array(GRIP) - 8) * d["scale"][0]
-            t2 = np.array(d["translation"]) + off - rotm("x", 180) @ off
-            return {"rotation": [180, d["rotation"][1], d["rotation"][2]], "translation": [r(v) for v in t2],
-                    "scale": d["scale"]}
-        tp_r, tp_l = flip(tp_r, 1), flip(tp_l, -1)
+        # Ausholen: Haltung so berechnet (Arm ueber dem Kopf bzw. Speer-Animation in der Ich-Ansicht),
+        # dass die Spitze nach vorn oben zeigt und die Hand am Griff bleibt.
+        tp_r = {"rotation": [-155, -180, 45], "translation": [0, -7.58, -1.03], "scale": [tp_size] * 3}
+        fp_r = {"rotation": [-135, -115, -80], "translation": [0.6, 2.36, -13.08], "scale": [fp_size] * 3}
+
+    def left(d):
+        x, y, z = d["rotation"]
+        tx, ty, tz = d["translation"]
+        return {"rotation": [x, -y, -z], "translation": [-tx if throwing else tx, ty, tz], "scale": d["scale"]}
+
     display = {
         "thirdperson_righthand": tp_r,
-        "thirdperson_lefthand": tp_l,
-        "firstperson_righthand": {"rotation": [0, -90, 25], "translation": [1.13, 3.2, 1.13], "scale": [0.45, 0.45, 0.45]},
-        "firstperson_lefthand": {"rotation": [0, 90, -25], "translation": [1.13, 3.2, 1.13], "scale": [0.45, 0.45, 0.45]},
+        "thirdperson_lefthand": left(tp_r),
+        "firstperson_righthand": fp_r,
+        "firstperson_lefthand": left(fp_r),
         "gui": {"rotation": [0, 0, 0], "translation": [r(-sc * (cx - 8)), r(-sc * (cy - 8)), 0], "scale": [sc, sc, sc]},
         "ground": {"rotation": [0, 0, 0], "translation": [0, 2, 0], "scale": [0.4, 0.4, 0.4]},
         "fixed": {"rotation": [0, 180, 0], "translation": [r(sc * (cx - 8)), r(-sc * (cy - 8)), 0], "scale": [sc, sc, sc]},
