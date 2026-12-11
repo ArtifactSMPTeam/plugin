@@ -30,6 +30,7 @@ public final class Messages {
         put("trigger_SWAP_HANDS", "OFFHAND [F]", "ZWEITHAND [F]");
         put("trigger_SNEAK_SWAP_HANDS", "OFFHAND [F] + SNEAK", "ZWEITHAND [F] + SCHLEICHEN");
         put("passive", "PASSIVE", "PASSIV");
+        put("pierce_note", "Ability damage ignores armor and protection", "Fähigkeiten-Schaden ignoriert Rüstung und Schutz");
         // Streitkolben
         put("mace_number", "Mace {0} of {1}", "Streitkolben {0} von {1}");
         put("mace_first", "The first mace of this world", "Der erste Streitkolben dieser Welt");

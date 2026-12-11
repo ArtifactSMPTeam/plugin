@@ -6,7 +6,7 @@
 #  Aenderungen: /waffe reload, dann die Waffe neu geben (/waffe give ...).
 # ===================================================================
 # Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann in backups/ gesichert)
-config_version: 6
+config_version: 7
 
 item:
   material: NETHERITE_SWORD
@@ -23,6 +23,7 @@ item:
   attack_damage: 8.0
   attack_speed: 1.6
   enchantments:
+    sharpness: 7
     sweeping_edge: 3
     looting: 3
 

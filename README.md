@@ -42,6 +42,8 @@ Tasten, Abklingzeiten, Schaden, Texte, Verzauberungen und Werte stehen in der je
 Waffen-Config und lassen sich mit `/load` live übernehmen. Ändert ein Plugin-Update eine
 Waffen-Config, wird die alte Datei automatisch in `plugins/ArtifactSMP-plugin/backups/` gesichert.
 ArtifactSMP-Waffen lassen sich nicht im Zaubertisch oder Amboss verändern (`custom_items_enchantable`).
+Schaden von Fähigkeiten ignoriert Rüstung und Schutz-Verzauberungen: der Schaden im Tooltip kommt
+genau so beim Gegner an (`ability_damage_pierces_armor`).
 
 ## Im Kampf
 Wer einen Spieler trifft oder von einem Spieler getroffen wird, ist 20 s **im Kampf** (Bossbar mit Restzeit).

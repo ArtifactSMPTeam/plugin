@@ -104,6 +104,17 @@ public final class AbilityListener implements Listener {
         if (t != null) plugin.handler(t).onDamaged(p, e);
     }
 
+    /** Faehigkeiten-Schaden durchdringt Ruestung und Schutz-Verzauberungen: 3 Herzen an der Waffe = 3 Herzen beim Gegner. */
+    @SuppressWarnings({"deprecation", "removal"})
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onAbilityDamage(EntityDamageEvent e) {
+        if (!Dmg.active() || !plugin.getConfig().getBoolean("ability_damage_pierces_armor", true)) return;
+        for (EntityDamageEvent.DamageModifier m : new EntityDamageEvent.DamageModifier[]{
+                EntityDamageEvent.DamageModifier.ARMOR, EntityDamageEvent.DamageModifier.MAGIC}) {
+            if (e.isApplicable(m)) e.setDamage(m, 0);
+        }
+    }
+
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onHit(EntityDamageByEntityEvent e) {
         if (!(e.getDamager() instanceof Player p)) return;

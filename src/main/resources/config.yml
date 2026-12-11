@@ -60,5 +60,9 @@ mace:
     unbreaking: 3
     mending: 1
 
+# Schaden von Faehigkeiten ignoriert Ruestung und Schutz-Verzauberungen
+# (3 Herzen im Tooltip = 3 Herzen beim Gegner; Resistenz-Effekt und Absorption zaehlen weiter)
+ability_damage_pierces_armor: true
+
 # ArtifactSMP-Waffen im Zaubertisch / Amboss verzaubern
 custom_items_enchantable: false

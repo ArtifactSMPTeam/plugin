@@ -253,11 +253,14 @@ async function testHammer() {
   await giveWeapon('donnerhammer');
   const nbt = results.find((r) => r.name === 'donnerhammer: Item-Daten (roh)');
   rec('Donnerhammer: Basis Streitkolben mit Dichte IV + Pluenderung III', A.heldItem && A.heldItem.name === 'mace' && /density.{0,4}4/.test(nbt.detail) && /looting.{0,4}3/.test(nbt.detail), { item: A.heldItem && A.heldItem.name });
+  const ARMOR = ['head:netherite_helmet', 'chest:netherite_chestplate', 'legs:netherite_leggings', 'feet:netherite_boots'];
+  for (const a of ARMOR) { const [slot, item] = a.split(':'); await cmd(`/item replace entity TesterB armor.${slot} with minecraft:${item}[enchantments={protection:4}]`, 150); }
   await lookB();
   const t0 = Date.now(), hp = B.health;
   await use(); await sleep(800);
   let ef = await effects('TesterB');
-  rec('Donnerhammer: Blitzschlag (Blitz + 4 Herzen + Betaeubung)', A.spawns.some((s) => s.t >= t0 && s.name === 'lightning_bolt') && hp - B.health >= 7 && ef.slowness === 6,
+  for (const a of ARMOR) await cmd(`/item replace entity TesterB armor.${a.split(':')[0]} with minecraft:air`, 120);
+  rec('Donnerhammer: Blitzschlag durch volle Netherite-Ruestung mit Schutz IV (4 Herzen kommen voll an)', A.spawns.some((s) => s.t >= t0 && s.name === 'lightning_bolt') && hp - B.health >= 7 && ef.slowness === 6,
     { blitz: A.spawns.some((s) => s.t >= t0 && s.name === 'lightning_bolt'), schaden: +(hp - B.health).toFixed(1), b_effekte: ef });
 
   const t1 = Date.now();

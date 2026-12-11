@@ -106,6 +106,10 @@ public final class WeaponItems {
             }
         }
 
+        if (plugin.getConfig().getBoolean("ability_damage_pierces_armor", true)) {
+            lore.add(MM.deserialize("<!italic><dark_gray>" + Messages.t(lang, "pierce_note")));
+        }
+
         ConfigurationSection abil = c.abilities();
         if (abil != null) {
             for (String key : abil.getKeys(false)) {
