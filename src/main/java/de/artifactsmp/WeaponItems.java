@@ -132,11 +132,11 @@ public final class WeaponItems {
         WeaponHandler eh = plugin.handler(t);
         if (eh != null) enchMap = eh.enchantments(m.getPersistentDataContainer(), enchMap);
         if (!enchMap.isEmpty()) {
-            for (java.util.Map.Entry<String, Integer> en : enchMap.entrySet()) {
-                String key = en.getKey();
+            for (java.util.Map.Entry<String, Integer> entry : enchMap.entrySet()) {
+                String key = entry.getKey();
                 String k = key;
                 Enchantment e = Registry.ENCHANTMENT.get(NamespacedKey.minecraft(k));
-                int lvl = en.getValue();
+                int lvl = entry.getValue();
                 if (e == null || lvl <= 0) {
                     plugin.getLogger().warning(t.fileName() + ": unbekannte Verzauberung '" + key + "'");
                     continue;
