@@ -71,7 +71,7 @@ public final class WeaponItems {
 
     /** Gespeicherte Werte (Rewind-ID, Bleeding-Level ...), die beim Neuaufbau eines Items erhalten bleiben. */
     private static final String[] KEEP_STRING = {"rewind_uid", "trident_mode"};
-    private static final String[] KEEP_INT = {"bleeding_level", "bleeding_kills"};
+    private static final String[] KEEP_INT = {"bleeding_level", "bleeding_kills", "worthy"};
 
     /** Item neu bauen (neue Texte/Werte), gespeicherte Werte vom alten Item uebernehmen. */
     public ItemStack rebuild(ItemStack old, Lang lang) {
@@ -125,8 +125,10 @@ public final class WeaponItems {
 
         List<Component> lore = new ArrayList<>();
         for (String line : c.locList("item.description", lang)) lore.add(MM.deserialize("<!italic><gray>" + MM.escapeTags(line)));
-        // Versteckte Zeilen: nur sichtbar mit einem Resourcepack, das diese Uebersetzungs-Schluessel kennt
-        for (String key : y.getStringList("item.hidden_lore")) {
+        // Versteckte Zeilen: nur auf Items von "worthy_players" (sonst gaebe es leere Zeilen) und nur
+        // sichtbar mit einem Resourcepack, das diese Uebersetzungs-Schluessel kennt
+        boolean worthy = Integer.valueOf(1).equals(m.getPersistentDataContainer().get(worthyKey(), PersistentDataType.INTEGER));
+        for (String key : worthy ? y.getStringList("item.hidden_lore") : List.<String>of()) {
             lore.add(Component.translatable(key, "").decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, true)
                     .color(net.kyori.adventure.text.format.NamedTextColor.WHITE));
         }
@@ -194,8 +196,21 @@ public final class WeaponItems {
         return rebuild(p, true);
     }
 
+    private NamespacedKey worthyKey() {
+        return new NamespacedKey(plugin, "worthy");
+    }
+
+    /** Steht der Spieler unter worthy_players (blutmond_katana.yml)? */
+    public boolean worthy(org.bukkit.entity.Player p) {
+        WeaponConfig k = plugin.config(WeaponType.BLUTMOND_KATANA);
+        if (k == null) return false;
+        for (String n : k.yaml().getStringList("worthy_players")) if (n.equalsIgnoreCase(p.getName())) return true;
+        return false;
+    }
+
     private int rebuild(org.bukkit.entity.Player p, boolean onlyWrongLanguage) {
         Lang lang = plugin.languages().of(p);
+        int want = worthy(p) ? 1 : 0;
         org.bukkit.inventory.PlayerInventory inv = p.getInventory();
         ItemStack[] contents = inv.getContents();
         int n = 0;
@@ -205,7 +220,15 @@ public final class WeaponItems {
             String id = it.getItemMeta().getPersistentDataContainer().get(idKey, PersistentDataType.STRING);
             WeaponType t = WeaponType.byId(id);
             if (t == null) continue;
-            if (onlyWrongLanguage && lang.code.equals(it.getItemMeta().getPersistentDataContainer().get(langKey, PersistentDataType.STRING))) continue;
+            org.bukkit.persistence.PersistentDataContainer pdc = it.getItemMeta().getPersistentDataContainer();
+            int has = pdc.getOrDefault(worthyKey(), PersistentDataType.INTEGER, -1);   // -1 = altes Item, einmal neu bauen
+            if (onlyWrongLanguage && has == want && lang.code.equals(pdc.get(langKey, PersistentDataType.STRING))) continue;
+            if (has != want) {
+                it = it.clone();
+                ItemMeta im = it.getItemMeta();
+                im.getPersistentDataContainer().set(worthyKey(), PersistentDataType.INTEGER, want);
+                it.setItemMeta(im);
+            }
             inv.setItem(i, rebuild(it, lang));
             n++;
         }
