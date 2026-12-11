@@ -124,6 +124,7 @@ public final class ArtifactSMP extends JavaPlugin {
     }
 
     private void reloadWeaponConfigs() {
+        WeaponConfig.moveOldBackups(this);
         for (WeaponType t : WeaponType.values()) configs.put(t, WeaponConfig.load(this, t));
     }
 

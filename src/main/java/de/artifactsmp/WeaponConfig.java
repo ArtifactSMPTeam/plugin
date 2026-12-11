@@ -31,11 +31,10 @@ public final class WeaponConfig {
             int have = YamlConfiguration.loadConfiguration(file).getInt("config_version", 0);
             int want = bundled.getInt("config_version", 0);
             if (have < want) {
-                File backup = new File(plugin.getDataFolder(), t.id + ".yml.v" + have + ".bak");
-                if (backup.exists()) backup.delete();
+                File backup = backupFile(plugin, t.id + ".v" + have);
                 if (file.renameTo(backup)) {
                     plugin.saveResource(t.fileName(), true);
-                    plugin.getLogger().info(t.fileName() + " auf Version " + want + " aktualisiert (alte Datei: " + backup.getName() + ")");
+                    plugin.getLogger().info(t.fileName() + " auf Version " + want + " aktualisiert (alte Datei: backups/" + backup.getName() + ")");
                 }
             }
         }
@@ -45,6 +44,35 @@ public final class WeaponConfig {
     }
 
     public YamlConfiguration yaml() { return yaml; }
+
+    /** Ordner fuer Sicherungen: plugins/ArtifactSMP-plugin/backups/ */
+    public static File backupDir(ArtifactSMP plugin) {
+        File dir = new File(plugin.getDataFolder(), "backups");
+        if (!dir.isDirectory() && !dir.mkdirs()) plugin.getLogger().warning("Ordner backups/ konnte nicht angelegt werden");
+        return dir;
+    }
+
+    /** Freier Dateiname im Backup-Ordner, z. B. bergspalter.v4.yml.bak (bei Doppelung mit Zeitstempel). */
+    static File backupFile(ArtifactSMP plugin, String base) {
+        File dir = backupDir(plugin);
+        File f = new File(dir, base + ".yml.bak");
+        if (f.exists()) f = new File(dir, base + "-" + new java.text.SimpleDateFormat("yyyy-MM-dd_HH-mm-ss").format(new java.util.Date()) + ".yml.bak");
+        return f;
+    }
+
+    /** Alte .bak-Dateien aus dem Config-Ordner in backups/ verschieben (Sicherungen frueherer Versionen). */
+    public static void moveOldBackups(ArtifactSMP plugin) {
+        File[] old = plugin.getDataFolder().listFiles((d, n) -> n.endsWith(".bak"));
+        if (old == null || old.length == 0) return;
+        File dir = backupDir(plugin);
+        int moved = 0;
+        for (File f : old) {
+            File dest = new File(dir, f.getName());
+            if (dest.exists()) dest = new File(dir, f.getName().replace(".bak", "-" + f.lastModified() + ".bak"));
+            if (f.renameTo(dest)) moved++;
+        }
+        if (moved > 0) plugin.getLogger().info(moved + " alte Sicherung(en) nach backups/ verschoben");
+    }
 
     private String path(String ability, String key) { return "faehigkeiten." + ability + "." + key; }
 

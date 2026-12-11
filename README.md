@@ -39,7 +39,8 @@ Fähigkeiten benutzen: `artifactsmp.use` (Standard: alle).
 | Shadow-Blade | Dagger Slash | Shadow Leap | Schattenschritt | Backstab (gegen alle Lebewesen) |
 
 Tasten, Abklingzeiten, Schaden, Texte, Verzauberungen und Werte stehen in der jeweiligen
-Waffen-Config und lassen sich mit `/load` live übernehmen.
+Waffen-Config und lassen sich mit `/load` live übernehmen. Ändert ein Plugin-Update eine
+Waffen-Config, wird die alte Datei automatisch in `plugins/ArtifactSMP-plugin/backups/` gesichert.
 ArtifactSMP-Waffen lassen sich nicht im Zaubertisch oder Amboss verändern (`custom_items_enchantable`).
 
 ## Vanilla-Streitkolben (Mace)
