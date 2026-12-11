@@ -104,13 +104,28 @@ public final class BergspalterHandler extends BaseHandler {
         start(p, "yeet", 60);
         Vector back = Fx.flat(t.getLocation().toVector().subtract(p.getLocation().toVector()));
         Dmg.deal(t, p, num("yeet", "damage", 4.0));
-        Vector v = back.multiply(num("yeet", "knockback", 0.55)).setY(num("yeet", "velocity", 1.34));
+        double vy = num("yeet", "velocity", 1.34);
+        Vector v = back.multiply(horizontalFor(num("yeet", "distance", 8.0), vy)).setY(vy);
         plugin.getServer().getScheduler().runTask(plugin, () -> {
             if (t.isValid()) t.setVelocity(v);
         });
         Fx.particle("CLOUD", t.getLocation(), 20, 0.3, 0.1, 0.3, 0.05);
         Fx.sound(t.getLocation(), Sound.ENTITY_ENDER_DRAGON_FLAP, 1f, 1.2f);
         used(p, "yeet", "Yeet", C);
+    }
+
+    /** Horizontales Tempo, damit ein Ziel mit Sprungtempo vy genau 'distance' Bloecke weit fliegt (Luftreibung 0.91/Tick). */
+    static double horizontalFor(double distance, double vy) {
+        double y = 0;
+        double v = vy;
+        int ticks = 0;
+        while (ticks < 400) {
+            y += v;
+            v = (v - 0.08) * 0.98;
+            ticks++;
+            if (y <= 0 && v < 0) break;
+        }
+        return distance * 0.09 / (1 - Math.pow(0.91, ticks));
     }
 
     /** Traegt der Spieler den Bergspalter irgendwo im Inventar? */

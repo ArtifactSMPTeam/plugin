@@ -1,0 +1,197 @@
+package de.artifactsmp;
+
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.minimessage.MiniMessage;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Registry;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.enchantments.Enchantment;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.CrafterCraftEvent;
+import org.bukkit.event.enchantment.EnchantItemEvent;
+import org.bukkit.event.enchantment.PrepareItemEnchantEvent;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.inventory.CraftItemEvent;
+import org.bukkit.event.inventory.InventoryAction;
+import org.bukkit.event.inventory.PrepareAnvilEvent;
+import org.bukkit.event.inventory.PrepareItemCraftEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataType;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Vanilla-Streitkolben (Mace): Cooldown nach Smash-Treffern, serverweites Craft-Limit,
+ * erster Mace automatisch verzaubert, weitere Maces und alle ArtifactSMP-Waffen nicht verzauberbar.
+ */
+public final class MaceManager implements Listener {
+
+    private final ArtifactSMP plugin;
+    private final NamespacedKey numberKey;
+    private final File dataFile;
+    private final YamlConfiguration data;
+    private final Map<UUID, Long> cooldownUntil = new HashMap<>();
+
+    public MaceManager(ArtifactSMP plugin) {
+        this.plugin = plugin;
+        this.numberKey = new NamespacedKey(plugin, "mace_nr");
+        this.dataFile = new File(plugin.getDataFolder(), "data.yml");
+        this.data = YamlConfiguration.loadConfiguration(dataFile);
+    }
+
+    private int crafted() {
+        return data.getInt("maces_crafted", 0);
+    }
+
+    private int limit() {
+        return plugin.getConfig().getInt("mace.craft_limit", 3);
+    }
+
+    private void setCrafted(int n) {
+        data.set("maces_crafted", n);
+        try {
+            data.save(dataFile);
+        } catch (IOException ex) {
+            plugin.getLogger().severe("data.yml konnte nicht gespeichert werden: " + ex.getMessage());
+        }
+    }
+
+    /** Vanilla-Mace = Mace, der keine ArtifactSMP-Waffe ist (also nicht der Donnerhammer). */
+    private boolean vanillaMace(ItemStack it) {
+        return it != null && it.getType() == Material.MACE && plugin.items().identify(it) == null;
+    }
+
+    private Integer maceNumber(ItemStack it) {
+        if (it == null || !it.hasItemMeta()) return null;
+        return it.getItemMeta().getPersistentDataContainer().get(numberKey, PersistentDataType.INTEGER);
+    }
+
+    /** Darf dieses Item verzaubert werden? */
+    private boolean enchantBlocked(ItemStack it) {
+        if (it == null || it.getType().isAir()) return false;
+        if (plugin.items().identify(it) != null) return !plugin.getConfig().getBoolean("custom_items_enchantable", false);
+        Integer nr = maceNumber(it);
+        return nr != null && nr > 1;
+    }
+
+    // ------------------------------------------------------------------ Craften
+
+    private ItemStack numbered(ItemStack base, int nr) {
+        ItemStack it = base.clone();
+        ItemMeta m = it.getItemMeta();
+        m.getPersistentDataContainer().set(numberKey, PersistentDataType.INTEGER, nr);
+        List<Component> lore = new ArrayList<>();
+        MiniMessage mm = MiniMessage.miniMessage();
+        lore.add(mm.deserialize("<!italic><gray>Streitkolben <white>" + nr + "</white> von " + limit()));
+        if (nr == 1) {
+            ConfigurationSection ench = plugin.getConfig().getConfigurationSection("mace.first_enchantments");
+            if (ench != null) for (String key : ench.getKeys(false)) {
+                Enchantment e = Registry.ENCHANTMENT.get(NamespacedKey.minecraft(key.toLowerCase(Locale.ROOT)));
+                if (e != null && ench.getInt(key) > 0) m.addEnchant(e, ench.getInt(key), true);
+                else plugin.getLogger().warning("config.yml mace.first_enchantments: unbekannte Verzauberung '" + key + "'");
+            }
+            lore.add(mm.deserialize("<!italic><gold>Der erste Streitkolben dieser Welt"));
+        } else {
+            lore.add(mm.deserialize("<!italic><red>Kann nicht verzaubert werden"));
+        }
+        m.lore(lore);
+        it.setItemMeta(m);
+        return it;
+    }
+
+    /** Ergebnis im Werkbank-Feld ausblenden, wenn das Limit erreicht ist. */
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onPrepareCraft(PrepareItemCraftEvent e) {
+        ItemStack res = e.getInventory().getResult();
+        if (res != null && res.getType() == Material.MACE && crafted() >= limit()) e.getInventory().setResult(null);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onCraft(CraftItemEvent e) {
+        ItemStack res = e.getRecipe().getResult();
+        if (res.getType() != Material.MACE || !(e.getWhoClicked() instanceof Player p)) return;
+        if (crafted() >= limit()) {
+            e.setCancelled(true);
+            p.sendMessage(Component.text("Es wurden bereits alle " + limit() + " Streitkolben gecraftet.", NamedTextColor.RED));
+            return;
+        }
+        if (e.getAction() == InventoryAction.NOTHING) return;
+        if (e.isShiftClick() && p.getInventory().firstEmpty() == -1) return;
+        int nr = crafted() + 1;
+        ItemStack out = numbered(res, nr);
+        e.getInventory().setResult(out);
+        e.setCurrentItem(out);
+        setCrafted(nr);
+        p.sendMessage(Component.text("Streitkolben " + nr + " von " + limit() + " gecraftet" + (nr == 1 ? " - er ist bereits verzaubert." : "."),
+                NamedTextColor.GOLD));
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onCrafter(CrafterCraftEvent e) {
+        if (e.getResult().getType() != Material.MACE) return;
+        if (crafted() >= limit()) {
+            e.setCancelled(true);
+            return;
+        }
+        int nr = crafted() + 1;
+        e.setResult(numbered(e.getResult(), nr));
+        setCrafted(nr);
+    }
+
+    // ------------------------------------------------------------------ Verzaubern sperren
+
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onPrepareEnchant(PrepareItemEnchantEvent e) {
+        if (enchantBlocked(e.getItem())) e.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onEnchant(EnchantItemEvent e) {
+        if (enchantBlocked(e.getItem())) e.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onAnvil(PrepareAnvilEvent e) {
+        ItemStack first = e.getInventory().getFirstItem();
+        ItemStack second = e.getInventory().getSecondItem();
+        if (enchantBlocked(first) || (plugin.items().identify(second) != null && enchantBlocked(second))) e.setResult(null);
+    }
+
+    // ------------------------------------------------------------------ Cooldown nach Smash
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onHit(EntityDamageByEntityEvent e) {
+        if (!(e.getDamager() instanceof Player p) || e.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
+        ItemStack hand = p.getInventory().getItemInMainHand();
+        if (!vanillaMace(hand)) return;
+        int seconds = plugin.getConfig().getInt("mace.cooldown_seconds", 60);
+        if (seconds <= 0) return;
+        boolean smash = p.getFallDistance() > 1.5f;
+        boolean counts = smash || "any".equalsIgnoreCase(plugin.getConfig().getString("mace.cooldown_on", "smash"));
+        if (!counts) return;
+        long now = System.currentTimeMillis();
+        Long until = cooldownUntil.get(p.getUniqueId());
+        if (until != null && until > now) {
+            e.setCancelled(true);
+            p.sendActionBar(Component.text("Streitkolben - noch " + ((until - now + 999) / 1000) + " s", NamedTextColor.RED));
+            return;
+        }
+        cooldownUntil.put(p.getUniqueId(), now + seconds * 1000L);
+        p.setCooldown(hand, seconds * 20);
+    }
+}

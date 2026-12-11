@@ -43,7 +43,7 @@ public final class KatanaHandler extends BaseHandler {
         if (!ready(p, "iaido", "Iaido-Schnitt")) return;
         double dist = num("iaido", "distance", 8);
         double dmg = num("iaido", "damage", 6.0);
-        int ticks = Math.max(2, intv("iaido", "dash_ticks", 5));
+        int ticks = Math.max(2, intv("iaido", "dash_ticks", 3));
         double speed = dist / ticks;
         Vector dir = Fx.flat(p.getLocation().getDirection());
         Location start = p.getLocation();
@@ -64,18 +64,42 @@ public final class KatanaHandler extends BaseHandler {
                 }
                 if (t++ >= ticks || p.getLocation().distanceSquared(start) >= dist * dist) {
                     p.setVelocity(dir.clone().multiply(0.15).setY(Math.min(p.getVelocity().getY(), 0)));
+                    Location end = p.getLocation().add(0, 1.1, 0);
+                    slash(end.clone().add(dir.clone().multiply(1.0)), dir, 2.4, 35);     // grosser Abschluss-Schnitt
+                    slash(end.clone().add(dir.clone().multiply(0.6)), dir, 1.9, -25);
+                    Fx.particle("SWEEP_ATTACK", end.clone().add(dir.clone().multiply(1.2)), 3, 0.6, 0.3, 0.6, 0);
+                    Fx.sound(end, Sound.ENTITY_PLAYER_ATTACK_STRONG, 1f, 0.7f);
                     cancel();
                     return;
                 }
                 p.setVelocity(dir.clone().multiply(speed).setY(0.02));
                 Location mid = p.getLocation().add(0, 1, 0);
-                Fx.particle("SWEEP_ATTACK", mid, 1, 0.2, 0.2, 0.2, 0);
-                Fx.dust(mid, 200, 20, 50, 1.6f, 6, 0.3);
+                slash(mid.clone().add(dir.clone().multiply(1.1)), dir, 1.7, t % 2 == 0 ? 30 : -30);
+                Fx.dust(mid, 140, 10, 30, 1.8f, 10, 0.35);              // Blutspur hinter dem Dash
                 for (LivingEntity le : Fx.nearby(mid.clone().add(dir.clone().multiply(0.8)), 1.8, p)) {
                     if (hit.add(le.getUniqueId())) Dmg.deal(le, p, dmg);
                 }
             }
         }.runTaskTimer(plugin, 0L, 1L);
+    }
+
+    /** Sichelfoermiger Schnitt quer vor dem Spieler (tilt = Neigung in Grad). */
+    private static void slash(Location center, Vector dir, double radius, double tilt) {
+        Vector fwd = dir.clone().normalize();
+        Vector side = fwd.clone().crossProduct(new Vector(0, 1, 0));
+        if (side.lengthSquared() < 1.0E-4) side = new Vector(1, 0, 0);
+        side.normalize();
+        double tr = Math.toRadians(tilt);
+        Vector up = new Vector(0, 1, 0);
+        Vector s2 = side.clone().multiply(Math.cos(tr)).add(up.clone().multiply(Math.sin(tr)));
+        for (double a = -80; a <= 80; a += 6) {
+            double r = Math.toRadians(a);
+            double thick = 1 - Math.abs(a) / 95.0;
+            Vector off = s2.clone().multiply(Math.sin(r) * radius).add(fwd.clone().multiply((Math.cos(r) - 0.7) * radius * 0.6));
+            Location pt = center.clone().add(off);
+            Fx.dust(pt, 230, 25, 55, (float) (0.8 + 1.2 * thick), 1, 0);
+            Fx.dust(pt.clone().add(fwd.clone().multiply(0.18)), 255, 225, 230, (float) (0.5 + 0.6 * thick), 1, 0);
+        }
     }
 
     private void parade(Player p) {

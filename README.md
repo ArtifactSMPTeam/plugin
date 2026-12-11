@@ -35,6 +35,14 @@ Fähigkeiten benutzen: `artifactsmp.use` (Standard: alle).
 
 Tasten, Abklingzeiten, Schaden, Texte, Verzauberungen und Werte stehen in der jeweiligen
 Waffen-Config und lassen sich mit `/load` live übernehmen.
+ArtifactSMP-Waffen lassen sich nicht im Zaubertisch oder Amboss verändern (`custom_items_enchantable`).
+
+## Vanilla-Streitkolben (Mace)
+Einstellbar unter `mace:` in der `config.yml` (der Donnerhammer ist ausgenommen):
+- **Cooldown:** nach einem Smash-Treffer 60 s, bis der nächste Smash-Treffer zählt.
+- **Craft-Limit:** serverweit 3 Stück (Zähler in `data.yml`).
+- **Der erste** gecraftete Streitkolben ist automatisch verzaubert: Dichte III, Windstoß I,
+  Verbrennung II, Haltbarkeit III, Reparatur. Die weiteren lassen sich nicht verzaubern.
 
 ## Entwicklung
 - Bauen: Java 21 + Maven, `mvn package` → `target/ArtifactSMP-plugin-*.jar`.

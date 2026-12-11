@@ -183,7 +183,7 @@ async function testBergspalter() {
   const iv = setInterval(() => { maxY = Math.max(maxY, B.entity.position.y); }, 40);
   swap(); await sleep(3200); clearInterval(iv);
   const weg = B.entity.position.x - x0;
-  rec('Bergspalter: Yeet (~10 hoch, 5-7 nach hinten, 2 Herzen)', maxY - y0 >= 7 && maxY - y0 <= 13 && weg >= 4 && weg <= 9 && hpY - B.health >= 3.5,
+  rec('Bergspalter: Yeet (~10 hoch, 8 nach hinten, 2 Herzen)', maxY - y0 >= 7 && maxY - y0 <= 13 && weg >= 6.5 && weg <= 9.5 && hpY - B.health >= 3.5,
     { hoehe: +(maxY - y0).toFixed(2), nach_hinten: +weg.toFixed(2), schaden_inkl_fall: +(hpY - B.health).toFixed(1) });
 
   await arena(5);

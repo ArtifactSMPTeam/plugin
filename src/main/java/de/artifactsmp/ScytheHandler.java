@@ -91,7 +91,7 @@ public final class ScytheHandler extends BaseHandler {
         Location start = p.getEyeLocation().add(0, -0.4, 0);
         start.setYaw(0f);
         start.setPitch(0f);
-        float size = (float) num("scythe_throw", "size", 0.6);
+        float size = (float) num("scythe_throw", "size", 0.72);
         ItemDisplay disp = p.getWorld().spawn(start, ItemDisplay.class, d -> {
             d.setItemStack(item.clone());
             d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);

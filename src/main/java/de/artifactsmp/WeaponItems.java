@@ -61,6 +61,10 @@ public final class WeaponItems {
         if (model != null) m.setItemModel(model);
         m.getPersistentDataContainer().set(idKey, PersistentDataType.STRING, t.id);
         m.setUnbreakable(y.getBoolean("item.unbreakable", true));
+        org.bukkit.inventory.meta.components.UseCooldownComponent group = m.getUseCooldown();
+        group.setCooldownSeconds(0.05f);
+        group.setCooldownGroup(new NamespacedKey(plugin, t.id));
+        m.setUseCooldown(group);
 
         // Angriffswerte als Gesamtwerte (Spieler-Grundwerte: 1 Schaden, 4 Angriffe/s)
         m.addAttributeModifier(Attribute.ATTACK_DAMAGE, new AttributeModifier(new NamespacedKey(plugin, t.id + "_damage"),

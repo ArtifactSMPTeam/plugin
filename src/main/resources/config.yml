@@ -33,3 +33,18 @@ lore:
 rewind:
   snapshot_interval_seconds: 60
   keep_minutes: 12
+
+# Vanilla-Streitkolben (der Donnerhammer ist davon ausgenommen)
+mace:
+  cooldown_seconds: 60      # 0 = kein Cooldown
+  cooldown_on: smash        # smash = nur Smash-Treffer im Fallen | any = jeder Treffer
+  craft_limit: 3            # serverweit; Zaehler steht in data.yml
+  first_enchantments:       # der erste gecraftete Streitkolben; die weiteren sind nicht verzauberbar
+    density: 3
+    wind_burst: 1
+    fire_aspect: 2
+    unbreaking: 3
+    mending: 1
+
+# ArtifactSMP-Waffen im Zaubertisch / Amboss verzaubern
+custom_items_enchantable: false

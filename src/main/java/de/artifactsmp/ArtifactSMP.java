@@ -22,6 +22,7 @@ public final class ArtifactSMP extends JavaPlugin {
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        addNewConfigKeys();
         reloadWeaponConfigs();
         cooldowns = new Cooldowns();
         stun = new StunManager(this);
@@ -37,6 +38,7 @@ public final class ArtifactSMP extends JavaPlugin {
         register(new ShadowBladeHandler(this));
 
         getServer().getPluginManager().registerEvents(new AbilityListener(this), this);
+        getServer().getPluginManager().registerEvents(new MaceManager(this), this);
         packs = new ResourcePackManager(this);
         packs.start();
         getServer().getPluginManager().registerEvents(packs, this);
@@ -79,6 +81,7 @@ public final class ArtifactSMP extends JavaPlugin {
         net.kyori.adventure.text.format.NamedTextColor y = net.kyori.adventure.text.format.NamedTextColor.YELLOW;
         saveDefaultConfig();
         reloadConfig();
+        addNewConfigKeys();
         reloadWeaponConfigs();
         String oldHash = packs == null ? "" : packs.hash();
         if (packs != null) {
@@ -99,6 +102,12 @@ public final class ArtifactSMP extends JavaPlugin {
         s.sendMessage(net.kyori.adventure.text.Component.text(" - Resourcepack: " + (packs == null ? "-" : packs.status()),
                 packs != null && packs.ready() ? g : y));
         if (packChanged) s.sendMessage(net.kyori.adventure.text.Component.text(" - neues Pack an " + resent + " Spieler gesendet", g));
+    }
+
+    /** Neue Einstellungen aus Plugin-Updates in die bestehende config.yml schreiben (vorhandene Werte bleiben). */
+    private void addNewConfigKeys() {
+        getConfig().options().copyDefaults(true);
+        saveConfig();
     }
 
     private void reloadWeaponConfigs() {
