@@ -43,6 +43,12 @@ Waffen-Config und lassen sich mit `/load` live übernehmen. Ändert ein Plugin-U
 Waffen-Config, wird die alte Datei automatisch in `plugins/ArtifactSMP-plugin/backups/` gesichert.
 ArtifactSMP-Waffen lassen sich nicht im Zaubertisch oder Amboss verändern (`custom_items_enchantable`).
 
+## Im Kampf
+Wer einen Spieler trifft oder von einem Spieler getroffen wird, ist 20 s **im Kampf** (Bossbar mit Restzeit).
+Im Kampf gehen keine **Enderperlen** und keine **Elytra**. Wer sich im Kampf **ausloggt**, lässt alle
+Items fallen; beim nächsten Beitritt ist das Inventar leer und er landet an seinem Spawn
+(Spawnpunkt/Bett, sonst Welt-Spawn). Server-Stopps und Kicks zählen nicht. Einstellungen unter `combat:` in der `config.yml`.
+
 ## Vanilla-Streitkolben (Mace)
 Einstellbar unter `mace:` in der `config.yml` (der Donnerhammer ist ausgenommen):
 - **Cooldown:** nach einem Smash-Treffer 60 s, bis der nächste Smash-Treffer zählt.

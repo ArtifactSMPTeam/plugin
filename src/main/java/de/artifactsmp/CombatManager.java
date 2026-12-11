@@ -1,0 +1,246 @@
+package de.artifactsmp;
+
+import net.kyori.adventure.bossbar.BossBar;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.EnderPearl;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.Projectile;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityToggleGlideEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.entity.ProjectileLaunchEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerKickEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * "Im Kampf": Wer einen Spieler trifft oder von einem Spieler getroffen wird, ist fuer einige Sekunden im Kampf.
+ * Im Kampf: keine Enderperlen, keine Elytra. Ausloggen im Kampf: alle Items fallen, beim naechsten
+ * Beitritt wird das Inventar geleert und der Spieler an seinen Spawn gebracht.
+ */
+public final class CombatManager implements Listener {
+
+    private final ArtifactSMP plugin;
+    private final Map<UUID, Long> until = new HashMap<>();
+    private final Map<UUID, BossBar> bars = new HashMap<>();
+    private final Set<UUID> kicked = new HashSet<>();
+    private final File file;
+    private final YamlConfiguration loggers;
+
+    public CombatManager(ArtifactSMP plugin) {
+        this.plugin = plugin;
+        this.file = new File(plugin.getDataFolder(), "combatlog.yml");
+        this.loggers = YamlConfiguration.loadConfiguration(file);
+        Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 20L, 10L);
+    }
+
+    private FileConfiguration cfg() {
+        return plugin.getConfig();
+    }
+
+    private boolean enabled() {
+        return cfg().getBoolean("combat.enabled", true);
+    }
+
+    public boolean inCombat(Player p) {
+        Long u = until.get(p.getUniqueId());
+        return u != null && u > System.currentTimeMillis();
+    }
+
+    private String t(Player p, String key, Object... args) {
+        return Messages.t(plugin.languages().of(p), key, args);
+    }
+
+    private void tag(Player p) {
+        if (p.getGameMode() == org.bukkit.GameMode.CREATIVE || p.getGameMode() == org.bukkit.GameMode.SPECTATOR) return;
+        boolean was = inCombat(p);
+        until.put(p.getUniqueId(), System.currentTimeMillis() + cfg().getInt("combat.duration_seconds", 20) * 1000L);
+        if (!was) p.sendMessage(Component.text(t(p, "combat_tagged"), NamedTextColor.RED));
+        if (cfg().getBoolean("combat.block_elytra", true) && p.isGliding()) p.setGliding(false);
+    }
+
+    private void untag(Player p, boolean message) {
+        until.remove(p.getUniqueId());
+        BossBar bar = bars.remove(p.getUniqueId());
+        if (bar != null) p.hideBossBar(bar);
+        if (message) p.sendMessage(Component.text(t(p, "combat_end"), NamedTextColor.GREEN));
+    }
+
+    /** Bossbar mit Restzeit; abgelaufene Kaempfe beenden. */
+    private void tick() {
+        long now = System.currentTimeMillis();
+        int total = Math.max(1, cfg().getInt("combat.duration_seconds", 20));
+        for (UUID id : Set.copyOf(until.keySet())) {
+            Player p = Bukkit.getPlayer(id);
+            if (p == null) {
+                until.remove(id);
+                bars.remove(id);
+                continue;
+            }
+            long left = until.get(id) - now;
+            if (left <= 0) {
+                untag(p, true);
+                continue;
+            }
+            int sec = (int) ((left + 999) / 1000);
+            Component title = Component.text(t(p, "combat_bar", sec), NamedTextColor.RED);
+            float progress = Math.max(0f, Math.min(1f, left / (total * 1000f)));
+            BossBar bar = bars.get(id);
+            if (bar == null) {
+                bar = BossBar.bossBar(title, progress, BossBar.Color.RED, BossBar.Overlay.PROGRESS);
+                bars.put(id, bar);
+                p.showBossBar(bar);
+            } else {
+                bar.name(title);
+                bar.progress(progress);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ in den Kampf kommen
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onDamage(EntityDamageByEntityEvent e) {
+        if (!enabled() || !(e.getEntity() instanceof Player victim)) return;
+        Entity d = e.getDamager();
+        if (d instanceof Projectile pr && pr.getShooter() instanceof Entity shooter) d = shooter;
+        if (d instanceof Player attacker) {
+            if (attacker.equals(victim)) return;
+            tag(victim);
+            tag(attacker);
+        } else if (cfg().getBoolean("combat.tag_on_mob_damage", false) && d instanceof org.bukkit.entity.Monster) {
+            tag(victim);
+        }
+    }
+
+    @EventHandler
+    public void onDeath(PlayerDeathEvent e) {
+        untag(e.getEntity(), false);
+    }
+
+    // ------------------------------------------------------------------ Sperren im Kampf
+
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onPearlUse(PlayerInteractEvent e) {
+        if (!enabled() || !cfg().getBoolean("combat.block_ender_pearls", true)) return;
+        if (e.getAction() != Action.RIGHT_CLICK_AIR && e.getAction() != Action.RIGHT_CLICK_BLOCK) return;
+        ItemStack it = e.getItem();
+        if (it == null || it.getType() != Material.ENDER_PEARL || !inCombat(e.getPlayer())) return;
+        e.setUseItemInHand(org.bukkit.event.Event.Result.DENY);
+        e.getPlayer().sendActionBar(Component.text(t(e.getPlayer(), "combat_no_pearl"), NamedTextColor.RED));
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onPearlLaunch(ProjectileLaunchEvent e) {
+        if (!enabled() || !cfg().getBoolean("combat.block_ender_pearls", true)) return;
+        if (e.getEntity() instanceof EnderPearl && e.getEntity().getShooter() instanceof Player p && inCombat(p)) {
+            e.setCancelled(true);
+            p.sendActionBar(Component.text(t(p, "combat_no_pearl"), NamedTextColor.RED));
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onGlide(EntityToggleGlideEvent e) {
+        if (!enabled() || !cfg().getBoolean("combat.block_elytra", true)) return;
+        if (e.isGliding() && e.getEntity() instanceof Player p && inCombat(p)) {
+            e.setCancelled(true);
+            p.sendActionBar(Component.text(t(p, "combat_no_elytra"), NamedTextColor.RED));
+        }
+    }
+
+    // ------------------------------------------------------------------ Ausloggen im Kampf
+
+    @EventHandler
+    public void onKick(PlayerKickEvent e) {
+        if (!cfg().getBoolean("combat.punish_on_kick", false)) kicked.add(e.getPlayer().getUniqueId());
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onQuit(PlayerQuitEvent e) {
+        Player p = e.getPlayer();
+        boolean wasKicked = kicked.remove(p.getUniqueId());
+        boolean fight = inCombat(p);
+        untag(p, false);
+        if (!enabled() || !fight || wasKicked || Bukkit.isStopping()) return;
+        if (!cfg().getBoolean("combat.punish_combat_log", true)) return;
+
+        // alle Items fallen lassen
+        Location loc = p.getLocation();
+        PlayerInventory inv = p.getInventory();
+        for (ItemStack it : inv.getContents()) {
+            if (it != null && !it.getType().isAir()) loc.getWorld().dropItemNaturally(loc, it);
+        }
+        ItemStack cursor = p.getItemOnCursor();
+        if (!cursor.getType().isAir()) loc.getWorld().dropItemNaturally(loc, cursor);
+        inv.clear();
+        p.setItemOnCursor(null);
+
+        List<String> list = loggers.getStringList("combat_loggers");
+        if (!list.contains(p.getUniqueId().toString())) list.add(p.getUniqueId().toString());
+        loggers.set("combat_loggers", list);
+        save();
+        for (Player o : Bukkit.getOnlinePlayers()) {
+            if (!o.equals(p)) o.sendMessage(Component.text(Messages.t(plugin.languages().of(o), "combat_logged_broadcast", p.getName()), NamedTextColor.RED));
+        }
+        plugin.getLogger().info(p.getName() + " hat sich im Kampf ausgeloggt - Items gedroppt");
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onJoin(PlayerJoinEvent e) {
+        Player p = e.getPlayer();
+        List<String> list = loggers.getStringList("combat_loggers");
+        if (!list.remove(p.getUniqueId().toString())) return;
+        loggers.set("combat_loggers", list);
+        save();
+        p.getInventory().clear();
+        p.setItemOnCursor(null);
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            if (!p.isOnline()) return;
+            Location spawn = p.getRespawnLocation();
+            if (spawn == null) spawn = Bukkit.getWorlds().get(0).getSpawnLocation();
+            p.setFallDistance(0f);
+            p.teleport(spawn);
+            p.sendMessage(Component.text(t(p, "combat_logged_join"), NamedTextColor.RED));
+        }, 2L);
+    }
+
+    private void save() {
+        try {
+            loggers.save(file);
+        } catch (IOException ex) {
+            plugin.getLogger().severe("combatlog.yml konnte nicht gespeichert werden: " + ex.getMessage());
+        }
+    }
+
+    public void shutdown() {
+        for (Map.Entry<UUID, BossBar> en : bars.entrySet()) {
+            Player p = Bukkit.getPlayer(en.getKey());
+            if (p != null) p.hideBossBar(en.getValue());
+        }
+        bars.clear();
+        until.clear();
+    }
+}

@@ -38,6 +38,16 @@ rewind:
   snapshot_interval_seconds: 60
   keep_minutes: 12
 
+# "Im Kampf": wer einen Spieler trifft oder von einem Spieler getroffen wird
+combat:
+  enabled: true
+  duration_seconds: 20      # so lange ist man nach dem letzten Treffer im Kampf
+  block_ender_pearls: true
+  block_elytra: true
+  punish_combat_log: true   # Ausloggen im Kampf: alle Items fallen, beim Wiederkommen Inventar leer + Spawn
+  punish_on_kick: false     # auch bestrafen, wenn ein Admin/Plugin den Spieler kickt
+  tag_on_mob_damage: false  # auch Treffer von Monstern zaehlen
+
 # Vanilla-Streitkolben (der Donnerhammer ist davon ausgenommen)
 mace:
   cooldown_seconds: 60      # 0 = kein Cooldown

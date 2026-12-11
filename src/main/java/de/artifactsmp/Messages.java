@@ -38,6 +38,15 @@ public final class Messages {
         put("mace_crafted", "Mace {0} of {1} crafted.", "Streitkolben {0} von {1} gecraftet.");
         put("mace_crafted_first", "Mace {0} of {1} crafted - it is already enchanted.", "Streitkolben {0} von {1} gecraftet - er ist bereits verzaubert.");
         put("mace_cooldown", "Mace - {0} s left", "Streitkolben - noch {0} s");
+        // Im Kampf
+        put("combat_bar", "In combat: {0} s", "Im Kampf: {0} s");
+        put("combat_tagged", "You are in combat - don't log out!", "Du bist im Kampf - nicht ausloggen!");
+        put("combat_end", "You are no longer in combat.", "Du bist nicht mehr im Kampf.");
+        put("combat_no_pearl", "No ender pearls while in combat!", "Im Kampf keine Enderperlen!");
+        put("combat_no_elytra", "No elytra while in combat!", "Im Kampf keine Elytra!");
+        put("combat_logged_broadcast", "{0} logged out during combat and dropped all items.", "{0} hat sich im Kampf ausgeloggt und alle Items fallen gelassen.");
+        put("combat_logged_join", "You logged out during combat: your items were dropped and you were sent back to your spawn.",
+                "Du hast dich im Kampf ausgeloggt: deine Items wurden fallen gelassen und du wurdest an deinen Spawn gebracht.");
         // Sprache
         put("lang_prompt", "Choose the language for weapon texts:", "Wähle die Sprache für Waffen-Texte:");
         put("lang_hover", "Click to choose", "Klicken zum Auswählen");

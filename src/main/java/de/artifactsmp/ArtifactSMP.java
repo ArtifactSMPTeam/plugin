@@ -20,6 +20,7 @@ public final class ArtifactSMP extends JavaPlugin {
     private ResourcePackManager packs;
     private Languages languages;
     private MaceManager maces;
+    private CombatManager combat;
 
     @Override
     public void onEnable() {
@@ -41,6 +42,8 @@ public final class ArtifactSMP extends JavaPlugin {
         register(new ShadowBladeHandler(this));
 
         getServer().getPluginManager().registerEvents(new AbilityListener(this), this);
+        combat = new CombatManager(this);
+        getServer().getPluginManager().registerEvents(combat, this);
         maces = new MaceManager(this);
         getServer().getPluginManager().registerEvents(maces, this);
         getServer().getPluginManager().registerEvents(languages, this);
@@ -84,6 +87,7 @@ public final class ArtifactSMP extends JavaPlugin {
     @Override
     public void onDisable() {
         handlers.values().forEach(WeaponHandler::shutdown);
+        if (combat != null) combat.shutdown();
         if (packs != null) packs.stop();
     }
 
@@ -135,6 +139,7 @@ public final class ArtifactSMP extends JavaPlugin {
     public WeaponConfig config(WeaponType t) { return configs.get(t); }
     public Languages languages() { return languages; }
     public MaceManager maces() { return maces; }
+    public CombatManager combat() { return combat; }
 
     /** Waffen- und Streitkolben-Texte im Inventar an die Sprache des Spielers anpassen. */
     public void relocalize(org.bukkit.entity.Player p) {

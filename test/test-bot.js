@@ -317,6 +317,23 @@ async function testShadow() {
   rec('Shadow-Blade: Grundschaden ~6 + Schaerfe IV', normal >= 7 && normal <= 9.5, { schaden_normaler_treffer: +normal.toFixed(2), erwartet: '6 + 2.5 = 8.5' });
 }
 
+async function testCombat() {
+  await arena(2);
+  await cmd('/item replace entity TesterA hotbar.1 with minecraft:ender_pearl 4', 200);
+  await cmd('/item replace entity TesterB hotbar.0 with minecraft:diamond 5', 200);
+  await hit(); await sleep(500);                       // A trifft B -> beide im Kampf
+  A.setQuickBarSlot(1); await sleep(300);
+  const t0 = Date.now(); await use(); await sleep(700);
+  rec('Im Kampf: Enderperle blockiert', !A.spawns.some((x) => x.t >= t0 && x.name === 'ender_pearl') && bar(/Enderperlen|ender pearls/i, t0), bars(t0));
+  A.setQuickBarSlot(0);
+  B.quit(); await sleep(1500);                         // B loggt sich im Kampf aus
+  const drops = Object.values(A.entities).filter((e) => e.name === 'item').length;
+  B = await makeBot('TesterB'); await sleep(3000);
+  const inv = B.inventory.items().length;
+  rec('Im Kampf: Ausloggen -> Items gedroppt, Inventar beim Wiederkommen leer', drops >= 1 && inv === 0, { items_am_boden: drops, inventar_b: inv });
+  await cmd('/kill @e[type=item]', 300);
+}
+
 async function testZepter() {
   // Rewind braucht einen Haltbarkeits-Stand von vor dem Schaden (Speicherung alle 60 s)
   const wait = joinTime + 70000 - Date.now();
@@ -365,7 +382,7 @@ async function testZepter() {
     await cmd('/gamerule sendCommandFeedback true');
     await cmd('/item replace entity TesterA hotbar.8 with minecraft:iron_sword');
     for (const [name, fn] of [['Grundfunktionen', testSetup], ['Bergspalter', testBergspalter], ['Blutmond-Katana', testKatana],
-      ['Frost-Scythe', testScythe], ['Donnerhammer', testHammer], ['Shadow-Blade', testShadow], ['Chronos-Zepter', testZepter]]) {
+      ['Frost-Scythe', testScythe], ['Donnerhammer', testHammer], ['Shadow-Blade', testShadow], ['Im Kampf', testCombat], ['Chronos-Zepter', testZepter]]) {
       L('---', name, '---');
       try { await fn(); } catch (e) { rec(`${name}: Test abgebrochen`, false, e.stack); }
       writeOut();
