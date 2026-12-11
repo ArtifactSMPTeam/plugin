@@ -115,20 +115,20 @@ def base_parts():
             E.append((-max(u1, u2), -min(u1, u2), min(t1, t2), max(t1, t2), min(d1, d2), max(d1, d2), mat))
 
     # Kolben und Schaft (Kolben/Griff schlank gehalten)
-    box(-1.4, 1.4, -0.5, 0.2, -1.3, 1.3, "gold")
-    box(-1.25, 1.25, 0.2, 2.0, -1.15, 1.15, "obsidian_edge")
-    box(-1.0, 1.0, 2.0, 16.5, -1.0, 1.0, "obsidian")
-    box(-0.4, 0.4, 3.0, 16.0, 1.0, 1.12, "lava")                   # glühende Rinne oben
-    box(1.0, 1.1, 4.0, 14.0, -0.3, 0.3, "lava", mirror=True)        # Lava-Adern an den Seiten
-    for t in (4.5, 8.0, 11.5):
+    box(-1.4, 1.4, 2.5, 3.2, -1.3, 1.3, "gold")
+    box(-1.25, 1.25, 3.2, 5.0, -1.15, 1.15, "obsidian_edge")
+    box(-1.0, 1.0, 5.0, 16.5, -1.0, 1.0, "obsidian")
+    box(-0.4, 0.4, 5.5, 16.0, 1.0, 1.12, "lava")                   # glühende Rinne oben
+    box(1.0, 1.1, 6.0, 14.0, -0.3, 0.3, "lava", mirror=True)        # Lava-Adern an den Seiten
+    for t in (8.0, 11.5):
         box(1.1, 1.3, t, t + 1.4, -0.7, 0.7, "obsidian_edge", mirror=True)
-    for t0, h in ((0.5, 0.8), (1.2, 0.55)):                        # Rückenstacheln am Kolben
+    for t0, h in ((3.5, 0.8), (4.2, 0.55)):                        # Rückenstacheln am Kolben
         box(-0.2, 0.2, t0, t0 + 0.5, 1.15, 1.15 + h, "bone")
     # Abzug und Griff (kleiner)
-    box(-0.6, 0.6, 6.4, 8.4, -1.7, -1.0, "obsidian_edge")
-    box(-0.2, 0.2, 7.0, 7.5, -2.4, -1.7, "gold")
-    box(-0.65, 0.65, 3.4, 5.4, -2.9, -1.0, "obsidian")
-    box(-0.72, 0.72, 3.9, 4.3, -2.5, -2.2, "gold")
+    box(-0.6, 0.6, 7.4, 9.2, -1.7, -1.0, "obsidian_edge")
+    box(-0.2, 0.2, 7.9, 8.4, -2.4, -1.7, "gold")
+    box(-0.65, 0.65, 5.4, 7.2, -2.9, -1.0, "obsidian")
+    box(-0.72, 0.72, 5.9, 6.3, -2.5, -2.2, "gold")
     # Drachenkopf
     box(-1.3, 1.3, 16.5, 18.0, -1.2, 1.2, "obsidian_edge")
     box(-1.7, 1.7, 18.0, 20.2, -1.4, 1.4, "obsidian")
