@@ -89,17 +89,61 @@ public final class TridentHandler extends BaseHandler implements Listener {
         Fx.sound(p.getLocation(), wantRiptide ? Sound.ITEM_TRIDENT_RIPTIDE_1 : Sound.ITEM_TRIDENT_RETURN, 0.6f, 1.3f);
     }
 
+    private org.bukkit.NamespacedKey striderKey() {
+        return new org.bukkit.NamespacedKey(plugin, "trident_depth_strider");
+    }
+
+    private boolean owns(Player p) {
+        for (ItemStack it : p.getInventory().getContents()) if (plugin.items().identify(it) == type) return true;
+        return false;
+    }
+
+    /** Tiefenschreiter: wer den Dreizack im Inventar hat, laeuft unter Wasser wie mit Depth Strider. */
+    private void depthStrider(Player p, boolean on) {
+        org.bukkit.attribute.AttributeInstance a = p.getAttribute(org.bukkit.attribute.Attribute.WATER_MOVEMENT_EFFICIENCY);
+        if (a == null) return;
+        org.bukkit.attribute.AttributeModifier cur = a.getModifier(striderKey());
+        double amount = Math.min(1.0, intv("tiefenschreiter", "level", 4) / 3.0);   // Minecraft-Maximum ist 1.0 (= Depth Strider III)
+        if (on && (cur == null || cur.getAmount() != amount)) {
+            if (cur != null) a.removeModifier(striderKey());
+            a.addTransientModifier(new org.bukkit.attribute.AttributeModifier(striderKey(), amount,
+                    org.bukkit.attribute.AttributeModifier.Operation.ADD_NUMBER));
+        } else if (!on && cur != null) {
+            a.removeModifier(striderKey());
+        }
+    }
+
     @Override
     public void tick() {
         for (Player p : Bukkit.getOnlinePlayers()) {
+            depthStrider(p, enabled("tiefenschreiter") && owns(p));
             ItemStack hand = p.getInventory().getItemInMainHand();
             if (plugin.items().identify(hand) != type) continue;
             updateMode(p, hand);
             if (!enabled("meeresgunst")) continue;
             if (!p.isInWater() && !(flag("meeresgunst", "rain_counts", false) && p.isInRain())) continue;
             p.addPotionEffect(new PotionEffect(PotionEffectType.CONDUIT_POWER, 60, 0, true, false, true));
-            p.addPotionEffect(new PotionEffect(PotionEffectType.DOLPHINS_GRACE, 60, 0, true, false, true));
+            if (flag("meeresgunst", "dolphins_grace", false)) {
+                p.addPotionEffect(new PotionEffect(PotionEffectType.DOLPHINS_GRACE, 60, 0, true, false, true));
+            }
         }
+    }
+
+    /** Nach jedem Riptide (Vanilla im Wasser) ist der Dreizack kurz gesperrt. */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onRiptide(org.bukkit.event.player.PlayerRiptideEvent e) {
+        if (plugin.items().identify(e.getItem()) != type) return;
+        riptideCooldown(e.getPlayer(), e.getItem());
+    }
+
+    private void riptideCooldown(Player p, ItemStack item) {
+        int ticks = (int) Math.round(num("gezeitenwechsel", "riptide_cooldown_seconds", 5) * 20);
+        if (ticks > 0) Bukkit.getScheduler().runTask(plugin, () -> p.setCooldown(item, ticks));
+    }
+
+    @EventHandler
+    public void onQuit(org.bukkit.event.player.PlayerQuitEvent e) {
+        depthStrider(e.getPlayer(), false);
     }
 
     // ------------------------------------------------------------------ Gezeitengriff: Treffer verlangsamen
@@ -255,6 +299,7 @@ public final class TridentHandler extends BaseHandler implements Listener {
         if (!ready(p, "sturmflut", "Riptide Surge")) return;
         start(p, "sturmflut", 30);
         used(p, "sturmflut", "Riptide Surge", C);
+        riptideCooldown(p, item);
         Vector dir = p.getEyeLocation().getDirection().normalize();
         p.setVelocity(dir.clone().multiply(num("sturmflut", "speed", 2.6)).add(new Vector(0, 0.25, 0)));
         int ticks = intv("sturmflut", "spin_ticks", 20);
@@ -297,6 +342,7 @@ public final class TridentHandler extends BaseHandler implements Listener {
 
     @Override
     public void shutdown() {
+        for (Player p : Bukkit.getOnlinePlayers()) depthStrider(p, false);
         for (BlockDisplay d : displays) if (d.isValid()) d.remove();
         displays.clear();
     }
