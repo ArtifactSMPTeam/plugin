@@ -6,7 +6,7 @@
 #  Aenderungen: /artifact load, dann die Waffe neu geben (/artifact waffe give ...).
 # ===================================================================
 # Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann in backups/ gesichert)
-config_version: 6
+config_version: 7
 
 item:
   material: NETHERITE_SWORD
@@ -33,20 +33,20 @@ faehigkeiten:
       en: "Time Stop"
       de: "Zeitstopp"
     trigger: RIGHT_CLICK
-    cooldown: 180
-    radius: 6.0
+    cooldown: 100
+    radius: 8.0
     duration: 10
     slow: 0.6               # 0.6 = alle anderen 60 % langsamer
     include_mobs: true
     description:
-      en: "Creates a **time zone** with a **6 block** radius for **10 seconds**. Everyone else inside is in **slow motion** and **60 % slower** - except you."
-      de: "Erschafft für **10 Sekunden** eine **Zeitzone** mit **6 Blöcken** Radius. Alle anderen darin sind in **Zeitlupe** und **60 % langsamer** - nur du nicht."
+      en: "Creates a **time zone** with an **8 block** radius for **10 seconds**. Everyone else inside is in **slow motion** and **60 % slower** - except you."
+      de: "Erschafft für **10 Sekunden** eine **Zeitzone** mit **8 Blöcken** Radius. Alle anderen darin sind in **Zeitlupe** und **60 % langsamer** - nur du nicht."
   zeitsprung:
     name:
       en: "Time Warp"
       de: "Zeitsprung"
     trigger: SNEAK_RIGHT_CLICK
-    cooldown: 60
+    cooldown: 180
     seconds: 10             # so weit geht es in der Zeit zurueck
     description:
       en: "Teleports you back to **where you were 10 seconds ago**."

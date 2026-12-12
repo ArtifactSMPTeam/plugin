@@ -22,6 +22,8 @@ public final class Messages {
         put("rewind_done", "{0}: {1} items restored to their state from {2} min ago", "{0}: {1} Items auf den Stand von vor {2} Min. gesetzt");
         put("warp_none", "{0}: no earlier position saved yet", "{0}: noch keine frühere Position gespeichert");
         put("dejavu", "Déjà-vu!", "Déjà-vu!");
+        put("dejavu_sub", "The hit was rewound - no damage", "Der Treffer wurde zurückgespult - kein Schaden");
+        put("dejavu_attacker", "Déjà-vu! {0} rewound your hit", "Déjà-vu! {0} hat deinen Treffer zurückgespult");
         put("two_hands", "{0} needs both hands - no shield possible", "{0} braucht beide Hände - kein Schild möglich");
         put("stunned", "Stunned!", "Betäubt!");
         // Tooltip

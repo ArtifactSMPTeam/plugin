@@ -5,7 +5,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>de.artifactsmp</groupId>
   <artifactId>ArtifactSMP-plugin</artifactId>
-  <version>1.17.6</version>
+  <version>1.17.7</version>
   <packaging>jar</packaging>
 
   <properties>
