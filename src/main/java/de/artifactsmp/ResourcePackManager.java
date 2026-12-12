@@ -142,8 +142,19 @@ public final class ResourcePackManager implements Listener {
                 server = HttpServer.create(new InetSocketAddress(c.getString("resourcepack.bind", "0.0.0.0"), port), 64);
                 final byte[] fallback = main.data;
                 server.createContext("/", exchange -> {
+                    long t0 = System.nanoTime();
+                    String path = exchange.getRequestURI().getPath();
+                    String who = exchange.getRemoteAddress() == null ? "?" : exchange.getRemoteAddress().getAddress().getHostAddress();
+                    String ua = exchange.getRequestHeaders().getFirst("User-Agent");
+                    int code = 200;
+                    long sent = 0;
+                    String err = null;
                     try {
-                        byte[] body = served.getOrDefault(exchange.getRequestURI().getPath(), fallback);
+                        byte[] body = served.get(path);
+                        if (body == null) {
+                            body = fallback;
+                            dbg("HTTP: unbekannter Pfad " + path + " von " + who + " -> liefere Haupt-Pack");
+                        }
                         exchange.getResponseHeaders().add("Content-Type", "application/zip");
                         exchange.getResponseHeaders().add("Cache-Control", "no-cache");
                         if ("HEAD".equalsIgnoreCase(exchange.getRequestMethod())) {
@@ -153,15 +164,23 @@ public final class ResourcePackManager implements Listener {
                         exchange.sendResponseHeaders(200, body.length);
                         try (OutputStream os = exchange.getResponseBody()) {
                             os.write(body);
-                        } catch (java.io.IOException ignored) {
-                            // Spieler hat den Download abgebrochen
+                            sent = body.length;
+                        } catch (java.io.IOException ex) {
+                            err = "Download abgebrochen: " + ex.getMessage();
                         }
+                    } catch (Throwable ex) {
+                        code = 500;
+                        err = ex.getClass().getSimpleName() + ": " + ex.getMessage();
                     } finally {
                         exchange.close();
+                        dbg("HTTP " + exchange.getRequestMethod() + " " + path + " von " + who + " (" + (ua == null ? "kein User-Agent" : ua) + ") -> "
+                                + code + ", " + sent + " Bytes in " + (System.nanoTime() - t0) / 1_000_000 + " ms" + (err == null ? "" : " | FEHLER " + err));
                     }
                 });
                 server.setExecutor(executor);
                 server.start();
+                dbg("HTTP-Server laeuft auf " + c.getString("resourcepack.bind", "0.0.0.0") + ":" + port + " (oeffentlich: " + address + ")");
+                selfTest(port, main);
             }
             List<Pack> all = new ArrayList<>(byFile.values());
             all.add(main);
@@ -172,6 +191,9 @@ public final class ResourcePackManager implements Listener {
                     + (perPlayer.isEmpty() ? "" : " | " + perPlayer.size() + " player pack(s)")
                     + (worthyPack == null ? "" : " | worthy: " + worthyPack.file + " -> " + String.join(", ", worthyNames()));
             plugin.getLogger().info("Resourcepack bereit: " + main.url + (main.hash.isEmpty() ? "" : " (SHA-1 " + main.hash + ")"));
+            for (Pack pk : all) {
+                if (pk.data != null) dbg(pk.file + ": " + pk.data.length + " Bytes, SHA-1 " + pk.hash + ", id " + pk.id + ", pack.mcmeta = " + mcmeta(pk.data));
+            }
             for (Map.Entry<String, Pack> en : perPlayer.entrySet()) {
                 plugin.getLogger().info("Eigenes Resourcepack fuer " + en.getKey() + ": " + en.getValue().file + " -> " + en.getValue().url);
             }
@@ -180,6 +202,57 @@ public final class ResourcePackManager implements Listener {
             plugin.getLogger().severe("Resourcepack konnte nicht bereitgestellt werden: " + ex.getMessage());
             main = null;
         }
+    }
+
+    // ------------------------------------------------------------------ Debug
+
+    /** Debug-Ausgaben an? (config.yml: debug.resourcepack, live umschaltbar mit /artifact debug) */
+    boolean debug() {
+        return plugin.getConfig().getBoolean("debug.resourcepack", true);
+    }
+
+    private void dbg(String msg) {
+        if (debug()) plugin.getLogger().info("[Pack-Debug] " + msg);
+    }
+
+    /** pack.mcmeta aus dem Zip lesen (fuer die Debug-Ausgabe). */
+    private static String mcmeta(byte[] zip) {
+        try (java.util.zip.ZipInputStream z = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(zip))) {
+            java.util.zip.ZipEntry e;
+            while ((e = z.getNextEntry()) != null) {
+                if (e.getName().equals("pack.mcmeta")) return new String(z.readAllBytes(), StandardCharsets.UTF_8).replaceAll("\\s+", " ");
+            }
+            return "FEHLT (kein pack.mcmeta im Zip-Hauptordner!)";
+        } catch (Exception ex) {
+            return "nicht lesbar: " + ex.getMessage();
+        }
+    }
+
+    /** Laedt das Pack einmal ueber localhost und vergleicht die Pruefsumme. */
+    private void selfTest(int port, Pack pack) {
+        if (!debug() || pack == null || pack.data == null || pack.url == null) return;
+        String local = pack.url.replaceFirst("^http://[^/]+", "http://127.0.0.1:" + port);
+        String pub = pack.url;
+        plugin.getServer().getScheduler().runTaskAsynchronously(plugin, () -> {
+            for (String u : new String[]{local, pub}) {
+                long t0 = System.nanoTime();
+                try {
+                    java.net.HttpURLConnection con = (java.net.HttpURLConnection) URI.create(u).toURL().openConnection();
+                    con.setConnectTimeout(5000);
+                    con.setReadTimeout(10000);
+                    byte[] got;
+                    try (java.io.InputStream in = con.getInputStream()) {
+                        got = in.readAllBytes();
+                    }
+                    String h = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-1").digest(got));
+                    dbg("Selbsttest " + u + ": HTTP " + con.getResponseCode() + ", " + got.length + " Bytes, SHA-1 "
+                            + (h.equals(pack.hash) ? "stimmt" : "FALSCH (" + h + ")") + ", " + (System.nanoTime() - t0) / 1_000_000 + " ms");
+                } catch (Exception ex) {
+                    dbg("Selbsttest " + u + ": FEHLER " + ex.getClass().getSimpleName() + ": " + ex.getMessage()
+                            + (u.equals(pub) ? " (von innen evtl. normal - wichtig ist, dass Spieler die URL erreichen)" : ""));
+                }
+            }
+        });
     }
 
     /** Datei (im Plugin-Ordner) oder Link -> Pack; gleiche Datei wird nur einmal geladen. */
@@ -260,7 +333,20 @@ public final class ResourcePackManager implements Listener {
                 .replace(true)
                 .build();
         p.sendResourcePacks(req);
+        sentAt.put(p.getUniqueId(), System.currentTimeMillis());
+        dbg("Sende an " + p.getName() + " (Client-Protokoll " + clientInfo(p) + "): " + pack.file + " -> " + pack.url + " SHA-1 " + pack.hash
+                + " id " + pack.id + (c.getBoolean("resourcepack.required", true) ? " (Pflicht)" : ""));
         return true;
+    }
+
+    private final Map<UUID, Long> sentAt = new HashMap<>();
+
+    private static String clientInfo(Player p) {
+        try {
+            return p.getProtocolVersion() + (p.getClientBrandName() == null ? "" : ", " + p.getClientBrandName());
+        } catch (Throwable t) {
+            return "?";
+        }
     }
 
     /** Letzter Pack-Status je Spieler und wie oft schon neu gesendet wurde. */
@@ -303,6 +389,8 @@ public final class ResourcePackManager implements Listener {
         Player p = e.getPlayer();
         PlayerResourcePackStatusEvent.Status st = e.getStatus();
         lastStatus.put(p.getUniqueId(), st);
+        Long t = sentAt.get(p.getUniqueId());
+        dbg("Status von " + p.getName() + ": " + st + " (Pack " + e.getID() + ")" + (t == null ? "" : " nach " + (System.currentTimeMillis() - t) + " ms"));
         switch (st) {
             case FAILED_DOWNLOAD, FAILED_RELOAD, INVALID_URL, DISCARDED -> {
                 int n = retries.merge(p.getUniqueId(), 1, Integer::sum);

@@ -88,3 +88,7 @@ ability_damage_pierces_armor: true
 
 # ArtifactSMP-Waffen im Zaubertisch / Amboss verzaubern
 custom_items_enchantable: false
+
+# Ausfuehrliche Logs in der Server-Konsole (an/aus auch mit /artifact debug)
+debug:
+  resourcepack: true        # jeder Pack-Download (IP, Dauer, Fehler), jedes Senden, jeder Client-Status, Selbsttest beim Start

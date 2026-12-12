@@ -92,5 +92,5 @@ if grep -nE "ERROR|Exception|SEVERE" "$SRV/server.log" | grep -iE "artifact|de\.
 else
   echo "OK   keine Plugin-Fehler in der Konsole" | tee -a results.txt
 fi
-grep -E "ArtifactSMP|Resourcepack|verwaist" "$SRV/server.log" | tail -40 || true
+grep -E "ArtifactSMP|Resourcepack|verwaist|Pack-Debug" "$SRV/server.log" | tail -60 || true
 exit $RESULT

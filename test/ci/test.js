@@ -175,6 +175,9 @@ async function main () {
   if (process.env.SERVER_LOG) {
     const log = fs.readFileSync(process.env.SERVER_LOG, 'utf8')
     ok('Keine "unrecognized recipe"-Fehler fuer ArtifactSMP', !/unrecognized recipe.*artifactsmp/i.test(log))
+    ok('Pack-Debug: Selbsttest ueber localhost ok', /\[Pack-Debug\] Selbsttest http:\/\/127\.0\.0\.1.*SHA-1 stimmt/.test(log))
+    ok('Pack-Debug: Downloads werden protokolliert', /\[Pack-Debug\] HTTP GET .* -> 200/.test(log))
+    ok('Pack-Debug: Client-Status wird protokolliert', /\[Pack-Debug\] Status von TestBot/.test(log))
   }
   fs.writeFileSync('results.txt', results.join('\n') + '\n')
   console.log('\n==== Ergebnis ====\n' + results.join('\n'))

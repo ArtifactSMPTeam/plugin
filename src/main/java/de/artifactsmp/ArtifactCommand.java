@@ -53,6 +53,13 @@ public final class ArtifactCommand implements CommandExecutor, TabCompleter {
             case "altar", "altare", "altars" -> plugin.altars().onCommand(s, cmd, "artifact altar", rest);
             case "item", "items" -> item(s, rest);
             case "cooldown", "cooldowns", "cd" -> cooldown(s, rest);
+            case "debug" -> {
+                boolean on = rest.length == 0 ? !plugin.getConfig().getBoolean("debug.resourcepack", true)
+                        : rest[0].equalsIgnoreCase("on") || rest[0].equalsIgnoreCase("an");
+                plugin.getConfig().set("debug.resourcepack", on);
+                plugin.saveConfig();
+                s.sendMessage(Component.text(Messages.t(lang(s), on ? "debug_on" : "debug_off"), on ? NamedTextColor.YELLOW : NamedTextColor.GREEN));
+            }
             case "load", "reload" -> plugin.reloadAll(s);
             default -> s.sendMessage(Component.text(Messages.t(lang(s), "artifact_help"), NamedTextColor.GRAY));
         }
@@ -150,7 +157,7 @@ public final class ArtifactCommand implements CommandExecutor, TabCompleter {
         if (!s.hasPermission("artifactsmp.admin")) return List.of();
         List<String> out = new ArrayList<>();
         if (args.length == 1) {
-            for (String o : List.of("waffe", "item", "altar", "cooldown", "load")) if (o.startsWith(args[0].toLowerCase(Locale.ROOT))) out.add(o);
+            for (String o : List.of("waffe", "item", "altar", "cooldown", "debug", "load")) if (o.startsWith(args[0].toLowerCase(Locale.ROOT))) out.add(o);
             return out;
         }
         String[] rest = Arrays.copyOfRange(args, 1, args.length);
@@ -161,6 +168,9 @@ public final class ArtifactCommand implements CommandExecutor, TabCompleter {
             }
             case "altar", "altare", "altars" -> {
                 return plugin.altars().onTabComplete(s, cmd, alias, rest);
+            }
+            case "debug" -> {
+                if (rest.length == 1) for (String o : List.of("an", "aus", "on", "off")) if (o.startsWith(rest[0].toLowerCase(Locale.ROOT))) out.add(o);
             }
             case "cooldown", "cooldowns", "cd" -> {
                 if (rest.length == 1) {

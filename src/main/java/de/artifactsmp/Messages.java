@@ -92,6 +92,8 @@ public final class Messages {
         put("usage", "/artifact weapon give <weapon> [player] | list | pack [player] | resetcd [player]", "/artifact waffe give <waffe> [spieler] | list | pack [spieler] | resetcd [spieler]");
         put("artifact_help", "/artifact weapon … | item give <item> [player] [amount] | item list | altar … | cooldown on|off|show|status [player|all] | load", "/artifact waffe … | item give <item> [spieler] [anzahl] | item list | altar … | cooldown an|aus|show|status [spieler|all] | load");
         put("cd_usage", "/artifact cooldown off [player|all] = no ability cooldowns | on [player|all] = normal again | show [player] = boss bars | status", "/artifact cooldown aus [spieler|all] = keine Abklingzeiten | an [spieler|all] = wieder normal | show [spieler] = Bossbars | status");
+        put("debug_on", "Debug logs ON - resource pack details are written to the server console.", "Debug-Logs AN - Resourcepack-Details stehen jetzt in der Server-Konsole.");
+        put("debug_off", "Debug logs OFF.", "Debug-Logs AUS.");
         put("cd_bars_on", "Cooldown boss bars ON for {0} (same command turns them off).", "Cooldown-Bossbars für {0} an (gleicher Befehl schaltet sie aus).");
         put("cd_bars_off", "Cooldown boss bars OFF for {0}.", "Cooldown-Bossbars für {0} aus.");
         put("cd_off_all", "Ability cooldowns are now OFF for everyone.", "Abklingzeiten sind jetzt für ALLE aus.");
