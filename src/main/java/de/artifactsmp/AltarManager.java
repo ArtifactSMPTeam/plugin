@@ -119,7 +119,7 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
         MOVERS.put(WeaponType.CHRONOS_ZEPTER, List.of(new Mover("gear", 3, 0f, 0f, 1.2f, 1.85f, 0.4f, 1.2f, 5f, 0.08f, 1f, 0f, 0f, 1f),
                 // Uhrzeiger auf dem Zifferblatt: ticken in Schritten (phase = Startstellung in Grad im Uhrzeigersinn)
                 new Mover("hand_s", 1, 0f, 0f, 0f, 0.3f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 1f, 0f),
-                new Mover("hand_m", 1, 0f, 0f, 0f, 0.31f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 1f, 240f)));
+                new Mover("hand_m", 1, 0f, 0f, 0f, 0.32f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 1f, 240f)));
         MOVERS.put(WeaponType.FROST_SCYTHE, List.of(new Mover("shard", 4, 0f, 0f, 1.35f, 1.75f, 0.2f, 1.0f, 3f, 0.12f, 1f, 10f, 0f, 1f)));
     }
 

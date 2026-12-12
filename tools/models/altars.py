@@ -458,8 +458,18 @@ def zepter():
                             frametime=3, interpolate=True)})
     a.disc(0, 0, 23, 0, 2, "marble")
     a.disc(0, 0, 19, 2, 4, "purpur")
-    ring(a, 15, 13, 4, 5, "gold")
-    a.box(-12, 12, 4, 4.6, -12, 12, "clock", glow=6, full=True)
+    a.disc(0, 0, 15.4, 4, 4.5, "gold", step=0.5)                # Unterlage: keine Luecken zwischen Uhr und Ring
+    ring(a, 15, 13, 4.5, 5, "gold")
+    # rundes Zifferblatt (vorher eckig - die Ecken standen ueber den Ring hinaus, dazwischen waren Luecken)
+    R = 13.4
+    n0 = len(a.elements)
+    a.disc(0, 0, R, 4.5, 4.6, "clock", glow=6, step=0.5)
+    for el in a.elements[n0:]:
+        u1, u2 = el["from"][0] - 8, el["to"][0] - 8
+        w1, w2 = el["from"][2] - 8, el["to"][2] - 8
+        if "up" in el["faces"]:
+            el["faces"]["up"]["uv"] = [round((u1 + R) / (2 * R) * 16, 4), round((w1 + R) / (2 * R) * 16, 4),
+                                       round((u2 + R) / (2 * R) * 16, 4), round((w2 + R) / (2 * R) * 16, 4)]
     ring(a, 18, 17, 4, 4.4, "rune", glow=12)
     # Sanduhr-Saeulen: Sand rinnt von oben nach unten (eigene langsame Animation)
     for ang in (45, 135, 225, 315):
@@ -490,7 +500,7 @@ def zepter():
     hs.box(-0.45, 0.45, -0.15, 0.15, -10.0, 1.5, "hand")
     hs.box(-0.8, 0.8, -0.2, 0.2, -0.8, 0.8, "brass")
     hm = a.part("hand_m")
-    hm.box(-0.7, 0.7, -0.12, 0.12, -6.0, 1.0, "handdark")
+    hm.box(-0.7, 0.7, -0.1, 0.1, -6.0, 1.0, "handdark")
     a.parts = [g, hs, hm]
     return a
 
