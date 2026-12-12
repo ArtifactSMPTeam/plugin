@@ -96,6 +96,11 @@ ausgenommen und keine Waffen. Modelle: `python3 tools/models/ingredients.py`.
 | Storm Core | Ecken Blitzableiter, oben/unten Ominous Trial Key, links/rechts Netherite, Mitte Heavy Core |
 | Tidal Heart | Ecken Nautilusschalen, oben/unten Wassereimer, links/rechts Netherite, Mitte Herz des Meeres |
 
+## Namensschild beim Schleichen
+Wer schleicht, hat kein Namensschild mehr über dem Kopf (Vanilla macht es nur blasser). Abschalten:
+`sneak_hides_nametag: false` in der `config.yml`. Technisch kommt der Spieler beim Schleichen kurz in das
+Scoreboard-Team `asmp_sneak`; ein vorheriges Team bekommt er danach zurück.
+
 ## Trust
 Spieler, die sich per `/trust` gegenseitig vertrauen, sind gegen die Fähigkeiten der Spezialwaffen des
 anderen immun: kein Schaden, keine Betäubung, Blindheit, Zeitlupe, kein Rückstoß und keine Treffer-Boni

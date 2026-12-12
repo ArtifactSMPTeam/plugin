@@ -37,6 +37,9 @@ language:
 # F (Haende tauschen) wird fuer Faehigkeiten benutzt und tauscht die Waffe dann nicht in die Zweithand
 cancel_swap_hands: true
 
+# Schleichen versteckt den Namen ueber dem Kopf komplett (nutzt ein Scoreboard-Team "asmp_sneak")
+sneak_hides_nametag: true
+
 lore:
   wrap_width: 32     # Zeichen pro Zeile in den Tooltips (kleiner = schmaler, passt auch bei grosser GUI-Skalierung)
 

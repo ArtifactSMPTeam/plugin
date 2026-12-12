@@ -21,6 +21,7 @@ public final class ArtifactSMP extends JavaPlugin {
     private long jarStamp;
     private IngredientItems ingredients;
     private AltarManager altars;
+    private NametagManager nametags;
     private Languages languages;
     private MaceManager maces;
     private CombatManager combat;
@@ -76,6 +77,8 @@ public final class ArtifactSMP extends JavaPlugin {
         }
         // Waffen und Streitkolben in die Sprache ihres Besitzers bringen
         getServer().getScheduler().runTaskTimer(this, () -> getServer().getOnlinePlayers().forEach(this::relocalize), 40L, 20L);
+        nametags = new NametagManager(this);
+        getServer().getPluginManager().registerEvents(nametags, this);
         ingredients = new IngredientItems(this);
         getServer().getPluginManager().registerEvents(ingredients, this);
         ingredients.registerRecipes();
@@ -139,6 +142,7 @@ public final class ArtifactSMP extends JavaPlugin {
     @Override
     public void onDisable() {
         if (altars != null) altars.shutdown();
+        if (nametags != null) nametags.shutdown();
         if (ingredients != null) ingredients.unregisterRecipes();
         handlers.values().forEach(WeaponHandler::shutdown);
         if (combat != null) combat.shutdown();
