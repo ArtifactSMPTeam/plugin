@@ -141,6 +141,7 @@ public final class WeaponItems {
         WeaponHandler eh = plugin.handler(t);
         if (eh != null) enchMap = eh.enchantments(m.getPersistentDataContainer(), enchMap);
         if (!enchMap.isEmpty()) {
+            List<String[]> encParts = new ArrayList<>();
             for (java.util.Map.Entry<String, Integer> entry : enchMap.entrySet()) {
                 String key = entry.getKey();
                 String k = key;
@@ -153,8 +154,24 @@ public final class WeaponItems {
                 m.addEnchant(e, lvl, true);
                 String color = lvl > e.getMaxLevel() ? "<gold>" : "<gray>";
                 String en = (lang == Lang.DE ? NAMES : NAMES_EN).getOrDefault(k, key);
-                lore.add(MM.deserialize("<!italic>" + color + en + " " + roman(lvl)));
+                encParts.add(new String[]{color, en + " " + roman(lvl)});
             }
+            // mehrere Verzauberungen pro Zeile (spart Hoehe bei grosser GUI-Skalierung)
+            StringBuilder line = new StringBuilder();
+            int len = 0;
+            for (String[] part : encParts) {
+                int add = part[1].length() + (len > 0 ? 2 : 0);
+                if (len > 0 && len + add > wrapWidth()) {
+                    lore.add(MM.deserialize("<!italic>" + line));
+                    line.setLength(0);
+                    len = 0;
+                    add = part[1].length();
+                }
+                if (len > 0) line.append("<dark_gray>, ");
+                line.append(part[0]).append(MM.escapeTags(part[1]));
+                len += add;
+            }
+            if (len > 0) lore.add(MM.deserialize("<!italic>" + line));
         }
 
         WeaponHandler h = plugin.handler(t);
@@ -166,16 +183,19 @@ public final class WeaponItems {
 
         ConfigurationSection abil = c.abilities();
         if (abil != null) {
+            boolean first = true;
             for (String key : abil.getKeys(false)) {
                 ConfigurationSection a = abil.getConfigurationSection(key);
                 if (a == null || !a.getBoolean("enabled", true)) continue;
-                lore.add(Component.empty());
-                lore.add(MM.deserialize("<!italic><" + HEAD + "><bold>" + MM.escapeTags(c.abilityName(key, lang, key).toUpperCase(lang.locale()))));
+                if (first) lore.add(Component.empty());   // nur eine Leerzeile vor den Faehigkeiten (passt auch bei GUI-Skalierung 4)
+                first = false;
                 int cd = a.getInt("cooldown", 0);
                 Trigger tr = Trigger.parse(a.getString("trigger"), null);
-                String meta = (cd > 0 ? "<" + META + ">⏲ " + cd + "s " : "") + "<" + TRIG + ">▸ "
-                        + (tr == null ? Messages.t(lang, "passive") : tr.label(lang));
-                lore.add(MM.deserialize("<!italic>" + meta));
+                // eine Kopfzeile: NAME  ▸ Taste  ⏲ Abklingzeit
+                String head = "<!italic><" + HEAD + "><bold>" + MM.escapeTags(c.abilityName(key, lang, key).toUpperCase(lang.locale())) + "</bold>"
+                        + " <" + TRIG + ">▸ " + Messages.t(lang, tr == null ? "trig_short_passive" : "trig_short_" + tr.name())
+                        + (cd > 0 ? " <" + META + ">⏲ " + cd + "s" : "");
+                lore.add(MM.deserialize(head));
                 String desc = c.loc("faehigkeiten." + key + ".description", lang, "");
                 for (String l : wrap(desc, wrapWidth())) {
                     lore.add(MM.deserialize("<!italic><" + TEXT + ">" + l));
@@ -188,10 +208,10 @@ public final class WeaponItems {
         return it;
     }
 
-    /** Zeichen pro Tooltip-Zeile. 46 war der alte Standard (zu breit bei grosser GUI-Skalierung) -> 32. */
+    /** Zeichen pro Tooltip-Zeile. Alte Standards (46, 32) -> 36: passt in Breite und Hoehe auch bei GUI-Skalierung 4. */
     private int wrapWidth() {
-        int w = plugin.getConfig().getInt("lore.wrap_width", 32);
-        return w == 46 ? 32 : Math.max(16, w);
+        int w = plugin.getConfig().getInt("lore.wrap_width", 36);
+        return (w == 46 || w == 32) ? 36 : Math.max(16, w);
     }
 
     /** Ersetzt alle Plugin-Waffen im Inventar durch neu gebaute (neue Config-Werte). Gibt die Anzahl zurueck. */

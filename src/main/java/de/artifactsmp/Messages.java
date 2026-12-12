@@ -32,6 +32,11 @@ public final class Messages {
         put("trigger_SWAP_HANDS", "OFFHAND [F]", "ZWEITHAND [F]");
         put("trigger_SNEAK_SWAP_HANDS", "OFFHAND [F] + SNEAK", "ZWEITHAND [F] + SCHLEICHEN");
         put("passive", "PASSIVE", "PASSIV");
+        put("trig_short_passive", "passive", "passiv");
+        put("trig_short_RIGHT_CLICK", "Right-click", "Rechtsklick");
+        put("trig_short_SNEAK_RIGHT_CLICK", "Sneak+Right-click", "Schleichen+Rechtsklick");
+        put("trig_short_SWAP_HANDS", "F", "F");
+        put("trig_short_SNEAK_SWAP_HANDS", "Sneak+F", "Schleichen+F");
         put("pierce_note", "Abilities pierce armor", "Fähigkeiten durchdringen Rüstung");
         put("bleeding_name", "Bleeding", "Blutung");
         put("bleeding_kills", "{0}/{1} kills", "{0}/{1} Kills");
