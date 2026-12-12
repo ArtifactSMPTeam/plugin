@@ -209,7 +209,7 @@ async function testKatana() {
   await giveWeapon('blutmond_katana');
   await lookB();
   const x0 = A.entity.position.x, hp = B.health;
-  await use(); await sleep(900);
+  await sneak(use); await sleep(900);
   rec('Katana: Iaido-Schnitt (Dash ~8 Bloecke + 3 Herzen)', A.entity.position.x - x0 >= 5.5 && hp - B.health >= 5, { dash: +(A.entity.position.x - x0).toFixed(2), schaden: +(hp - B.health).toFixed(1) });
 
   swap(); await sleep(500);
@@ -217,7 +217,7 @@ async function testKatana() {
   rec('Katana: Blutmond-Rausch (Schnelligkeit II + Eile III)', ef.speed === 1 && ef.haste === 2, ef);
 
   await arena(2);
-  await sneak(use);
+  await use();
   const hpA = A.health;
   const a = B.players.TesterA && B.players.TesterA.entity;
   if (a) { await B.lookAt(a.position.offset(0, 1.5, 0), true); B.attack(a); }

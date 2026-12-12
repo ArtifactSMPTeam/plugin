@@ -38,7 +38,7 @@ language:
 cancel_swap_hands: true
 
 lore:
-  wrap_width: 46     # Zeichen pro Zeile in den Faehigkeitsbeschreibungen
+  wrap_width: 32     # Zeichen pro Zeile in den Tooltips (kleiner = schmaler, passt auch bei grosser GUI-Skalierung)
 
 rewind:
   snapshot_interval_seconds: 60

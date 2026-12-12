@@ -124,7 +124,9 @@ public final class WeaponItems {
                 y.getDouble("item.attack_speed", 1.6) - 4.0, AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND));
 
         List<Component> lore = new ArrayList<>();
-        for (String line : c.locList("item.description", lang)) lore.add(MM.deserialize("<!italic><gray>" + MM.escapeTags(line)));
+        for (String line : c.locList("item.description", lang)) {
+            for (String l : wrap(MM.escapeTags(line), wrapWidth())) lore.add(MM.deserialize("<!italic><gray>" + l));
+        }
         // Versteckte Zeilen: nur auf Items von "worthy_players" (sonst gaebe es leere Zeilen) und nur
         // sichtbar mit einem Resourcepack, das diese Uebersetzungs-Schluessel kennt
         boolean worthy = Integer.valueOf(1).equals(m.getPersistentDataContainer().get(worthyKey(), PersistentDataType.INTEGER));
@@ -175,7 +177,7 @@ public final class WeaponItems {
                         + (tr == null ? Messages.t(lang, "passive") : tr.label(lang));
                 lore.add(MM.deserialize("<!italic>" + meta));
                 String desc = c.loc("faehigkeiten." + key + ".description", lang, "");
-                for (String l : wrap(desc, plugin.getConfig().getInt("lore.wrap_width", 46))) {
+                for (String l : wrap(desc, wrapWidth())) {
                     lore.add(MM.deserialize("<!italic><" + TEXT + ">" + l));
                 }
             }
@@ -184,6 +186,12 @@ public final class WeaponItems {
         m.addItemFlags(ItemFlag.HIDE_ENCHANTS, ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_UNBREAKABLE);
         it.setItemMeta(m);
         return it;
+    }
+
+    /** Zeichen pro Tooltip-Zeile. 46 war der alte Standard (zu breit bei grosser GUI-Skalierung) -> 32. */
+    private int wrapWidth() {
+        int w = plugin.getConfig().getInt("lore.wrap_width", 32);
+        return w == 46 ? 32 : Math.max(16, w);
     }
 
     /** Ersetzt alle Plugin-Waffen im Inventar durch neu gebaute (neue Config-Werte). Gibt die Anzahl zurueck. */

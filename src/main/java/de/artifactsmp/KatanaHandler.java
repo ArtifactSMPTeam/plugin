@@ -138,8 +138,8 @@ public final class KatanaHandler extends BaseHandler {
 
     @Override
     public void onTrigger(Player p, Trigger t, ItemStack item) {
-        if (is(t, "iaido", Trigger.RIGHT_CLICK)) iaido(p);
-        else if (is(t, "parade", Trigger.SNEAK_RIGHT_CLICK)) parade(p);
+        if (is(t, "iaido", Trigger.SNEAK_RIGHT_CLICK)) iaido(p);
+        else if (is(t, "parade", Trigger.RIGHT_CLICK)) parade(p);
         else if (is(t, "blutmond_rausch", Trigger.SWAP_HANDS)) rausch(p);
     }
 

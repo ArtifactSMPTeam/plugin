@@ -30,7 +30,7 @@ public final class Messages {
         put("trigger_SWAP_HANDS", "OFFHAND [F]", "ZWEITHAND [F]");
         put("trigger_SNEAK_SWAP_HANDS", "OFFHAND [F] + SNEAK", "ZWEITHAND [F] + SCHLEICHEN");
         put("passive", "PASSIVE", "PASSIV");
-        put("pierce_note", "Ability damage ignores armor and protection", "Fähigkeiten-Schaden ignoriert Rüstung und Schutz");
+        put("pierce_note", "Abilities pierce armor", "Fähigkeiten durchdringen Rüstung");
         put("bleeding_name", "Bleeding", "Blutung");
         put("bleeding_kills", "{0}/{1} kills", "{0}/{1} Kills");
         put("bleeding_combo", "Combo x{0}  +{1} damage", "Combo x{0}  +{1} Schaden");

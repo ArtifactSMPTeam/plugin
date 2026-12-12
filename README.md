@@ -43,7 +43,7 @@ inklusive neuem Resourcepack für alle Online-Spieler. Geht nur ab Version 1.15.
 | Waffe | Rechtsklick | Schleichen + Rechtsklick | F | Passiv |
 |---|---|---|---|---|
 | Bergspalter | Damage Immunity | Stun-Slam | Yeet | Zweihänder |
-| Blutmond-Katana | Iaido-Schnitt | Parade | Blutmond-Rausch | Bleeding (Combo, steigt mit Kills) |
+| Blutmond-Katana | Parade | Iaido-Schnitt | Blutmond-Rausch | Bleeding (Combo, steigt mit Kills) |
 | Chronos-Zepter | Zeitstopp (Zeitlupen-Zone) | Zeitsprung | Rewind | Déjà-vu |
 | Frost-Scythe | Frost-Nova | Scythe-Throw | – | Cyclone-Spin |
 | Donnerhammer | Blitzschlag | Statische Ladung | – | Schockwelle, Donnerschlag |
