@@ -18,25 +18,6 @@ from altarlib import (A, Altar, a_clock, a_glow, a_lava, a_pulse, a_sand, a_scul
 HQ = dict(stile=128, dens=(2.0, 1.0))      # hoehere Texturqualitaet
 
 import altarlib
-# Barriere um die Waffe (verschwindet beim Schmieden): Farbe und halbe Breite/Hoehe in Einheiten (16 = 1 Block)
-altarlib.BARRIER_COLORS.update({
-    "blutmond_katana": "#ff2a4a", "dragons_crossbow": "#ff7a1a", "donnerhammer": "#ffd54f", "shadow_blade": "#b388ff",
-    "poseidons_trident": "#4fc3f7", "bergspalter": "#ff9a3c", "chronos_zepter": "#ffe08a", "frost_scythe": "#b3e5fc"})
-BARRIER = {"blutmond_katana": (7, 12), "dragons_crossbow": (11, 13), "donnerhammer": (8, 15), "shadow_blade": (7, 10),
-           "poseidons_trident": (6, 20), "bergspalter": (10, 13), "chronos_zepter": (7, 14), "frost_scythe": (11, 16)}
-
-
-def barrier(a):
-    hw, hh = BARRIER[a.name]
-    b = a.part("barrier")
-    b.box(-hw, hw, -hh, hh, -hw, hw, "barrier", glow=6)
-    e = 0.35
-    for su in (-1, 1):                     # 12 Kanten
-        for sw in (-1, 1):
-            b.box(su * hw - e, su * hw + e, -hh, hh, sw * hw - e, sw * hw + e, "barrier_edge", glow=10)
-            b.box(-hw, hw, su * hh - e, su * hh + e, sw * hw - e, sw * hw + e, "barrier_edge", glow=10)
-            b.box(su * hw - e, su * hw + e, sw * hh - e, sw * hh + e, -hw, hw, "barrier_edge", glow=10)
-    return b
 
 ROOT = os.path.normpath(os.path.join(HERE, "..", "..", "resourcepack", "assets", "smp"))
 
@@ -466,7 +447,7 @@ def main(root=ROOT):
     for fn in ALTARS:
         alt = fn()
         n = alt.write(root)
-        parts = list(getattr(alt, "parts", [])) + [barrier(alt)]
+        parts = list(getattr(alt, "parts", []))
         for prt in parts:
             prt.write(root)
         print(f"altar_{alt.name}: {n} Elemente, Teile: {', '.join(p.mid for p in parts)}")

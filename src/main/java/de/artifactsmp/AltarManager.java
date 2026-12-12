@@ -108,7 +108,7 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
         String world;
         int x, y, z;
         float angle;           // Drehung in Grad (Vorderseite zum Spieler)
-        ItemDisplay base, item, barrier;
+        ItemDisplay base, item;
         final List<ItemDisplay> movers = new ArrayList<>();
         final Map<Lang, TextDisplay> labels = new java.util.EnumMap<>(Lang.class);
         Interaction hitbox;
@@ -332,7 +332,6 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
             d.setDisplayHeight(4f);
             d.setInterpolationDuration(4);
         });
-        if (!claimed(a.weapon)) spawnBarrier(a, w, g, s);
         for (Mover mv : MOVERS.getOrDefault(a.weapon, List.of())) {
             ItemStack part = new ItemStack(Material.PAPER);
             ItemMeta pm = part.getItemMeta();
@@ -380,35 +379,6 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
         return max > 0 && crafts.getOrDefault(t, 0) >= max;
     }
 
-    /** Durchsichtige Barriere in Waffenfarbe um die Waffe (verschwindet beim Schmieden). */
-    private void spawnBarrier(Altar a, World w, Location g, Style s) {
-        ItemStack model = new ItemStack(Material.PAPER);
-        ItemMeta mm = model.getItemMeta();
-        mm.setItemModel(NamespacedKey.fromString("smp:altar_" + a.weapon.id + "_barrier"));
-        model.setItemMeta(mm);
-        Vector3f pos = new Vector3f(0, (float) s.barrierY(), (float) s.oz());
-        yaw(a.angle + 180f).transform(pos);
-        a.barrier = w.spawn(g.clone(), ItemDisplay.class, d -> {
-            mark(d, a);
-            d.setItemStack(model);
-            d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
-            d.setTransformation(new Transformation(pos, yaw(a.angle), new Vector3f(1, 1, 1), new Quaternionf()));
-            d.setViewRange(1.5f);
-        });
-    }
-
-    private void breakBarrier(Altar a) {
-        if (a.barrier == null || !a.barrier.isValid()) return;
-        Location l = a.barrier.getLocation().add(0, STYLES.get(a.weapon).barrierY(), 0);
-        World w = l.getWorld();
-        Color c = STYLES.get(a.weapon).color();
-        w.spawnParticle(Particle.DUST, l, 80, 0.5, 0.8, 0.5, 0, new Particle.DustOptions(c, 1.6f));
-        w.spawnParticle(Particle.END_ROD, l, 25, 0.4, 0.7, 0.4, 0.08);
-        w.playSound(l, Sound.BLOCK_GLASS_BREAK, 1.2f, 0.8f);
-        w.playSound(l, Sound.BLOCK_AMETHYST_BLOCK_BREAK, 1.2f, 0.7f);
-        a.barrier.remove();
-        a.barrier = null;
-    }
 
     /** Position/Drehung eines beweglichen Teils zum Zeitpunkt t (Spiel-Ticks). */
     private Transformation moverTransform(Altar a, Mover mv, int i, int t) {
@@ -428,8 +398,7 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
         a.movers.clear();
         for (TextDisplay td : a.labels.values()) if (td != null && td.isValid()) td.remove();
         a.labels.clear();
-        for (Entity e : new Entity[]{a.base, a.item, a.hitbox, a.barrier}) if (e != null && e.isValid()) e.remove();
-        a.barrier = null;
+        for (Entity e : new Entity[]{a.base, a.item, a.hitbox }) if (e != null && e.isValid()) e.remove();
         a.base = null;
         a.item = null;
         a.hitbox = null;
@@ -650,7 +619,6 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
 
     private void ritual(Player p, Altar a) {
         a.busy = true;
-        breakBarrier(a);
         Style s = STYLES.get(a.weapon);
         World w = a.hitbox.getWorld();
         Location g = a.hitbox.getLocation();
@@ -843,7 +811,7 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
                     return true;
                 }
                 save();
-                for (Altar a : altars.values()) if (a.spawned()) spawn(a);   // Barriere/Rezept wieder anzeigen
+                for (Altar a : altars.values()) if (a.spawned()) spawn(a);   // Rezept wieder anzeigen
                 s.sendMessage(Component.text(Messages.t(l, "altar_reset"), NamedTextColor.GREEN));
             }
             default -> {
