@@ -146,6 +146,7 @@ public final class ResourcePackManager implements Listener {
                     String path = exchange.getRequestURI().getPath();
                     String who = exchange.getRemoteAddress() == null ? "?" : exchange.getRemoteAddress().getAddress().getHostAddress();
                     String ua = exchange.getRequestHeaders().getFirst("User-Agent");
+                    lastRequest.put(who, System.currentTimeMillis());
                     int code = 200;
                     long sent = 0;
                     String err = null;
@@ -180,6 +181,19 @@ public final class ResourcePackManager implements Listener {
                 server.setExecutor(executor);
                 server.start();
                 dbg("HTTP-Server laeuft auf " + c.getString("resourcepack.bind", "0.0.0.0") + ":" + port + " (oeffentlich: " + address + ")");
+                final String addr = address;
+                plugin.getServer().getScheduler().runTaskAsynchronously(plugin, () -> {
+                    try {
+                        java.net.InetAddress[] ips = java.net.InetAddress.getAllByName(addr);
+                        StringBuilder sb = new StringBuilder();
+                        for (java.net.InetAddress ip : ips) sb.append(sb.length() > 0 ? ", " : "").append(ip.getHostAddress());
+                        dbg("DNS: " + addr + " -> " + sb);
+                    } catch (Exception ex) {
+                        plugin.getLogger().warning("Resourcepack: Die Adresse '" + addr + "' (resourcepack.public_address) laesst sich nicht aufloesen. "
+                                + "Hat sie nur einen SRV-Eintrag fuer Minecraft, aber keinen A-Eintrag? Dann kann kein Spieler das Pack laden. "
+                                + "Trage die IP des Servers (oder eine Domain mit A-Eintrag) ein und nutze /artifact load.");
+                    }
+                });
                 selfTest(port, main);
             }
             List<Pack> all = new ArrayList<>(byFile.values());
@@ -340,6 +354,8 @@ public final class ResourcePackManager implements Listener {
     }
 
     private final Map<UUID, Long> sentAt = new HashMap<>();
+    /** Letzte HTTP-Anfrage je IP (zeigt, ob ein Spieler den Pack-Server ueberhaupt erreicht). */
+    private final Map<String, Long> lastRequest = new java.util.concurrent.ConcurrentHashMap<>();
 
     private static String clientInfo(Player p) {
         try {
@@ -394,6 +410,16 @@ public final class ResourcePackManager implements Listener {
         switch (st) {
             case FAILED_DOWNLOAD, FAILED_RELOAD, INVALID_URL, DISCARDED -> {
                 int n = retries.merge(p.getUniqueId(), 1, Integer::sum);
+                if (st == PlayerResourcePackStatusEvent.Status.FAILED_DOWNLOAD && p.getAddress() != null) {
+                    String ip = p.getAddress().getAddress().getHostAddress();
+                    Long req = lastRequest.get(ip);
+                    Long sent = sentAt.get(p.getUniqueId());
+                    if (req == null || sent == null || req < sent) {
+                        plugin.getLogger().warning("Resourcepack: " + p.getName() + " (" + ip + ") hat den Pack-Server gar nicht erreicht (keine Anfrage angekommen). "
+                                + "Ursache liegt im Netzwerk: Adresse '" + plugin.getConfig().getString("resourcepack.public_address", "")
+                                + "' nicht aufloesbar (nur SRV-Eintrag?) oder Port " + plugin.getConfig().getInt("resourcepack.port", 8163) + " beim Hoster nicht freigegeben.");
+                    }
+                }
                 plugin.getLogger().warning("Resourcepack bei " + p.getName() + ": " + st + " (Versuch " + n + ")");
                 if (n <= 2) {
                     plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
