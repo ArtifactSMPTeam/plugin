@@ -66,7 +66,11 @@ public final class RecipeMenu implements Listener, CommandExecutor, TabCompleter
     }
 
     private static ItemStack pane() {
-        ItemStack it = new ItemStack(Material.BLACK_STAINED_GLASS_PANE);
+        return pane(Material.LIGHT_GRAY_STAINED_GLASS_PANE);
+    }
+
+    private static ItemStack pane(Material mat) {
+        ItemStack it = new ItemStack(mat);
         ItemMeta m = it.getItemMeta();
         m.itemName(Component.text(" "));
         m.setHideTooltip(true);
@@ -86,14 +90,18 @@ public final class RecipeMenu implements Listener, CommandExecutor, TabCompleter
     public void openOverview(Player p) {
         Lang l = plugin.languages().of(p);
         Holder h = new Holder(null);
-        int n = IngredientItems.DEFS.size();
-        int size = Math.max(27, ((n + 9 + 8) / 9) * 9);
-        Inventory inv = Bukkit.createInventory(h, size, Component.text(Messages.t(l, "recipes_title")));
+        Inventory inv = Bukkit.createInventory(h, 54, Component.text(Messages.t(l, "recipes_title")));
         h.inv = inv;
-        for (int i = 0; i < size; i++) inv.setItem(i, pane());
-        int slot = 10;
+        for (int i = 0; i < 54; i++) {
+            int r = i / 9, c = i % 9;
+            boolean inner = r >= 1 && r <= 4 && c >= 1 && c <= 7;
+            inv.setItem(i, inner ? null : pane());
+        }
+        int idx = 0;
         for (String id : IngredientItems.DEFS.keySet()) {
-            if (slot % 9 == 8) slot += 2;
+            int slot = 10 + (idx / 7) * 9 + (idx % 7);
+            idx++;
+            if (slot > 43) break;
             ItemStack it = plugin.ingredients().create(id, l);
             ItemMeta m = it.getItemMeta();
             List<Component> lore = m.lore() == null ? new ArrayList<>() : new ArrayList<>(m.lore());
@@ -101,7 +109,7 @@ public final class RecipeMenu implements Listener, CommandExecutor, TabCompleter
             lore.add(Component.text(Messages.t(l, "recipes_click"), NamedTextColor.YELLOW).decoration(TextDecoration.ITALIC, false));
             m.lore(lore);
             it.setItemMeta(m);
-            inv.setItem(slot++, it);
+            inv.setItem(slot, it);
         }
         p.openInventory(inv);
     }
@@ -111,7 +119,7 @@ public final class RecipeMenu implements Listener, CommandExecutor, TabCompleter
         if (d == null) return;
         Lang l = plugin.languages().of(p);
         Holder h = new Holder(id);
-        Inventory inv = Bukkit.createInventory(h, 45, Component.text(l == Lang.DE ? d.nameDe() : d.nameEn()));
+        Inventory inv = Bukkit.createInventory(h, 45, Component.text(Messages.t(l, "recipes_table") + " - " + (l == Lang.DE ? d.nameDe() : d.nameEn())));
         h.inv = inv;
         for (int i = 0; i < 45; i++) inv.setItem(i, pane());
         String[] shape = d.shape();
@@ -122,13 +130,11 @@ public final class RecipeMenu implements Listener, CommandExecutor, TabCompleter
                 int sr = r - rowOffset;
                 char ch = sr >= 0 && sr < shape.length && c < shape[sr].length() ? shape[sr].charAt(c) : ' ';
                 Object spec = d.keys().get(ch);
-                inv.setItem(slot, spec == null ? null : IngredientItems.displayOf((String) spec));
+                inv.setItem(slot, spec == null ? pane(Material.GRAY_STAINED_GLASS_PANE) : IngredientItems.displayOf((String) spec));
             }
         }
-        inv.setItem(23, named(Material.CRAFTING_TABLE, Component.text(Messages.t(l, "recipes_table"), NamedTextColor.GRAY)
-                .decoration(TextDecoration.ITALIC, false)));
         inv.setItem(24, named(Material.SPECTRAL_ARROW, Component.text("→", NamedTextColor.WHITE)));
-        inv.setItem(25, plugin.ingredients().create(id, l));
+        inv.setItem(26, plugin.ingredients().create(id, l));
         inv.setItem(36, named(Material.ARROW, Component.text(Messages.t(l, "recipes_back"), NamedTextColor.YELLOW)
                 .decoration(TextDecoration.ITALIC, false)));
         p.openInventory(inv);

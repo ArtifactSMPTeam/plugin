@@ -91,7 +91,7 @@ public final class Messages {
         put("item_given", "Gave {0}x {1} to {2}.", "{0}x {1} an {2} gegeben.");
         put("recipes_title", "Recipes", "Rezepte");
         put("recipes_click", "Click: show recipe", "Klick: Rezept anzeigen");
-        put("recipes_table", "Crafting table", "Werkbank");
+        put("recipes_table", "Crafting Table", "Werkbank");
         put("recipes_back", "Back", "Zurück");
         put("cooldowns_reset", "Cooldowns of {0} reset.", "Abklingzeiten von {0} zurückgesetzt.");
         put("which_weapon", "Which weapon? /{0} list", "Welche Waffe? /{0} list");

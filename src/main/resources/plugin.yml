@@ -12,7 +12,7 @@ commands:
   rezepte:
     description: Rezepte der Altar-Zutaten anzeigen / show the recipes of the altar ingredients
     usage: /rezepte
-    aliases: [recipes, rezept]
+    aliases: [recipes, recepies, rezept]
   language:
     description: Choose the language of weapon texts / Sprache der Waffen-Texte
     usage: /language <en|de>
