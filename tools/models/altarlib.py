@@ -461,8 +461,9 @@ class Altar:
                       "east": (wz, wy, -t[2], -t[1]), "west": (wz, wy, f[2], -t[1]),
                       "up": (wx, wz, f[0], f[2]), "down": (wx, wz, f[0], -t[2])}[face]
         tile, atlas, pos, dens = self._tile(tex, kind)          # dens = Texel pro Einheit
-        cw, ch = min(tile, w * dens), min(tile, h * dens)
-        ox, oy = (a * dens) % tile, (b * dens) % tile
+        # mindestens 1 Texel: sehr duenne Flaechen wuerden sonst Bruchteile eines Pixels zeigen (Streifen/Flimmern)
+        cw, ch = min(tile, max(1.0, w * dens)), min(tile, max(1.0, h * dens))
+        ox, oy = math.floor((a * dens) % tile), math.floor((b * dens) % tile)   # an ganzen Texeln ausrichten
         if ox + cw > tile:
             ox = max(0.0, tile - cw)
         if oy + ch > tile:

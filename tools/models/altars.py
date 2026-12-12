@@ -116,13 +116,16 @@ def crossbow():
         u0 = su * 15
         a.box(u0 - 4, u0 + 4, 3, 7, -12, -3, "bricks")
         a.box(u0 - 3, u0 + 3, 7, 34, -11, -4, "bricks")
-        a.box(u0 - 0.6, u0 + 0.6, 8, 32, -4.1, -3.8, "magma", glow=12)
-        a.box(u0 + su * 3, u0 + su * 3.15, 9, 30, -9, -6, "magma", glow=12)
+        a.box(u0 - 0.8, u0 + 0.8, 8, 32, -4.5, -3.5, "magma", glow=12)
+        a.box(u0 + su * 2.6, u0 + su * 3.5, 9, 30, -9, -6, "magma", glow=12)
     for i in range(16):
         u1 = -16 + i * 2
         m = u1 + 1
         inner = 26 + 8 * math.sqrt(max(0.0, 1 - (m / 13) ** 2)) if abs(m) < 13 else 26
-        a.box(u1, u1 + 2, inner, 40, -11, -4, "bricks")
+        if abs(m) >= 12:      # ueber den Saeulen: liegt schon in der Saeule, keine doppelten Flaechen (Flimmern)
+            if inner < 34:
+                inner = 34
+        a.box(u1, u1 + 2, inner, 40, -10.9, -4.1, "bricks")
     a.box(-12, 12, 39, 42, -12, -3, "blackstone")
     a.box(-3, 3, 32, 38, -3.8, -3.2, "gold")
     a.box(-1.5, 1.5, 33.5, 36.5, -3.4, -2.8, "ember", glow=15)
@@ -330,9 +333,6 @@ def bergspalter():
     # Lava fuellt den Spalt, Lage fuer Lage hinter der Felskante (steht nirgends vor)
     for (gap, ext, h1, h2, w1, w2), top in zip(layers[:4], (9, 15, 21, 24)):
         a.box(-gap - 0.05, gap + 0.05, h1, top, w1 + 0.6, w2 - 0.7, "lava", glow=15)
-    # Krusten/Brocken am Rand des Spalts, damit die Lava "im Stein" liegt
-    for h, su, w in ((5, -1, 8.6), (11, 1, 6.6), (14, -1, 6.4), (18, 1, 5.4), (7, 1, 8.4), (22, -1, 4.0)):
-        a.box(su * 0.4, su * 1.6, h, h + 1.6, w - 1.2, w + 0.3, "deepslate")
     a.box(-2.2, 2.2, 3, 3.6, 6, 11.5, "lava", glow=15)          # kleiner Lavasee vor dem Spalt
     a.box(-2.8, 2.8, 3, 3.3, 5.4, 12.1, "deepslate")
     # Geroell
