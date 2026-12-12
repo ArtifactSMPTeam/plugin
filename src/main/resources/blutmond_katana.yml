@@ -6,7 +6,7 @@
 #  Aenderungen: /artifact load, dann die Waffe neu geben (/artifact waffe give ...).
 # ===================================================================
 # Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann in backups/ gesichert)
-config_version: 11
+config_version: 12
 
 item:
   material: NETHERITE_SWORD
@@ -47,8 +47,8 @@ faehigkeiten:
     dash_ticks: 4           # weniger = schneller
     damage: 6.0
     description:
-      en: "Dash forward and cut every enemy in your path."
-      de: "Dashe nach vorn und triff alle Gegner auf dem Weg."
+      en: "You **dash 10 blocks** forward in a flash and cut **every enemy in your path**."
+      de: "Du **dashst blitzschnell 10 Blöcke** nach vorn und schneidest **jeden Gegner auf deinem Weg**."
   parade:
     name:
       en: "Parry"
@@ -58,8 +58,8 @@ faehigkeiten:
     duration: 5
     stun_ticks: 40
     description:
-      en: "Block all damage for a short time and stun your attackers."
-      de: "Blockt kurz jeden Schaden und betäubt Angreifer."
+      en: "Raise your blade and **block all damage** for **5 seconds**. Anyone who hits you meanwhile is **stunned for 2 seconds**."
+      de: "Hebe deine Klinge und **blocke 5 Sekunden** lang **jeden Schaden**. Wer dich in der Zeit trifft, ist **2 Sekunden betäubt**."
   blutmond_rausch:
     name:
       en: "Blood Moon Frenzy"
@@ -68,8 +68,8 @@ faehigkeiten:
     cooldown: 120
     duration: 8
     description:
-      en: "Makes you faster and lets you strike faster."
-      de: "Macht dich schneller und lässt dich schneller zuschlagen."
+      en: "The blood moon rises: you get **Speed II** and **Haste III** for **8 seconds**."
+      de: "Der Blutmond steigt auf: Du bekommst **Schnelligkeit II** und **Eile III** für **8 Sekunden**."
   bleeding:
     name:
       en: "Bleeding"
@@ -83,5 +83,5 @@ faehigkeiten:
     damage_per_level: 1.0   # Bonus pro Schritt und Bleeding-Stufe (Angriffsschaden)
     max_bonus: 0            # Obergrenze fuer den Bonus, 0 = keine
     description:
-      en: "Hits in a row deal more damage. Grows stronger with kills."
-      de: "Treffer in Folge machen mehr Schaden. Wird mit Kills stärker."
+      en: "Every **3 hits in a row** make your strikes **stronger**, the combo breaks after **1 second** without a hit. Every **4 player kills** Bleeding rises one level (max **III**), dropping the katana resets it to **I**."
+      de: "Alle **3 Treffer in Folge** werden deine Schläge **stärker**, die Combo bricht nach **1 Sekunde** ohne Treffer ab. Alle **4 Spieler-Kills** steigt Bleeding eine Stufe (max. **III**), beim Wegwerfen fällt es auf **I** zurück."

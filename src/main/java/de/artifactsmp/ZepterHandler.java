@@ -76,7 +76,7 @@ public final class ZepterHandler extends BaseHandler {
 
     private void zeitstopp(Player p) {
         if (!ready(p, "zeitstopp", "Zeitstopp")) return;
-        Zone z = new Zone(p, num("zeitstopp", "radius", 6.0), Math.max(0, Math.min(0.95, num("zeitstopp", "slow", 0.6))),
+        Zone z = new Zone(p, num("zeitstopp", "radius", 6.0), Math.max(0, Math.min(0.95, num("zeitstopp", "slow", 0.75))),
                 flag("zeitstopp", "include_mobs", true), intv("zeitstopp", "duration", 10));
         zones.add(z);
         if (zoneTask == null) zoneTask = Bukkit.getScheduler().runTaskTimer(plugin, this::tickZones, 1L, 1L);
@@ -127,7 +127,10 @@ public final class ZepterHandler extends BaseHandler {
         for (Attribute a : SLOWED) {
             AttributeInstance inst = le.getAttribute(a);
             if (inst == null || inst.getModifier(slowKey) != null) continue;
-            inst.addTransientModifier(new AttributeModifier(slowKey, -z.slow, AttributeModifier.Operation.MULTIPLY_SCALAR_1, EquipmentSlotGroup.ANY));
+            // Zeitlupe: alles laeuft mit Faktor f. Schwerkraft mit f*f, damit Spruenge trotzdem normal hoch sind (nur langsam)
+            double f = 1 - z.slow;
+            double factor = a == Attribute.GRAVITY ? f * f : f;
+            inst.addTransientModifier(new AttributeModifier(slowKey, factor - 1, AttributeModifier.Operation.MULTIPLY_SCALAR_1, EquipmentSlotGroup.ANY));
         }
         Fx.particle("END_ROD", le.getLocation().add(0, 1, 0), 8, 0.3, 0.5, 0.3, 0.01);
     }

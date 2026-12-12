@@ -6,7 +6,7 @@
 #  Aenderungen: /artifact load, dann die Waffe neu geben (/artifact waffe give ...).
 # ===================================================================
 # Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann in backups/ gesichert)
-config_version: 10
+config_version: 11
 
 item:
   material: NETHERITE_SWORD
@@ -36,11 +36,11 @@ faehigkeiten:
     cooldown: 100
     radius: 8.0
     duration: 10
-    slow: 0.6               # 0.6 = alle anderen 60 % langsamer
+    slow: 0.75     # 0.75 = alle anderen 75 % langsamer (Springen bleibt normal hoch, nur in Zeitlupe)
     include_mobs: true
     description:
-      en: "Creates a zone where everyone except you is in slow motion."
-      de: "Erschafft eine Zone, in der alle außer dir in Zeitlupe sind."
+      en: "Creates a **time zone** with an **8 block** radius for **10 seconds**. Everyone else inside moves **75% slower** in **slow motion**, jumps included. Only you move normally."
+      de: "Erschafft **10 Sekunden** lang eine **Zeitzone** mit **8 Blöcken** Radius. Alle anderen darin bewegen sich in **Zeitlupe**, **75 % langsamer**, auch beim Springen. Nur du bist normal schnell."
   zeitsprung:
     name:
       en: "Time Warp"
@@ -49,8 +49,8 @@ faehigkeiten:
     cooldown: 180
     seconds: 10             # so weit geht es in der Zeit zurueck
     description:
-      en: "Teleports you back to where you were a few seconds ago."
-      de: "Teleportiert dich dorthin zurück, wo du vor ein paar Sekunden warst."
+      en: "Teleports you back to the spot **where you were 10 seconds ago**."
+      de: "Teleportiert dich zurück an die Stelle, **an der du vor 10 Sekunden** warst."
   rewind:
     name:
       en: "Rewind"
@@ -60,13 +60,13 @@ faehigkeiten:
     minutes: 10
     only_repair: true
     description:
-      en: "Restores the durability of your items from earlier."
-      de: "Stellt die Haltbarkeit deiner Items von früher wieder her."
+      en: "Restores the **durability** of your items to what it was **10 minutes ago**. Items only get repaired, never worse."
+      de: "Setzt die **Haltbarkeit** deiner Items auf den Stand von **vor 10 Minuten** zurück. Items werden dabei nur repariert, nie schlechter."
   deja_vu:
     name:
       en: "Déjà-vu"
       de: "Déjà-vu"
     chance: 0.05
     description:
-      en: "Sometimes a hit on you is rewound and does no damage."
-      de: "Manchmal wird ein Treffer auf dich zurückgespult und macht keinen Schaden."
+      en: "**5% chance** that a hit on you is **rewound** and deals **no damage**."
+      de: "**5 % Chance**, dass ein Treffer auf dich **zurückgespult** wird und **keinen Schaden** macht."

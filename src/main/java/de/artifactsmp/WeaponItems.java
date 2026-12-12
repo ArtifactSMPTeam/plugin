@@ -156,22 +156,7 @@ public final class WeaponItems {
                 String en = (lang == Lang.DE ? NAMES : NAMES_EN).getOrDefault(k, key);
                 encParts.add(new String[]{color, en + " " + roman(lvl)});
             }
-            // mehrere Verzauberungen pro Zeile (spart Hoehe bei grosser GUI-Skalierung)
-            StringBuilder line = new StringBuilder();
-            int len = 0;
-            for (String[] part : encParts) {
-                int add = part[1].length() + (len > 0 ? 2 : 0);
-                if (len > 0 && len + add > wrapWidth()) {
-                    lore.add(MM.deserialize("<!italic>" + line));
-                    line.setLength(0);
-                    len = 0;
-                    add = part[1].length();
-                }
-                if (len > 0) line.append("<dark_gray>, ");
-                line.append(part[0]).append(MM.escapeTags(part[1]));
-                len += add;
-            }
-            if (len > 0) lore.add(MM.deserialize("<!italic>" + line));
+            for (String[] part : encParts) lore.add(MM.deserialize("<!italic>" + part[0] + MM.escapeTags(part[1])));
         }
 
         WeaponHandler h = plugin.handler(t);
@@ -183,19 +168,16 @@ public final class WeaponItems {
 
         ConfigurationSection abil = c.abilities();
         if (abil != null) {
-            boolean first = true;
             for (String key : abil.getKeys(false)) {
                 ConfigurationSection a = abil.getConfigurationSection(key);
                 if (a == null || !a.getBoolean("enabled", true)) continue;
-                if (first) lore.add(Component.empty());   // nur eine Leerzeile vor den Faehigkeiten (passt auch bei GUI-Skalierung 4)
-                first = false;
+                lore.add(Component.empty());
+                lore.add(MM.deserialize("<!italic><" + HEAD + "><bold>" + MM.escapeTags(c.abilityName(key, lang, key).toUpperCase(lang.locale()))));
                 int cd = a.getInt("cooldown", 0);
                 Trigger tr = Trigger.parse(a.getString("trigger"), null);
-                // eine Kopfzeile: NAME  ▸ Taste  ⏲ Abklingzeit
-                String head = "<!italic><" + HEAD + "><bold>" + MM.escapeTags(c.abilityName(key, lang, key).toUpperCase(lang.locale())) + "</bold>"
-                        + " <" + TRIG + ">▸ " + Messages.t(lang, tr == null ? "trig_short_passive" : "trig_short_" + tr.name())
-                        + (cd > 0 ? " <" + META + ">⏲ " + cd + "s" : "");
-                lore.add(MM.deserialize(head));
+                String meta = (cd > 0 ? "<" + META + ">⏲ " + cd + "s " : "") + "<" + TRIG + ">▸ "
+                        + (tr == null ? Messages.t(lang, "passive") : tr.label(lang));
+                lore.add(MM.deserialize("<!italic>" + meta));
                 String desc = c.loc("faehigkeiten." + key + ".description", lang, "");
                 for (String l : wrap(desc, wrapWidth())) {
                     lore.add(MM.deserialize("<!italic><" + TEXT + ">" + l));
@@ -208,10 +190,10 @@ public final class WeaponItems {
         return it;
     }
 
-    /** Zeichen pro Tooltip-Zeile. Alte Standards (46, 32) -> 36: passt in Breite und Hoehe auch bei GUI-Skalierung 4. */
+    /** Zeichen pro Tooltip-Zeile (breit, wie die Waffen-Tooltips anderer SMPs). Alte Standards (46, 36, 32) -> 58. */
     private int wrapWidth() {
-        int w = plugin.getConfig().getInt("lore.wrap_width", 36);
-        return (w == 46 || w == 32) ? 36 : Math.max(16, w);
+        int w = plugin.getConfig().getInt("lore.wrap_width", 58);
+        return (w == 46 || w == 36 || w == 32) ? 58 : Math.max(16, w);
     }
 
     /** Ersetzt alle Plugin-Waffen im Inventar durch neu gebaute (neue Config-Werte). Gibt die Anzahl zurueck. */

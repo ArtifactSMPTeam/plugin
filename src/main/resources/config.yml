@@ -41,7 +41,7 @@ cancel_swap_hands: true
 sneak_hides_nametag: true
 
 lore:
-  wrap_width: 36     # Zeichen pro Zeile in den Tooltips (kleiner = schmaler, passt auch bei grosser GUI-Skalierung)
+  wrap_width: 58     # Zeichen pro Zeile in den Tooltips (kleiner = schmaler, passt auch bei grosser GUI-Skalierung)
 
 rewind:
   snapshot_interval_seconds: 60

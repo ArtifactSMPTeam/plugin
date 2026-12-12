@@ -6,7 +6,7 @@
 #  Aenderungen: /artifact load, dann die Waffe neu geben (/artifact waffe give ...).
 # ===================================================================
 # Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann in backups/ gesichert)
-config_version: 10
+config_version: 11
 
 item:
   material: NETHERITE_SWORD
@@ -38,8 +38,8 @@ faehigkeiten:
     damage: 2.0
     duration: 6
     description:
-      en: "An ice explosion that damages and freezes everything around you."
-      de: "Eine Eisexplosion, die alles um dich herum verletzt und verlangsamt."
+      en: "An **ice explosion** around you: everything within **6 blocks** gets **Slowness V** for **6 seconds**."
+      de: "Eine **Eisexplosion** um dich herum: Alles im Umkreis von **6 Blöcken** bekommt **6 Sekunden Langsamkeit V**."
   scythe_throw:
     name:
       en: "Scythe Throw"
@@ -53,8 +53,8 @@ faehigkeiten:
     damage: 6.0
     size: 1.08              # Groesse der geworfenen Sense
     description:
-      en: "Throws the scythe, which hits enemies and flies back to you."
-      de: "Wirft die Sense, sie trifft Gegner und fliegt zu dir zurück."
+      en: "Throws the scythe up to **14 blocks**. It **spins** through the air, **hovers for 1 second** and then **flies back to you**, hitting everyone in its path on the way out and back."
+      de: "Wirft die Sense bis zu **14 Blöcke** weit. Sie **dreht sich** durch die Luft, **schwebt 1 Sekunde** und **fliegt dann zu dir zurück**. Auf Hin- und Rückweg trifft sie alle in ihrer Bahn."
   cyclone_spin:
     name:
       en: "Cyclone Spin"
@@ -65,5 +65,5 @@ faehigkeiten:
     damage: 4.0
     radius: 3.5
     description:
-      en: "After several hits in a row you spin and hit everyone around you."
-      de: "Nach mehreren Treffern in Folge drehst du dich und triffst alle um dich."
+      en: "After **5 hits in a row** (within **3 seconds** each) you spin **360°** and hit everything within **3.5 blocks**."
+      de: "Nach **5 Treffern in Folge** (je innerhalb von **3 Sekunden**) drehst du dich um **360°** und triffst alles im Umkreis von **3,5 Blöcken**."
