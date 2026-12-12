@@ -85,7 +85,13 @@ public final class Messages {
         put("no_permission", "You don't have permission to do that.", "Dafür hast du keine Rechte.");
         put("player_not_found", "Player not found.", "Spieler nicht gefunden.");
         put("usage", "/artifact weapon give <weapon> [player] | list | pack [player] | resetcd [player]", "/artifact waffe give <waffe> [spieler] | list | pack [spieler] | resetcd [spieler]");
-        put("artifact_help", "/artifact weapon … | item give <item> [player] [amount] | item list | altar … | load", "/artifact waffe … | item give <item> [spieler] [anzahl] | item list | altar … | load");
+        put("artifact_help", "/artifact weapon … | item give <item> [player] [amount] | item list | altar … | cooldown on|off|status [player|all] | load", "/artifact waffe … | item give <item> [spieler] [anzahl] | item list | altar … | cooldown an|aus|status [spieler|all] | load");
+        put("cd_usage", "/artifact cooldown off [player|all] = no ability cooldowns | on [player|all] = normal again | status", "/artifact cooldown aus [spieler|all] = keine Abklingzeiten | an [spieler|all] = wieder normal | status");
+        put("cd_off_all", "Ability cooldowns are now OFF for everyone.", "Abklingzeiten sind jetzt für ALLE aus.");
+        put("cd_on_all", "Ability cooldowns are ON again for everyone (single players stay as set).", "Abklingzeiten sind wieder für alle an (einzeln eingestellte Spieler bleiben so).");
+        put("cd_off_player", "Ability cooldowns are now OFF for {0}.", "Abklingzeiten sind jetzt für {0} aus.");
+        put("cd_on_player", "Ability cooldowns are ON again for {0}.", "Abklingzeiten sind für {0} wieder an.");
+        put("cd_status", "Cooldowns for everyone: {0} | Without cooldowns: {1}", "Abklingzeiten für alle: {0} | Ohne Abklingzeiten: {1}");
         put("item_usage", "/artifact item give <item> [player] [amount] | /artifact item list", "/artifact item give <item> [spieler] [anzahl] | /artifact item list");
         put("item_unknown", "Unknown item: {0}", "Unbekanntes Item: {0}");
         put("item_given", "Gave {0}x {1} to {2}.", "{0}x {1} an {2} gegeben.");

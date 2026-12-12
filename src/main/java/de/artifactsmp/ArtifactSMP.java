@@ -35,7 +35,7 @@ public final class ArtifactSMP extends JavaPlugin {
         addNewConfigKeys();
         reloadWeaponConfigs();
         languages = new Languages(this);
-        cooldowns = new Cooldowns();
+        cooldowns = new Cooldowns(new java.io.File(getDataFolder(), "cooldowns.yml"));
         stun = new StunManager(this);
         fallGuard = new FallGuard();
         items = new WeaponItems(this);

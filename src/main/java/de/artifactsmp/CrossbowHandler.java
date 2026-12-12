@@ -82,7 +82,7 @@ public final class CrossbowHandler extends BaseHandler implements Listener {
 
     /** Ueberhitzung: nach X Schuessen (normal + Feuerpfeil) ist die Armbrust Y Sekunden gesperrt. */
     private void addHeat(Player p, ItemStack bow) {
-        if (!enabled("ueberhitzung") || bow == null) return;
+        if (!enabled("ueberhitzung") || bow == null || plugin.cooldowns().disabled(p)) return;
         int max = Math.max(1, intv("ueberhitzung", "shots", 5));
         int n = heat.merge(p.getUniqueId(), 1, Integer::sum);
         if (n >= max) {

@@ -20,6 +20,7 @@ import java.util.Locale;
  *   /artifact waffe|weapon give|list|pack|resetcd ...
  *   /artifact item give <item> [spieler] [anzahl] | item list
  *   /artifact altar place|remove|reset|list ...
+ *   /artifact cooldown an|aus|status [spieler|all]
  *   /artifact load
  */
 public final class ArtifactCommand implements CommandExecutor, TabCompleter {
@@ -51,10 +52,51 @@ public final class ArtifactCommand implements CommandExecutor, TabCompleter {
             case "waffe", "waffen", "weapon", "weapons" -> weapons.onCommand(s, cmd, "artifact waffe", rest);
             case "altar", "altare", "altars" -> plugin.altars().onCommand(s, cmd, "artifact altar", rest);
             case "item", "items" -> item(s, rest);
+            case "cooldown", "cooldowns", "cd" -> cooldown(s, rest);
             case "load", "reload" -> plugin.reloadAll(s);
             default -> s.sendMessage(Component.text(Messages.t(lang(s), "artifact_help"), NamedTextColor.GRAY));
         }
         return true;
+    }
+
+    private void cooldown(CommandSender s, String[] a) {
+        Lang l = lang(s);
+        Cooldowns cd = plugin.cooldowns();
+        String mode = a.length >= 1 ? a[0].toLowerCase(Locale.ROOT) : "";
+        if (mode.equals("status") || mode.equals("list")) {
+            List<String> names = new ArrayList<>();
+            for (java.util.UUID u : cd.disabledPlayers()) {
+                String n = Bukkit.getOfflinePlayer(u).getName();
+                names.add(n == null ? u.toString() : n);
+            }
+            String all = cd.disabledForAll() ? (l == Lang.DE ? "AUS" : "OFF") : (l == Lang.DE ? "an" : "on");
+            s.sendMessage(Component.text(Messages.t(l, "cd_status", all, names.isEmpty() ? "-" : String.join(", ", names)), NamedTextColor.GOLD));
+            return;
+        }
+        Boolean off = switch (mode) {
+            case "off", "aus", "disable", "false" -> true;
+            case "on", "an", "enable", "true" -> false;
+            default -> null;
+        };
+        if (off == null) {
+            s.sendMessage(Component.text(Messages.t(l, "cd_usage"), NamedTextColor.GRAY));
+            return;
+        }
+        String who = a.length >= 2 ? a[1] : (s instanceof Player ? s.getName() : "all");
+        if (who.equalsIgnoreCase("all") || who.equalsIgnoreCase("alle") || who.equals("*")) {
+            cd.setForAll(off);
+            s.sendMessage(Component.text(Messages.t(l, off ? "cd_off_all" : "cd_on_all"), off ? NamedTextColor.YELLOW : NamedTextColor.GREEN));
+            return;
+        }
+        org.bukkit.OfflinePlayer target = Bukkit.getPlayerExact(who);
+        if (target == null) target = Bukkit.getOfflinePlayerIfCached(who);
+        if (target == null) {
+            s.sendMessage(Component.text(Messages.t(l, "player_not_found"), NamedTextColor.RED));
+            return;
+        }
+        cd.set(target.getUniqueId(), off);
+        String name = target.getName() == null ? who : target.getName();
+        s.sendMessage(Component.text(Messages.t(l, off ? "cd_off_player" : "cd_on_player", name), off ? NamedTextColor.YELLOW : NamedTextColor.GREEN));
     }
 
     private void item(CommandSender s, String[] a) {
@@ -98,7 +140,7 @@ public final class ArtifactCommand implements CommandExecutor, TabCompleter {
         if (!s.hasPermission("artifactsmp.admin")) return List.of();
         List<String> out = new ArrayList<>();
         if (args.length == 1) {
-            for (String o : List.of("waffe", "item", "altar", "load")) if (o.startsWith(args[0].toLowerCase(Locale.ROOT))) out.add(o);
+            for (String o : List.of("waffe", "item", "altar", "cooldown", "load")) if (o.startsWith(args[0].toLowerCase(Locale.ROOT))) out.add(o);
             return out;
         }
         String[] rest = Arrays.copyOfRange(args, 1, args.length);
@@ -109,6 +151,14 @@ public final class ArtifactCommand implements CommandExecutor, TabCompleter {
             }
             case "altar", "altare", "altars" -> {
                 return plugin.altars().onTabComplete(s, cmd, alias, rest);
+            }
+            case "cooldown", "cooldowns", "cd" -> {
+                if (rest.length == 1) {
+                    for (String o : List.of("aus", "an", "off", "on", "status")) if (o.startsWith(rest[0].toLowerCase(Locale.ROOT))) out.add(o);
+                } else if (rest.length == 2 && !rest[0].equalsIgnoreCase("status")) {
+                    if ("all".startsWith(rest[1].toLowerCase(Locale.ROOT))) out.add("all");
+                    for (Player p : Bukkit.getOnlinePlayers()) if (p.getName().toLowerCase(Locale.ROOT).startsWith(rest[1].toLowerCase(Locale.ROOT))) out.add(p.getName());
+                }
             }
             case "item", "items" -> {
                 if (rest.length == 1) {
