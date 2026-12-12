@@ -239,18 +239,42 @@ def a_pulse(cols, ph, seed):
     return pal(np.clip(v, 0, 0.999), cols)
 
 
-def a_spark(ph, seed=9):
+def a_spark(ph, seed=9, lo="#1a2a6c", hi="#3fa9ff", bolt="#e8f6ff"):
     """Elektrische Funken (Blitzableiter-Spitzen)."""
-    a = mix(hx("#1a2a6c"), hx("#3fa9ff"), noise(A, 4, seed))
+    a = mix(hx(lo), hx(hi), noise(A, 4, seed))
     k = int(ph / (2 * math.pi) * N_FRAMES)
     rng = np.random.default_rng(seed + k)
     for _ in range(3):
         x, y = rng.integers(0, A), 0
         while y < A:
-            a[y, x % A] = hx("#e8f6ff")
+            a[y, x % A] = hx(bolt)
             x += rng.integers(-1, 2)
             y += 1
     return a
+
+
+def a_stream(cols, faint_alpha=0):
+    """Fliess-Kachel: Spalte j (0..11) = Phase j. Ein Stueck mit Spalte j leuchtet auf, wenn die Welle dort ist.
+    cols = (Spitze, Koerper, Schweif, Rest); faint_alpha = Deckkraft zwischen den Wellen (0 = unsichtbar)."""
+    head, body, tail, rest = (hx(c) for c in cols)
+
+    def fn(ph):
+        k = int(round(ph / (2 * math.pi) * N_FRAMES)) % N_FRAMES
+        out = np.zeros((A, A, 4))
+        for j in range(N_FRAMES):
+            e = (k - j) % N_FRAMES
+            if e == 0:
+                c, al = head, 255
+            elif e <= 2:
+                c, al = body, 245
+            elif e <= 4:
+                c, al = tail, 215
+            else:
+                c, al = rest, faint_alpha
+            out[:, j * 2:j * 2 + 2, :3] = c
+            out[:, j * 2:j * 2 + 2, 3] = al
+        return out
+    return fn
 
 
 def a_clock(ph, seed=3):
@@ -283,7 +307,9 @@ class Altar:
         """static_tiles: {name: fn() -> 64x64x3}, anim_tiles: {name: fn(ph) -> 32x32x3} (max 16 je Atlas).
         mid: Modellname (Standard altar_<name>), origin: wo (u,h,w)=0 im Modell liegt, dens: Texel pro Einheit,
         parent: anderes Modell, dessen Texturen mitbenutzt werden (fuer bewegliche Teile)."""
-        assert len(static_tiles) <= 16 and len(anim_tiles) <= 16
+        self.sgrid = 4 if len(static_tiles) <= 16 else 8
+        self.agrid = 4 if len(anim_tiles) <= 16 else 8
+        assert len(static_tiles) <= 64 and len(anim_tiles) <= 64 and len(slow_tiles or {}) <= 16
         self.name = name
         self.mid = mid or ("altar_" + name)
         self.origin = origin
@@ -295,8 +321,8 @@ class Altar:
         self.lpos = {n: (i % 4, i // 4) for i, n in enumerate(self.slow)}
         self.static = static_tiles
         self.anim = anim_tiles
-        self.spos = {n: (i % 4, i // 4) for i, n in enumerate(static_tiles)}
-        self.apos = {n: (i % 4, i // 4) for i, n in enumerate(anim_tiles)}
+        self.spos = {n: (i % self.sgrid, i // self.sgrid) for i, n in enumerate(static_tiles)}
+        self.apos = {n: (i % self.agrid, i // self.agrid) for i, n in enumerate(anim_tiles)}
         self.elements = []
         self.rng = np.random.default_rng(sum(ord(c) * 31 ** i for i, c in enumerate(name)) % 2 ** 32)
 
@@ -320,6 +346,18 @@ class Altar:
         if rot:
             ax, ang, o = rot
             el["rotation"] = {"angle": ang, "axis": ax, "origin": [round(v, 4) for v in self.conv(*o)]}
+        if "@" in tex:                                   # Fliess-Stueck: eine Spalte der Fliess-Kachel
+            base, j = tex.split("@")
+            tile, atlas, pos, _ = self._tile(base, "anim")
+            x0, y0 = pos[0] * tile + int(j) * 2 + 0.5, pos[1] * tile + 4
+            uv = [round(v * 16 / atlas, 4) for v in (x0, y0, x0 + 1, y0 + 1)]
+            for fc in faces:
+                el["faces"][fc] = {"uv": uv, "texture": "#1"}
+            if glow:
+                el["light_emission"] = glow
+            el["name"] = base
+            self.elements.append(el)
+            return el
         for fc in faces:
             tx = (face_tex or {}).get(fc, tex)
             kind = "slow" if tx in self.slow else ("anim" if tx in self.anim else "static")
@@ -338,10 +376,10 @@ class Altar:
         elif kind is False:
             kind = "static"
         if kind == "anim":
-            return A, A * 4, self.apos[tex], self.dens[1]
+            return A, A * self.agrid, self.apos[tex], self.dens[1]
         if kind == "slow":
             return A, A * 4, self.lpos[tex], self.dens[1]
-        return self.stile, self.stile * 4, self.spos[tex], self.dens[0]
+        return self.stile, self.stile * self.sgrid, self.spos[tex], self.dens[0]
 
     def _full(self, tex, kind):
         tile, atlas, pos, _ = self._tile(tex, kind)
@@ -360,6 +398,29 @@ class Altar:
         return [round(v * 16 / atlas, 4) for v in (x0, y0, x0 + cw, y0 + ch)]
 
     # ---------- Formen
+    def path(self, pts, size, tex, glow=0, reverse=False):
+        """Fliessender Strom: kleine Wuerfel entlang der Punkte, die Welle laeuft in Punkt-Reihenfolge."""
+        n = len(pts)
+        for i, (u, h, w) in enumerate(pts):
+            j = (n - 1 - i if reverse else i) % N_FRAMES
+            self.box(u - size, u + size, h - size, h + size, w - size, w + size, f"{tex}@{j}", glow=glow)
+
+    @staticmethod
+    def circle(r, n, plane="uw", center=(0, 0, 0), tilt=0.0):
+        """Punkte auf einem Kreis (plane 'uw' = waagerecht, 'uh' / 'wh' = senkrecht), optional geneigt."""
+        out = []
+        for i in range(n):
+            a = 2 * math.pi * i / n
+            x, y = r * math.cos(a), r * math.sin(a)
+            if plane == "uw":
+                p = (x, y * math.sin(tilt), y * math.cos(tilt))
+            elif plane == "uh":
+                p = (x, y, 0.0)
+            else:
+                p = (0.0, y, x)
+            out.append((center[0] + p[0], center[1] + p[1], center[2] + p[2]))
+        return out
+
     def disc(self, cu, cw_, r, h1, h2, tex, step=2.0, glow=0, ring_inner=None):
         """Scheibe (oder Ring) aus Streifen entlang u."""
         k = -r
@@ -398,7 +459,7 @@ class Altar:
         global S
         old_s, S = S, self.stile
         T = self.stile
-        st = np.zeros((T * 4, T * 4, 4), np.uint8)
+        st = np.zeros((T * self.sgrid, T * self.sgrid, 4), np.uint8)
         for n, (cx, cy) in self.spos.items():
             st[cy * T:(cy + 1) * T, cx * T:(cx + 1) * T, :3] = np.clip(self.static[n](), 0, 255).astype(np.uint8)
             st[cy * T:(cy + 1) * T, cx * T:(cx + 1) * T, 3] = 255
@@ -417,11 +478,12 @@ class Altar:
         Image.fromarray(st, "RGBA").save(os.path.join(root, "textures", "item", mid + ".png"))
         frames = []
         for k in range(N_FRAMES):
-            fr = np.zeros((A * 4, A * 4, 4), np.uint8)
+            fr = np.zeros((A * self.agrid, A * self.agrid, 4), np.uint8)
             ph = 2 * math.pi * k / N_FRAMES
             for n, (cx, cy) in self.apos.items():
-                fr[cy * A:(cy + 1) * A, cx * A:(cx + 1) * A, :3] = np.clip(self.anim[n](ph), 0, 255).astype(np.uint8)
-                fr[cy * A:(cy + 1) * A, cx * A:(cx + 1) * A, 3] = 255
+                img = np.clip(self.anim[n](ph), 0, 255).astype(np.uint8)
+                fr[cy * A:(cy + 1) * A, cx * A:(cx + 1) * A, :3] = img[..., :3]
+                fr[cy * A:(cy + 1) * A, cx * A:(cx + 1) * A, 3] = img[..., 3] if img.shape[-1] == 4 else 255
             frames.append(fr)
         Image.fromarray(np.concatenate(frames, 0), "RGBA").save(os.path.join(root, "textures", "item", mid + "_anim.png"))
         with open(os.path.join(root, "textures", "item", mid + "_anim.png.mcmeta"), "w") as f:
