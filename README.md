@@ -62,7 +62,8 @@ Schaden von Fähigkeiten ignoriert Rüstung und Schutz-Verzauberungen: der Schad
 genau so beim Gegner an (`ability_damage_pierces_armor`).
 
 ## Altäre (Waffen schmieden)
-`/altar place <waffe>` setzt einen Altar (3×3 Blöcke, Vorderseite zu dir), `/altar remove` entfernt den nächsten,
+`/altar place <waffe>` setzt einen Altar (3×3 Blöcke, Vorderseite zu dir, Rezept steht darüber), `/altar remove` entfernt den nächsten
+(`/altar remove <waffe>` alle Altäre dieser Waffe, `/altar remove all` alle),
 `/altar list` zeigt alle, `/altar reset <waffe|all>` setzt den Schmiede-Zähler zurück (z. B. wenn eine Waffe verloren ging).
 Rechtsklick auf den Altar zieht die Zutaten aus dem Inventar und schmiedet die Waffe (leere Eimer gibt es zurück),
 Schleichen + Rechtsklick zeigt das Rezept mit ✔/✘. Jede Waffe gibt es nur **einmal pro Server** (`max_crafts` in `altars.yml`).

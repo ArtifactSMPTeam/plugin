@@ -271,6 +271,12 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
         } else {
             c = c.append(Component.newline()).append(Component.text(Messages.t(l, "altar_label_use"), NamedTextColor.YELLOW));
             if (max > 0) c = c.append(Component.newline()).append(Component.text(Messages.t(l, "altar_label_count", done, max), NamedTextColor.GRAY));
+            // Rezept: Namen kommen als Uebersetzung vom Client (jeder sieht sie in seiner Sprache)
+            c = c.append(Component.newline()).append(Component.text("─── " + Messages.t(l, "altar_recipe") + " ───", NamedTextColor.DARK_GRAY));
+            for (Ingredient ing : recipes.getOrDefault(a.weapon, List.of())) {
+                c = c.append(Component.newline()).append(Component.text(ing.amount() + "× ", NamedTextColor.GOLD))
+                        .append(ingredientName(ing, l));
+            }
         }
         return c;
     }
@@ -336,7 +342,8 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
             d.setBillboard(Display.Billboard.CENTER);
             d.setAlignment(TextDisplay.TextAlignment.CENTER);
             d.setShadowed(true);
-            d.setBackgroundColor(Color.fromARGB(90, 0, 0, 0));
+            d.setLineWidth(320);
+            d.setBackgroundColor(Color.fromARGB(110, 0, 0, 0));
             d.setViewRange(0.6f);
         });
         a.hitbox = w.spawn(g.clone(), Interaction.class, d -> {
@@ -701,26 +708,46 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
                 s.sendMessage(Component.text(Messages.t(l, "altar_placed"), NamedTextColor.GREEN).append(weaponName(t, l)));
             }
             case "remove" -> {
-                if (!(s instanceof Player p)) return true;
-                Altar best = null;
-                double bd = 6 * 6;
-                for (Altar a : altars.values()) {
-                    World w = Bukkit.getWorld(a.world);
-                    if (w == null || !w.equals(p.getWorld())) continue;
-                    double d = a.ground(w).distanceSquared(p.getLocation());
-                    if (d < bd) {
-                        bd = d;
-                        best = a;
+                // /altar remove            -> naechster Altar (6 Bloecke)
+                // /altar remove <waffe>    -> alle Altaere dieser Waffe
+                // /altar remove all        -> alle Altaere
+                List<Altar> targets = new ArrayList<>();
+                if (args.length >= 2) {
+                    String what = args[1].toLowerCase(Locale.ROOT);
+                    WeaponType t = WeaponType.byId(what);
+                    if (!what.equals("all") && t == null) {
+                        s.sendMessage(Component.text(Messages.t(l, "altar_unknown", args[1]), NamedTextColor.RED));
+                        return true;
                     }
+                    for (Altar a : altars.values()) if (what.equals("all") || a.weapon == t) targets.add(a);
+                } else if (s instanceof Player p) {
+                    Altar best = null;
+                    double bd = 6 * 6;
+                    for (Altar a : altars.values()) {
+                        World w = Bukkit.getWorld(a.world);
+                        if (w == null || !w.equals(p.getWorld())) continue;
+                        double d = a.ground(w).distanceSquared(p.getLocation());
+                        if (d < bd) {
+                            bd = d;
+                            best = a;
+                        }
+                    }
+                    if (best != null) targets.add(best);
+                } else {
+                    s.sendMessage(Component.text("/altar remove <" + String.join("|", ids()) + "|all>", NamedTextColor.GRAY));
+                    return true;
                 }
-                if (best == null) {
+                if (targets.isEmpty()) {
                     s.sendMessage(Component.text(Messages.t(l, "altar_none_near"), NamedTextColor.RED));
                     return true;
                 }
-                despawn(best);
-                altars.remove(best.id);
+                for (Altar a : targets) {
+                    despawn(a);
+                    altars.remove(a.id);
+                    s.sendMessage(Component.text(Messages.t(l, "altar_removed"), NamedTextColor.GREEN).append(weaponName(a.weapon, l))
+                            .append(Component.text("  " + a.world + " " + a.x + " " + a.y + " " + a.z, NamedTextColor.GRAY)));
+                }
                 save();
-                s.sendMessage(Component.text(Messages.t(l, "altar_removed"), NamedTextColor.GREEN).append(weaponName(best.weapon, l)));
             }
             case "reset" -> {
                 WeaponType t = args.length < 2 ? null : WeaponType.byId(args[1].toLowerCase(Locale.ROOT));
@@ -742,7 +769,7 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
                             .append(Component.text("  " + a.world + " " + a.x + " " + a.y + " " + a.z + "  ("
                                     + crafts.getOrDefault(a.weapon, 0) + "/" + (max > 0 ? max : "∞") + ")", NamedTextColor.GRAY)));
                 }
-                s.sendMessage(Component.text("/altar place <waffe> | remove | reset <waffe|all> | list", NamedTextColor.DARK_GRAY));
+                s.sendMessage(Component.text("/altar place <waffe> | remove [waffe|all] | reset <waffe|all> | list", NamedTextColor.DARK_GRAY));
             }
         }
         return true;
@@ -759,9 +786,9 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
         List<String> out = new ArrayList<>();
         if (args.length == 1) {
             for (String o : List.of("place", "remove", "reset", "list")) if (o.startsWith(args[0].toLowerCase(Locale.ROOT))) out.add(o);
-        } else if (args.length == 2 && (args[0].equalsIgnoreCase("place") || args[0].equalsIgnoreCase("reset"))) {
+        } else if (args.length == 2 && (args[0].equalsIgnoreCase("place") || args[0].equalsIgnoreCase("reset") || args[0].equalsIgnoreCase("remove"))) {
             List<String> ids = ids();
-            if (args[0].equalsIgnoreCase("reset")) ids.add("all");
+            if (!args[0].equalsIgnoreCase("place")) ids.add("all");
             for (String o : ids) if (o.startsWith(args[1].toLowerCase(Locale.ROOT))) out.add(o);
         }
         return out;

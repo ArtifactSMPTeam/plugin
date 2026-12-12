@@ -105,12 +105,12 @@ public final class Messages {
         put("altar_busy", "The altar is busy right now.", "Der Altar ist gerade beschäftigt.");
         put("altar_forged", "You forged ", "Du hast geschmiedet: ");
         put("altar_broadcast", " has forged ", " hat geschmiedet: ");
-        put("altar_label_use", "Right-click to forge · sneak to see the recipe", "Rechtsklick zum Schmieden · Schleichen zeigt das Rezept");
+        put("altar_label_use", "Right-click to forge · sneak: what you still need", "Rechtsklick zum Schmieden · Schleichen: was dir noch fehlt");
         put("altar_label_count", "Forged: {0}/{1}", "Geschmiedet: {0}/{1}");
         put("altar_label_claimed", "Already forged", "Bereits geschmiedet");
         put("altar_placed", "Altar placed: ", "Altar gesetzt: ");
         put("altar_removed", "Altar removed: ", "Altar entfernt: ");
-        put("altar_none_near", "No altar within 6 blocks.", "Kein Altar im Umkreis von 6 Blöcken.");
+        put("altar_none_near", "No altar found (nearest: within 6 blocks).", "Kein Altar gefunden (ohne Angabe: im Umkreis von 6 Blöcken).");
         put("altar_unknown", "Unknown weapon: {0}", "Unbekannte Waffe: {0}");
         put("altar_reset", "Forge counter reset.", "Schmiede-Zähler zurückgesetzt.");
         put("altar_list", "Altars: {0}", "Altäre: {0}");
