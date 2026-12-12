@@ -201,15 +201,25 @@ public final class MaceManager implements Listener {
         if (!(e.getDamager() instanceof Player p) || e.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
         ItemStack hand = p.getInventory().getItemInMainHand();
         if (!vanillaMace(hand)) return;
+        boolean smash = p.getFallDistance() > 1.5f;
+        // Buff fuer normale Maces (nicht Mace #1, nicht Donnerhammer): Smash ignoriert einen Teil der Ruestung
+        Integer nr = maceNumber(hand);
+        double pierce = plugin.getConfig().getDouble("mace.normal_smash_armor_pierce", 0.4);
+        if (smash && pierce > 0 && (nr == null || nr != 1) && e.isApplicable(EntityDamageEvent.DamageModifier.ARMOR)) {
+            double armor = e.getDamage(EntityDamageEvent.DamageModifier.ARMOR);   // negativ = abgefangener Schaden
+            e.setDamage(EntityDamageEvent.DamageModifier.ARMOR, armor * (1 - Math.min(1.0, pierce)));
+        }
         int seconds = plugin.getConfig().getInt("mace.cooldown_seconds", 60);
         if (seconds <= 0) return;
-        boolean smash = p.getFallDistance() > 1.5f;
         boolean counts = smash || "any".equalsIgnoreCase(plugin.getConfig().getString("mace.cooldown_on", "smash"));
         if (!counts) return;
         long now = System.currentTimeMillis();
         Long until = cooldownUntil.get(p.getUniqueId());
         if (until != null && until > now) {
-            e.setCancelled(true);
+            // Waehrend der Abklingzeit: kein Smash-Bonus, aber der Schlag zaehlt als normaler Treffer (statt gar kein Schaden)
+            org.bukkit.attribute.AttributeInstance atk = p.getAttribute(org.bukkit.attribute.Attribute.ATTACK_DAMAGE);
+            double normal = (atk == null ? 6.0 : atk.getValue()) * Math.max(0.2, p.getAttackCooldown());
+            if (e.getDamage() > normal) e.setDamage(normal);
             p.sendActionBar(Component.text(Messages.t(plugin.languages().of(p), "mace_cooldown", (until - now + 999) / 1000), NamedTextColor.RED));
             return;
         }

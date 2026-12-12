@@ -49,7 +49,7 @@ public final class Messages {
         put("mace_limit", "All {0} maces have already been crafted.", "Es wurden bereits alle {0} Streitkolben gecraftet.");
         put("mace_crafted", "Mace {0} of {1} crafted.", "Streitkolben {0} von {1} gecraftet.");
         put("mace_crafted_first", "Mace {0} of {1} crafted - it is already enchanted.", "Streitkolben {0} von {1} gecraftet - er ist bereits verzaubert.");
-        put("mace_cooldown", "Mace - {0} s left", "Streitkolben - noch {0} s");
+        put("mace_cooldown", "Smash on cooldown - {0} s (normal hit)", "Smash abklingend - noch {0} s (normaler Treffer)");
         // Im Kampf
         put("combat_bar", "In combat: {0} s", "Im Kampf: {0} s");
         put("combat_bar_multi", "In combat: {0} s ({1} opponents)", "Im Kampf: {0} s ({1} Gegner)");
