@@ -61,6 +61,36 @@ ArtifactSMP-Waffen lassen sich nicht im Zaubertisch oder Amboss verändern (`cus
 Schaden von Fähigkeiten ignoriert Rüstung und Schutz-Verzauberungen: der Schaden im Tooltip kommt
 genau so beim Gegner an (`ability_damage_pierces_armor`).
 
+## Altäre (Waffen schmieden)
+`/altar place <waffe>` setzt einen Altar (3×3 Blöcke, Vorderseite zu dir), `/altar remove` entfernt den nächsten,
+`/altar list` zeigt alle, `/altar reset <waffe|all>` setzt den Schmiede-Zähler zurück (z. B. wenn eine Waffe verloren ging).
+Rechtsklick auf den Altar zieht die Zutaten aus dem Inventar und schmiedet die Waffe (leere Eimer gibt es zurück),
+Schleichen + Rechtsklick zeigt das Rezept mit ✔/✘. Jede Waffe gibt es nur **einmal pro Server** (`max_crafts` in `altars.yml`).
+Artefakte zählen nie als normale Zutat. Modelle: `python3 tools/models/altars.py`.
+
+| Waffe | Zutaten |
+|---|---|
+| Donnerhammer | 3 Spielerköpfe, 4 Netherite, 64 Erfahrungsfläschchen, 2 verzauberte Goldäpfel, 4 Ominous Trial Keys, 2 Heavy Cores |
+| Blutmond-Katana | 3 Blood Infused Netherite, Netherite-Schwert, 16 Redstone-Blöcke, 8 Eisenblöcke, 1 Netherstern |
+| Shadow Blade | 3 Nethersterne, 3 Spielerköpfe, Shadow Essence, 16 Echo Shards, 2 Silence Armor Trims |
+| Poseidons Dreizack | 4 Conduits, 32 Seelaternen, 64 Dark Prismarine, 4 Wassereimer, Dreizack, 3 Spielerköpfe, 2 Netherite |
+| Drachen-Armbrust | 4 Netherite, 4 Spielerköpfe, 4 Lavaeimer, 16 Lohenruten, Molten Core |
+| Bergspalter | 2 Molten Netherite, 3 Spielerköpfe, 64 Stein, 4 Lavaeimer, 32 Lohenruten |
+| Chronos-Zepter | Essence of Time, 3 Spielerköpfe, 32 Echo Shards, 1 Netherstern, 32 Goldäpfel, Musikplatte „Creator“ |
+| Frost-Sense | Northstar, 64 Blaueis, 16 Diamantblöcke, 32 Lapislazuli, 3 Spielerköpfe |
+
+Zwischen-Items (Werkbank, oben/Mitte/unten; im Rezeptbuch). Sie basieren auf Speeren, sind aber vom Speer-Bann
+ausgenommen und keine Waffen. Modelle: `python3 tools/models/ingredients.py`.
+
+| Item | Form |
+|---|---|
+| Blood Infused Netherite | Mitte: Kopf · Netherite · Kopf |
+| Shadow Essence | Ecken Netherite-Schrott, oben/unten Bergungskompass, links/rechts Phantomhaut, Mitte Wasserflasche |
+| Molten Core | Ecken Trial Keys, oben/unten Lavaeimer, links/rechts Netherite-Schrott, Mitte Heavy Core |
+| Molten Netherite | Ecken Lavaeimer, oben/unten Rib Armor Trim, links/rechts Netherite, Mitte Netherstern |
+| Essence of Time | Ecken Bergungskompass, oben/unten verzauberter Goldapfel, links/rechts Netherite, Mitte Uhr |
+| Northstar | Ecken Seelaternen, oben/unten Netherite, links Tide Trim, rechts Flow Trim, Mitte Netherstern |
+
 ## Trust
 Spieler, die sich per `/trust` gegenseitig vertrauen, sind gegen die Fähigkeiten der Spezialwaffen des
 anderen immun: kein Schaden, keine Betäubung, Blindheit, Zeitlupe, kein Rückstoß und keine Treffer-Boni
@@ -69,8 +99,8 @@ anderen immun: kein Schaden, keine Betäubung, Blindheit, Zeitlupe, kein Rückst
 ## Eigene Resourcepacks für einzelne Spieler
 Unter `resourcepack.player_packs` in der `config.yml` kann ein Spieler ein eigenes Pack bekommen (statt `resourcepack.zip`).
 Voreingestellt: **ConNite** bekommt `ArtifactSMP-ConNite.zip` (gehört nach `plugins/ArtifactSMP-plugin/`).
-**Die ConNite-Zip ist eingefroren:** Sie wird nicht mehr verändert und ist ab v1.14.0 nicht mehr in den Releases
-(letzte Version: Release v1.14.0-b26). `resourcepack-connite/` und `tools/models/connite_blade.py` bitte nicht mehr anfassen.
+**Die ConNite-Zip ist nicht in den Releases**; sie wird bei Bedarf lokal aus `resourcepack/` + `resourcepack-connite/`
+gebaut und direkt weitergegeben. `resourcepack-connite/` und `tools/models/connite_blade.py` bitte nicht mehr anfassen.
 Das Pack ist das normale Pack plus `resourcepack-connite/`: Das Blutmond-Katana wird zur weißen Riesenklinge mit Rot,
 und im Tooltip erscheinen versteckte Zeilen (`hidden_lore` in `blutmond_katana.yml`), die ohne dieses Pack leer bleiben.
 Spieler unter `worthy_players` in `blutmond_katana.yml` bekommen rot-weiße Katana-Partikel und automatisch das Pack aus `resourcepack.worthy_pack`.
