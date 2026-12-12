@@ -12,7 +12,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import numpy as np
-from altarlib import (A, Altar, a_clock, a_glow, a_lava, a_pulse, a_sand, a_sculk2, a_spark, a_water, hx, t_bricks,
+from altarlib import (A, Altar, x_lava, x_flash, a_clock, a_glow, a_lava, a_pulse, a_sand, a_sculk2, a_spark, a_water, hx, t_bricks,
                       t_bricks2, t_cloth, t_ice2, t_metal, t_obsidian2, t_plain, t_plank, t_rock, t_snow2, t_stone)
 
 HQ = dict(stile=128, dens=(2.0, 1.0))      # hoehere Texturqualitaet
@@ -103,10 +103,9 @@ def crossbow():
         "bone": lambda: t_stone(["#cfc6b0", "#ddd5c0", "#e9e2cf", "#b9ae94"], 35, 8, 0.3),
         "obsidian": lambda: t_stone(["#0f0a1a", "#160f26", "#1f1533", "#2b1d45"], 36),
     }, {
-        "lava": lambda ph: a_lava(ph, 41),
         "magma": lambda ph: a_glow("#5a1a08", "#ff8c1a", ph, 42, "veins"),
         "ember": lambda ph: a_glow("#c2300a", "#ffd36a", ph, 43, "full"),
-    })
+    }, extra={"lava": dict(fn=x_lava(64, 64, 41, flow=(1, 1), crust=0.26), size=64, frames=64, frametime=3, interpolate=True)})
     a.disc(0, 0, 23, 0, 3, "basalt")
     ring(a, 17, 13, 3, 5, "bricks")
     a.disc(0, 0, 13, 3, 4, "lava", glow=15)
@@ -145,7 +144,7 @@ def crossbow():
 
 # ------------------------------------------------------------------ Donnerhammer: Sturm-Amboss
 def hammer():
-    """Sturmturm: Kupfer-Plattform mit Runen, drei Tesla-Spulen mit Blitzkugeln, Gewitterwolke darueber."""
+    """Sturmturm: Kupfer-Plattform mit Runen, vier Tesla-Spulen mit Blitzkugeln, Gewitterwolke darueber."""
     a = Altar("donnerhammer", {
         "deepslate": lambda: t_bricks2(["#2e2f34", "#36373d", "#3f4047", "#484950", "#52535a"], "#18191c", 52, bw=12, bh=12, chips=0.05),
         "tiles": lambda: t_bricks2(["#3f8676", "#4f9c8a", "#5aae9b", "#6bbfa9"], "#2b5e53", 54, bw=16, bh=16, chips=0.04),
@@ -159,7 +158,7 @@ def hammer():
         "rune": lambda ph: a_glow("#7a5a00", "#fff59d", ph, 62),
         "storm": lambda ph: a_glow("#1a2a6c", "#9fd9fb", ph, 63, "veins"),
         "bolt": lambda ph: a_glow("#fff176", "#ffffff", ph, 64, "full"),
-    }, **HQ)
+    }, extra={"flash": dict(fn=x_flash(16, 12), size=16, frames=12, frametime=3, interpolate=True)}, **HQ)
     a.disc(0, 0, 23, 0, 2, "deepslate")
     ring(a, 20.5, 19.3, 2, 2.4, "rune", glow=12)
     a.disc(0, 0, 15, 2, 5, "tiles")
@@ -171,9 +170,9 @@ def hammer():
         a.box(-1, 1, 6, 11, su * 4.5 - 0.1 * su, su * 4.5 + 0.15 * su, "rune", glow=13)
     a.box(-6, 6, 12, 13.5, -6, 6, "iron")
     a.box(-2.2, 2.2, 13.5, 16, -2.2, 2.2, "spark", glow=15)
-    # drei Tesla-Spulen
-    for k in range(3):
-        ang = math.radians(90 + k * 120)
+    # vier Tesla-Spulen (diagonal, vorne bleibt frei)
+    for k in range(4):
+        ang = math.radians(45 + k * 90)
         cu, cw = 17 * math.cos(ang), 17 * math.sin(ang)
         a.box(cu - 3, cu + 3, 2, 5, cw - 3, cw + 3, "iron")
         a.box(cu - 1.2, cu + 1.2, 5, 27, cw - 1.2, cw + 1.2, "copper")
@@ -181,11 +180,17 @@ def hammer():
             a.disc(cu, cw, 3.0 - (hh - 9) * 0.06, hh, hh + 1.2, "copper_new", step=1.0, ring_inner=1.1)
         a.box(cu - 2.6, cu + 2.6, 27, 31.5, cw - 2.6, cw + 2.6, "spark", glow=15)
         a.box(cu - 3, cu + 3, 28.6, 29.6, cw - 3, cw + 3, "brass")
-    # bewegliche Teile: Gewitterwolke, Blitz, Funkenkugeln
+        # Kupferkabel von der Spule zur Mittelsaeule (im Boden)
+        for t in range(2, 8):
+            f = t / 9
+            a.box(cu * (1 - f) - 0.6, cu * (1 - f) + 0.6, 5, 5.5, cw * (1 - f) - 0.6, cw * (1 - f) + 0.6, "rune", glow=10)
+    # bewegliche Teile: Gewitterwolke, Blitz, Funkenkugeln, Lichtboegen, Ring
     cloud = a.part("cloud")
     for u, h, w, r in ((0, 0, 0, 5), (-6, -0.5, 2, 4), (5, -0.5, -3, 4.2), (2, 1.5, 4, 3.5), (-3, 1.2, -4, 3.6), (7, 0.3, 4, 3)):
         cloud.box(u - r, u + r, h - r * 0.6, h + r * 0.6, w - r, w + r, "cloud")
     cloud.box(-6, 6, -3.3, -2.9, -5, 5, "storm", glow=12)
+    for j, (u, w) in enumerate(((-4, 3), (3, -2), (5, 4), (-2, -5))):      # Wetterleuchten in der Wolke
+        cloud.box(u - 1.2, u + 1.2, -3.0, -2.4, w - 1.2, w + 1.2, f"flash@{j * 3}", glow=15)
     bolt = a.part("bolt")
     pts = [(0, 0), (1.5, -3), (-1, -6), (1, -9), (-1.5, -12), (0.5, -15)]
     for (u1, h1), (u2, h2) in zip(pts, pts[1:]):
@@ -194,7 +199,25 @@ def hammer():
     orb.box(-1.3, 1.3, -1.3, 1.3, -1.3, 1.3, "spark", glow=15)
     orb.box(-1.8, 1.8, -0.3, 0.3, -1.8, 1.8, "brass")
     orb.box(-0.3, 0.3, -1.8, 1.8, -1.8, 1.8, "brass")
-    a.parts = [cloud, bolt, orb]
+    # Lichtboegen: von der Spulenspitze (u=0) nach innen (u<0), blitzen zeitversetzt auf
+    zaps = []
+    for k in range(4):
+        z = a.part(f"zap{k}")
+        pts = [(0, 0, 0), (-2.5, 1.2, 0.8), (-5, -0.6, -0.6), (-7.5, 1.0, 0.5), (-10, -0.4, -0.3), (-12.5, 0.8, 0.2)]
+        for (u1, h1, w1), (u2, h2, w2) in zip(pts, pts[1:]):
+            n = 4
+            for i in range(n):
+                f = (i + 0.5) / n
+                u, h, w = u1 + (u2 - u1) * f, h1 + (h2 - h1) * f, w1 + (w2 - w1) * f
+                z.box(u - 0.45, u + 0.45, h - 0.3, h + 0.3, w - 0.3, w + 0.3, f"flash@{k * 3}", glow=15)
+        zaps.append(z)
+    rr = a.part("ring")
+    rr.disc(0, 0, 9.5, -0.3, 0.3, "brass", step=1.2, ring_inner=8.7)
+    for k in range(8):
+        ang = k / 8 * 2 * math.pi
+        rr.box(9.1 * math.cos(ang) - 0.8, 9.1 * math.cos(ang) + 0.8, -0.8, 0.8, 9.1 * math.sin(ang) - 0.8, 9.1 * math.sin(ang) + 0.8,
+               "spark", glow=15)
+    a.parts = [cloud, bolt, orb, rr] + zaps
     return a
 
 
@@ -235,7 +258,18 @@ def shadow():
     for k in range(6):
         ang = k / 6 * 2 * math.pi
         rr.box(8.0 * math.cos(ang) - 0.9, 8.0 * math.cos(ang) + 0.9, -0.6, 0.6, 8.0 * math.sin(ang) - 0.9, 8.0 * math.sin(ang) + 0.9, "void", glow=13)
-    a.parts = [sh, rr]
+    wisp = a.part("wisp")                     # aufsteigende Leere-Funken
+    wisp.box(-0.7, 0.7, -0.7, 0.7, -0.7, 0.7, "void", glow=15)
+    wisp.box(-0.35, 0.35, -1.3, 1.3, -0.35, 0.35, "rune", glow=15)
+    orb = a.part("orb")                       # Kugeln um die Obelisk-Spitzen
+    orb.box(-1.1, 1.1, -1.1, 1.1, -1.1, 1.1, "void", glow=15)
+    orb.box(-1.5, 1.5, -0.25, 0.25, -0.25, 0.25, "rune", glow=15)
+    orb.box(-0.25, 0.25, -0.25, 0.25, -1.5, 1.5, "rune", glow=15)
+    eye = a.part("eye")                       # Leere-Auge ueber der Klinge
+    eye.disc(0, 0, 3.2, -0.4, 0.4, "rune", step=0.8, ring_inner=2.4, glow=15)
+    eye.disc(0, 0, 2.4, -0.25, 0.25, "void", step=0.8, glow=15)
+    eye.box(-0.8, 0.8, -0.6, 0.6, -0.8, 0.8, "sculk", glow=15)
+    a.parts = [sh, rr, wisp, orb, eye]
     return a
 
 
@@ -294,9 +328,8 @@ def bergspalter():
         "granite": lambda: t_rock(["#7a4c3c", "#8c5a48", "#9d6a56", "#ad7a66", "#bd8a74"], 113, crack_col="#4f2c22", speck="#e3b49a"),
         "deepslate": lambda: t_bricks2(["#33302f", "#3e3a3b", "#4a4647", "#55514f"], "#1c1a1a", 114, bw=8, bh=8),
     }, {
-        "lava": lambda ph: a_lava(ph, 121),
         "magma": lambda ph: a_glow("#5a1a08", "#ff8c1a", ph, 122, "veins"),
-    }, **HQ)
+    }, extra={"lava": dict(fn=x_lava(64, 32, 121, flow=(0, 2), crust=0.2), size=64, frames=32, frametime=2, interpolate=True)}, **HQ)
     a.disc(0, 0, 23, 0, 3, "cobble")
     for u1, u2, w1, w2 in ((-19, -12, 8, 15), (12, 20, -14, -6), (-5, 3, 15, 20)):
         a.box(u1, u2, 3, 3.3, w1, w2, "magma", glow=9)
@@ -306,9 +339,14 @@ def bergspalter():
         for i, (gap, ext, h1, h2, w1, w2) in enumerate(layers):
             a.box(su * gap, su * (gap + ext - 1), h1, h2, w1, w2, "stone" if i % 2 == 0 else "granite")
         a.box(su * 13, su * 19, 3, 7, -6, 6, "deepslate")
-    a.box(-1.3, 1.3, 3, 24, -7, 7, "lava", glow=15)
-    for su in (-1, 1):
-        a.box(su * 1.2, su * 1.4, 4, 22, -9, -7, "magma", glow=12)
+    # Lava fuellt den Spalt, Lage fuer Lage hinter der Felskante (steht nirgends vor)
+    for (gap, ext, h1, h2, w1, w2), top in zip(layers[:4], (9, 15, 21, 24)):
+        a.box(-gap - 0.05, gap + 0.05, h1, top, w1 + 0.6, w2 - 0.7, "lava", glow=15)
+    # Krusten/Brocken am Rand des Spalts, damit die Lava "im Stein" liegt
+    for h, su, w in ((5, -1, 8.6), (11, 1, 6.6), (14, -1, 6.4), (18, 1, 5.4), (7, 1, 8.4), (22, -1, 4.0)):
+        a.box(su * 0.4, su * 1.6, h, h + 1.6, w - 1.2, w + 0.3, "deepslate")
+    a.box(-2.2, 2.2, 3, 3.6, 6, 11.5, "lava", glow=15)          # kleiner Lavasee vor dem Spalt
+    a.box(-2.8, 2.8, 3, 3.3, 5.4, 12.1, "deepslate")
     # Geroell
     for cu, cw, r in ((-15, 14, 2.2), (17, 12, 1.6), (-19, -10, 1.8), (6, -17, 2.0), (-8, 18, 1.4)):
         a.box(cu - r, cu + r, 3, 3 + 1.6 * r, cw - r, cw + r, "stone")
@@ -359,6 +397,39 @@ def _stream(ph, seed=144):
     return t
 
 
+def x_clock(size=64, frames=60):
+    """Zifferblatt, der Zeiger springt jede Sekunde einen Schritt weiter (tickt), kein Ueberblenden."""
+    c = (size - 1) / 2
+    yy, xx = np.mgrid[0:size, 0:size].astype(float)
+    d = np.hypot(xx - c, yy - c)
+    face = np.zeros((size, size, 3)) + hx("#f3e3b0")
+    face[(np.random.default_rng(7).random((size, size)) > 0.85) & (d < c - 5)] = hx("#ead6a0")
+    face[d > c - 2] = hx("#b8860b")
+    face[(d > c - 5) & (d <= c - 2)] = hx("#7e57c2")
+    for i in range(60):
+        ang = i / 60 * 2 * math.pi
+        for r in ((c - 8, c - 6.5) if i % 5 == 0 else (c - 6.6,)):
+            face[int(round(c - r * math.cos(ang))), int(round(c + r * math.sin(ang)))] = hx("#3e2723" if i % 5 == 0 else "#b59a6a")
+        if i % 15 == 0:
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    face[int(round(c - (c - 8) * math.cos(ang))) + dy, int(round(c + (c - 8) * math.sin(ang))) + dx] = hx("#4a148c")
+
+    def hand(img, ang, length, col, w):
+        for r in np.linspace(-2, length, int(length * 3)):
+            y, x = c - r * math.cos(ang), c + r * math.sin(ang)
+            for o in np.linspace(-w / 2, w / 2, max(1, int(w * 2))):
+                img[int(round(y + o * math.sin(ang))), int(round(x + o * math.cos(ang)))] = col
+
+    def fn(k):
+        img = face.copy()
+        hand(img, 2 * math.pi * (8 / 12 + k / 60 / 12), c * 0.42, hx("#3e2723"), 2.2)      # Stundenzeiger (fast fest)
+        hand(img, 2 * math.pi * (k / 60), c * 0.72, hx("#4a148c"), 1.2)                   # tickender Zeiger
+        img[int(c) - 1:int(c) + 2, int(c) - 1:int(c) + 2] = hx("#ffd54f")
+        return img
+    return fn
+
+
 def zepter():
     slow = {}
     for i, seg in enumerate(HG_LOW):
@@ -375,7 +446,8 @@ def zepter():
         "sand": lambda ph: a_sand(ph, 142),
         "rune": lambda ph: a_glow("#6a1b9a", "#ffd54f", ph, 143),
         "stream": lambda ph: _stream(ph),
-    }, slow_tiles=slow, slow_frametime=15)
+    }, slow_tiles=slow, slow_frametime=15,
+        extra={"clock": dict(fn=x_clock(64, 60), size=64, frames=60, frametime=20, interpolate=False)})
     a.disc(0, 0, 23, 0, 2, "marble")
     a.disc(0, 0, 19, 2, 4, "purpur")
     ring(a, 15, 13, 4, 5, "gold")

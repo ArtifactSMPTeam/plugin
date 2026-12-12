@@ -299,13 +299,65 @@ def a_sand(ph, seed=4):
     return pal(v, ["#d8b56a", "#e6c77f", "#f0d898", "#c9a253"])
 
 
+
+# ------------------------------------------------------------------ eigene Texturen (eigene Aufloesung, Bildzahl, Takt)
+def pnoise(size, scale, seed):
+    """Kachelbares (periodisches) Rauschen 0..1: weisses Rauschen, im Frequenzraum weichgezeichnet."""
+    r = np.random.default_rng(seed).standard_normal((size, size))
+    fy = np.fft.fftfreq(size)[:, None]
+    fx = np.fft.fftfreq(size)[None, :]
+    f = np.exp(-(fx ** 2 + fy ** 2) * (scale ** 2) * 40)
+    v = np.real(np.fft.ifft2(np.fft.fft2(r) * f))
+    v = (v - v.min()) / (v.max() - v.min() + 1e-9)
+    return v
+
+
+LAVA_COLS = ["#3a0d04", "#5e1606", "#8a2208", "#b8360b", "#de5a10", "#f5841a", "#ffad2e", "#ffd45a", "#fff09a"]
+
+
+def x_lava(size=64, frames=32, seed=1, flow=(0, 2), crust=0.22, cols=None):
+    """Pixel-Lava wie im Spiel: kachelbar, fliesst um flow Pixel pro Bild, blubbert, dunkle Kruste treibt mit."""
+    cols = cols or LAVA_COLS
+    a, b, c = pnoise(size, size / 20, seed), pnoise(size, size / 14, seed + 1), pnoise(size, size / 14, seed + 2)
+    cr = pnoise(size, size / 16, seed + 3)
+    gr = np.random.default_rng(seed + 4).random((size, size))
+
+    def fn(k):
+        t = 2 * math.pi * k / frames
+        dx, dy = flow[0] * k, flow[1] * k
+        sa = np.roll(np.roll(a, dy, 0), dx, 1)
+        scr = np.roll(np.roll(cr, dy, 0), dx, 1)
+        sg = np.roll(np.roll(gr, dy, 0), dx, 1)
+        v = sa * 0.6 + (b * math.cos(t) + c * math.sin(t)) * 0.32 + sg * 0.03
+        v = (v - 0.12) / 0.78
+        img = pal(np.clip(v, 0, 0.999), cols)
+        dark = scr < crust
+        img[dark] = mix(hx(cols[0]), hx(cols[1]), sg[dark] > 0.6)
+        edge = (scr >= crust) & (scr < crust + 0.03)
+        img[edge] = hx(cols[2])
+        return img
+    return fn
+
+
+def x_flash(size=16, frames=12, cols=("#fffde7", "#fff176")):
+    """Blitz-Kachel: Spalte j blitzt in Bild j und j+1 auf, sonst unsichtbar (fuer zeitversetzte Blitze)."""
+    def fn(k):
+        out = np.zeros((size, size, 4))
+        for j in range(frames):
+            e = (k - j) % frames
+            if e in (0, 1, 5):
+                out[:, j, :3] = hx(cols[0] if e == 0 else cols[1])
+                out[:, j, 3] = 255
+        return out
+    return fn
+
 # ------------------------------------------------------------------ Modell
 FACES = ("north", "south", "east", "west", "up", "down")
 
 
 class Altar:
     def __init__(self, name, static_tiles, anim_tiles, mid=None, origin=(8, -16, 8), dens=(1.0, 0.5), parent=None,
-                 stile=64, slow_tiles=None, slow_frametime=10):
+                 stile=64, slow_tiles=None, slow_frametime=10, extra=None):
         """static_tiles: {name: fn() -> 64x64x3}, anim_tiles: {name: fn(ph) -> 32x32x3} (max 16 je Atlas).
         mid: Modellname (Standard altar_<name>), origin: wo (u,h,w)=0 im Modell liegt, dens: Texel pro Einheit,
         parent: anderes Modell, dessen Texturen mitbenutzt werden (fuer bewegliche Teile)."""
@@ -319,6 +371,7 @@ class Altar:
         self.parent = parent
         self.stile = stile
         self.slow = slow_tiles or {}
+        self.extra = extra or {}      # name -> dict(fn=k->img, size, frames, frametime, interpolate, dens)
         self.slow_frametime = slow_frametime
         self.lpos = {n: (i % 4, i // 4) for i, n in enumerate(self.slow)}
         self.static = static_tiles
@@ -331,7 +384,8 @@ class Altar:
     def part(self, suffix, origin=(8, 8, 8)):
         """Bewegliches Teil mit eigenem Modell, gleichen Texturen (Mittelpunkt bei 0,0,0)."""
         return Altar(self.name + "_" + suffix, self.static, self.anim, mid=self.mid + "_" + suffix, origin=origin,
-                     dens=self.dens, parent=self, stile=self.stile, slow_tiles=self.slow, slow_frametime=self.slow_frametime)
+                     dens=self.dens, parent=self, stile=self.stile, slow_tiles=self.slow, slow_frametime=self.slow_frametime,
+                     extra=self.extra)
 
     # u, h, w in Altar-Einheiten -> Modellkoordinaten
     def conv(self, u, h, w):
@@ -350,11 +404,18 @@ class Altar:
             el["rotation"] = {"angle": ang, "axis": ax, "origin": [round(v, 4) for v in self.conv(*o)]}
         if "@" in tex:                                   # Fliess-Stueck: eine Spalte der Fliess-Kachel
             base, j = tex.split("@")
-            tile, atlas, pos, _ = self._tile(base, "anim")
-            x0, y0 = pos[0] * tile + int(j) * 2 + 0.5, pos[1] * tile + 4
-            uv = [round(v * 16 / atlas, 4) for v in (x0, y0, x0 + 1, y0 + 1)]
+            if base in self.extra:                       # eigene Textur: Spalte j, 1 Pixel breit
+                sz = self.extra[base]["size"]
+                x0 = int(j) + 0.25
+                uv = [round(v * 16 / sz, 4) for v in (x0, 4.25, x0 + 0.5, 4.75)]
+                ref = "#" + base
+            else:
+                tile, atlas, pos, _ = self._tile(base, "anim")
+                x0, y0 = pos[0] * tile + int(j) * 2 + 0.5, pos[1] * tile + 4
+                uv = [round(v * 16 / atlas, 4) for v in (x0, y0, x0 + 1, y0 + 1)]
+                ref = "#1"
             for fc in faces:
-                el["faces"][fc] = {"uv": uv, "texture": "#1"}
+                el["faces"][fc] = {"uv": uv, "texture": ref}
             if glow:
                 el["light_emission"] = glow
             el["name"] = base
@@ -362,10 +423,10 @@ class Altar:
             return el
         for fc in faces:
             tx = (face_tex or {}).get(fc, tex)
-            kind = "slow" if tx in self.slow else ("anim" if tx in self.anim else "static")
+            kind = "extra" if tx in self.extra else ("slow" if tx in self.slow else ("anim" if tx in self.anim else "static"))
             use_full = full is True and fc == "up" or full == "all" or (full == "sides" and fc not in ("up", "down"))
             uv = self._full(tx, kind) if use_full and tx == tex else self._uv(fc, f, t, tx, kind)
-            el["faces"][fc] = {"uv": uv, "texture": {"static": "#0", "anim": "#1", "slow": "#2"}[kind]}
+            el["faces"][fc] = {"uv": uv, "texture": "#" + tx if kind == "extra" else {"static": "#0", "anim": "#1", "slow": "#2"}[kind]}
         if glow:
             el["light_emission"] = glow
         el["name"] = tex
@@ -381,6 +442,9 @@ class Altar:
             return A, A * self.agrid, self.apos[tex], self.dens[1]
         if kind == "slow":
             return A, A * 4, self.lpos[tex], self.dens[1]
+        if kind == "extra":
+            x = self.extra[tex]
+            return x["size"], x["size"], (0, 0), x.get("dens") or self.dens[0]
         return self.stile, self.stile * self.sgrid, self.spos[tex], self.dens[0]
 
     def _full(self, tex, kind):
@@ -484,6 +548,17 @@ class Altar:
             Image.fromarray(np.concatenate(frames, 0), "RGBA").save(os.path.join(root, "textures", "item", mid + "_slow.png"))
             with open(os.path.join(root, "textures", "item", mid + "_slow.png.mcmeta"), "w") as f:
                 json.dump({"animation": {"interpolate": True, "frametime": self.slow_frametime}}, f)
+        for xn, x in self.extra.items():
+            frs = []
+            for k in range(x["frames"]):
+                img = np.clip(x["fn"](k), 0, 255).astype(np.uint8)
+                fr = np.zeros((x["size"], x["size"], 4), np.uint8)
+                fr[..., :3] = img[..., :3]
+                fr[..., 3] = img[..., 3] if img.shape[-1] == 4 else 255
+                frs.append(fr)
+            Image.fromarray(np.concatenate(frs, 0), "RGBA").save(os.path.join(root, "textures", "item", f"{mid}_{xn}.png"))
+            with open(os.path.join(root, "textures", "item", f"{mid}_{xn}.png.mcmeta"), "w") as f:
+                json.dump({"animation": {"interpolate": bool(x.get("interpolate", False)), "frametime": x["frametime"]}}, f)
         Image.fromarray(st, "RGBA").save(os.path.join(root, "textures", "item", mid + ".png"))
         frames = []
         for k in range(N_FRAMES):
@@ -504,7 +579,8 @@ class Altar:
         model = {
             "texture_size": [64, 64],
             "textures": {"0": f"{ns}:item/{tex}", "1": f"{ns}:item/{tex}_anim", "particle": f"{ns}:item/{tex}",
-                         **({"2": f"{ns}:item/{tex}_slow"} if self.slow else {})},
+                         **({"2": f"{ns}:item/{tex}_slow"} if self.slow else {}),
+                         **{xn: f"{ns}:item/{tex}_{xn}" for xn in self.extra}},
             "elements": self.elements,
             "display": display or {
                 "gui": {"rotation": [30, 225, 0], "translation": [0, 0, 0], "scale": [0.3, 0.3, 0.3]},

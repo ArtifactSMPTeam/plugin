@@ -73,15 +73,24 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
         STYLES.put(WeaponType.DRAGONS_CROSSBOW, new Style(0, 1.35, -0.15, 0f, 0f, 45f, 1.6f, 0.06, 3.1, Color.fromRGB(255, 122, 26), "FLAME", 0f, 1.4));
         STYLES.put(WeaponType.DONNERHAMMER, new Style(0, 1.95, 0, 0f, 0f, 45f, 1.7f, 0.07, 3.35, Color.fromRGB(255, 213, 79), "ELECTRIC_SPARK", 1.5f, 1.95));
         STYLES.put(WeaponType.SHADOW_BLADE, new Style(0, 1.45, 0, 0f, 0f, -135f, 1.8f, 0.08, 3.15, Color.fromRGB(150, 60, 230), "PORTAL", 2f, 1.4));
-        STYLES.put(WeaponType.POSEIDONS_TRIDENT, new Style(0, 1.72, 0, 0f, 0f, -135f, 2.3f, 0.0, 3.6, Color.fromRGB(63, 182, 232), "BUBBLE_POP", 1.0f, 1.95));
+        STYLES.put(WeaponType.POSEIDONS_TRIDENT, new Style(0, 1.72, 0, 0f, 0f, -135f, 2.3f, 0.0, 3.6, Color.fromRGB(63, 182, 232), "BUBBLE_POP", 0f, 1.95));
         STYLES.put(WeaponType.BERGSPALTER, new Style(0, 1.95, 0, 0f, 0f, -135f, 2.0f, 0.0, 3.3, Color.fromRGB(255, 140, 26), "LAVA", 0f, 2.4));
         STYLES.put(WeaponType.CHRONOS_ZEPTER, new Style(0, 1.6, 0, 0f, 0f, 45f, 2.0f, 0.07, 3.4, Color.fromRGB(255, 213, 79), "END_ROD", 0f, 1.75));
-        STYLES.put(WeaponType.FROST_SCYTHE, new Style(0, 1.45, 0, 0f, 0f, 45f, 2.0f, 0.0, 3.35, Color.fromRGB(179, 229, 252), "SNOWFLAKE", 0f, 1.9));
+        STYLES.put(WeaponType.FROST_SCYTHE, new Style(0.4, 1.3, 0, 0f, 0f, 165f, 2.0f, 0.0, 3.35, Color.fromRGB(179, 229, 252), "SNOWFLAKE", 0f, 1.9));
     }
 
     /** Bewegliches Teil (eigenes Modell smp:altar_<waffe>_<part>), kreist/schwebt/dreht sich. Werte pro Tick (Grad). */
     private record Mover(String part, int count, float cx, float cz, float radius, float height, float heightStep,
-                         float speed, float spin, float bob, float scale, float tilt, float rise, float range) {
+                         float speed, float spin, float bob, float scale, float tilt, float rise, float range, float phase) {
+        Mover(String part, int count, float cx, float cz, float radius, float height, float heightStep,
+              float speed, float spin, float bob, float scale, float tilt, float rise, float range) {
+            this(part, count, cx, cz, radius, height, heightStep, speed, spin, bob, scale, tilt, rise, range, 0f);
+        }
+
+        /** Feststehendes Teil am Kreis, zeigt mit +x nach aussen (z. B. Lichtbogen von der Spule zur Mitte). */
+        static Mover fixed(String part, float radius, float height, float phase) {
+            return new Mover(part, 1, 0f, 0f, radius, height, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 1f, phase);
+        }
     }
 
     private static final Map<WeaponType, List<Mover>> MOVERS = new HashMap<>();
@@ -89,8 +98,20 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
     static {
         MOVERS.put(WeaponType.BLUTMOND_KATANA, List.of(new Mover("moon", 1, 0f, -1.3f, 0f, 2.3f, 0f, 0f, 0f, 0.12f, 1f, 0f, 0f, 1f), new Mover("crystal", 3, 0f, 0f, 1.15f, 1.55f, 0.12f, 1.5f, 4f, 0.1f, 1f, 0f, 0f, 1f)));
         MOVERS.put(WeaponType.DRAGONS_CROSSBOW, List.of(new Mover("rock", 3, 0f, 0.2f, 1.45f, 1.0f, 0.35f, 1.2f, 3f, 0.1f, 1f, 20f, 0f, 1f), new Mover("ember", 4, 0f, 0f, 0.6f, 0.45f, 0.15f, -3f, 8f, 0.15f, 1f, 0f, 0f, 1f)));
-        MOVERS.put(WeaponType.DONNERHAMMER, List.of(new Mover("cloud", 1, 0f, 0f, 0f, 2.95f, 0f, 0f, 0.8f, 0.05f, 1f, 0f, 0f, 1f), new Mover("bolt", 2, 0f, 0f, 1.1f, 2.75f, 0f, 7f, 0f, 0.0f, 1f, 0f, 0f, 1f), new Mover("orb", 3, 0f, 0f, 1.06f, 1.85f, 0f, 2.5f, 6f, 0.1f, 1f, 0f, 0f, 1f)));
-        MOVERS.put(WeaponType.SHADOW_BLADE, List.of(new Mover("shard", 5, 0f, 0f, 1.25f, 1.45f, 0.22f, 1.0f, 2f, 0.12f, 1f, 15f, 0f, 1f), new Mover("ring", 1, 0f, 0f, 0f, 0.45f, 0f, 0f, 3f, 0.04f, 1f, 0f, 0f, 1f), new Mover("ring", 1, 0f, 0f, 0f, 1.45f, 0f, 0f, -4f, 0.08f, 0.55f, 25f, 0f, 1f)));
+        MOVERS.put(WeaponType.DONNERHAMMER, List.of(new Mover("cloud", 1, 0f, 0f, 0f, 2.95f, 0f, 0f, 0.8f, 0.05f, 1f, 0f, 0f, 1f),
+                new Mover("bolt", 2, 0f, 0f, 1.1f, 2.75f, 0f, 7f, 0f, 0.0f, 1f, 0f, 0f, 1f),
+                new Mover("orb", 4, 0f, 0f, 0.5f, 0.95f, 0f, -4f, 6f, 0.05f, 0.8f, 0f, 0f, 1f),
+                new Mover("ring", 1, 0f, 0f, 0f, 1.95f, 0f, 0f, 3f, 0.06f, 1f, 20f, 0f, 1f),
+                new Mover("ring", 1, 0f, 0f, 0f, 1.45f, 0f, 0f, -4f, 0.06f, 0.8f, -15f, 0f, 1f),
+                Mover.fixed("zap0", 1.06f, 1.83f, 45f), Mover.fixed("zap1", 1.06f, 1.83f, 135f),
+                Mover.fixed("zap2", 1.06f, 1.83f, 225f), Mover.fixed("zap3", 1.06f, 1.83f, 315f)));
+        MOVERS.put(WeaponType.SHADOW_BLADE, List.of(new Mover("shard", 5, 0f, 0f, 1.25f, 1.45f, 0.22f, 1.0f, 2f, 0.12f, 1f, 15f, 0f, 1f),
+                new Mover("ring", 1, 0f, 0f, 0f, 0.45f, 0f, 0f, 3f, 0.04f, 1f, 0f, 0f, 1f),
+                new Mover("ring", 1, 0f, 0f, 0f, 1.45f, 0f, 0f, -4f, 0.08f, 0.55f, 25f, 0f, 1f),
+                new Mover("wisp", 8, 0f, 0f, 0.32f, 0.3f, 0f, 6f, 10f, 0f, 0.6f, 0f, 0.03f, 2.4f),
+                new Mover("orb", 1, -0.79f, -0.125f, 0.28f, 2.75f, 0f, 5f, 6f, 0.06f, 0.8f, 0f, 0f, 1f),
+                new Mover("orb", 1, 0.79f, -0.125f, 0.28f, 2.75f, 0f, -5f, -6f, 0.06f, 0.8f, 0f, 0f, 1f),
+                new Mover("eye", 1, 0f, 0f, 0f, 2.85f, 0f, 0f, 0f, 0.08f, 1f, 90f, 0f, 1f)));
         MOVERS.put(WeaponType.POSEIDONS_TRIDENT, List.of(new Mover("ring", 1, 0f, 0f, 0f, 1.2f, 0f, 0f, 2f, 0.35f, 1f, 0f, 0f, 1f), new Mover("ring", 1, 0f, 0f, 0f, 2.3f, 0f, 0f, -3f, 0.25f, 0.7f, 10f, 0f, 1f), new Mover("bubble", 8, 0f, 0f, 0.5f, 0.5f, 0f, 5f, 5f, 0f, 0.8f, 0f, 0.025f, 2.4f)));
         MOVERS.put(WeaponType.BERGSPALTER, List.of(new Mover("rock", 4, 0f, 0f, 1.5f, 1.85f, 0.2f, 0.8f, 2f, 0.1f, 1f, 15f, 0f, 1f)));
         MOVERS.put(WeaponType.CHRONOS_ZEPTER, List.of(new Mover("gear", 3, 0f, 0f, 1.2f, 1.85f, 0.4f, 1.2f, 5f, 0.08f, 1f, 0f, 0f, 1f)));
@@ -382,13 +403,15 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
 
     /** Position/Drehung eines beweglichen Teils zum Zeitpunkt t (Spiel-Ticks). */
     private Transformation moverTransform(Altar a, Mover mv, int i, int t) {
-        double th = Math.toRadians(i * 360.0 / mv.count() + mv.speed() * t);
+        double deg = i * 360.0 / mv.count() + mv.speed() * t + mv.phase();
+        double th = Math.toRadians(deg);
         Vector3f pos = new Vector3f((float) (mv.cx() + mv.radius() * Math.cos(th)),
                 (float) (mv.height() + i * mv.heightStep() + mv.bob() * Math.sin(t * 0.1 + i)
                         + (mv.rise() > 0 ? (t * mv.rise() + i * mv.range() / mv.count()) % mv.range() : 0)),
                 (float) (mv.cz() + mv.radius() * Math.sin(th)));
         yaw(a.angle + 180f).transform(pos);
-        Quaternionf rot = yaw(a.angle).rotateY((float) Math.toRadians(mv.spin() * t + i * 37))
+        boolean radial = mv.speed() == 0 && mv.spin() == 0 && mv.radius() > 0;
+        Quaternionf rot = yaw(a.angle).rotateY((float) Math.toRadians(radial ? -deg : mv.spin() * t + i * 37))
                 .rotateX((float) Math.toRadians(mv.tilt()));
         return new Transformation(pos, rot, new Vector3f(mv.scale(), mv.scale(), mv.scale()), new Quaternionf());
     }
