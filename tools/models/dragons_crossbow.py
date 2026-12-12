@@ -309,7 +309,7 @@ def model(variant):
         "firstperson_righthand": {"rotation": [-90, 0, -55], "translation": [1.13, 3.2, 1.13], "scale": [0.68, 0.68, 0.68]},
         "firstperson_lefthand": {"rotation": [-90, 0, 35], "translation": [1.13, 3.2, 1.13], "scale": [0.68, 0.68, 0.68]},
         "gui": {"rotation": [0, 0, -90], "translation": [r(-sc * (cx - 8)), r(-sc * (cy - 8)), 0], "scale": [sc, sc, sc]},
-        "ground": {"rotation": [0, 0, -90], "translation": [0, 2, 0], "scale": [0.5, 0.5, 0.5]},
+        "ground": {"rotation": [-90, 0, -90], "translation": [0, 0, 0], "scale": [0.5, 0.5, 0.5]},   # liegt flach auf dem Boden
         "fixed": {"rotation": [0, 180, -90], "translation": [r(sc * (cx - 8)), r(-sc * (cy - 8)), 0], "scale": [sc, sc, sc]},
         "head": {"rotation": [0, 180, 0], "translation": [0, 13, 7], "scale": [1, 1, 1]},
     }
