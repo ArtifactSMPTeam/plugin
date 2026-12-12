@@ -30,7 +30,9 @@ def crying(seed):
 
 
 def ring(a, r_out, r_in, h1, h2, tex, glow=0):
-    a.disc(0, 0, r_out, h1, h2, tex, ring_inner=r_in, glow=glow)
+    """Ring aus Streifen; duenne Ringe mit feinen Streifen, sonst sieht der Rand treppig/zerrissen aus."""
+    step = 0.5 if r_out - r_in <= 2.0 else 1.0
+    a.disc(0, 0, r_out, h1, h2, tex, ring_inner=r_in, glow=glow, step=step)
 
 
 # ------------------------------------------------------------------ Blutmond-Katana: Schwert im Blutstein
@@ -162,7 +164,11 @@ def hammer():
         "bolt": lambda ph: a_glow("#fff176", "#ffffff", ph, 64, "full"),
     }, **HQ)
     a.disc(0, 0, 23, 0, 2, "deepslate")
-    ring(a, 20.5, 19.3, 2, 2.4, "rune", glow=12)
+    ring(a, 20.5, 19.3, 2, 2.35, "brass")                    # Messingring auf dem Deepslate
+    for k in range(16):                                      # leuchtende Runen-Nieten darauf
+        ang = 2 * math.pi * (k + 0.5) / 16
+        cu, cw = 19.9 * math.cos(ang), 19.9 * math.sin(ang)
+        a.box(cu - 0.55, cu + 0.55, 2.35, 2.6, cw - 0.55, cw + 0.55, "spark", glow=14)
     a.disc(0, 0, 15, 2, 5, "tiles")
     ring(a, 15.6, 14.6, 2, 5.4, "brass")
     # Mittelsaeule mit Blitzkern
