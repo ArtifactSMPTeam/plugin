@@ -83,6 +83,8 @@ public final class ArtifactSMP extends JavaPlugin {
         ingredients = new IngredientItems(this);
         getServer().getPluginManager().registerEvents(ingredients, this);
         ingredients.registerRecipes();
+        // Datapack-Neuladen (z. B. durch andere Plugins) loescht Plugin-Rezepte -> regelmaessig pruefen
+        getServer().getScheduler().runTaskTimer(this, () -> ingredients.ensureRecipes(), 100L, 200L);
         altars = new AltarManager(this);
         getServer().getPluginManager().registerEvents(altars, this);
         altars.load();

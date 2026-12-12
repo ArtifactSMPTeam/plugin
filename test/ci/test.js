@@ -91,6 +91,20 @@ async function main () {
   ok('Resourcepack nach erneutem Beitritt gesendet', await waitFor(() => b2.packs.length > 0, 20000))
   b2.quit()
 
+  // ---------------------------------------------------------------- Werkbank-Rezepte (auch nach Datapack-Neuladen)
+  const recipeOk = async (label) => {
+    a.chatLog.length = 0
+    await cmd(a, 'recipe give TestBot artifactsmp-plugin:northstar', 1500)
+    const txt = a.chatLog.join(' | ')
+    ok(label, /unlocked|freigeschaltet|already|bereits|recipe/i.test(txt) && !/unknown|unbekannt|invalid|incorrect/i.test(txt), txt)
+  }
+  await recipeOk('Zwischen-Item-Rezept vorhanden')
+  if (process.env.CONSOLE) {
+    fs.appendFileSync(process.env.CONSOLE, 'minecraft:reload\n')     // wie ein Datapack-Plugin beim Start
+    await sleep(15000)
+    await recipeOk('Rezept nach Datapack-Neuladen wieder da')
+  }
+
   // ---------------------------------------------------------------- Altar setzen und zaehlen
   await cmd(a, 'gamemode creative')
   await cmd(a, 'tp TestBot 8 -60 8')
@@ -158,6 +172,10 @@ async function main () {
   await cmd(a, 'artifact altar remove all')
   a.quit()
   await sleep(1000)
+  if (process.env.SERVER_LOG) {
+    const log = fs.readFileSync(process.env.SERVER_LOG, 'utf8')
+    ok('Keine "unrecognized recipe"-Fehler fuer ArtifactSMP', !/unrecognized recipe.*artifactsmp/i.test(log))
+  }
   fs.writeFileSync('results.txt', results.join('\n') + '\n')
   console.log('\n==== Ergebnis ====\n' + results.join('\n'))
   process.exit(failed ? 1 : 0)

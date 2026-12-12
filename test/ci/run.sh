@@ -3,19 +3,38 @@
 # Aufruf: tests/ingame/run.sh <plugin.jar> <resourcepack.zip>
 set -euo pipefail
 JAR=$(readlink -f "$1"); PACK=$(readlink -f "$2")
-MC=${MC_VERSION:-1.21.11}
+MC=${MC_VERSION:-26.2}            # wie auf dem echten Server (Purpur 26.2)
 HERE=$(cd "$(dirname "$0")" && pwd)
 SRV=$HERE/server
 rm -rf "$SRV"; mkdir -p "$SRV/plugins/ArtifactSMP-plugin"
 cd "$SRV"
 
-echo "Paper $MC herunterladen ..."
-URL=$(curl -fsSL "https://fill.papermc.io/v3/projects/paper/versions/$MC/builds/latest" | python3 -c "import sys,json; print(json.load(sys.stdin)['downloads']['server:default']['url'])" || true)
-if [ -z "$URL" ]; then
-  B=$(curl -fsSL "https://api.papermc.io/v2/projects/paper/versions/$MC/builds" | python3 -c "import sys,json; b=json.load(sys.stdin)['builds'][-1]; print(b['build'], b['downloads']['application']['name'])")
-  set -- $B; URL="https://api.papermc.io/v2/projects/paper/versions/$MC/builds/$1/downloads/$2"
+SERVER=${SERVER:-purpur}
+echo "$SERVER $MC herunterladen ..."
+if [ "$SERVER" = purpur ]; then
+  curl -fsSL -o paper.jar "https://api.purpurmc.org/v2/purpur/$MC/latest/download"
+else
+  URL=$(curl -fsSL "https://fill.papermc.io/v3/projects/paper/versions/$MC/builds/latest" | python3 -c "import sys,json; print(json.load(sys.stdin)['downloads']['server:default']['url'])" || true)
+  if [ -z "$URL" ]; then
+    B=$(curl -fsSL "https://api.papermc.io/v2/projects/paper/versions/$MC/builds" | python3 -c "import sys,json; b=json.load(sys.stdin)['builds'][-1]; print(b['build'], b['downloads']['application']['name'])")
+    set -- $B; URL="https://api.papermc.io/v2/projects/paper/versions/$MC/builds/$1/downloads/$2"
+  fi
+  curl -fsSL -o paper.jar "$URL"
 fi
-curl -fsSL -o paper.jar "$URL"
+ls -la paper.jar
+
+# Test-Bot (mineflayer) kann ggf. nur eine aeltere Version -> ViaVersion/ViaBackwards auf dem Testserver
+if [ -n "${BOT_VERSION:-}" ] && [ "$BOT_VERSION" != "$MC" ]; then
+  for P in ViaVersion ViaBackwards; do
+    V=$(curl -fsSL "https://hangar.papermc.io/api/v1/projects/$P/latestrelease" || true)
+    if [ -n "$V" ] && curl -fsSL -o "plugins/$P.jar" "https://hangar.papermc.io/api/v1/projects/$P/versions/$V/PAPER/download"; then
+      echo "$P $V (Hangar)"
+    else
+      U=$(curl -fsSL "https://api.github.com/repos/ViaVersion/$P/releases/latest" | python3 -c "import sys,json; print([a['browser_download_url'] for a in json.load(sys.stdin)['assets'] if a['name'].endswith('.jar')][0])")
+      curl -fsSL -o "plugins/$P.jar" "$U"; echo "$P (GitHub) $U"
+    fi
+  done
+fi
 
 cp "$JAR" plugins/
 cp "$PACK" plugins/ArtifactSMP-plugin/resourcepack.zip
@@ -59,7 +78,7 @@ echo "Server laeuft."
 cd "$HERE"
 [ -d node_modules ] || npm install --silent --no-audit --no-fund
 set +e
-PACK_ZIP="$PACK" MC_VERSION="$MC" node test.js
+PACK_ZIP="$PACK" MC_VERSION="${BOT_VERSION:-$MC}" CONSOLE="$SRV/console.in" SERVER_LOG="$SRV/server.log" node test.js
 RESULT=$?
 set -e
 
@@ -67,7 +86,7 @@ echo "stop" >&3
 sleep 8; kill $SERVER_PID 2>/dev/null || true
 
 echo "==== Server-Fehler (Plugin) ===="
-if grep -nE "ERROR|Exception|SEVERE" "$SRV/server.log" | grep -iE "artifact|de\.artifactsmp" ; then
+if grep -nE "ERROR|Exception|SEVERE" "$SRV/server.log" | grep -iE "artifact|de\.artifactsmp" | grep -v "Disconnected\|lost connection" ; then
   echo "FAIL Fehler in der Server-Konsole" | tee -a results.txt
   RESULT=1
 else

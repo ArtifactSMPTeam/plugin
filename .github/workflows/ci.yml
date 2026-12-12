@@ -92,7 +92,7 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -100,7 +100,10 @@ jobs:
         with:
           name: ArtifactSMP-${{ needs.build.outputs.version }}
           path: dist
-      - name: Paper-Server starten und im Spiel testen
+      - name: Purpur-Server (wie der echte Server) starten und im Spiel testen
+        env:
+          MC_VERSION: '26.2'
+          BOT_VERSION: '26.1'
         run: |
           cd test/ci && npm install --silent --no-audit --no-fund && cd ../..
           test/ci/run.sh dist/ArtifactSMP-plugin-*.jar dist/resourcepack.zip

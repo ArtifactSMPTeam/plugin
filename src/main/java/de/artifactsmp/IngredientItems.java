@@ -194,6 +194,32 @@ public final class IngredientItems implements Listener {
         for (Player p : Bukkit.getOnlinePlayers()) p.discoverRecipes(recipeKeys);
     }
 
+    /** Andere Plugins/Datapacks koennen die Rezepte neu laden lassen (z. B. beim Start) - dann sind unsere weg. */
+    @EventHandler
+    public void onServerLoad(org.bukkit.event.server.ServerLoadEvent e) {
+        Bukkit.getScheduler().runTask(plugin, this::ensureRecipes);
+    }
+
+    @EventHandler
+    public void onResourcesReloaded(io.papermc.paper.event.server.ServerResourcesReloadedEvent e) {
+        Bukkit.getScheduler().runTask(plugin, this::ensureRecipes);
+    }
+
+    /** Fehlt eines unserer Rezepte auf dem Server? Dann alle neu registrieren. */
+    public void ensureRecipes() {
+        boolean missing = recipeKeys.isEmpty();
+        for (NamespacedKey k : recipeKeys) {
+            if (Bukkit.getRecipe(k) == null) {
+                missing = true;
+                break;
+            }
+        }
+        if (missing) {
+            registerRecipes();
+            plugin.getLogger().info("Werkbank-Rezepte der Zwischen-Items neu registriert (" + recipeKeys.size() + ").");
+        }
+    }
+
     public void unregisterRecipes() {
         for (NamespacedKey k : recipeKeys) Bukkit.removeRecipe(k);
         recipeKeys.clear();
