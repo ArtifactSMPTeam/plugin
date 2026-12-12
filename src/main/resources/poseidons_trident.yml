@@ -8,7 +8,7 @@
 #  Aenderungen: /artifact load, dann die Waffe neu geben (/artifact waffe give ...).
 # ===================================================================
 # Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann in backups/ gesichert)
-config_version: 6
+config_version: 7
 
 item:
   material: TRIDENT
@@ -41,8 +41,8 @@ faehigkeiten:
     knockback: 1.3
     slow_seconds: 3
     description:
-      en: "Sends a **wave** forward (**16 blocks** long, **5** wide): **3 hearts** of damage, washes enemies away and **slows** them for 3 seconds."
-      de: "Schickt eine **Welle** nach vorn (**16 Blöcke** lang, **5** breit): **3 Herzen** Schaden, spült Gegner weg und **verlangsamt** sie 3 Sekunden."
+      en: "Sends a wave that washes enemies away and slows them."
+      de: "Schickt eine Welle, die Gegner wegspült und verlangsamt."
   mahlstrom:
     name:
       en: "Maelstrom"
@@ -56,8 +56,8 @@ faehigkeiten:
     final_damage: 4.0       # Fontaene am Ende
     pull: 0.14
     description:
-      en: "Creates a **whirlpool** where you aim (up to **20 blocks**) for **4 seconds**. It **pulls enemies in**, slows them and deals **1 heart per second**, then bursts for **2 hearts** and throws them up."
-      de: "Erzeugt **4 Sekunden** lang einen **Strudel** dort, wo du hinzielst (bis **20 Blöcke**). Er **zieht Gegner hinein**, verlangsamt sie und macht **1 Herz pro Sekunde**, am Ende **platzt** er für **2 Herzen** und schleudert sie hoch."
+      en: "Creates a whirlpool that pulls enemies in and damages them over time."
+      de: "Erzeugt einen Strudel, der Gegner heranzieht und ihnen Schaden über Zeit macht."
   gezeitengriff:
     name:
       en: "Grip of the Tide"
@@ -65,16 +65,16 @@ faehigkeiten:
     seconds: 2.0
     level: 2                # Slowness II
     description:
-      en: "Every hit - melee or thrown - **slows** the enemy for **2 seconds**."
-      de: "Jeder Treffer - geschlagen oder geworfen - **verlangsamt** den Gegner **2 Sekunden**."
+      en: "Every hit slows the enemy."
+      de: "Jeder Treffer verlangsamt den Gegner."
   gezeitenwechsel:
     name:
       en: "Tidal Shift"
       de: "Gezeitenwechsel"
     riptide_level: 4        # Vanilla-Maximum ist 3
     description:
-      en: "In water **Loyalty V** becomes **Riptide IV** - right-click to launch yourself through the water. On land it is Loyalty V again."
-      de: "Im Wasser wird aus **Loyalty V** **Riptide IV** - Rechtsklick schleudert dich durchs Wasser. An Land ist es wieder Loyalty V."
+      en: "In water the trident becomes a Riptide trident."
+      de: "Im Wasser wird der Dreizack zum Riptide-Dreizack."
   meeresgunst:
     name:
       en: "Favor of the Sea"
@@ -82,5 +82,5 @@ faehigkeiten:
     rain_counts: false      # true = auch im Regen
     dolphins_grace: false   # true = zusaetzlich Dolphin's Grace (sehr schnell)
     description:
-      en: "In water with the trident in your main hand you get **Conduit Power**."
-      de: "Im Wasser mit dem Dreizack in der Haupthand bekommst du **Conduit Power**."
+      en: "Gives you Conduit Power in water."
+      de: "Gibt dir im Wasser Meereskraft."

@@ -6,7 +6,7 @@
 #  Aenderungen: /artifact load, dann die Waffe neu geben (/artifact waffe give ...).
 # ===================================================================
 # Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann in backups/ gesichert)
-config_version: 7
+config_version: 8
 
 item:
   material: NETHERITE_SWORD
@@ -38,8 +38,8 @@ faehigkeiten:
     cooldown: 150
     duration: 10
     description:
-      en: "For **10 seconds** you get **Resistance X** and almost nothing can hurt you - but you are **heavily slowed**."
-      de: "Für **10 Sekunden** hast du **Resistenz X** und kaum etwas kann dich verletzen - dafür bist du **stark verlangsamt**."
+      en: "You can barely be hurt for a while, but you are very slow."
+      de: "Du kannst eine Zeit lang kaum verletzt werden, bist aber sehr langsam."
   stun_slam:
     name:
       en: "Stun Slam"
@@ -52,8 +52,8 @@ faehigkeiten:
     stun_ticks: 60
     knockback: 1.5
     description:
-      en: "You **slam into the ground** (in the air you dive down first): enemies within **5 blocks** are **stunned 3 s**, thrown back and take **3 hearts**."
-      de: "Du **schmetterst in den Boden** (in der Luft stürzt du vorher runter): Gegner im Umkreis von **5 Blöcken** sind **3 Sek. betäubt**, fliegen weg und bekommen **3 Herzen**."
+      en: "Slam into the ground to stun and throw back nearby enemies."
+      de: "Schmettere in den Boden und betäube Gegner in der Nähe."
   yeet:
     name:
       en: "Yeet"
@@ -65,8 +65,8 @@ faehigkeiten:
     distance: 8.0           # so weit fliegt der Gegner nach hinten (Bloecke)
     damage: 4.0
     description:
-      en: "Throws the **enemy you aim at** about **10 blocks** up and **8 blocks back** and deals **2 hearts**."
-      de: "Schleudert den **anvisierten Gegner** etwa **10 Blöcke** hoch und **8 Blöcke nach hinten** und macht **2 Herzen** Schaden."
+      en: "Throws the enemy you aim at high into the air."
+      de: "Schleudert den anvisierten Gegner hoch in die Luft."
   zweihand:
     name:
       en: "Two-Handed"
@@ -74,5 +74,5 @@ faehigkeiten:
     resistance_level: 1
     block_shield: true
     description:
-      en: "While it is **in your inventory** you have **permanent Resistance I** - but you **can't use a shield**."
-      de: "Solange er **im Inventar** ist, hast du **dauerhaft Resistenz I** - aber du kannst **kein Schild** benutzen."
+      en: "Gives you resistance, but you can't use a shield."
+      de: "Gibt dir Resistenz, aber du kannst kein Schild benutzen."

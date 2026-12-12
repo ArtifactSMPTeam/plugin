@@ -6,7 +6,7 @@
 #  Aenderungen: /artifact load, dann die Waffe neu geben (/artifact waffe give ...).
 # ===================================================================
 # Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann in backups/ gesichert)
-config_version: 9
+config_version: 10
 
 item:
   material: NETHERITE_SWORD
@@ -39,8 +39,8 @@ faehigkeiten:
     slow: 0.6               # 0.6 = alle anderen 60 % langsamer
     include_mobs: true
     description:
-      en: "Creates a **time zone** (**8 blocks** radius) for **10 seconds**. Everyone else inside is in **slow motion**, **60 % slower** - except you."
-      de: "Erschafft für **10 Sekunden** eine **Zeitzone** (**8 Blöcke** Radius). Alle anderen darin sind in **Zeitlupe** und **60 % langsamer** - nur du nicht."
+      en: "Creates a zone where everyone except you is in slow motion."
+      de: "Erschafft eine Zone, in der alle außer dir in Zeitlupe sind."
   zeitsprung:
     name:
       en: "Time Warp"
@@ -49,8 +49,8 @@ faehigkeiten:
     cooldown: 180
     seconds: 10             # so weit geht es in der Zeit zurueck
     description:
-      en: "Teleports you back to **where you were 10 seconds ago**."
-      de: "Teleportiert dich zurück an die Stelle, **an der du vor 10 Sekunden** warst."
+      en: "Teleports you back to where you were a few seconds ago."
+      de: "Teleportiert dich dorthin zurück, wo du vor ein paar Sekunden warst."
   rewind:
     name:
       en: "Rewind"
@@ -60,13 +60,13 @@ faehigkeiten:
     minutes: 10
     only_repair: true
     description:
-      en: "Resets the **durability** of your items to what it was **10 minutes ago**."
-      de: "Setzt die **Haltbarkeit** deiner Items auf den Stand von **vor 10 Minuten** zurück."
+      en: "Restores the durability of your items from earlier."
+      de: "Stellt die Haltbarkeit deiner Items von früher wieder her."
   deja_vu:
     name:
       en: "Déjà-vu"
       de: "Déjà-vu"
     chance: 0.05
     description:
-      en: "**5 % chance** that a hit on you is **rewound** and deals **no damage**."
-      de: "**5 % Chance**, dass ein Treffer auf dich **zurückgespult** wird und **keinen Schaden** macht."
+      en: "Sometimes a hit on you is rewound and does no damage."
+      de: "Manchmal wird ein Treffer auf dich zurückgespult und macht keinen Schaden."
