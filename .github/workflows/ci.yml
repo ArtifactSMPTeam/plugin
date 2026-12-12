@@ -82,8 +82,45 @@ jobs:
             target/ArtifactSMP-plugin-*.jar
             target/resourcepack.zip
 
-  release:
+  # Echter Test im Spiel: Paper-Server + Test-Bots (siehe test/ci). Ohne bestandenen Test kein Release.
+  ingame-test:
     needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: ArtifactSMP-${{ needs.build.outputs.version }}
+          path: dist
+      - name: Paper-Server starten und im Spiel testen
+        run: |
+          cd test/ci && npm install --silent --no-audit --no-fund && cd ../..
+          test/ci/run.sh dist/ArtifactSMP-plugin-*.jar dist/resourcepack.zip
+      - name: Testergebnis
+        if: always()
+        run: |
+          echo '### In-Game-Test' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          cat test/ci/results.txt >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || echo "keine Ergebnisse" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ingame-test-${{ needs.build.outputs.version }}
+          path: |
+            test/ci/results.txt
+            test/ci/server/server.log
+
+  release:
+    needs: [build, ingame-test]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:

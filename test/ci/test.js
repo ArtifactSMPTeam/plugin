@@ -1,0 +1,170 @@
+// In-Game-Test: echte Paper-Server-Instanz + Mineflayer-Bots.
+// Prueft: Resourcepack kommt bei jedem Beitritt an (und ist herunterladbar), Altar-Entities (keine Doppelten,
+// auch nach /artifact load), Schmieden (Waffe weg, Teile fallen), Cooldown-Befehle, Konsole ohne Fehler.
+const mineflayer = require('mineflayer')
+const http = require('http')
+const crypto = require('crypto')
+const fs = require('fs')
+
+const HOST = '127.0.0.1'
+const PORT = 25565
+const VERSION = process.env.MC_VERSION || '1.21.11'
+const PACK = process.env.PACK_ZIP
+const results = []
+let failed = false
+
+function ok (name, cond, info = '') {
+  results.push(`${cond ? 'OK  ' : 'FAIL'} ${name}${info ? ' - ' + info : ''}`)
+  console.log(results[results.length - 1])
+  if (!cond) failed = true
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms))
+
+function join (name) {
+  return new Promise((resolve, reject) => {
+    const bot = mineflayer.createBot({ host: HOST, port: PORT, username: name, version: VERSION, auth: 'offline' })
+    bot.chatLog = []
+    bot.packs = []
+    bot.on('messagestr', m => { bot.chatLog.push(m); console.log(`[${name} chat] ${m}`) })
+    bot.on('resourcePack', (a, b) => {
+      // je nach Version (url, uuid) oder (uuid, url)
+      const url = String(a).startsWith('http') ? a : b
+      bot.packs.push(url)
+      console.log(`[${name}] Resourcepack erhalten: ${url}`)
+      bot.acceptResourcePack()
+    })
+    bot.once('spawn', () => resolve(bot))
+    bot.once('kicked', r => reject(new Error(`${name} gekickt: ${JSON.stringify(r)}`)))
+    bot.once('error', reject)
+    setTimeout(() => reject(new Error(`${name}: Timeout beim Beitritt`)), 60000)
+  })
+}
+
+function download (url) {
+  return new Promise((resolve, reject) => {
+    http.get(url, res => {
+      const chunks = []
+      res.on('data', c => chunks.push(c))
+      res.on('end', () => resolve(Buffer.concat(chunks)))
+    }).on('error', reject)
+  })
+}
+
+async function waitFor (fn, ms, step = 250) {
+  const end = Date.now() + ms
+  while (Date.now() < end) {
+    if (fn()) return true
+    await sleep(step)
+  }
+  return fn()
+}
+
+function near (bot, pos, r) {
+  return Object.values(bot.entities).filter(e => e !== bot.entity && e.position && e.position.distanceTo(pos) <= r)
+}
+function count (bot, pos, r, type) { return near(bot, pos, r).filter(e => e.name === type).length }
+
+async function cmd (bot, c, wait = 1500) {
+  console.log(`[${bot.username}] /${c}`)
+  bot.chat('/' + c)
+  await sleep(wait)
+}
+
+async function main () {
+  const expectedHash = crypto.createHash('sha1').update(fs.readFileSync(PACK)).digest('hex')
+
+  // ---------------------------------------------------------------- Resourcepack bei mehreren Beitritten
+  const a = await join('TestBot')
+  const b = await join('TestBot2')
+  for (const bot of [a, b]) {
+    const got = await waitFor(() => bot.packs.length > 0, 20000)
+    ok(`Resourcepack an ${bot.username} gesendet`, got, bot.packs[0] || 'nichts empfangen')
+    if (got) {
+      const data = await download(bot.packs[0])
+      const h = crypto.createHash('sha1').update(data).digest('hex')
+      ok(`Resourcepack fuer ${bot.username} herunterladbar und korrekt`, h === expectedHash, `${data.length} Bytes`)
+    }
+  }
+  // Neu-Beitritt (Problem: Pack kam nicht bei allen an)
+  b.quit(); await sleep(2000)
+  const b2 = await join('TestBot2')
+  ok('Resourcepack nach erneutem Beitritt gesendet', await waitFor(() => b2.packs.length > 0, 20000))
+  b2.quit()
+
+  // ---------------------------------------------------------------- Altar setzen und zaehlen
+  await cmd(a, 'gamemode creative')
+  await cmd(a, 'tp TestBot 8 -60 8')
+  await cmd(a, 'artifact altar remove all')
+  await cmd(a, 'artifact altar reset all')
+  await cmd(a, 'artifact altar place shadow_blade', 3000)
+  const pos = a.entity.position.clone()
+  const expectDisplays = 1 + 1 + 5 + 1 + 1 + 8 + 1 + 1 + 1   // Sockel + Waffe + 18 bewegliche Teile
+  let d1 = count(a, pos, 6, 'item_display')
+  ok('Shadow-Altar: alle Anzeige-Entities da', d1 === expectDisplays, `${d1} von ${expectDisplays}`)
+  ok('Shadow-Altar: genau 1 Interaction', count(a, pos, 6, 'interaction') === 1)
+  ok('Shadow-Altar: feste Hitbox (Shulker) da', count(a, pos, 6, 'shulker') === 1)
+
+  await cmd(a, 'artifact load', 6000)
+  let d2 = count(a, pos, 6, 'item_display')
+  ok('Nach /artifact load keine doppelten Altar-Teile', d2 === expectDisplays, `${d2} von ${expectDisplays}`)
+  ok('Nach /artifact load genau 1 Shulker', count(a, pos, 6, 'shulker') === 1)
+
+  // bewegen sich die Teile? (Positionen/Metadaten aendern sich -> wir pruefen ueber 2 Sekunden auf Metadaten-Updates)
+  let updates = 0
+  const onMeta = e => { if (e.name === 'item_display' && e.position.distanceTo(pos) < 6) updates++ }
+  a.on('entityUpdate', onMeta)
+  await sleep(3000)
+  a.removeListener('entityUpdate', onMeta)
+  ok('Altar-Teile werden animiert', updates > 20, `${updates} Updates in 3 s`)
+
+  // ---------------------------------------------------------------- Schmieden
+  await cmd(a, 'clear TestBot')
+  await cmd(a, 'give TestBot nether_star 1')
+  await cmd(a, 'give TestBot player_head 3')
+  await cmd(a, 'give TestBot echo_shard 16')
+  await cmd(a, 'give TestBot silence_armor_trim_smithing_template 2')
+  await cmd(a, 'artifact item give shadow_essence TestBot 1')
+  const inter = near(a, pos, 6).find(e => e.name === 'interaction')
+  a.chatLog.length = 0
+  if (inter) {
+    await a.lookAt(inter.position.offset(0, 1, 0))
+    a.activateEntity(inter)
+  }
+  await sleep(6000)
+  const hasWeapon = a.inventory.items().some(i => i.name === 'netherite_sword' || i.name === 'diamond_sword' || /shadow/i.test(JSON.stringify(i.nbt || i.components || '')))
+  ok('Schmieden: Waffe erhalten', hasWeapon, a.inventory.items().map(i => i.name).join(','))
+  await sleep(2000)
+  const d3 = count(a, pos, 6, 'item_display')
+  ok('Nach dem Schmieden: Waffe vom Altar entfernt', d3 === expectDisplays - 1, `${d3}`)
+  const movers = near(a, pos, 6).filter(e => e.name === 'item_display')
+  ok('Nach dem Schmieden: keine doppelten Teile', d3 <= expectDisplays)
+
+  // ---------------------------------------------------------------- Cooldown-Befehle
+  a.chatLog.length = 0
+  await cmd(a, 'artifact cooldown aus TestBot')
+  await cmd(a, 'artifact cooldown show')
+  await cmd(a, 'artifact cooldown status')
+  ok('Cooldown-Befehle antworten', a.chatLog.some(m => /Abklingzeit|cooldown/i.test(m)), a.chatLog.join(' | '))
+  await cmd(a, 'artifact cooldown an TestBot')
+  await cmd(a, 'artifact cooldown show')
+
+  // ---------------------------------------------------------------- Waffen geben (alle 8)
+  for (const w of ['blutmond_katana', 'dragons_crossbow', 'donnerhammer', 'shadow_blade', 'poseidons_trident', 'bergspalter', 'chronos_zepter', 'frost_scythe']) {
+    await cmd(a, `artifact waffe give ${w} TestBot`, 600)
+  }
+  await sleep(1000)
+  ok('Alle 8 Waffen gegeben', a.inventory.items().length >= 8, `${a.inventory.items().length} Items`)
+
+  await cmd(a, 'artifact altar remove all')
+  a.quit()
+  await sleep(1000)
+  fs.writeFileSync('results.txt', results.join('\n') + '\n')
+  console.log('\n==== Ergebnis ====\n' + results.join('\n'))
+  process.exit(failed ? 1 : 0)
+}
+
+main().catch(e => {
+  console.error('Test abgebrochen:', e)
+  fs.writeFileSync('results.txt', results.join('\n') + `\nFAIL Abbruch: ${e.message}\n`)
+  process.exit(1)
+})

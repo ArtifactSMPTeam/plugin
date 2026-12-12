@@ -21,3 +21,7 @@ test/resourcepack.zip
 *.zip
 build-connite/
 __pycache__/
+test/ci/server/
+test/ci/node_modules/
+test/ci/results.txt
+test/ci/package-lock.json

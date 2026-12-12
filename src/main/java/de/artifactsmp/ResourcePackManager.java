@@ -137,16 +137,24 @@ public final class ResourcePackManager implements Listener {
                     pack.url = "http://" + address + ":" + port + path;
                     served.put(path, pack.data);
                 }
-                executor = Executors.newFixedThreadPool(2);
-                server = HttpServer.create(new InetSocketAddress(c.getString("resourcepack.bind", "0.0.0.0"), port), 0);
+                // genug Threads: langsame Downloads duerfen andere Spieler nicht blockieren (sonst Timeout beim Beitritt)
+                executor = Executors.newCachedThreadPool();
+                server = HttpServer.create(new InetSocketAddress(c.getString("resourcepack.bind", "0.0.0.0"), port), 64);
                 final byte[] fallback = main.data;
                 server.createContext("/", exchange -> {
                     try {
                         byte[] body = served.getOrDefault(exchange.getRequestURI().getPath(), fallback);
                         exchange.getResponseHeaders().add("Content-Type", "application/zip");
+                        exchange.getResponseHeaders().add("Cache-Control", "no-cache");
+                        if ("HEAD".equalsIgnoreCase(exchange.getRequestMethod())) {
+                            exchange.sendResponseHeaders(200, -1);
+                            return;
+                        }
                         exchange.sendResponseHeaders(200, body.length);
                         try (OutputStream os = exchange.getResponseBody()) {
                             os.write(body);
+                        } catch (java.io.IOException ignored) {
+                            // Spieler hat den Download abgebrochen
                         }
                     } finally {
                         exchange.close();
@@ -255,18 +263,61 @@ public final class ResourcePackManager implements Listener {
         return true;
     }
 
+    /** Letzter Pack-Status je Spieler und wie oft schon neu gesendet wurde. */
+    private final Map<UUID, PlayerResourcePackStatusEvent.Status> lastStatus = new HashMap<>();
+    private final Map<UUID, Integer> retries = new HashMap<>();
+
+    /** Schickt das Pack und prueft spaeter, ob der Client geantwortet hat; sonst noch einmal senden. */
+    private void sendChecked(Player p, int attempt) {
+        if (!p.isOnline()) return;
+        if (!ready()) {   // Pack wird gerade (neu) geladen -> gleich nochmal versuchen
+            if (attempt < 10) plugin.getServer().getScheduler().runTaskLater(plugin, () -> sendChecked(p, attempt + 1), 40L);
+            return;
+        }
+        lastStatus.remove(p.getUniqueId());
+        if (!send(p)) return;
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+            if (!p.isOnline()) return;
+            if (lastStatus.get(p.getUniqueId()) == null && attempt < 3) {
+                plugin.getLogger().info("Resourcepack: keine Antwort von " + p.getName() + " - sende erneut (" + (attempt + 1) + ")");
+                sendChecked(p, attempt + 1);
+            }
+        }, 200L);
+    }
+
     @EventHandler
     public void onJoin(PlayerJoinEvent e) {
         Player p = e.getPlayer();
-        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
-            if (p.isOnline()) send(p);
-        }, 20L);
+        retries.remove(p.getUniqueId());
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> sendChecked(p, 0), 20L);
+    }
+
+    @EventHandler
+    public void onQuit(org.bukkit.event.player.PlayerQuitEvent e) {
+        lastStatus.remove(e.getPlayer().getUniqueId());
+        retries.remove(e.getPlayer().getUniqueId());
     }
 
     @EventHandler
     public void onStatus(PlayerResourcePackStatusEvent e) {
-        if (e.getStatus() == PlayerResourcePackStatusEvent.Status.FAILED_DOWNLOAD) {
-            e.getPlayer().sendMessage(Component.text(Messages.t(plugin.languages().of(e.getPlayer()), "pack_failed"), NamedTextColor.RED));
+        Player p = e.getPlayer();
+        PlayerResourcePackStatusEvent.Status st = e.getStatus();
+        lastStatus.put(p.getUniqueId(), st);
+        switch (st) {
+            case FAILED_DOWNLOAD, FAILED_RELOAD, INVALID_URL, DISCARDED -> {
+                int n = retries.merge(p.getUniqueId(), 1, Integer::sum);
+                plugin.getLogger().warning("Resourcepack bei " + p.getName() + ": " + st + " (Versuch " + n + ")");
+                if (n <= 2) {
+                    plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+                        if (p.isOnline()) send(p);
+                    }, 60L);
+                } else {
+                    p.sendMessage(Component.text(Messages.t(plugin.languages().of(p), "pack_failed"), NamedTextColor.RED));
+                }
+            }
+            case DECLINED -> plugin.getLogger().info("Resourcepack von " + p.getName() + " abgelehnt.");
+            default -> {
+            }
         }
     }
 }

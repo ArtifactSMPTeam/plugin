@@ -1,0 +1,9 @@
+{
+  "name": "artifactsmp-ingame-test",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Startet Test-Bots gegen einen echten Paper-Server mit dem Plugin",
+  "dependencies": {
+    "mineflayer": "^4.39.0"
+  }
+}
