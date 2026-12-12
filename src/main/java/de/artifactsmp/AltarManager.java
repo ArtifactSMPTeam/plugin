@@ -131,6 +131,7 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
         final List<ItemDisplay> movers = new ArrayList<>();
         final Map<Lang, TextDisplay> labels = new java.util.EnumMap<>(Lang.class);
         Interaction hitbox;
+        org.bukkit.entity.Shulker solid;   // unsichtbarer, fester Block: man kann nicht durch den Altar laufen
         boolean busy;
         int flashIdx = -1, flashLeft;   // Donnerhammer: gerade sichtbarer Blitz zwischen zwei Spulen
 
@@ -394,6 +395,33 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
             d.setInteractionHeight(3.0f);
             d.setResponsive(true);
         });
+        if (cfg.getBoolean("solid", true)) a.solid = spawnSolid(a, w, g);
+    }
+
+    /** Unsichtbarer Shulker (vergroessert) als feste Kollision: SOLID_SIZE breit, oben auf SOLID_TOP Bloecken Hoehe. */
+    private static final double SOLID_SIZE = 2.7, SOLID_TOP = 1.5;
+
+    private org.bukkit.entity.Shulker spawnSolid(Altar a, World w, Location g) {
+        try {
+            return w.spawn(g.clone().add(0, SOLID_TOP - SOLID_SIZE, 0), org.bukkit.entity.Shulker.class, sh -> {
+                mark(sh, a);
+                sh.setAI(false);
+                sh.setGravity(false);
+                sh.setSilent(true);
+                sh.setInvisible(true);
+                sh.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.INVISIBILITY,
+                        org.bukkit.potion.PotionEffect.INFINITE_DURATION, 0, false, false, false));
+                sh.setRemoveWhenFarAway(false);
+                sh.setCanPickupItems(false);
+                sh.setCollidable(true);
+                sh.setPeek(0f);
+                var attr = sh.getAttribute(org.bukkit.attribute.Attribute.SCALE);
+                if (attr != null) attr.setBaseValue(SOLID_SIZE);
+            });
+        } catch (Throwable t) {
+            plugin.getLogger().warning("Altar-Kollision konnte nicht gesetzt werden: " + t.getMessage());
+            return null;
+        }
     }
 
     private boolean claimed(WeaponType t) {
@@ -474,7 +502,8 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
         a.movers.clear();
         for (TextDisplay td : a.labels.values()) if (td != null && td.isValid()) td.remove();
         a.labels.clear();
-        for (Entity e : new Entity[]{a.base, a.item, a.hitbox }) if (e != null && e.isValid()) e.remove();
+        for (Entity e : new Entity[]{a.base, a.item, a.hitbox, a.solid}) if (e != null && e.isValid()) e.remove();
+        a.solid = null;
         a.base = null;
         a.item = null;
         a.hitbox = null;
@@ -595,6 +624,18 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
         lastClick.put(p.getUniqueId(), System.currentTimeMillis());
         if (e.getHand() != EquipmentSlot.HAND) return;
         use(p, a, p.isSneaking());
+    }
+
+    /** Der unsichtbare Kollisions-Shulker nimmt nie Schaden (Feuer, Ersticken, Explosionen ...). */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onAltarDamage(org.bukkit.event.entity.EntityDamageEvent e) {
+        if (!(e instanceof EntityDamageByEntityEvent) && altarOf(e.getEntity()) != null) e.setCancelled(true);
+    }
+
+    /** Mobs/Effekte sollen den Kollisions-Shulker nicht anvisieren oder Traenke darauf wirken. */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onAltarTarget(org.bukkit.event.entity.EntityTargetEvent e) {
+        if (e.getTarget() != null && altarOf(e.getTarget()) != null) e.setCancelled(true);
     }
 
     /** Linksklick auf den Altar: nur Rezept zeigen, kein Schaden. */
