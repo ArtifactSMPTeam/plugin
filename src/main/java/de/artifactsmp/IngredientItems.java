@@ -82,17 +82,17 @@ public final class IngredientItems implements Listener {
                 "Essence of Time", "Essenz der Zeit", "<gradient:#ffe08a:#7e57c2>",
                 "Every second that was ever lost.", "Jede Sekunde, die je verloren ging.",
                 new String[]{"CAC", "NKN", "CAC"}, 'C', "RECOVERY_COMPASS", 'A', "ENCHANTED_GOLDEN_APPLE", 'N', "NETHERITE_INGOT", 'K', "CLOCK");
-        // Netherstern Mitte, Seelaternen in den Ecken, Netherite oben/unten, Tide links, Flow rechts
+        // Netherstern Mitte, Blaueis in den Ecken, Netherite oben/unten, Tide Armor Trim links und rechts
         def("northstar", new String[]{"STONE_SPEAR", "WOODEN_SPEAR", "COPPER_SPEAR"},
                 "Northstar", "Nordstern", "<gradient:#e0f7ff:#4fc3f7>",
                 "The coldest light in the sky.", "Das kälteste Licht am Himmel.",
-                new String[]{"SNS", "TXF", "SNS"}, 'S', "SEA_LANTERN", 'N', "NETHERITE_INGOT", 'T', "TIDE_ARMOR_TRIM_SMITHING_TEMPLATE",
-                'F', "FLOW_ARMOR_TRIM_SMITHING_TEMPLATE", 'X', "NETHER_STAR");
-        // Heavy Core Mitte, Blitzableiter in den Ecken, Ominous Trial Keys oben/unten, Netherite links/rechts
+                new String[]{"SNS", "TXT", "SNS"}, 'S', "BLUE_ICE", 'N', "NETHERITE_INGOT", 'T', "TIDE_ARMOR_TRIM_SMITHING_TEMPLATE",
+                'X', "NETHER_STAR");
+        // Heavy Core Mitte, Kupferbloecke in den Ecken, Ominous Trial Keys oben/unten, Netherite links/rechts
         def("storm_core", new String[]{"WOODEN_SPEAR", "COPPER_SPEAR", "IRON_SPEAR"},
                 "Storm Core", "Sturmkern", "<gradient:#9fd9fb:#3a6fd1>",
                 "A thunderstorm, caught in a heavy core.", "Ein Gewitter, gefangen in einem schweren Kern.",
-                new String[]{"RKR", "NHN", "RKR"}, 'R', "LIGHTNING_ROD", 'K', "OMINOUS_TRIAL_KEY", 'N', "NETHERITE_INGOT", 'H', "HEAVY_CORE");
+                new String[]{"RKR", "NHN", "RKR"}, 'R', "COPPER_BLOCK", 'K', "OMINOUS_TRIAL_KEY", 'N', "NETHERITE_INGOT", 'H', "HEAVY_CORE");
         // Herz des Meeres Mitte, Nautilusschalen in den Ecken, Wassereimer oben/unten, Netherite links/rechts
         def("tidal_heart", new String[]{"WOODEN_SPEAR", "STONE_SPEAR", "COPPER_SPEAR"},
                 "Tidal Heart", "Gezeitenherz", "<gradient:#b9fff3:#1e88e5>",

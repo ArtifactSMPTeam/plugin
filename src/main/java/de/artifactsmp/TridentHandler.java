@@ -55,8 +55,8 @@ public final class TridentHandler extends BaseHandler implements Listener {
     public void onTrigger(Player p, Trigger t, ItemStack item) {
         if (is(t, "flutwelle", Trigger.RIGHT_CLICK)) {
             if (readyQuiet(p, "flutwelle") && !underwaterMode(p)) wave(p);
-        } else if (is(t, "sturmflut", Trigger.SWAP_HANDS)) {
-            riptide(p, item);
+        } else if (is(t, "mahlstrom", Trigger.SWAP_HANDS)) {
+            maelstrom(p);
         }
     }
 
@@ -254,45 +254,72 @@ public final class TridentHandler extends BaseHandler implements Listener {
 
     // ------------------------------------------------------------------ Sturmflut (Riptide ueberall)
 
-    private void riptide(Player p, ItemStack item) {
-        if (!ready(p, "sturmflut", "Riptide Surge")) return;
-        start(p, "sturmflut", 30);
-        used(p, "sturmflut", "Riptide Surge", C);
-        Vector dir = p.getEyeLocation().getDirection().normalize();
-        p.setVelocity(dir.clone().multiply(num("sturmflut", "speed", 2.6)).add(new Vector(0, 0.25, 0)));
-        int ticks = intv("sturmflut", "spin_ticks", 20);
-        try {
-            p.startRiptideAttack(ticks, 0f, item);   // Schaden macht der Plugin-Treffer unten
-        } catch (Throwable ignored) {   // aeltere API: nur Flug ohne Dreh-Animation
+    /** Mahlstrom: Strudel am Zielort, zieht Gegner in die Mitte, Schaden pro Sekunde, am Ende Wasserfontaene. */
+    private void maelstrom(Player p) {
+        if (!ready(p, "mahlstrom", "Maelstrom")) return;
+        double range = num("mahlstrom", "range", 20);
+        Location c;
+        LivingEntity aimed = Fx.target(p, range, 1.0);
+        if (aimed != null) {
+            c = aimed.getLocation();
+        } else {
+            org.bukkit.util.RayTraceResult r = p.getWorld().rayTraceBlocks(p.getEyeLocation(), p.getEyeLocation().getDirection(), range);
+            c = r != null ? r.getHitPosition().toLocation(p.getWorld())
+                    : p.getLocation().add(Fx.flat(p.getLocation().getDirection()).multiply(8));
         }
-        plugin.fallGuard().add(p.getUniqueId(), 4000);
-        Fx.sound(p.getLocation(), Sound.ITEM_TRIDENT_RIPTIDE_3, 1.2f, 1.0f);
-        Fx.sound(p.getLocation(), Sound.ENTITY_PLAYER_SPLASH_HIGH_SPEED, 1.0f, 1.0f);
-        double dmg = num("sturmflut", "damage", 6.0);
-        Set<UUID> hit = new HashSet<>();
+        final Location center = c.clone();
+        start(p, "mahlstrom", 45);
+        used(p, "mahlstrom", "Maelstrom", C);
+        double radius = num("mahlstrom", "radius", 4.5);
+        int ticks = (int) (num("mahlstrom", "seconds", 4) * 20);
+        double dps = num("mahlstrom", "damage_per_second", 2.0);
+        double burst = num("mahlstrom", "final_damage", 4.0);
+        double pull = num("mahlstrom", "pull", 0.14);
+        Fx.sound(center, Sound.ENTITY_PLAYER_SPLASH_HIGH_SPEED, 1.5f, 0.5f);
+        Fx.sound(center, Sound.BLOCK_BUBBLE_COLUMN_WHIRLPOOL_INSIDE, 1.5f, 0.8f);
         new BukkitRunnable() {
             int t = 0;
 
             @Override
             public void run() {
-                if (t++ >= ticks || !p.isOnline() || p.isDead()) {
+                if (!p.isOnline() || t++ >= ticks) {
                     cancel();
+                    finish();
                     return;
                 }
-                Location c = p.getLocation().add(0, 1, 0);
-                double a = t * 0.9;   // Wasserspirale um den Spieler
-                for (int k = 0; k < 3; k++) {
-                    double b = a + k * 2 * Math.PI / 3;
-                    Fx.particle("SPLASH", c.clone().add(Math.cos(b) * 0.9, Math.sin(t * 0.5) * 0.4, Math.sin(b) * 0.9), 3, 0.05, 0.05, 0.05, 0);
-                    Fx.particle("BUBBLE_POP", c.clone().add(Math.cos(b) * 0.7, 0, Math.sin(b) * 0.7), 1, 0.05, 0.05, 0.05, 0);
+                // Strudel: drei Spiralarme, die sich nach innen drehen
+                for (int arm = 0; arm < 3; arm++) {
+                    for (int k = 0; k < 6; k++) {
+                        double rr = radius * (1 - k / 6.0) + 0.3;
+                        double ang = t * 0.35 + arm * 2.094 + k * 0.5;
+                        Location pt = center.clone().add(Math.cos(ang) * rr, 0.15 + k * 0.12, Math.sin(ang) * rr);
+                        Fx.particle(k % 2 == 0 ? "SPLASH" : "BUBBLE_POP", pt, 2, 0.05, 0.05, 0.05, 0.02);
+                    }
                 }
-                Fx.particle("FALLING_WATER", c, 4, 0.4, 0.5, 0.4, 0);
-                for (LivingEntity le : Fx.nearby(c, num("sturmflut", "radius", 2.2), p)) {
-                    if (!hit.add(le.getUniqueId())) continue;
-                    Dmg.deal(le, p, dmg);
-                    slow(le);
-                    le.setVelocity(p.getVelocity().clone().normalize().multiply(0.9).setY(0.5));
-                    Fx.sound(le.getLocation(), Sound.ITEM_TRIDENT_HIT, 1f, 1f);
+                if (t % 3 == 0) Fx.particle("FALLING_WATER", center.clone().add(0, 0.5, 0), 8, radius * 0.5, 0.3, radius * 0.5, 0);
+                if (t % 10 == 0) Fx.sound(center, Sound.BLOCK_BUBBLE_COLUMN_WHIRLPOOL_AMBIENT, 1.2f, 0.7f);
+                for (LivingEntity le : Fx.nearby(center, radius, p)) {
+                    Vector to = center.toVector().subtract(le.getLocation().toVector()).setY(0);
+                    if (to.lengthSquared() > 0.04) {
+                        Vector side = new Vector(-to.getZ(), 0, to.getX()).normalize().multiply(0.08);   // mitdrehen
+                        le.setVelocity(le.getVelocity().multiply(0.6).add(to.normalize().multiply(pull)).add(side).setY(-0.05));
+                    }
+                    if (t % 20 == 0) {
+                        Dmg.deal(le, p, dps);
+                        le.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 30, 1, false, true, true));
+                    }
+                }
+            }
+
+            private void finish() {
+                Fx.particle("SPLASH", center.clone().add(0, 0.5, 0), 120, 0.6, 1.5, 0.6, 0.4);
+                Fx.particle("BUBBLE_COLUMN_UP", center.clone().add(0, 0.5, 0), 60, 0.4, 1.2, 0.4, 0.2);
+                Fx.sound(center, Sound.ENTITY_GENERIC_SPLASH, 1.5f, 0.6f);
+                Fx.sound(center, Sound.ITEM_TRIDENT_RIPTIDE_3, 1.2f, 0.8f);
+                if (!p.isOnline()) return;
+                for (LivingEntity le : Fx.nearby(center, radius * 0.7, p)) {
+                    Dmg.deal(le, p, burst);
+                    le.setVelocity(new Vector(0, 0.9, 0));
                 }
             }
         }.runTaskTimer(plugin, 1L, 1L);

@@ -262,7 +262,8 @@ def model():
     sc = round(15.5 / max(max(xs) - min(xs), max(ys) - min(ys)), 3)
     cx, cy = (max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2
     disp["gui"] = {"rotation": [0, 0, 0], "translation": [r(-sc * (cx - 8)), r(-sc * (cy - 8)), 0], "scale": [sc] * 3}
-    disp["fixed"] = {"rotation": [0, 180, 0], "translation": [r(sc * (cx - 8)), r(-sc * (cy - 8)), 0], "scale": [sc] * 3}
+    # +0.543: Klinge steht auf dem Altar genau mittig (wie das normale Katana)
+    disp["fixed"] = {"rotation": [0, 180, 0], "translation": [r(sc * (cx - 8) + 0.543), r(-sc * (cy - 8)), 0], "scale": [sc] * 3}
     return {"texture_size": [TS, TS], "textures": {"0": f"{NS}:item/{MID}", "particle": f"{NS}:item/{MID}"},
             "elements": els, "display": disp, "gui_light": "front"}
 

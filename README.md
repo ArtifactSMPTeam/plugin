@@ -49,7 +49,7 @@ inklusive neuem Resourcepack für alle Online-Spieler. Geht nur ab Version 1.15.
 | Donnerhammer | Blitzschlag | Statische Ladung | – | Schockwelle, Donnerschlag |
 | Shadow-Blade | Dagger Slash | Shadow Leap | Schattenschritt | Backstab ×2 (gegen alle Lebewesen) |
 | Drachen-Armbrust | Feuerpfeil (2 Herzen, durch Rüstung) – nach 5 Schüssen 10 s überhitzt | normal laden | Meteor (Explosion 3 Blöcke, 4 Herzen, Boden wird zu Magma/Lava/Obsidian/Netherrack + Feuer) | Höllenfeuer: alle Pfeile brennen 3 s, auch durch Feuerresistenz |
-| Poseidons Dreizack | Flutwelle (im Wasser: Riptide IV) | normal werfen (Loyalty V) | Sturmflut (Riptide überall) | Gezeitengriff (Treffer verlangsamen), Meeresgunst (Conduit Power im Wasser), Gezeitenwechsel (im Wasser Riptide IV statt Loyalty V) |
+| Poseidons Dreizack | Flutwelle (im Wasser: Riptide IV) | normal werfen (Loyalty V) | Mahlstrom (Strudel am Ziel) | Gezeitengriff (Treffer verlangsamen), Meeresgunst (Conduit Power im Wasser), Gezeitenwechsel (im Wasser Riptide IV statt Loyalty V) |
 
 Drachen-Armbrust: Ist der Feuerpfeil bereit, schießt Rechtsklick ihn sofort. Während er abklingt
 (oder mit Schleichen + Rechtsklick) lädt und schießt die Armbrust ganz normal.
@@ -92,8 +92,8 @@ ausgenommen und keine Waffen. Modelle: `python3 tools/models/ingredients.py`.
 | Molten Core | Ecken Trial Keys, oben/unten Lavaeimer, links/rechts Netherite-Schrott, Mitte Heavy Core |
 | Molten Netherite | Ecken Lavaeimer, oben/unten Rib Armor Trim, links/rechts Netherite, Mitte Netherstern |
 | Essence of Time | Ecken Bergungskompass, oben/unten verzauberter Goldapfel, links/rechts Netherite, Mitte Uhr |
-| Northstar | Ecken Seelaternen, oben/unten Netherite, links Tide Trim, rechts Flow Trim, Mitte Netherstern |
-| Storm Core | Ecken Blitzableiter, oben/unten Ominous Trial Key, links/rechts Netherite, Mitte Heavy Core |
+| Northstar | Ecken Blaueis, oben/unten Netherite, links/rechts Tide Trim, Mitte Netherstern |
+| Storm Core | Ecken Kupferblöcke, oben/unten Ominous Trial Key, links/rechts Netherite, Mitte Heavy Core |
 | Tidal Heart | Ecken Nautilusschalen, oben/unten Wassereimer, links/rechts Netherite, Mitte Herz des Meeres |
 
 ## Namensschild beim Schleichen

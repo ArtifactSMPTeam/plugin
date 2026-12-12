@@ -63,38 +63,38 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
 
     /** Wie die Waffe auf dem Altar sitzt (zum Modell passend; Vorne = zum Spieler). */
     private record Style(double ox, double oy, double oz, float rx, float ry, float rz, float scale, double bob,
-                         double labelY, Color color, String particle) {
+                         double labelY, Color color, String particle, float spin, double barrierY) {
     }
 
     private static final Map<WeaponType, Style> STYLES = new HashMap<>();
 
     static {
-        STYLES.put(WeaponType.BLUTMOND_KATANA, new Style(0, 1.75, 0, 0, 0, -135, 2.0f, 0.0, 3.35, Color.fromRGB(230, 25, 55), "DUST"));
-        STYLES.put(WeaponType.DRAGONS_CROSSBOW, new Style(0, 1.25, -0.15, 0, 0, -45, 1.6f, 0.06, 3.1, Color.fromRGB(255, 122, 26), "FLAME"));
-        STYLES.put(WeaponType.DONNERHAMMER, new Style(0, 1.6, 0, 90, 0, -45, 1.9f, 0.0, 3.2, Color.fromRGB(100, 210, 255), "ELECTRIC_SPARK"));   // liegt auf dem Amboss
-        STYLES.put(WeaponType.SHADOW_BLADE, new Style(0, 1.25, 0, 0, 0, -45, 1.8f, 0.08, 3.15, Color.fromRGB(150, 60, 230), "PORTAL"));
-        STYLES.put(WeaponType.POSEIDONS_TRIDENT, new Style(0, 1.72, 0, 0, 0, -135, 2.3f, 0.0, 3.6, Color.fromRGB(63, 182, 232), "BUBBLE_POP"));   // steckt kopfueber im Podest
-        STYLES.put(WeaponType.BERGSPALTER, new Style(0, 1.95, 0, 0, 0, -135, 2.0f, 0.0, 3.3, Color.fromRGB(255, 140, 26), "LAVA"));
-        STYLES.put(WeaponType.CHRONOS_ZEPTER, new Style(0, 1.6, 0, 0, 0, 45, 2.0f, 0.07, 3.4, Color.fromRGB(255, 213, 79), "END_ROD"));
-        STYLES.put(WeaponType.FROST_SCYTHE, new Style(0, 1.6, 0, 0, 0, 45, 2.0f, 0.0, 3.35, Color.fromRGB(179, 229, 252), "SNOWFLAKE"));   // steckt im Eisblock
+        STYLES.put(WeaponType.BLUTMOND_KATANA, new Style(0.054, 1.75, 0, 0f, 0f, -135f, 2.0f, 0.0, 3.35, Color.fromRGB(230, 25, 55), "DUST", 0f, 2.2));
+        STYLES.put(WeaponType.DRAGONS_CROSSBOW, new Style(0, 1.35, -0.15, 0f, 0f, 45f, 1.6f, 0.06, 3.1, Color.fromRGB(255, 122, 26), "FLAME", 0f, 1.4));
+        STYLES.put(WeaponType.DONNERHAMMER, new Style(0, 1.95, 0, 0f, 0f, 45f, 1.7f, 0.07, 3.35, Color.fromRGB(255, 213, 79), "ELECTRIC_SPARK", 1.5f, 1.95));
+        STYLES.put(WeaponType.SHADOW_BLADE, new Style(0, 1.45, 0, 0f, 0f, -135f, 1.8f, 0.08, 3.15, Color.fromRGB(150, 60, 230), "PORTAL", 2f, 1.4));
+        STYLES.put(WeaponType.POSEIDONS_TRIDENT, new Style(0, 1.72, 0, 0f, 0f, -135f, 2.3f, 0.0, 3.6, Color.fromRGB(63, 182, 232), "BUBBLE_POP", 1.0f, 1.95));
+        STYLES.put(WeaponType.BERGSPALTER, new Style(0, 1.95, 0, 0f, 0f, -135f, 2.0f, 0.0, 3.3, Color.fromRGB(255, 140, 26), "LAVA", 0f, 2.4));
+        STYLES.put(WeaponType.CHRONOS_ZEPTER, new Style(0, 1.6, 0, 0f, 0f, 45f, 2.0f, 0.07, 3.4, Color.fromRGB(255, 213, 79), "END_ROD", 0f, 1.75));
+        STYLES.put(WeaponType.FROST_SCYTHE, new Style(0, 1.45, 0, 0f, 0f, 45f, 2.0f, 0.0, 3.35, Color.fromRGB(179, 229, 252), "SNOWFLAKE", 0f, 1.9));
     }
 
     /** Bewegliches Teil (eigenes Modell smp:altar_<waffe>_<part>), kreist/schwebt/dreht sich. Werte pro Tick (Grad). */
     private record Mover(String part, int count, float cx, float cz, float radius, float height, float heightStep,
-                         float speed, float spin, float bob, float scale, float tilt) {
+                         float speed, float spin, float bob, float scale, float tilt, float rise, float range) {
     }
 
     private static final Map<WeaponType, List<Mover>> MOVERS = new HashMap<>();
 
     static {
-        MOVERS.put(WeaponType.BLUTMOND_KATANA, List.of(new Mover("moon", 1, 0f, -1.3f, 0f, 2.3f, 0f, 0f, 0f, 0.12f, 1f, 0f), new Mover("crystal", 3, 0f, 0f, 1.15f, 1.55f, 0.12f, 1.5f, 4f, 0.1f, 1f, 0f)));
-        MOVERS.put(WeaponType.DRAGONS_CROSSBOW, List.of(new Mover("rock", 3, 0f, 0.2f, 1.45f, 1.0f, 0.35f, 1.2f, 3f, 0.1f, 1f, 20f), new Mover("ember", 4, 0f, 0f, 0.6f, 0.45f, 0.15f, -3f, 8f, 0.15f, 1f, 0f)));
-        MOVERS.put(WeaponType.DONNERHAMMER, List.of(new Mover("orb", 2, 0f, 0f, 1.4f, 2.15f, 0.2f, 3f, 6f, 0.15f, 1f, 0f)));
-        MOVERS.put(WeaponType.SHADOW_BLADE, List.of(new Mover("shard", 5, 0f, 0f, 1.25f, 1.45f, 0.22f, 1.0f, 2f, 0.12f, 1f, 15f)));
-        MOVERS.put(WeaponType.POSEIDONS_TRIDENT, List.of(new Mover("ring", 1, 0f, 0f, 0f, 1.2f, 0f, 0f, 2f, 0.3f, 1f, 0f), new Mover("bubble", 3, 0f, 0f, 0.55f, 0.6f, 0.25f, 2f, 5f, 0.25f, 1f, 0f)));
-        MOVERS.put(WeaponType.BERGSPALTER, List.of(new Mover("rock", 4, 0f, 0f, 1.5f, 1.85f, 0.2f, 0.8f, 2f, 0.1f, 1f, 15f)));
-        MOVERS.put(WeaponType.CHRONOS_ZEPTER, List.of(new Mover("gear", 3, 0f, 0f, 1.2f, 1.85f, 0.4f, 1.2f, 5f, 0.08f, 1f, 0f)));
-        MOVERS.put(WeaponType.FROST_SCYTHE, List.of(new Mover("shard", 4, 0f, 0f, 1.35f, 1.75f, 0.2f, 1.0f, 3f, 0.12f, 1f, 10f)));
+        MOVERS.put(WeaponType.BLUTMOND_KATANA, List.of(new Mover("moon", 1, 0f, -1.3f, 0f, 2.3f, 0f, 0f, 0f, 0.12f, 1f, 0f, 0f, 1f), new Mover("crystal", 3, 0f, 0f, 1.15f, 1.55f, 0.12f, 1.5f, 4f, 0.1f, 1f, 0f, 0f, 1f)));
+        MOVERS.put(WeaponType.DRAGONS_CROSSBOW, List.of(new Mover("rock", 3, 0f, 0.2f, 1.45f, 1.0f, 0.35f, 1.2f, 3f, 0.1f, 1f, 20f, 0f, 1f), new Mover("ember", 4, 0f, 0f, 0.6f, 0.45f, 0.15f, -3f, 8f, 0.15f, 1f, 0f, 0f, 1f)));
+        MOVERS.put(WeaponType.DONNERHAMMER, List.of(new Mover("cloud", 1, 0f, 0f, 0f, 2.95f, 0f, 0f, 0.8f, 0.05f, 1f, 0f, 0f, 1f), new Mover("bolt", 2, 0f, 0f, 1.1f, 2.75f, 0f, 7f, 0f, 0.0f, 1f, 0f, 0f, 1f), new Mover("orb", 3, 0f, 0f, 1.06f, 1.85f, 0f, 2.5f, 6f, 0.1f, 1f, 0f, 0f, 1f)));
+        MOVERS.put(WeaponType.SHADOW_BLADE, List.of(new Mover("shard", 5, 0f, 0f, 1.25f, 1.45f, 0.22f, 1.0f, 2f, 0.12f, 1f, 15f, 0f, 1f), new Mover("ring", 1, 0f, 0f, 0f, 0.45f, 0f, 0f, 3f, 0.04f, 1f, 0f, 0f, 1f), new Mover("ring", 1, 0f, 0f, 0f, 1.45f, 0f, 0f, -4f, 0.08f, 0.55f, 25f, 0f, 1f)));
+        MOVERS.put(WeaponType.POSEIDONS_TRIDENT, List.of(new Mover("ring", 1, 0f, 0f, 0f, 1.2f, 0f, 0f, 2f, 0.35f, 1f, 0f, 0f, 1f), new Mover("ring", 1, 0f, 0f, 0f, 2.3f, 0f, 0f, -3f, 0.25f, 0.7f, 10f, 0f, 1f), new Mover("bubble", 8, 0f, 0f, 0.5f, 0.5f, 0f, 5f, 5f, 0f, 0.8f, 0f, 0.025f, 2.4f)));
+        MOVERS.put(WeaponType.BERGSPALTER, List.of(new Mover("rock", 4, 0f, 0f, 1.5f, 1.85f, 0.2f, 0.8f, 2f, 0.1f, 1f, 15f, 0f, 1f)));
+        MOVERS.put(WeaponType.CHRONOS_ZEPTER, List.of(new Mover("gear", 3, 0f, 0f, 1.2f, 1.85f, 0.4f, 1.2f, 5f, 0.08f, 1f, 0f, 0f, 1f)));
+        MOVERS.put(WeaponType.FROST_SCYTHE, List.of(new Mover("shard", 4, 0f, 0f, 1.35f, 1.75f, 0.2f, 1.0f, 3f, 0.12f, 1f, 10f, 0f, 1f)));
     }
 
     /** Eine Zutat: Vanilla-Material oder Zwischen-Item. */
@@ -108,7 +108,7 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
         String world;
         int x, y, z;
         float angle;           // Drehung in Grad (Vorderseite zum Spieler)
-        ItemDisplay base, item;
+        ItemDisplay base, item, barrier;
         final List<ItemDisplay> movers = new ArrayList<>();
         final Map<Lang, TextDisplay> labels = new java.util.EnumMap<>(Lang.class);
         Interaction hitbox;
@@ -332,6 +332,7 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
             d.setDisplayHeight(4f);
             d.setInterpolationDuration(4);
         });
+        if (!claimed(a.weapon)) spawnBarrier(a, w, g, s);
         for (Mover mv : MOVERS.getOrDefault(a.weapon, List.of())) {
             ItemStack part = new ItemStack(Material.PAPER);
             ItemMeta pm = part.getItemMeta();
@@ -374,11 +375,47 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
         });
     }
 
+    private boolean claimed(WeaponType t) {
+        int max = maxCrafts.getOrDefault(t, 1);
+        return max > 0 && crafts.getOrDefault(t, 0) >= max;
+    }
+
+    /** Durchsichtige Barriere in Waffenfarbe um die Waffe (verschwindet beim Schmieden). */
+    private void spawnBarrier(Altar a, World w, Location g, Style s) {
+        ItemStack model = new ItemStack(Material.PAPER);
+        ItemMeta mm = model.getItemMeta();
+        mm.setItemModel(NamespacedKey.fromString("smp:altar_" + a.weapon.id + "_barrier"));
+        model.setItemMeta(mm);
+        Vector3f pos = new Vector3f(0, (float) s.barrierY(), (float) s.oz());
+        yaw(a.angle + 180f).transform(pos);
+        a.barrier = w.spawn(g.clone(), ItemDisplay.class, d -> {
+            mark(d, a);
+            d.setItemStack(model);
+            d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
+            d.setTransformation(new Transformation(pos, yaw(a.angle), new Vector3f(1, 1, 1), new Quaternionf()));
+            d.setViewRange(1.5f);
+        });
+    }
+
+    private void breakBarrier(Altar a) {
+        if (a.barrier == null || !a.barrier.isValid()) return;
+        Location l = a.barrier.getLocation().add(0, STYLES.get(a.weapon).barrierY(), 0);
+        World w = l.getWorld();
+        Color c = STYLES.get(a.weapon).color();
+        w.spawnParticle(Particle.DUST, l, 80, 0.5, 0.8, 0.5, 0, new Particle.DustOptions(c, 1.6f));
+        w.spawnParticle(Particle.END_ROD, l, 25, 0.4, 0.7, 0.4, 0.08);
+        w.playSound(l, Sound.BLOCK_GLASS_BREAK, 1.2f, 0.8f);
+        w.playSound(l, Sound.BLOCK_AMETHYST_BLOCK_BREAK, 1.2f, 0.7f);
+        a.barrier.remove();
+        a.barrier = null;
+    }
+
     /** Position/Drehung eines beweglichen Teils zum Zeitpunkt t (Spiel-Ticks). */
     private Transformation moverTransform(Altar a, Mover mv, int i, int t) {
         double th = Math.toRadians(i * 360.0 / mv.count() + mv.speed() * t);
         Vector3f pos = new Vector3f((float) (mv.cx() + mv.radius() * Math.cos(th)),
-                (float) (mv.height() + i * mv.heightStep() + mv.bob() * Math.sin(t * 0.1 + i)),
+                (float) (mv.height() + i * mv.heightStep() + mv.bob() * Math.sin(t * 0.1 + i)
+                        + (mv.rise() > 0 ? (t * mv.rise() + i * mv.range() / mv.count()) % mv.range() : 0)),
                 (float) (mv.cz() + mv.radius() * Math.sin(th)));
         yaw(a.angle + 180f).transform(pos);
         Quaternionf rot = yaw(a.angle).rotateY((float) Math.toRadians(mv.spin() * t + i * 37))
@@ -391,7 +428,8 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
         a.movers.clear();
         for (TextDisplay td : a.labels.values()) if (td != null && td.isValid()) td.remove();
         a.labels.clear();
-        for (Entity e : new Entity[]{a.base, a.item, a.hitbox}) if (e != null && e.isValid()) e.remove();
+        for (Entity e : new Entity[]{a.base, a.item, a.hitbox, a.barrier}) if (e != null && e.isValid()) e.remove();
+        a.barrier = null;
         a.base = null;
         a.item = null;
         a.hitbox = null;
@@ -434,10 +472,10 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
                 }
             }
             if (!near) continue;
-            if (!a.busy && s.bob() > 0 && a.item != null && a.item.isValid() && tick % 2 == 0) {
+            if (!a.busy && (s.bob() > 0 || s.spin() != 0) && a.item != null && a.item.isValid() && tick % 2 == 0) {
                 a.item.setInterpolationDelay(0);
                 a.item.setInterpolationDuration(4);
-                a.item.setTransformation(itemTransform(a, s, s.bob() * Math.sin(tick * 0.08), 0));
+                a.item.setTransformation(itemTransform(a, s, s.bob() * Math.sin(tick * 0.08), s.spin() * tick * 2));
             }
             List<Mover> mvs = MOVERS.getOrDefault(a.weapon, List.of());
             int k = 0;
@@ -612,6 +650,7 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
 
     private void ritual(Player p, Altar a) {
         a.busy = true;
+        breakBarrier(a);
         Style s = STYLES.get(a.weapon);
         World w = a.hitbox.getWorld();
         Location g = a.hitbox.getLocation();
@@ -804,7 +843,7 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
                     return true;
                 }
                 save();
-                refreshLabels();
+                for (Altar a : altars.values()) if (a.spawned()) spawn(a);   // Barriere/Rezept wieder anzeigen
                 s.sendMessage(Component.text(Messages.t(l, "altar_reset"), NamedTextColor.GREEN));
             }
             default -> {

@@ -277,6 +277,31 @@ def a_stream(cols, faint_alpha=0):
     return fn
 
 
+def a_barrier(col, edge=False):
+    """Durchsichtige Barriere: Grundfarbe leicht deckend, wandernde Schimmer-Linien; Kante kraeftig."""
+    c = hx(col)
+
+    def fn(ph):
+        out = np.zeros((A, A, 4))
+        out[..., :3] = c
+        if edge:
+            out[..., :3] = c * 0.6 + 255 * 0.4
+            out[..., 3] = 220
+            return out
+        out[..., 3] = 55
+        d = (XA + YA + ph / (2 * math.pi) * A * 2) % 16
+        line = d < 1.5
+        out[line, :3] = c * 0.5 + 255 * 0.5
+        out[line, 3] = 120
+        hexs = ((XA % 8 == 0) | (YA % 8 == 0))
+        out[hexs, 3] = np.maximum(out[hexs, 3], 85)
+        return out
+    return fn
+
+
+BARRIER_COLORS = {}
+
+
 def a_clock(ph, seed=3):
     """Zifferblatt mit drehendem Zeiger."""
     a = np.zeros((A, A, 3)) + hx("#f3e3b0")
@@ -309,6 +334,11 @@ class Altar:
         parent: anderes Modell, dessen Texturen mitbenutzt werden (fuer bewegliche Teile)."""
         self.sgrid = 4 if len(static_tiles) <= 16 else 8
         self.agrid = 4 if len(anim_tiles) <= 16 else 8
+        if parent is None and name in BARRIER_COLORS:          # Barriere-Kacheln in Waffenfarbe
+            anim_tiles = dict(anim_tiles)
+            anim_tiles["barrier"] = a_barrier(BARRIER_COLORS[name])
+            anim_tiles["barrier_edge"] = a_barrier(BARRIER_COLORS[name], edge=True)
+            self.agrid = 4 if len(anim_tiles) <= 16 else 8
         assert len(static_tiles) <= 64 and len(anim_tiles) <= 64 and len(slow_tiles or {}) <= 16
         self.name = name
         self.mid = mid or ("altar_" + name)

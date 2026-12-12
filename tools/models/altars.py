@@ -17,6 +17,27 @@ from altarlib import (A, Altar, a_clock, a_glow, a_lava, a_pulse, a_sand, a_scul
 
 HQ = dict(stile=128, dens=(2.0, 1.0))      # hoehere Texturqualitaet
 
+import altarlib
+# Barriere um die Waffe (verschwindet beim Schmieden): Farbe und halbe Breite/Hoehe in Einheiten (16 = 1 Block)
+altarlib.BARRIER_COLORS.update({
+    "blutmond_katana": "#ff2a4a", "dragons_crossbow": "#ff7a1a", "donnerhammer": "#ffd54f", "shadow_blade": "#b388ff",
+    "poseidons_trident": "#4fc3f7", "bergspalter": "#ff9a3c", "chronos_zepter": "#ffe08a", "frost_scythe": "#b3e5fc"})
+BARRIER = {"blutmond_katana": (7, 12), "dragons_crossbow": (11, 13), "donnerhammer": (8, 15), "shadow_blade": (7, 10),
+           "poseidons_trident": (6, 20), "bergspalter": (10, 13), "chronos_zepter": (7, 14), "frost_scythe": (11, 16)}
+
+
+def barrier(a):
+    hw, hh = BARRIER[a.name]
+    b = a.part("barrier")
+    b.box(-hw, hw, -hh, hh, -hw, hw, "barrier", glow=6)
+    e = 0.35
+    for su in (-1, 1):                     # 12 Kanten
+        for sw in (-1, 1):
+            b.box(su * hw - e, su * hw + e, -hh, hh, sw * hw - e, sw * hw + e, "barrier_edge", glow=10)
+            b.box(-hw, hw, su * hh - e, su * hh + e, sw * hw - e, sw * hw + e, "barrier_edge", glow=10)
+            b.box(su * hw - e, su * hw + e, sw * hh - e, sw * hh + e, -hw, hw, "barrier_edge", glow=10)
+    return b
+
 ROOT = os.path.normpath(os.path.join(HERE, "..", "..", "resourcepack", "assets", "smp"))
 
 
@@ -143,48 +164,56 @@ def crossbow():
 
 # ------------------------------------------------------------------ Donnerhammer: Sturm-Amboss
 def hammer():
+    """Sturmturm: Kupfer-Plattform mit Runen, drei Tesla-Spulen mit Blitzkugeln, Gewitterwolke darueber."""
     a = Altar("donnerhammer", {
-        "bricks": lambda: t_bricks(["#6f7277", "#7b7e83", "#878a8f", "#93969b"], "#4a4c50", 51),
-        "deepslate": lambda: t_bricks(["#3a3b40", "#43444a", "#4c4d53"], "#26272b", 52, bw=8, bh=8),
-        "iron": lambda: t_metal(["#2c3036", "#363b42", "#41474f", "#4d545d"], 53, rivets="#7d8794"),
-        "copper": lambda: t_metal(["#4f9c8a", "#5aae9b", "#6bbfa9", "#3f8676"], 54),
-        "copper_new": lambda: t_metal(["#a8552f", "#c2653a", "#d77b4a", "#e8955f"], 55),
-        "banner": lambda: t_cloth(["#1a237e", "#283593", "#303f9f"], 56, stripe="#ffd54f"),
+        "deepslate": lambda: t_bricks2(["#2e2f34", "#36373d", "#3f4047", "#484950", "#52535a"], "#18191c", 52, bw=12, bh=12, chips=0.05),
+        "tiles": lambda: t_bricks2(["#3f8676", "#4f9c8a", "#5aae9b", "#6bbfa9"], "#2b5e53", 54, bw=16, bh=16, chips=0.04),
+        "iron": lambda: t_metal(["#2c3036", "#363b42", "#41474f", "#4d545d"], 53, rivets="#d4ad45"),
+        "copper": lambda: t_metal(["#4f9c8a", "#5aae9b", "#6bbfa9", "#3f8676"], 55),
+        "copper_new": lambda: t_metal(["#a8552f", "#c2653a", "#d77b4a", "#e8955f"], 56),
+        "brass": lambda: t_metal(["#7a5a12", "#9c7618", "#c19a26", "#e2bd3f"], 57),
+        "cloud": lambda: t_stone(["#3b3f4a", "#464b57", "#525866", "#5f6575", "#6d7385"], 58, 6, 0.25),
     }, {
-        "spark": lambda ph: a_spark(ph, 61),
-        "rune": lambda ph: a_glow("#0d47a1", "#64d2ff", ph, 62),
-        "storm": lambda ph: a_pulse(["#1a2a6c", "#24439a", "#3a6fd1", "#9fd9fb"], ph, 63),
-    })
-    a.box(-23, 23, 0, 3, -23, 23, "bricks")
-    a.box(-17, 17, 3, 5, -17, 17, "deepslate")
-    ring(a, 15, 13.8, 5, 5.3, "rune", glow=10)
-    a.box(-7, 7, 5, 14, -7, 7, "deepslate")
+        "spark": lambda ph: a_spark(ph, 61, lo="#5a4300", hi="#f2c200", bolt="#fffbe0"),
+        "rune": lambda ph: a_glow("#7a5a00", "#fff59d", ph, 62),
+        "storm": lambda ph: a_glow("#1a2a6c", "#9fd9fb", ph, 63, "veins"),
+        "bolt": lambda ph: a_glow("#fff176", "#ffffff", ph, 64, "full"),
+    }, **HQ)
+    a.disc(0, 0, 23, 0, 2, "deepslate")
+    ring(a, 20.5, 19.3, 2, 2.4, "rune", glow=12)
+    a.disc(0, 0, 15, 2, 5, "tiles")
+    ring(a, 15.6, 14.6, 2, 5.4, "brass")
+    # Mittelsaeule mit Blitzkern
+    a.box(-4.5, 4.5, 5, 12, -4.5, 4.5, "copper_new")
     for su in (-1, 1):
-        a.box(su * 7 - 0.1 * su, su * 7 + 0.15 * su, 6, 13, -1, 1, "rune", glow=12)
-        a.box(-1, 1, 6, 13, su * 7 - 0.1 * su, su * 7 + 0.15 * su, "rune", glow=12)
-    # Amboss
-    a.box(-6, 6, 14, 16, -5, 5, "iron")
-    a.box(-3, 3, 16, 19, -2.5, 2.5, "iron")
-    a.box(-9, 9, 19, 23, -4, 4, "iron")
-    a.box(9, 12, 20, 23, -2.5, 2.5, "iron")
-    a.box(12, 14, 21, 23, -1.5, 1.5, "iron")
-    # Blitzableiter
-    for su in (-1, 1):
-        for sw in (-1, 1):
-            cu, cw = su * 18, sw * 18
-            a.box(cu - 2.5, cu + 2.5, 3, 6, cw - 2.5, cw + 2.5, "copper_new")
-            a.box(cu - 1, cu + 1, 6, 32, cw - 1, cw + 1, "copper")
-            for hh in (12, 20, 28):
-                a.box(cu - 1.6, cu + 1.6, hh, hh + 1, cw - 1.6, cw + 1.6, "copper_new")
-            a.spike(cu, cw, 32, 6, 1.0, "spark", steps=3, r1=0.3, glow=15)
-    # Banner hinten
-    a.box(-6, 6, 5, 22, -20, -19.4, "banner")
-    a.box(-7, 7, 22, 23, -20.4, -19, "iron")
+        a.box(su * 4.5 - 0.1 * su, su * 4.5 + 0.15 * su, 6, 11, -1, 1, "rune", glow=13)
+        a.box(-1, 1, 6, 11, su * 4.5 - 0.1 * su, su * 4.5 + 0.15 * su, "rune", glow=13)
+    a.box(-6, 6, 12, 13.5, -6, 6, "iron")
+    a.box(-2.2, 2.2, 13.5, 16, -2.2, 2.2, "spark", glow=15)
+    # drei Tesla-Spulen
+    for k in range(3):
+        ang = math.radians(90 + k * 120)
+        cu, cw = 17 * math.cos(ang), 17 * math.sin(ang)
+        a.box(cu - 3, cu + 3, 2, 5, cw - 3, cw + 3, "iron")
+        a.box(cu - 1.2, cu + 1.2, 5, 27, cw - 1.2, cw + 1.2, "copper")
+        for hh in (9, 14, 19, 24):
+            a.disc(cu, cw, 3.0 - (hh - 9) * 0.06, hh, hh + 1.2, "copper_new", step=1.0, ring_inner=1.1)
+        a.box(cu - 2.6, cu + 2.6, 27, 31.5, cw - 2.6, cw + 2.6, "spark", glow=15)
+        a.box(cu - 3, cu + 3, 28.6, 29.6, cw - 3, cw + 3, "brass")
+    # bewegliche Teile: Gewitterwolke, Blitz, Funkenkugeln
+    cloud = a.part("cloud")
+    for u, h, w, r in ((0, 0, 0, 5), (-6, -0.5, 2, 4), (5, -0.5, -3, 4.2), (2, 1.5, 4, 3.5), (-3, 1.2, -4, 3.6), (7, 0.3, 4, 3)):
+        cloud.box(u - r, u + r, h - r * 0.6, h + r * 0.6, w - r, w + r, "cloud")
+    cloud.box(-6, 6, -3.3, -2.9, -5, 5, "storm", glow=12)
+    bolt = a.part("bolt")
+    pts = [(0, 0), (1.5, -3), (-1, -6), (1, -9), (-1.5, -12), (0.5, -15)]
+    for (u1, h1), (u2, h2) in zip(pts, pts[1:]):
+        bolt.box(min(u1, u2) - 0.35, max(u1, u2) + 0.35, h2, h1, -0.35, 0.35, "bolt", glow=15)
     orb = a.part("orb")
     orb.box(-1.3, 1.3, -1.3, 1.3, -1.3, 1.3, "spark", glow=15)
-    orb.box(-1.8, 1.8, -0.3, 0.3, -1.8, 1.8, "copper_new")
-    orb.box(-0.3, 0.3, -1.8, 1.8, -1.8, 1.8, "copper_new")
-    a.parts = [orb]
+    orb.box(-1.8, 1.8, -0.3, 0.3, -1.8, 1.8, "brass")
+    orb.box(-0.3, 0.3, -1.8, 1.8, -1.8, 1.8, "brass")
+    a.parts = [cloud, bolt, orb]
     return a
 
 
@@ -220,7 +249,12 @@ def shadow():
     sh.spike(0, 0, -3.5, 7, 1.3, "obsidian", steps=4, r1=0.3)
     sh.box(-1.45, -1.25, -2.5, 1.5, -0.4, 0.4, "rune", glow=12)
     sh.box(1.25, 1.45, -2.5, 1.5, -0.4, 0.4, "rune", glow=12)
-    a.parts = [sh]
+    rr = a.part("ring")
+    rr.disc(0, 0, 8.5, -0.35, 0.35, "rune", step=1.2, ring_inner=7.6, glow=13)
+    for k in range(6):
+        ang = k / 6 * 2 * math.pi
+        rr.box(8.0 * math.cos(ang) - 0.9, 8.0 * math.cos(ang) + 0.9, -0.6, 0.6, 8.0 * math.sin(ang) - 0.9, 8.0 * math.sin(ang) + 0.9, "void", glow=13)
+    a.parts = [sh, rr]
     return a
 
 
@@ -432,7 +466,7 @@ def main(root=ROOT):
     for fn in ALTARS:
         alt = fn()
         n = alt.write(root)
-        parts = getattr(alt, "parts", [])
+        parts = list(getattr(alt, "parts", [])) + [barrier(alt)]
         for prt in parts:
             prt.write(root)
         print(f"altar_{alt.name}: {n} Elemente, Teile: {', '.join(p.mid for p in parts)}")

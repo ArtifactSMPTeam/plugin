@@ -6,7 +6,7 @@
 #  Aenderungen: /artifact load, dann die Waffe neu geben (/artifact waffe give ...).
 # ===================================================================
 # Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann in backups/ gesichert)
-config_version: 8
+config_version: 9
 
 item:
   material: NETHERITE_SWORD
@@ -47,8 +47,8 @@ faehigkeiten:
     dash_ticks: 4           # weniger = schneller
     damage: 6.0
     description:
-      en: "You **dash 10 blocks** forward and deal **3 hearts** of damage to **every enemy in your path**."
-      de: "Du **dashst 10 Blöcke** nach vorn und fügst **allen Gegnern auf dem Weg 3 Herzen** Schaden zu."
+      en: "**Dash 10 blocks**: **3 hearts** to everyone in your path."
+      de: "**Dash 10 Blöcke**: **3 Herzen** für alle auf dem Weg."
   parade:
     name:
       en: "Parry"
@@ -58,8 +58,8 @@ faehigkeiten:
     duration: 5
     stun_ticks: 40
     description:
-      en: "Blocks **all damage** for **5 seconds**. Anyone who hits you during that time is **stunned for 2 s**."
-      de: "Blockt **5 Sekunden** lang **jeden Schaden**. Wer dich in dieser Zeit trifft, wird **2 Sek. betäubt**."
+      en: "**Blocks all damage** for **5 s**. Attackers are **stunned 2 s**."
+      de: "**Blockt jeden Schaden** für **5 Sek.** Angreifer: **2 Sek. betäubt**."
   blutmond_rausch:
     name:
       en: "Blood Moon Frenzy"
@@ -68,8 +68,8 @@ faehigkeiten:
     cooldown: 120
     duration: 8
     description:
-      en: "You get **Speed II** and **Haste III** for **8 seconds**."
-      de: "Du erhältst **Schnelligkeit II** und **Eile III** für **8 Sekunden**."
+      en: "**Speed II** + **Haste III** for **8 s**."
+      de: "**Schnelligkeit II** + **Eile III** für **8 Sek.**"
   bleeding:
     name:
       en: "Bleeding"
@@ -83,5 +83,5 @@ faehigkeiten:
     damage_per_level: 1.0   # Bonus pro Schritt und Bleeding-Stufe (Angriffsschaden)
     max_bonus: 0            # Obergrenze fuer den Bonus, 0 = keine
     description:
-      en: "Hits build a **combo** that breaks after **1 second** without a hit. Every **3 hits** in a row add **+1 attack damage per Bleeding level**. Bleeding rises one level every **4 player kills** (max **III**) and drops back to **I** when the katana is dropped."
-      de: "Treffer bauen eine **Combo** auf, die nach **1 Sekunde** ohne Treffer abbricht. Alle **3 Treffer** in Folge gibt es **+1 Angriffsschaden pro Bleeding-Stufe**. Bleeding steigt alle **4 Spieler-Kills** um eine Stufe (max. **III**) und fällt beim **Fallenlassen** auf **I** zurück."
+      en: "Every **3 hits in a row**: **+1 damage per level**. **+1 level per 4 kills** (max **III**), back to **I** when dropped."
+      de: "Alle **3 Treffer in Folge**: **+1 Schaden pro Stufe**. **+1 Stufe pro 4 Kills** (max **III**), beim Wegwerfen **I**."

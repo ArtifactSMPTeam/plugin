@@ -8,7 +8,7 @@
 #  Aenderungen: /artifact load, dann die Waffe neu geben (/artifact waffe give ...).
 # ===================================================================
 # Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann in backups/ gesichert)
-config_version: 5
+config_version: 6
 
 item:
   material: CROSSBOW
@@ -37,8 +37,8 @@ faehigkeiten:
     damage: 4.0             # 2 Herzen, ignoriert Ruestung
     speed: 3.15
     description:
-      en: "Shoots a **fire arrow** that deals **2 hearts** of damage **through armor** and sets the target on fire."
-      de: "Schießt einen **Feuerpfeil**, der **2 Herzen** Schaden **durch Rüstung** macht und das Ziel anzündet."
+      en: "**Fire arrow**: **2 hearts** through armor, sets on fire."
+      de: "**Feuerpfeil**: **2 Herzen** durch Rüstung, zündet an."
   meteor:
     name:
       en: "Meteor"
@@ -55,8 +55,8 @@ faehigkeiten:
     lava_chance: 0.08
     fire_chance: 0.4
     description:
-      en: "Fires a **meteor** that explodes on impact: **4 hearts** of damage **through armor** in a **3 block** radius, sets everyone on fire and turns the ground into **magma, netherrack, obsidian and lava**."
-      de: "Schießt einen **Meteor**, der beim Aufprall explodiert: **4 Herzen** Schaden **durch Rüstung** im Umkreis von **3 Blöcken**, alle brennen und der Boden wird zu **Magma, Netherrack, Obsidian und Lava**."
+      en: "**Meteor**: **4 hearts** through armor (3 blocks), fire, **lava ground**."
+      de: "**Meteor**: **4 Herzen** durch Rüstung (3 Blöcke), Feuer, **Lavaboden**."
   hoellenfeuer:
     name:
       en: "Hellfire"
@@ -64,8 +64,8 @@ faehigkeiten:
     seconds: 3
     damage_per_second: 1.0
     description:
-      en: "All your arrows set targets on fire for **3 seconds** - this fire **ignores Fire Resistance**."
-      de: "Alle deine Pfeile setzen Ziele **3 Sekunden** in Brand - dieses Feuer **ignoriert Feuerresistenz**."
+      en: "Arrows burn **3 s** - even with **Fire Resistance**."
+      de: "Pfeile brennen **3 Sek.** - auch bei **Feuerresistenz**."
   ueberhitzung:
     name:
       en: "Overheat"
@@ -73,5 +73,5 @@ faehigkeiten:
     shots: 5
     seconds: 10
     description:
-      en: "After **5 shots** (fire arrows included) the crossbow **overheats** and can't be used for **10 seconds**."
-      de: "Nach **5 Schüssen** (Feuerpfeile zählen mit) **überhitzt** die Armbrust und ist **10 Sekunden** gesperrt."
+      en: "After **5 shots** it **overheats** for **10 s**."
+      de: "Nach **5 Schüssen** **überhitzt** sie für **10 Sek.**"
