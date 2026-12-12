@@ -8,7 +8,7 @@
 #  Aenderungen: /artifact load, dann die Waffe neu geben (/artifact waffe give ...).
 # ===================================================================
 # Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann in backups/ gesichert)
-config_version: 8
+config_version: 9
 
 item:
   material: TRIDENT
@@ -75,12 +75,3 @@ faehigkeiten:
     description:
       en: "In water **Loyalty V** turns into **Riptide IV**: right click launches you through the water. On land it is **Loyalty V** again."
       de: "Im Wasser wird aus **Loyalty V** **Riptide IV**: Rechtsklick schleudert dich durchs Wasser. An Land ist es wieder **Loyalty V**."
-  meeresgunst:
-    name:
-      en: "Favor of the Sea"
-      de: "Meeresgunst"
-    rain_counts: false      # true = auch im Regen
-    dolphins_grace: false   # true = zusaetzlich Dolphin's Grace (sehr schnell)
-    description:
-      en: "While you are **in water** with the trident in your main hand you get **Conduit Power**."
-      de: "Solange du **im Wasser** bist und den Dreizack in der Haupthand hältst, hast du **Meereskraft**."

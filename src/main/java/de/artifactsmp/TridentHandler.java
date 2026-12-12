@@ -95,12 +95,6 @@ public final class TridentHandler extends BaseHandler implements Listener {
             ItemStack hand = p.getInventory().getItemInMainHand();
             if (plugin.items().identify(hand) != type) continue;
             updateMode(p, hand);
-            if (!enabled("meeresgunst")) continue;
-            if (!p.isInWater() && !(flag("meeresgunst", "rain_counts", false) && p.isInRain())) continue;
-            p.addPotionEffect(new PotionEffect(PotionEffectType.CONDUIT_POWER, 60, 0, true, false, true));
-            if (flag("meeresgunst", "dolphins_grace", false)) {
-                p.addPotionEffect(new PotionEffect(PotionEffectType.DOLPHINS_GRACE, 60, 0, true, false, true));
-            }
         }
     }
 
