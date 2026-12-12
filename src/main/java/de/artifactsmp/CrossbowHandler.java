@@ -48,6 +48,7 @@ public final class CrossbowHandler extends BaseHandler implements Listener {
     private final NamespacedKey arrowKey;
     private final Map<UUID, BukkitTask> burns = new HashMap<>();
     private final Map<UUID, Long> lastShot = new HashMap<>();
+    private final Map<UUID, Integer> heat = new HashMap<>();
     private final Set<BlockDisplay> meteors = new HashSet<>();
 
     public CrossbowHandler(ArtifactSMP plugin) {
@@ -58,7 +59,7 @@ public final class CrossbowHandler extends BaseHandler implements Listener {
     /** Rechtsklick schiesst den Feuerpfeil, solange er bereit ist - sonst laedt die Armbrust ganz normal. */
     @Override
     public boolean blocksVanillaUse(Player p, Trigger t, ItemStack item) {
-        if (!is(t, "feuerpfeil", Trigger.RIGHT_CLICK) || charged(item)) return false;
+        if (!is(t, "feuerpfeil", Trigger.RIGHT_CLICK) || charged(item) || p.hasCooldown(item)) return false;
         Long last = lastShot.get(p.getUniqueId());           // doppeltes Klick-Event direkt nach dem Schuss
         return readyQuiet(p, "feuerpfeil") || (last != null && System.currentTimeMillis() - last < 400);
     }
@@ -71,7 +72,7 @@ public final class CrossbowHandler extends BaseHandler implements Listener {
     @Override
     public void onTrigger(Player p, Trigger t, ItemStack item) {
         if (is(t, "feuerpfeil", Trigger.RIGHT_CLICK)) {
-            if (readyQuiet(p, "feuerpfeil") && !charged(item)) fireArrow(p);
+            if (readyQuiet(p, "feuerpfeil") && !charged(item) && !p.hasCooldown(item)) fireArrow(p);
         } else if (is(t, "meteor", Trigger.SWAP_HANDS)) {
             meteor(p);
         }
@@ -79,8 +80,28 @@ public final class CrossbowHandler extends BaseHandler implements Listener {
 
     // ------------------------------------------------------------------ Feuerpfeil
 
+    /** Ueberhitzung: nach X Schuessen (normal + Feuerpfeil) ist die Armbrust Y Sekunden gesperrt. */
+    private void addHeat(Player p, ItemStack bow) {
+        if (!enabled("ueberhitzung") || bow == null) return;
+        int max = Math.max(1, intv("ueberhitzung", "shots", 5));
+        int n = heat.merge(p.getUniqueId(), 1, Integer::sum);
+        if (n >= max) {
+            heat.remove(p.getUniqueId());
+            int secs = Math.max(1, intv("ueberhitzung", "seconds", 10));
+            Bukkit.getScheduler().runTask(plugin, () -> p.setCooldown(bow, secs * 20));
+            p.sendActionBar(net.kyori.adventure.text.Component.text(msg(p, "overheated", secs), net.kyori.adventure.text.format.NamedTextColor.RED));
+            Fx.sound(p.getLocation(), Sound.BLOCK_FIRE_EXTINGUISH, 1f, 0.7f);
+            Fx.sound(p.getLocation(), Sound.BLOCK_LAVA_EXTINGUISH, 0.8f, 1.2f);
+            Fx.particle("LARGE_SMOKE", p.getEyeLocation().add(p.getLocation().getDirection().multiply(0.6)), 20, 0.2, 0.2, 0.2, 0.03);
+        } else {
+            p.sendActionBar(net.kyori.adventure.text.Component.text(msg(p, "heat_bar", n, max),
+                    n >= max - 1 ? net.kyori.adventure.text.format.NamedTextColor.GOLD : net.kyori.adventure.text.format.NamedTextColor.YELLOW));
+        }
+    }
+
     private void fireArrow(Player p) {
         start(p, "feuerpfeil", 10);
+        addHeat(p, p.getInventory().getItemInMainHand());
         lastShot.put(p.getUniqueId(), System.currentTimeMillis());
         Vector v = p.getEyeLocation().getDirection().multiply(num("feuerpfeil", "speed", 3.15));
         Arrow a = p.launchProjectile(Arrow.class, v);
@@ -140,6 +161,7 @@ public final class CrossbowHandler extends BaseHandler implements Listener {
         Entity proj = e.getProjectile();
         proj.getPersistentDataContainer().set(arrowKey, PersistentDataType.INTEGER, NORMAL);
         if (proj instanceof Projectile pr) trail(pr, false);
+        addHeat((Player) e.getEntity(), e.getBow());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

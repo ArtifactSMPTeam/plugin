@@ -387,15 +387,22 @@ class Altar:
         return [round(v * 16 / atlas, 4) for v in (x0, y0, x0 + tile, y0 + tile)]
 
     def _uv(self, face, f, t, tex, kind):
+        """Weltausgerichtete UVs: gleiche Texelgroesse auf allen Flaechen, Muster laeuft ueber Kanten weiter
+        (keine gestauchten/gestreckten Pixel)."""
         wx, wy, wz = t[0] - f[0], t[1] - f[1], t[2] - f[2]
-        w, h = {"north": (wx, wy), "south": (wx, wy), "east": (wz, wy), "west": (wz, wy),
-                "up": (wx, wz), "down": (wx, wz)}[face]
+        # Breite, Hoehe und Ursprung der Flaeche in Modelleinheiten (v von oben gezaehlt)
+        w, h, a, b = {"north": (wx, wy, -t[0], -t[1]), "south": (wx, wy, f[0], -t[1]),
+                      "east": (wz, wy, -t[2], -t[1]), "west": (wz, wy, f[2], -t[1]),
+                      "up": (wx, wz, f[0], f[2]), "down": (wx, wz, f[0], -t[2])}[face]
         tile, atlas, pos, dens = self._tile(tex, kind)          # dens = Texel pro Einheit
-        cw, ch = max(1, min(tile, round(w * dens))), max(1, min(tile, round(h * dens)))
-        ox = int(self.rng.integers(0, tile - cw + 1))
-        oy = int(self.rng.integers(0, tile - ch + 1))
+        cw, ch = min(tile, w * dens), min(tile, h * dens)
+        ox, oy = (a * dens) % tile, (b * dens) % tile
+        if ox + cw > tile:
+            ox = max(0.0, tile - cw)
+        if oy + ch > tile:
+            oy = max(0.0, tile - ch)
         x0, y0 = pos[0] * tile + ox, pos[1] * tile + oy
-        return [round(v * 16 / atlas, 4) for v in (x0, y0, x0 + cw, y0 + ch)]
+        return [round(v * 16 / atlas, 5) for v in (x0, y0, x0 + cw, y0 + ch)]
 
     # ---------- Formen
     def path(self, pts, size, tex, glow=0, reverse=False):

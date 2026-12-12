@@ -104,6 +104,8 @@ public final class Messages {
         put("reloaded_items", " - {0} weapons in inventories updated", " - {0} Waffen in Inventaren aktualisiert");
         put("reloaded_pack", " - Resource pack: {0}", " - Resourcepack: {0}");
         put("reloaded_sent", " - new pack sent to {0} players", " - neues Pack an {0} Spieler gesendet");
+        put("heat_bar", "🔥 Heat {0}/{1}", "🔥 Hitze {0}/{1}");
+        put("overheated", "Overheated! Cooling down for {0}s", "Überhitzt! {0}s abkühlen");
         put("altar_recipe", "Recipe", "Rezept");
         put("altar_missing", "You are still missing ingredients (they must be in your inventory).", "Dir fehlen noch Zutaten (sie müssen im Inventar sein).");
         put("altar_hint", "Right-click with all ingredients in your inventory to forge it.", "Rechtsklick mit allen Zutaten im Inventar, um sie zu schmieden.");

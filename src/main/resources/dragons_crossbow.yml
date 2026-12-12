@@ -8,7 +8,7 @@
 #  Aenderungen: /artifact load, dann die Waffe neu geben (/artifact waffe give ...).
 # ===================================================================
 # Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann in backups/ gesichert)
-config_version: 4
+config_version: 5
 
 item:
   material: CROSSBOW
@@ -66,3 +66,12 @@ faehigkeiten:
     description:
       en: "All your arrows set targets on fire for **3 seconds** - this fire **ignores Fire Resistance**."
       de: "Alle deine Pfeile setzen Ziele **3 Sekunden** in Brand - dieses Feuer **ignoriert Feuerresistenz**."
+  ueberhitzung:
+    name:
+      en: "Overheat"
+      de: "Überhitzung"
+    shots: 5
+    seconds: 10
+    description:
+      en: "After **5 shots** (fire arrows included) the crossbow **overheats** and can't be used for **10 seconds**."
+      de: "Nach **5 Schüssen** (Feuerpfeile zählen mit) **überhitzt** die Armbrust und ist **10 Sekunden** gesperrt."
