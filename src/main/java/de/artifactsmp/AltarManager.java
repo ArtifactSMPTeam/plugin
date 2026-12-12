@@ -111,7 +111,11 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
                 new Mover("orb", 1, 0.79f, -0.125f, 0.28f, 2.75f, 0f, -5f, -6f, 0.06f, 0.8f, 0f, 0f, 1f),
                 new Mover("eye", 1, 0f, 0f, 0f, 2.85f, 0f, 0f, 0f, 0.08f, 1f, 90f, 0f, 1f)));
         MOVERS.put(WeaponType.POSEIDONS_TRIDENT, List.of(new Mover("ring", 1, 0f, 0f, 0f, 1.2f, 0f, 0f, 2f, 0.35f, 1f, 0f, 0f, 1f), new Mover("ring", 1, 0f, 0f, 0f, 2.3f, 0f, 0f, -3f, 0.25f, 0.7f, 10f, 0f, 1f), new Mover("bubble", 8, 0f, 0f, 0.5f, 0.5f, 0f, 5f, 5f, 0f, 0.8f, 0f, 0.025f, 2.4f)));
-        MOVERS.put(WeaponType.BERGSPALTER, List.of(new Mover("rock", 4, 0f, 0f, 1.5f, 1.85f, 0.2f, 0.8f, 2f, 0.1f, 1f, 15f, 0f, 1f)));
+        MOVERS.put(WeaponType.BERGSPALTER, List.of(new Mover("rock", 4, 0f, 0f, 1.5f, 1.85f, 0.2f, 0.8f, 2f, 0.1f, 1f, 15f, 0f, 1f),
+                new Mover("drip", 2, 0f, 0.6094f, 0f, 0.1875f, 0f, 0f, 0f, 0f, 1f, 0f, -0.012f, 0.375f),
+                new Mover("drip", 2, 0f, 0.4844f, 0f, 0.5625f, 0f, 0f, 0f, 0f, 1f, 0f, -0.012f, 0.375f),
+                new Mover("drip", 2, 0f, 0.4219f, 0f, 0.9375f, 0f, 0f, 0f, 0f, 1f, 0f, -0.012f, 0.375f),
+                new Mover("drip", 2, 0f, 0.2969f, 0f, 1.3125f, 0f, 0f, 0f, 0f, 1f, 0f, -0.012f, 0.1875f)));
         MOVERS.put(WeaponType.CHRONOS_ZEPTER, List.of(new Mover("gear", 3, 0f, 0f, 1.2f, 1.85f, 0.4f, 1.2f, 5f, 0.08f, 1f, 0f, 0f, 1f),
                 // Uhrzeiger auf dem Zifferblatt: ticken in Schritten (phase = Startstellung in Grad im Uhrzeigersinn)
                 new Mover("hand_s", 1, 0f, 0f, 0f, 0.3f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 1f, 0f),
@@ -478,11 +482,12 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
         double th = Math.toRadians(deg);
         Vector3f pos = new Vector3f((float) (mv.cx() + mv.radius() * Math.cos(th)),
                 (float) (mv.height() + i * mv.heightStep() + mv.bob() * Math.sin(t * 0.1 + i)
-                        + (mv.rise() > 0 ? (t * mv.rise() + i * mv.range() / mv.count()) % mv.range() : 0)),
+                        + (mv.rise() != 0 ? (((t * mv.rise() + i * mv.range() / mv.count()) % mv.range()) + mv.range()) % mv.range() : 0)),
                 (float) (mv.cz() + mv.radius() * Math.sin(th)));
         yaw(a.angle + 180f).transform(pos);
         boolean radial = mv.speed() == 0 && mv.spin() == 0 && mv.radius() > 0;
         double yawDeg = radial ? -deg : mv.spin() * t + i * 37;
+        if (mv.part().equals("drip")) yawDeg = 0;          // Lavatropfen bleiben flach vor der Lava
         if (mv.part().startsWith("hand")) {
             // Uhrzeiger: Sekundenzeiger springt jede Sekunde 6 Grad, der kurze alle 10 Sekunden (im Uhrzeigersinn = negativ)
             int step = mv.part().equals("hand_s") ? 20 : 200;
@@ -656,9 +661,12 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
                         }
                         continue;
                     }
+                    Transformation nt = moverTransform(a, mv, i, tick * 2);
+                    // faellt ein Teil nach unten und springt wieder nach oben: ohne Uebergang (sonst sieht man es hochfliegen)
+                    boolean jump = mv.rise() < 0 && nt.getTranslation().y > d.getTransformation().getTranslation().y + 0.01f;
                     d.setInterpolationDelay(0);
-                    d.setInterpolationDuration(2);
-                    d.setTransformation(moverTransform(a, mv, i, tick * 2));
+                    d.setInterpolationDuration(jump ? 0 : 2);
+                    d.setTransformation(nt);
                 }
             }
             if (tick % 5 == 0) ambient(a, s, g);

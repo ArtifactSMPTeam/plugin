@@ -320,7 +320,9 @@ def bergspalter():
         "deepslate": lambda: t_bricks2(["#33302f", "#3e3a3b", "#4a4647", "#55514f"], "#1c1a1a", 114, bw=8, bh=8),
     }, {
         "magma": lambda ph: a_glow("#5a1a08", "#ff8c1a", ph, 122, "veins"),
-    }, extra={"lava": dict(fn=x_lava(64, 32, 121, flow=(0, 2), crust=0.2), size=64, frames=32, frametime=2, interpolate=True)}, **HQ)
+    }, extra={"lava": dict(fn=x_lava(64, 32, 121, flow=(0, 2), crust=0.1,
+                                     cols=["#7a1a04", "#b0300a", "#d9480c", "#f06a12", "#ff8c1a", "#ffab2e", "#ffc94a", "#ffe27a", "#fff3b0"]),
+                            size=64, frames=32, frametime=2, interpolate=True)}, **HQ)
     a.disc(0, 0, 23, 0, 3, "cobble")
     for u1, u2, w1, w2 in ((-19, -12, 8, 15), (12, 20, -14, -6), (-5, 3, 15, 20)):
         a.box(u1, u2, 3, 3.3, w1, w2, "magma", glow=9)
@@ -342,7 +344,11 @@ def bergspalter():
     rock.box(-2, 2, -1.7, 1.7, -1.8, 1.8, "stone")
     rock.box(-1.4, 1.6, -2.2, 1.2, -1.2, 1.3, "granite")
     rock.box(-2.05, 2.05, -0.3, 0.3, -1.85, 1.85, "magma", glow=12)
-    a.parts = [rock]
+    # Lavatropfen: rutschen vor der Lava im Spalt nach unten (vom Plugin bewegt, laeuft auch ohne Textur-Animation)
+    drip = a.part("drip")
+    drip.box(-0.8, 0.8, -1.6, 1.6, -0.35, 0.35, "lava", glow=15)
+    drip.box(-0.5, 0.5, -2.4, -1.6, -0.3, 0.3, "lava", glow=15)
+    a.parts = [rock, drip]
     return a
 
 

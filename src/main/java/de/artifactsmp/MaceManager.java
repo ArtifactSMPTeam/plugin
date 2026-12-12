@@ -201,6 +201,7 @@ public final class MaceManager implements Listener {
         if (!(e.getDamager() instanceof Player p) || e.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
         ItemStack hand = p.getInventory().getItemInMainHand();
         if (!vanillaMace(hand)) return;
+        boolean vsPlayer = e.getEntity() instanceof Player;
         boolean smash = p.getFallDistance() > 1.5f;
         // Buff fuer normale Maces (nicht Mace #1, nicht Donnerhammer): Smash ignoriert einen Teil der Ruestung
         Integer nr = maceNumber(hand);
@@ -211,6 +212,8 @@ public final class MaceManager implements Listener {
         }
         int seconds = plugin.getConfig().getInt("mace.cooldown_seconds", 60);
         if (seconds <= 0) return;
+        // Abklingzeit nur im Kampf gegen Spieler: Mob-Treffer starten sie nicht und werden auch nicht abgeschwaecht
+        if (!vsPlayer && plugin.getConfig().getBoolean("mace.cooldown_players_only", true)) return;
         boolean counts = smash || "any".equalsIgnoreCase(plugin.getConfig().getString("mace.cooldown_on", "smash"));
         if (!counts) return;
         long now = System.currentTimeMillis();
