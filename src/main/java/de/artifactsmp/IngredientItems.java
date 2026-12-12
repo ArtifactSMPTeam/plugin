@@ -66,7 +66,7 @@ public final class IngredientItems implements Listener {
         def("shadow_essence", new String[]{"IRON_SPEAR", "STONE_SPEAR", "WOODEN_SPEAR"},
                 "Shadow Essence", "Schattenessenz", "<gradient:#b388ff:#311b92>",
                 "Darkness, bottled.", "Dunkelheit in einer Flasche.",
-                new String[]{"SCS", "PWP", "SCS"}, 'S', "NETHERITE_SCRAP", 'C', "RECOVERY_COMPASS", 'P', "PHANTOM_MEMBRANE", 'W', "WATER_BOTTLE");
+                new String[]{"SCS", "GPG", "SCS"}, 'S', "NETHERITE_SCRAP", 'C', "RECOVERY_COMPASS", 'G', "ENCHANTED_GOLDEN_APPLE", 'P', "PHANTOM_MEMBRANE");
         // Heavy Core Mitte, Netherite-Schrott links/rechts, Lavaeimer oben/unten, Trial Keys in den Ecken
         def("molten_core", new String[]{"DIAMOND_SPEAR", "GOLDEN_SPEAR", "IRON_SPEAR"},
                 "Molten Core", "Geschmolzener Kern", "<gradient:#ffb13b:#c41e3a>",

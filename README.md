@@ -92,7 +92,7 @@ ausgenommen und keine Waffen. Modelle: `python3 tools/models/ingredients.py`.
 | Item | Form |
 |---|---|
 | Blood Infused Netherite | Mitte: Kopf · Netherite · Kopf |
-| Shadow Essence | Ecken Netherite-Schrott, oben/unten Bergungskompass, links/rechts Phantomhaut, Mitte Wasserflasche |
+| Shadow Essence | Ecken Netherite-Schrott, oben/unten Bergungskompass, links/rechts Verzauberter Goldapfel, Mitte Phantomhaut |
 | Molten Core | Ecken Trial Keys, oben/unten Lavaeimer, links/rechts Netherite-Schrott, Mitte Heavy Core |
 | Molten Netherite | Ecken Lavaeimer, oben/unten Rib Armor Trim, links/rechts Netherite, Mitte Netherstern |
 | Essence of Time | Ecken Bergungskompass, oben/unten verzauberter Goldapfel, links/rechts Netherite, Mitte Uhr |
