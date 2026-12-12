@@ -234,6 +234,42 @@ def a_glow(col_lo, col_hi, ph, seed, pattern="runes"):
     return base
 
 
+def glow_tile(size, col_lo, col_hi, ph, seed, pattern="runes"):
+    """Wie a_glow, aber in beliebiger Groesse (fuer eigene, feinere Texturen)."""
+    yy, xx = np.mgrid[0:size, 0:size].astype(float)
+    n = noise(size, max(5, size // 6), seed)
+    if pattern == "runes":
+        m = ((xx % 8 < 1) & (yy % 16 > 3)) | ((yy % 8 < 1) & (xx % 16 > 4)) | (np.abs(n - 0.5) < 0.04)
+    elif pattern == "veins":
+        m = np.abs(n - 0.5) < 0.07
+    else:
+        m = np.ones_like(n, bool)
+    p = 0.55 + 0.45 * math.sin(ph)
+    base = mix(hx(col_lo) * 0.35, hx(col_lo), n * 0.5)
+    lit = mix(hx(col_lo), hx(col_hi), p * (0.6 + 0.4 * noise(size, 3, seed + 2)))
+    base = np.broadcast_to(base, (size, size, 3)).copy()
+    base[m] = lit[m]
+    return base
+
+
+def x_beam(col, core=True, size=16, frames=16):
+    """Leuchtstrahl (wie Leuchtfeuer): Kern fast deckend, Huelle durchsichtig; Streifen wandern nach oben."""
+    c = hx(col)
+    yy, xx = np.mgrid[0:size, 0:size].astype(float)
+
+    def fn(k):
+        out = np.zeros((size, size, 4))
+        wave = 0.5 + 0.5 * np.sin(2 * math.pi * ((yy + k) / size) * 2)
+        if core:
+            out[..., :3] = mix(c, np.array([255.0, 255.0, 255.0]), 0.35 + 0.25 * wave)
+            out[..., 3] = 200 + 40 * wave
+        else:
+            out[..., :3] = mix(c, np.array([255.0, 255.0, 255.0]), 0.15 * wave)
+            out[..., 3] = 55 + 30 * wave
+        return out
+    return fn
+
+
 def a_pulse(cols, ph, seed):
     v = noise(A, 6, seed) * 0.7 + 0.3 * (0.5 + 0.5 * np.sin(ph + noise(A, 3, seed + 1) * 4))
     return pal(np.clip(v, 0, 0.999), cols)
@@ -356,7 +392,7 @@ FACES = ("north", "south", "east", "west", "up", "down")
 
 
 class Altar:
-    def __init__(self, name, static_tiles, anim_tiles, mid=None, origin=(8, -16, 8), dens=(1.0, 0.5), parent=None,
+    def __init__(self, name, static_tiles, anim_tiles, mid=None, origin=(8, -16, 8), dens=(1.0, 1.0), parent=None,
                  stile=64, slow_tiles=None, slow_frametime=10, extra=None):
         """static_tiles: {name: fn() -> 64x64x3}, anim_tiles: {name: fn(ph) -> 32x32x3} (max 16 je Atlas).
         mid: Modellname (Standard altar_<name>), origin: wo (u,h,w)=0 im Modell liegt, dens: Texel pro Einheit,
@@ -576,7 +612,29 @@ class Altar:
         self._write_model(root, ns, mid, mid, display)
         return len(self.elements)
 
+    def _nudge(self):
+        """Gleich ausgerichtete Flaechen zweier Teile in derselben Ebene flimmern (Z-Fighting).
+        Spaetere Teile werden dort minimal (0.03) nach aussen geschoben."""
+        els = [e for e in self.elements if "rotation" not in e]
+        moved = 0
+        for i, a in enumerate(els):
+            for b in els[:i]:
+                for ax in range(3):
+                    o1, o2 = [k for k in range(3) if k != ax]
+                    ov = (min(a["to"][o1], b["to"][o1]) - max(a["from"][o1], b["from"][o1]) > 1e-4 and
+                          min(a["to"][o2], b["to"][o2]) - max(a["from"][o2], b["from"][o2]) > 1e-4)
+                    if not ov:
+                        continue
+                    if abs(a["to"][ax] - b["to"][ax]) < 1e-4 and a["to"][ax] + 0.03 <= 32:
+                        a["to"][ax] = round(a["to"][ax] + 0.03, 4)
+                        moved += 1
+                    if abs(a["from"][ax] - b["from"][ax]) < 1e-4 and a["from"][ax] - 0.03 >= -16:
+                        a["from"][ax] = round(a["from"][ax] - 0.03, 4)
+                        moved += 1
+        return moved
+
     def _write_model(self, root, ns, mid, tex, display):
+        self.nudged = self._nudge()
         model = {
             "texture_size": [64, 64],
             "textures": {"0": f"{ns}:item/{tex}", "1": f"{ns}:item/{tex}_anim", "particle": f"{ns}:item/{tex}",

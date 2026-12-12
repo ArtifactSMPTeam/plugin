@@ -70,6 +70,7 @@ genau so beim Gegner an (`ability_damage_pierces_armor`).
 (`/artifact altar remove <waffe>` alle Altäre dieser Waffe, `/artifact altar remove all` alle),
 `/artifact altar list` zeigt alle, `/artifact altar reset <waffe|all>` setzt den Schmiede-Zähler zurück (z. B. wenn eine Waffe verloren ging).
 Altäre sind fest: ein unsichtbarer, vergrößerter Shulker sorgt dafür, dass man nicht hindurchlaufen kann (abschaltbar mit `solid: false` in `altars.yml`).
+Jeder Altar hat einen Leuchtstrahl in seiner Farbe, der aus der Ferne den Weg zeigt und innerhalb von 16 Blöcken ausgeblendet wird (`beam.enabled`, `beam.hide_radius`, `beam.start_height`, `beam.view_range` in `altars.yml`).
 Rechtsklick auf den Altar zieht die Zutaten aus dem Inventar und schmiedet die Waffe (leere Eimer gibt es zurück),
 Schleichen + Rechtsklick zeigt das Rezept mit ✔/✘. Jede Waffe gibt es nur **einmal pro Server** (`max_crafts` in `altars.yml`).
 Artefakte zählen nie als normale Zutat. Modelle: `python3 tools/models/altars.py`.

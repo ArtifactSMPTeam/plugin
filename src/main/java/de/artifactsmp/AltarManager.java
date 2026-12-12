@@ -112,7 +112,10 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
                 new Mover("eye", 1, 0f, 0f, 0f, 2.85f, 0f, 0f, 0f, 0.08f, 1f, 90f, 0f, 1f)));
         MOVERS.put(WeaponType.POSEIDONS_TRIDENT, List.of(new Mover("ring", 1, 0f, 0f, 0f, 1.2f, 0f, 0f, 2f, 0.35f, 1f, 0f, 0f, 1f), new Mover("ring", 1, 0f, 0f, 0f, 2.3f, 0f, 0f, -3f, 0.25f, 0.7f, 10f, 0f, 1f), new Mover("bubble", 8, 0f, 0f, 0.5f, 0.5f, 0f, 5f, 5f, 0f, 0.8f, 0f, 0.025f, 2.4f)));
         MOVERS.put(WeaponType.BERGSPALTER, List.of(new Mover("rock", 4, 0f, 0f, 1.5f, 1.85f, 0.2f, 0.8f, 2f, 0.1f, 1f, 15f, 0f, 1f)));
-        MOVERS.put(WeaponType.CHRONOS_ZEPTER, List.of(new Mover("gear", 3, 0f, 0f, 1.2f, 1.85f, 0.4f, 1.2f, 5f, 0.08f, 1f, 0f, 0f, 1f)));
+        MOVERS.put(WeaponType.CHRONOS_ZEPTER, List.of(new Mover("gear", 3, 0f, 0f, 1.2f, 1.85f, 0.4f, 1.2f, 5f, 0.08f, 1f, 0f, 0f, 1f),
+                // Uhrzeiger auf dem Zifferblatt: ticken in Schritten (phase = Startstellung in Grad im Uhrzeigersinn)
+                new Mover("hand_s", 1, 0f, 0f, 0f, 0.3f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 1f, 0f),
+                new Mover("hand_m", 1, 0f, 0f, 0f, 0.31f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 1f, 240f)));
         MOVERS.put(WeaponType.FROST_SCYTHE, List.of(new Mover("shard", 4, 0f, 0f, 1.35f, 1.75f, 0.2f, 1.0f, 3f, 0.12f, 1f, 10f, 0f, 1f)));
     }
 
@@ -132,6 +135,7 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
         final Map<Lang, TextDisplay> labels = new java.util.EnumMap<>(Lang.class);
         Interaction hitbox;
         org.bukkit.entity.Shulker solid;   // unsichtbarer, fester Block: man kann nicht durch den Altar laufen
+        ItemDisplay beam;                  // Leuchtstrahl in den Himmel (in der Naehe ausgeblendet)
         boolean busy;
         int flashIdx = -1, flashLeft;   // Donnerhammer: gerade sichtbarer Blitz zwischen zwei Spulen
 
@@ -396,7 +400,44 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
             d.setResponsive(true);
         });
         if (cfg.getBoolean("solid", true)) a.solid = spawnSolid(a, w, g);
+        if (cfg.getBoolean("beam.enabled", true)) a.beam = spawnBeam(a, w, g);
         sweep(a);
+    }
+
+    /** Leuchtstrahl wie beim Leuchtfeuer: 1-Block-Modell, sehr hoch gestreckt, immer voll hell. */
+    private ItemDisplay spawnBeam(Altar a, World w, Location g) {
+        double base = cfg.getDouble("beam.start_height", 3.2);
+        float height = (float) Math.max(16, Math.min(512, w.getMaxHeight() + 64 - (g.getY() + base)));
+        ItemStack model = new ItemStack(Material.PAPER);
+        ItemMeta m = model.getItemMeta();
+        m.setItemModel(NamespacedKey.fromString("smp:altar_" + a.weapon.id + "_beam"));
+        model.setItemMeta(m);
+        return w.spawn(g.clone().add(0, base, 0), ItemDisplay.class, d -> {
+            mark(d, a);
+            d.setItemStack(model);
+            d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
+            d.setTransformation(new Transformation(new Vector3f(0, height / 2f, 0), yaw(a.angle), new Vector3f(1f, height, 1f), new Quaternionf()));
+            d.setBrightness(new Display.Brightness(15, 15));
+            d.setViewRange((float) cfg.getDouble("beam.view_range", 8.0));
+            d.setDisplayWidth(2f);
+            d.setDisplayHeight(height + 2f);
+        });
+    }
+
+    /** Strahl fuer Spieler in der Naehe (beam.hide_radius, Standard 16 Bloecke) ausblenden, fuer alle anderen zeigen. */
+    private void updateBeams() {
+        double r = cfg.getDouble("beam.hide_radius", 16.0);
+        for (Altar a : altars.values()) {
+            if (a.beam == null || !a.beam.isValid()) continue;
+            Location g = a.hitbox == null ? a.beam.getLocation() : a.hitbox.getLocation();
+            for (Player p : g.getWorld().getPlayers()) {
+                double dx = p.getLocation().getX() - g.getX(), dz = p.getLocation().getZ() - g.getZ();
+                double dy = p.getLocation().getY() - g.getY();
+                boolean close = dx * dx + dz * dz + dy * dy < r * r;
+                if (close && p.canSee(a.beam)) p.hideEntity(plugin, a.beam);
+                else if (!close && !p.canSee(a.beam)) p.showEntity(plugin, a.beam);
+            }
+        }
     }
 
     /** Unsichtbarer Shulker (vergroessert) als feste Kollision: SOLID_SIZE breit, oben auf SOLID_TOP Bloecken Hoehe. */
@@ -441,7 +482,13 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
                 (float) (mv.cz() + mv.radius() * Math.sin(th)));
         yaw(a.angle + 180f).transform(pos);
         boolean radial = mv.speed() == 0 && mv.spin() == 0 && mv.radius() > 0;
-        Quaternionf rot = yaw(a.angle).rotateY((float) Math.toRadians(radial ? -deg : mv.spin() * t + i * 37))
+        double yawDeg = radial ? -deg : mv.spin() * t + i * 37;
+        if (mv.part().startsWith("hand")) {
+            // Uhrzeiger: Sekundenzeiger springt jede Sekunde 6 Grad, der kurze alle 10 Sekunden (im Uhrzeigersinn = negativ)
+            int step = mv.part().equals("hand_s") ? 20 : 200;
+            yawDeg = -(Math.floor(t / (double) step) * 6 + mv.phase());
+        }
+        Quaternionf rot = yaw(a.angle).rotateY((float) Math.toRadians(yawDeg))
                 .rotateX((float) Math.toRadians(mv.tilt()));
         return new Transformation(pos, rot, new Vector3f(mv.scale(), mv.scale(), mv.scale()), new Quaternionf());
     }
@@ -460,6 +507,7 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
 
     /** Nach dem Schmieden: Teil liegt neben dem Altar auf dem Boden. k = laufende Nummer aller Teile. */
     private Transformation restTransform(Altar a, Mover mv, int k) {
+        if (mv.part().startsWith("hand")) return moverTransform(a, mv, 0, 0);   // Uhrzeiger bleiben auf dem Zifferblatt
         int total = 0;
         for (Mover m : MOVERS.getOrDefault(a.weapon, List.of())) total += m.count();
         double th = Math.toRadians(k * 360.0 / Math.max(1, total) + 23);
@@ -500,7 +548,7 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
 
     /** Gehoert dieses Entity zum aktuell gespawnten Satz des Altars? */
     private static boolean owned(Altar a, Entity e) {
-        if (e.equals(a.base) || e.equals(a.item) || e.equals(a.hitbox) || e.equals(a.solid)) return true;
+        if (e.equals(a.base) || e.equals(a.item) || e.equals(a.hitbox) || e.equals(a.solid) || e.equals(a.beam)) return true;
         if (a.movers.contains(e)) return true;
         return a.labels.containsValue(e);
     }
@@ -527,8 +575,9 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
         a.movers.clear();
         for (TextDisplay td : a.labels.values()) if (td != null && td.isValid()) td.remove();
         a.labels.clear();
-        for (Entity e : new Entity[]{a.base, a.item, a.hitbox, a.solid}) if (e != null && e.isValid()) e.remove();
+        for (Entity e : new Entity[]{a.base, a.item, a.hitbox, a.solid, a.beam}) if (e != null && e.isValid()) e.remove();
         a.solid = null;
+        a.beam = null;
         a.base = null;
         a.item = null;
         a.hitbox = null;
@@ -559,6 +608,7 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
     /** Alle 2 Ticks: Waffe schweben lassen, Partikel. */
     public void tick() {
         tick++;
+        if (tick % 10 == 0) updateBeams();
         for (Altar a : altars.values()) {
             if (!a.spawned()) continue;
             if (tick % 50 == 0) sweep(a);   // alle 5 Sekunden aufraeumen

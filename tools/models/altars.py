@@ -12,7 +12,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import numpy as np
-from altarlib import (A, Altar, x_lava, x_flash, a_clock, a_glow, a_lava, a_pulse, a_sand, a_sculk2, a_spark, a_water, hx, t_bricks,
+from altarlib import (A, Altar, x_lava, x_flash, x_beam, glow_tile, a_clock, a_glow, a_lava, a_pulse, a_sand, a_sculk2, a_spark, a_water, hx, t_bricks,
                       t_bricks2, t_cloth, t_ice2, t_metal, t_obsidian2, t_plain, t_plank, t_rock, t_snow2, t_stone)
 
 HQ = dict(stile=128, dens=(2.0, 1.0))      # hoehere Texturqualitaet
@@ -385,7 +385,7 @@ def _stream(ph, seed=144):
     return t
 
 
-def x_clock(size=64, frames=60):
+def x_clock(size=64, frames=60, hands=True):
     """Zifferblatt, der Zeiger springt jede Sekunde einen Schritt weiter (tickt), kein Ueberblenden."""
     c = (size - 1) / 2
     yy, xx = np.mgrid[0:size, 0:size].astype(float)
@@ -411,6 +411,9 @@ def x_clock(size=64, frames=60):
 
     def fn(k):
         img = face.copy()
+        if not hands:            # Zeiger sind eigene, vom Plugin gedrehte Teile (laeuft auch ohne Textur-Animation)
+            img[int(c) - 1:int(c) + 2, int(c) - 1:int(c) + 2] = hx("#ffd54f")
+            return img
         hand(img, 2 * math.pi * (8 / 12 + k / 60 / 12), c * 0.42, hx("#3e2723"), 2.2)      # Stundenzeiger (fast fest)
         hand(img, 2 * math.pi * (k / 60), c * 0.72, hx("#4a148c"), 1.2)                   # tickender Zeiger
         img[int(c) - 1:int(c) + 2, int(c) - 1:int(c) + 2] = hx("#ffd54f")
@@ -429,13 +432,18 @@ def zepter():
         "purpur": lambda: t_bricks2(["#7f5297", "#8e5fa8", "#9b6bb5", "#a877c2"], "#5c3572", 132, bw=8, bh=8),
         "gold": lambda: t_metal(["#8a6a1f", "#b08a2c", "#d4ad45", "#f0d27a"], 133),
         "glass": lambda: t_plain("#cfe8ef", 134, 0.05),
+        "hand": lambda: t_plain("#4a148c", 135, 0.06),
+        "handdark": lambda: t_plain("#3e2723", 136, 0.06),
+        "brass": lambda: t_plain("#ffd54f", 137, 0.05),
     }, {
         "clock": lambda ph: a_clock(ph, 141),
         "sand": lambda ph: a_sand(ph, 142),
         "rune": lambda ph: a_glow("#6a1b9a", "#ffd54f", ph, 143),
         "stream": lambda ph: _stream(ph),
     }, slow_tiles=slow, slow_frametime=15,
-        extra={"clock": dict(fn=x_clock(64, 60), size=64, frames=60, frametime=20, interpolate=False)})
+        extra={"clock": dict(fn=x_clock(64, 1, hands=False), size=64, frames=1, frametime=20, interpolate=False),
+               "rune": dict(fn=lambda k: glow_tile(64, "#6a1b9a", "#ffd54f", 2 * math.pi * k / 12, 143), size=64, frames=12,
+                            frametime=3, interpolate=True)})
     a.disc(0, 0, 23, 0, 2, "marble")
     a.disc(0, 0, 19, 2, 4, "purpur")
     ring(a, 15, 13, 4, 5, "gold")
@@ -465,7 +473,13 @@ def zepter():
     for k in range(3):
         ang = k / 3 * 2 * math.pi
         g.box(-0.4 + 1.5 * math.cos(ang), 0.4 + 1.5 * math.cos(ang), -0.45, 0.45, -0.4 + 1.5 * math.sin(ang), 0.4 + 1.5 * math.sin(ang), "gold")
-    a.parts = [g]
+    # Uhrzeiger als bewegliche Teile (das Plugin dreht sie in Schritten = Ticken). Drehpunkt = Mitte.
+    hs = a.part("hand_s")
+    hs.box(-0.45, 0.45, -0.15, 0.15, -10.0, 1.5, "hand")
+    hs.box(-0.8, 0.8, -0.2, 0.2, -0.8, 0.8, "brass")
+    hm = a.part("hand_m")
+    hm.box(-0.7, 0.7, -0.12, 0.12, -6.0, 1.0, "handdark")
+    a.parts = [g, hs, hm]
     return a
 
 
@@ -505,9 +519,25 @@ def frost():
 ALTARS = [katana, crossbow, hammer, shadow, trident, bergspalter, zepter, frost]
 
 
+BEAM_COLORS = {"blutmond_katana": "#ff2a4a", "dragons_crossbow": "#ff7a1a", "donnerhammer": "#ffd54f", "shadow_blade": "#b388ff",
+               "poseidons_trident": "#4fc3f7", "bergspalter": "#ff9a3c", "chronos_zepter": "#ffe08a", "frost_scythe": "#b3e5fc"}
+
+
+def beam(alt):
+    """Leuchtstrahl ueber dem Altar (1 Block hoch, das Plugin streckt ihn in die Hoehe)."""
+    col = BEAM_COLORS[alt.name]
+    alt.extra["beam_core"] = dict(fn=x_beam(col, True), size=16, frames=16, frametime=2, interpolate=True)
+    alt.extra["beam_glow"] = dict(fn=x_beam(col, False), size=16, frames=16, frametime=2, interpolate=True)
+    b = alt.part("beam")
+    b.box(-1.5, 1.5, -8, 8, -1.5, 1.5, "beam_core", glow=15, faces=("north", "south", "east", "west"))
+    b.box(-3, 3, -8, 8, -3, 3, "beam_glow", glow=15, faces=("north", "south", "east", "west"))
+    return b
+
+
 def main(root=ROOT):
     for fn in ALTARS:
         alt = fn()
+        alt.parts = list(getattr(alt, "parts", [])) + [beam(alt)]
         n = alt.write(root)
         parts = list(getattr(alt, "parts", []))
         for prt in parts:

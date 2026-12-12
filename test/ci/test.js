@@ -118,6 +118,14 @@ async function main () {
   ok('Shadow-Altar: genau 1 Interaction', count(a, pos, 6, 'interaction') === 1)
   ok('Shadow-Altar: feste Hitbox (Shulker) da', count(a, pos, 6, 'shulker') === 1)
 
+  // Leuchtstrahl: aus der Ferne sichtbar, innerhalb von 16 Bloecken ausgeblendet
+  await cmd(a, 'tp TestBot 48 -60 8', 3000)
+  const far = count(a, pos, 6, 'item_display')
+  ok('Leuchtstrahl aus 40 Bloecken sichtbar', far === expectDisplays + 1, `${far} Anzeige-Entities (erwartet ${expectDisplays + 1})`)
+  await cmd(a, 'tp TestBot 8.5 -60 8.5', 3000)
+  const nearCount = count(a, pos, 6, 'item_display')
+  ok('Leuchtstrahl in der Naehe ausgeblendet', nearCount === expectDisplays, `${nearCount}`)
+
   await cmd(a, 'artifact load', 6000)
   let d2 = count(a, pos, 6, 'item_display')
   ok('Nach /artifact load keine doppelten Altar-Teile', d2 === expectDisplays, `${d2} von ${expectDisplays}`)
