@@ -184,10 +184,16 @@ FACES = ("north", "south", "east", "west", "up", "down")
 
 
 class Altar:
-    def __init__(self, name, static_tiles, anim_tiles):
-        """static_tiles: {name: fn() -> 64x64x3}, anim_tiles: {name: fn(ph) -> 32x32x3} (max 16 je Atlas)."""
+    def __init__(self, name, static_tiles, anim_tiles, mid=None, origin=(8, -16, 8), dens=(1.0, 0.5), parent=None):
+        """static_tiles: {name: fn() -> 64x64x3}, anim_tiles: {name: fn(ph) -> 32x32x3} (max 16 je Atlas).
+        mid: Modellname (Standard altar_<name>), origin: wo (u,h,w)=0 im Modell liegt, dens: Texel pro Einheit,
+        parent: anderes Modell, dessen Texturen mitbenutzt werden (fuer bewegliche Teile)."""
         assert len(static_tiles) <= 16 and len(anim_tiles) <= 16
         self.name = name
+        self.mid = mid or ("altar_" + name)
+        self.origin = origin
+        self.dens = dens
+        self.parent = parent
         self.static = static_tiles
         self.anim = anim_tiles
         self.spos = {n: (i % 4, i // 4) for i, n in enumerate(static_tiles)}
@@ -195,10 +201,14 @@ class Altar:
         self.elements = []
         self.rng = np.random.default_rng(sum(ord(c) * 31 ** i for i, c in enumerate(name)) % 2 ** 32)
 
+    def part(self, suffix, origin=(8, 8, 8)):
+        """Bewegliches Teil mit eigenem Modell, gleichen Texturen (Mittelpunkt bei 0,0,0)."""
+        return Altar(self.name + "_" + suffix, self.static, self.anim, mid=self.mid + "_" + suffix, origin=origin,
+                     dens=self.dens, parent=self)
+
     # u, h, w in Altar-Einheiten -> Modellkoordinaten
-    @staticmethod
-    def conv(u, h, w):
-        return 8 + u, -16 + h, 8 + w
+    def conv(self, u, h, w):
+        return self.origin[0] + u, self.origin[1] + h, self.origin[2] + w
 
     def box(self, u1, u2, h1, h2, w1, w2, tex, rot=None, glow=0, faces=FACES, full=False):
         """rot = (axis, angle, (u, h, w) origin); angle in -45/-22.5/0/22.5/45."""
@@ -231,7 +241,7 @@ class Altar:
         w, h = {"north": (wx, wy), "south": (wx, wy), "east": (wz, wy), "west": (wz, wy),
                 "up": (wx, wz), "down": (wx, wz)}[face]
         tile, atlas, pos = (A, A * 4, self.apos[tex]) if anim else (S, S * 4, self.spos[tex])
-        dens = 1.0 if not anim else 0.5          # Texel pro Einheit
+        dens = self.dens[1] if anim else self.dens[0]          # Texel pro Einheit
         cw, ch = max(1, min(tile, round(w * dens))), max(1, min(tile, round(h * dens)))
         ox = int(self.rng.integers(0, tile - cw + 1))
         oy = int(self.rng.integers(0, tile - ch + 1))
@@ -265,11 +275,15 @@ class Altar:
             self.box(cu + ou - r, cu + ou + r, h1 + i * dh, h1 + (i + 1) * dh, cw_ + ow - r, cw_ + ow + r, tex, glow=glow)
 
     # ---------- Ausgabe
-    def write(self, root, ns="smp"):
-        mid = "altar_" + self.name
+    def write(self, root, ns="smp", display=None):
+        mid = self.mid
         os.makedirs(os.path.join(root, "models", "item"), exist_ok=True)
         os.makedirs(os.path.join(root, "textures", "item"), exist_ok=True)
         os.makedirs(os.path.join(root, "items"), exist_ok=True)
+        if self.parent is not None:
+            tex = self.parent.mid
+            self._write_model(root, ns, mid, tex, display)
+            return len(self.elements)
         st = np.zeros((S * 4, S * 4, 4), np.uint8)
         for n, (cx, cy) in self.spos.items():
             st[cy * S:(cy + 1) * S, cx * S:(cx + 1) * S, :3] = np.clip(self.static[n](), 0, 255).astype(np.uint8)
@@ -286,11 +300,15 @@ class Altar:
         Image.fromarray(np.concatenate(frames, 0), "RGBA").save(os.path.join(root, "textures", "item", mid + "_anim.png"))
         with open(os.path.join(root, "textures", "item", mid + "_anim.png.mcmeta"), "w") as f:
             json.dump({"animation": {"interpolate": True, "frametime": 3}}, f)
+        self._write_model(root, ns, mid, mid, display)
+        return len(self.elements)
+
+    def _write_model(self, root, ns, mid, tex, display):
         model = {
             "texture_size": [64, 64],
-            "textures": {"0": f"{ns}:item/{mid}", "1": f"{ns}:item/{mid}_anim", "particle": f"{ns}:item/{mid}"},
+            "textures": {"0": f"{ns}:item/{tex}", "1": f"{ns}:item/{tex}_anim", "particle": f"{ns}:item/{tex}"},
             "elements": self.elements,
-            "display": {
+            "display": display or {
                 "gui": {"rotation": [30, 225, 0], "translation": [0, 0, 0], "scale": [0.3, 0.3, 0.3]},
                 "ground": {"rotation": [0, 0, 0], "translation": [0, 3, 0], "scale": [0.2, 0.2, 0.2]},
                 "fixed": {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [0.33, 0.33, 0.33]},
@@ -300,4 +318,3 @@ class Altar:
             json.dump(model, f, separators=(",", ":"))
         with open(os.path.join(root, "items", mid + ".json"), "w") as f:
             json.dump({"model": {"type": "minecraft:model", "model": f"{ns}:item/{mid}"}}, f, indent=1)
-        return len(self.elements)

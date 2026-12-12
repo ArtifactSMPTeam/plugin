@@ -20,3 +20,4 @@ test/resourcepack.zip
 # gebaute Packs (Quelle ist resourcepack/)
 *.zip
 build-connite/
+__pycache__/

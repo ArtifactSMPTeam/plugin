@@ -57,22 +57,26 @@ def katana():
             a.box(cu - 2.5, cu + 2.5, 2, 13, cw - 2.5, cw + 2.5, "dark_bricks")
             a.box(cu - 3.2, cu + 3.2, 13, 14.5, cw - 3.2, cw + 3.2, "gold")
             a.spike(cu, cw, 14.5, 9, 2.2, "crystal", steps=5, r1=0.4, glow=12, lean=(0.02 * su, 0.02 * sw))
-    # Blutmond hinten
-    cu, ch, r = 0, 37, 9
+    # Blutmond (bewegliches Teil, schwebt hinter dem Fels)
+    m = a.part("moon")
+    r = 9
     for i in range(18):
-        h1 = ch - r + i
-        y = h1 + 0.5 - ch
+        h1 = -r + i
+        y = h1 + 0.5
         half = math.sqrt(max(0.0, r * r - y * y))
-        inner = math.sqrt(max(0.0, 7.6 ** 2 - (h1 + 0.5 - (ch + 1.5)) ** 2))
-        left, right = cu - half, cu + half
-        cut_l, cut_r = cu + 3.5 - inner, cu + 3.5 + inner
-        if inner > 0 and cut_l < right:
-            if cut_l > left:
-                a.box(left, cut_l, h1, h1 + 1, -22, -20.5, "moon", glow=15)
-            if cut_r < right:
-                a.box(cut_r, right, h1, h1 + 1, -22, -20.5, "moon", glow=15)
+        inner = math.sqrt(max(0.0, 7.6 ** 2 - (h1 + 0.5 - 1.5) ** 2))
+        cut_l, cut_r = 3.5 - inner, 3.5 + inner
+        if inner > 0 and cut_l < half:
+            if cut_l > -half:
+                m.box(-half, cut_l, h1, h1 + 1, -0.75, 0.75, "moon", glow=15)
+            if cut_r < half:
+                m.box(cut_r, half, h1, h1 + 1, -0.75, 0.75, "moon", glow=15)
         elif half > 0.2:
-            a.box(left, right, h1, h1 + 1, -22, -20.5, "moon", glow=15)
+            m.box(-half, half, h1, h1 + 1, -0.75, 0.75, "moon", glow=15)
+    c = a.part("crystal")
+    c.spike(0, 0, -3, 6, 1.4, "crystal", steps=4, r1=0.3, glow=14)
+    c.spike(0, 0, -3, -2.5, 1.4, "crystal", steps=2, r1=0.5, glow=14)
+    a.parts = [m, c]
     return a
 
 
@@ -116,6 +120,13 @@ def crossbow():
         a.spike(su * 15, -7.5, 40, 5, 1.6, "bone", steps=4, r1=0.4, lean=(su * 0.45, 0.0))
     # Obsidian-Stufe vor dem Tor
     a.box(-9, 9, 3, 5, 14, 19, "obsidian")
+    rock = a.part("rock")
+    rock.box(-1.8, 1.8, -1.6, 1.6, -1.6, 1.6, "blackstone")
+    rock.box(-1.2, 1.3, -2.1, 1.0, -1.1, 1.4, "obsidian")
+    rock.box(-1.85, 1.85, -0.4, 0.3, -1.65, 1.65, "magma", glow=12)
+    ember = a.part("ember")
+    ember.box(-0.7, 0.7, -0.7, 0.7, -0.7, 0.7, "ember", glow=15)
+    a.parts = [rock, ember]
     return a
 
 
@@ -158,6 +169,11 @@ def hammer():
     # Banner hinten
     a.box(-6, 6, 5, 22, -20, -19.4, "banner")
     a.box(-7, 7, 22, 23, -20.4, -19, "iron")
+    orb = a.part("orb")
+    orb.box(-1.3, 1.3, -1.3, 1.3, -1.3, 1.3, "spark", glow=15)
+    orb.box(-1.8, 1.8, -0.3, 0.3, -1.8, 1.8, "copper_new")
+    orb.box(-0.3, 0.3, -1.8, 1.8, -1.8, 1.8, "copper_new")
+    a.parts = [orb]
     return a
 
 
@@ -188,9 +204,12 @@ def shadow():
             off = -su * 0.06 * (hh - 2)
             a.box(cu + off - su * r - 0.15 * su, cu + off - su * r + 0.1 * su, hh, hh + 2.2, -3, -1, "rune", glow=12)
         a.box(cu - 5, cu + 5, 2, 4, -7, 3, "crying")
-    # schwebende Splitter
-    for cu, hh, cw, r in ((-8, 26, -10, 1.2), (9, 31, -8, 1.0), (-4, 38, 6, 0.8), (12, 22, 8, 1.1), (-13, 34, 10, 0.9)):
-        a.box(cu - r, cu + r, hh - r, hh + r, cw - r, cw + r, "obsidian")
+    # schwebende Splitter (bewegliche Teile)
+    sh = a.part("shard")
+    sh.spike(0, 0, -3.5, 7, 1.3, "obsidian", steps=4, r1=0.3)
+    sh.box(-1.45, -1.25, -2.5, 1.5, -0.4, 0.4, "rune", glow=12)
+    sh.box(1.25, 1.45, -2.5, 1.5, -0.4, 0.4, "rune", glow=12)
+    a.parts = [sh]
     return a
 
 
@@ -231,6 +250,12 @@ def trident():
         a.box(cu - 0.6, cu + 0.6, 7, 7 + hh, cw - 0.6, cw + 0.6, "coral")
         a.box(cu - 2, cu + 0.6, 7 + hh * 0.6, 8 + hh * 0.6, cw - 0.6, cw + 0.6, "coral")
         a.box(cu - 0.6, cu + 2, 7 + hh * 0.3, 8 + hh * 0.3, cw - 0.6, cw + 0.6, "coral")
+    ring_ = a.part("ring")
+    ring_.disc(0, 0, 9, -0.6, 0.6, "water", step=1.5, ring_inner=7.6, glow=6)
+    ring_.disc(0, 0, 9.4, -0.25, 0.25, "rune", step=1.5, ring_inner=8.9, glow=12)
+    bub = a.part("bubble")
+    bub.box(-0.9, 0.9, -0.9, 0.9, -0.9, 0.9, "lantern", glow=15)
+    a.parts = [ring_, bub]
     return a
 
 
@@ -260,6 +285,11 @@ def bergspalter():
     # Geroell
     for cu, cw, r in ((-15, 14, 2.2), (17, 12, 1.6), (-19, -10, 1.8), (6, -17, 2.0), (-8, 18, 1.4)):
         a.box(cu - r, cu + r, 3, 3 + 1.6 * r, cw - r, cw + r, "stone")
+    rock = a.part("rock")
+    rock.box(-2, 2, -1.7, 1.7, -1.8, 1.8, "stone")
+    rock.box(-1.4, 1.6, -2.2, 1.2, -1.2, 1.3, "granite")
+    rock.box(-2.05, 2.05, -0.3, 0.3, -1.85, 1.85, "magma", glow=12)
+    a.parts = [rock]
     return a
 
 
@@ -291,13 +321,18 @@ def zepter():
         a.box(cu - 3, cu + 3, 20, 22, cw - 3, cw + 3, "gold")
         for su in (-1, 1):
             a.box(cu + su * 2.6 - 0.4, cu + su * 2.6 + 0.4, 6, 20, cw - 0.4, cw + 0.4, "gold")
-    # schwebende Zahnraeder (waagerecht)
-    for cu, hh, cw, r in ((-13, 32, -9, 5), (12, 38, -11, 4), (0, 44, -16, 3.5)):
-        a.disc(cu, cw, r, hh, hh + 1, "gold", step=1.5, ring_inner=r * 0.45)
-        for k in range(8):
-            ang = k / 8 * 2 * math.pi
-            tu, tw = cu + (r + 0.6) * math.cos(ang), cw + (r + 0.6) * math.sin(ang)
-            a.box(tu - 0.7, tu + 0.7, hh, hh + 1, tw - 0.7, tw + 0.7, "gold")
+    # schwebende Zahnraeder (bewegliche Teile)
+    g = a.part("gear")
+    g.disc(0, 0, 5, -0.5, 0.5, "gold", step=1.25, ring_inner=2.2)
+    for k in range(10):
+        ang = k / 10 * 2 * math.pi
+        tu, tw = 5.6 * math.cos(ang), 5.6 * math.sin(ang)
+        g.box(tu - 0.75, tu + 0.75, -0.5, 0.5, tw - 0.75, tw + 0.75, "gold")
+    g.box(-0.8, 0.8, -0.7, 0.7, -0.8, 0.8, "rune", glow=12)
+    for k in range(3):
+        ang = k / 3 * 2 * math.pi
+        g.box(-0.4 + 1.5 * math.cos(ang), 0.4 + 1.5 * math.cos(ang), -0.45, 0.45, -0.4 + 1.5 * math.sin(ang), 0.4 + 1.5 * math.sin(ang), "gold")
+    a.parts = [g]
     return a
 
 
@@ -325,6 +360,10 @@ def frost():
               (0, -20, 34, 3.6, "blue", (0.0, 0.08)), (-12, 15, 10, 2.0, "glow", (0.05, -0.08)), (13, 16, 12, 2.0, "glow", (-0.05, -0.08))]
     for cu, cw, hgt, r, tex, lean in spikes:
         a.spike(cu, cw, 2, hgt, r, tex, steps=6, r1=0.35, glow=12 if tex == "glow" else 0, lean=lean)
+    sh = a.part("shard")
+    sh.spike(0, 0, -3, 6.5, 1.2, "glow", steps=4, r1=0.3, glow=13)
+    sh.spike(0, 0, -3, -2.5, 1.2, "blue", steps=2, r1=0.5)
+    a.parts = [sh]
     return a
 
 
@@ -335,7 +374,10 @@ def main(root=ROOT):
     for fn in ALTARS:
         alt = fn()
         n = alt.write(root)
-        print(f"altar_{alt.name}: {n} Elemente")
+        parts = getattr(alt, "parts", [])
+        for prt in parts:
+            prt.write(root)
+        print(f"altar_{alt.name}: {n} Elemente, Teile: {', '.join(p.mid for p in parts)}")
 
 
 if __name__ == "__main__":

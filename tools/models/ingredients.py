@@ -1,161 +1,196 @@
 #!/usr/bin/env python3
-"""Zwischen-Items fuer die Altar-Rezepte: 32x32-Pixel-Sprites (animiert) + Modelle + Item-Definitionen.
-Aufruf:  python3 tools/models/ingredients.py [ziel-assets/smp]   (braucht numpy + Pillow)"""
-import json
+"""Zwischen-Items fuer die Altar-Rezepte als 3D-Modelle im Stil der Waffen (animierte, leuchtende Texturen).
+Aufruf:  python3 tools/models/ingredients.py [ziel-assets/smp]   (braucht numpy + Pillow)
+
+Koordinaten: Mitte = 0, ein Item ist 16 Einheiten gross (-8..8). Alle sechs teilen sich einen Textur-Atlas.
+"""
 import math
 import os
 import sys
 
-import numpy as np
-from PIL import Image, ImageDraw
-
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from altarlib import Altar, a_glow, a_lava, a_pulse, a_sand, hx, t_metal, t_plain, t_stone
+
 ROOT = os.path.normpath(os.path.join(HERE, "..", "..", "resourcepack", "assets", "smp"))
-F = 8          # Animationsbilder
-P = 32         # Pixel
+
+STATIC = {
+    "netherite": lambda: t_metal(["#2a2427", "#342d31", "#3f373b", "#4b4247"], 201),
+    "netherite_hi": lambda: t_metal(["#4b4247", "#5a5056", "#6a5e63", "#7a6d73"], 202),
+    "gold": lambda: t_metal(["#8a6a1f", "#b08a2c", "#d4ad45", "#f0d27a"], 203),
+    "obsidian": lambda: t_stone(["#0f0a1a", "#160f26", "#1f1533", "#2b1d45"], 204),
+    "bone": lambda: t_stone(["#cfc6b0", "#ddd5c0", "#e9e2cf", "#b9ae94"], 205, 8, 0.3),
+    "crust": lambda: t_stone(["#1d1a1f", "#25212a", "#2e2933", "#3a343f"], 206),
+    "glass": lambda: t_plain("#d8eef5", 207, 0.04),
+    "ice": lambda: t_stone(["#8fbff4", "#a3cdf7", "#b9dcfa", "#d4ebfd"], 208, 6, 0.25),
+    "silver": lambda: t_metal(["#8f98a3", "#aab2bc", "#c6ccd4", "#e2e6eb"], 209),
+}
+ANIM = {
+    "blood": lambda ph: a_glow("#5a040c", "#ff2a4a", ph, 211, "veins"),
+    "blood_crystal": lambda ph: a_glow("#8a0a1f", "#ff6b80", ph, 212, "full"),
+    "void": lambda ph: a_pulse(["#0a0014", "#1a0033", "#2e0a5c", "#6a1bb5", "#b388ff"], ph, 213),
+    "rune_purple": lambda ph: a_glow("#4a148c", "#d58bff", ph, 214, "full"),
+    "lava": lambda ph: a_lava(ph, 215),
+    "magma": lambda ph: a_glow("#5a1a08", "#ff8c1a", ph, 216, "veins"),
+    "sand": lambda ph: a_sand(ph, 217),
+    "gem_purple": lambda ph: a_glow("#6a1b9a", "#ffd54f", ph, 218, "full"),
+    "star": lambda ph: a_glow("#4fc3f7", "#ffffff", ph, 219, "full"),
+    "frost": lambda ph: a_glow("#0277bd", "#b3e5fc", ph, 220, "veins"),
+}
+
+DISPLAY = {
+    "gui": {"rotation": [25, -35, 0], "translation": [0, 0, 0], "scale": [0.95, 0.95, 0.95]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0, 2, 0], "scale": [0.45, 0.45, 0.45]},
+    "fixed": {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [0.9, 0.9, 0.9]},
+    "head": {"rotation": [0, 0, 0], "translation": [0, 6, 0], "scale": [0.8, 0.8, 0.8]},
+    "thirdperson_righthand": {"rotation": [70, 30, 0], "translation": [0, 2.5, 1], "scale": [0.45, 0.45, 0.45]},
+    "thirdperson_lefthand": {"rotation": [70, -30, 0], "translation": [0, 2.5, 1], "scale": [0.45, 0.45, 0.45]},
+    "firstperson_righthand": {"rotation": [5, -35, 0], "translation": [1.5, 3, 0], "scale": [0.55, 0.55, 0.55]},
+    "firstperson_lefthand": {"rotation": [5, 35, 0], "translation": [1.5, 3, 0], "scale": [0.55, 0.55, 0.55]},
+}
 
 
-def hx(h, a=255):
-    h = h.lstrip("#")
-    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4)) + (a,)
+def ingot(m, body, top, rim=None):
+    """Barren: breite Grundplatte, schmalere Oberseite (abgeschraegt)."""
+    m.box(-6.5, 6.5, -3, -0.5, -3.5, 3.5, body)
+    m.box(-5.5, 5.5, -0.5, 1.2, -2.6, 2.6, top)
+    m.box(-6, 6, -0.6, -0.4, -3.1, 3.1, rim or body)
 
 
-def shade(img, light=(-1, -1)):
-    """Pixel-Art-Kontur + einfache Schattierung."""
-    a = np.asarray(img).astype(int)
-    alpha = a[..., 3] > 0
-    out = a.copy()
-    edge = alpha & ~(np.roll(alpha, 1, 0) & np.roll(alpha, -1, 0) & np.roll(alpha, 1, 1) & np.roll(alpha, -1, 1))
-    out[edge, :3] = (out[edge, :3] * 0.55).astype(int)
-    return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGBA")
-
-
-def ingot(d, body, light, dark):
-    pts = [(4, 18), (14, 10), (28, 14), (18, 22)]
-    d.polygon(pts, fill=hx(body))
-    d.polygon([(4, 18), (18, 22), (18, 26), (4, 22)], fill=hx(dark))
-    d.polygon([(18, 22), (28, 14), (28, 18), (18, 26)], fill=hx(dark, 255))
-    d.line([(6, 18), (14, 12), (26, 15)], fill=hx(light))
-
-
-def blood_infused(k):
-    im = Image.new("RGBA", (P, P), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    ingot(d, "#3b3437", "#6a5e63", "#231e20")
-    ph = 2 * math.pi * k / F
-    glow = int(160 + 90 * math.sin(ph))
-    for (x1, y1, x2, y2) in ((8, 17, 13, 14), (13, 14, 16, 16), (16, 16, 22, 15), (11, 19, 17, 20)):
-        d.line([(x1, y1), (x2, y2)], fill=(glow, 20, 40, 255))
+def blood_infused(base):
+    m = base.part("blood_infused_netherite", origin=(8, 8, 8))
+    m.mid = "blood_infused_netherite"
+    ingot(m, "netherite", "netherite_hi")
+    # leuchtende Blutadern auf Oberseite und Seiten
+    for u1, u2, w1, w2 in ((-4.5, -1, -0.4, 0.4), (-1, 0.4, -1.8, -0.4), (0.4, 4.5, 0.6, 1.4), (-2.5, 2.5, 1.6, 2.3)):
+        m.box(u1, u2, 1.2, 1.35, w1, w2, "blood", glow=12)
+    m.box(-6.6, -6.4, -2.5, -1, -2.5, 2, "blood", glow=12)
+    m.box(-5, 3, -2.6, -1.4, 3.5, 3.65, "blood", glow=12)
+    # Blutkristall oben
+    m.spike(1.8, -0.6, 1.2, 5.5, 1.3, "blood_crystal", steps=4, r1=0.3, glow=15, lean=(0.08, 0.0))
+    m.spike(-0.4, 0.8, 1.2, 3.5, 0.9, "blood_crystal", steps=3, r1=0.25, glow=15, lean=(-0.1, 0.05))
+    m.spike(3.4, 1.0, 1.2, 2.6, 0.7, "blood_crystal", steps=3, r1=0.2, glow=15, lean=(0.1, 0.05))
+    # goldene Mondsichel vorne
+    for hh, u1, u2 in ((-2.6, -4.6, -3.6), (-2.2, -5.0, -4.2), (-1.6, -5.1, -4.4), (-1.0, -4.9, -4.2), (-0.7, -4.5, -3.6)):
+        m.box(u1, u2, hh, hh + 0.45, 3.5, 3.75, "gold")
     # Tropfen
-    dy = (k % F) * 0.75
-    d.rectangle([9, 22 + int(dy), 10, 23 + int(dy)], fill=hx("#b3122e"))
-    d.rectangle([22, 21 + int((dy + 3) % 6), 22, 22 + int((dy + 3) % 6)], fill=hx("#8a0a1f"))
-    return shade(im)
+    for u, d in ((-2, 1.2), (2.5, 0.8), (5, 1.6)):
+        m.box(u - 0.3, u + 0.3, -3 - d, -3, 3.0, 3.5, "blood_crystal", glow=12)
+    return m
 
 
-def shadow_essence(k):
-    im = Image.new("RGBA", (P, P), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    d.rectangle([13, 4, 18, 6], fill=hx("#6d4c41"))            # Korken
-    d.rectangle([12, 7, 19, 11], fill=hx("#b0bec5", 200))      # Hals
-    d.ellipse([5, 10, 26, 29], fill=hx("#cfd8dc", 170))         # Flasche
-    ph = 2 * math.pi * k / F
-    inner = Image.new("RGBA", (P, P), (0, 0, 0, 0))
-    di = ImageDraw.Draw(inner)
-    di.ellipse([7, 13, 24, 27], fill=hx("#311b92"))
-    for i in range(3):
-        a = ph + i * 2.1
-        cx, cy = 15.5 + 5 * math.cos(a), 20 + 3 * math.sin(a)
-        di.ellipse([cx - 2, cy - 2, cx + 2, cy + 2], fill=hx("#b388ff"))
-    di.ellipse([14, 18, 17, 21], fill=hx("#ede7f6"))
-    im.alpha_composite(inner)
-    d.line([(9, 15), (10, 13)], fill=hx("#ffffff", 200))
-    return shade(im)
+def shadow_essence(base):
+    m = base.part("shadow_essence", origin=(8, 8, 8))
+    m.mid = "shadow_essence"
+    m.box(-3.6, 3.6, -7.5, -6, -3.6, 3.6, "obsidian")
+    m.box(-2.8, 2.8, -6, 3, -2.8, 2.8, "void", glow=13)
+    for su in (-1, 1):
+        for sw in (-1, 1):
+            m.box(su * 2.6 - 0.45, su * 2.6 + 0.45, -6, 3, sw * 2.6 - 0.45, sw * 2.6 + 0.45, "obsidian")
+    m.box(-3.2, 3.2, 3, 4, -3.2, 3.2, "obsidian")
+    m.box(-1.2, 1.2, 4, 5.5, -1.2, 1.2, "obsidian")
+    m.box(-1.6, 1.6, 5.5, 6.3, -1.6, 1.6, "silver")
+    m.spike(0, 0, 6.3, 2.2, 1.0, "rune_purple", steps=3, r1=0.25, glow=15)
+    for u, h, w in ((4.6, 1.5, -1.5), (-4.8, -2, 1.2), (3.6, -4.5, 3.4)):
+        m.box(u - 0.45, u + 0.45, h - 0.45, h + 0.45, w - 0.45, w + 0.45, "rune_purple", glow=14)
+    return m
 
 
-def molten_core(k):
-    im = Image.new("RGBA", (P, P), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    d.polygon([(16, 5), (27, 11), (27, 23), (16, 29), (5, 23), (5, 11)], fill=hx("#3a3b40"))
-    d.polygon([(16, 5), (27, 11), (16, 17), (5, 11)], fill=hx("#55565c"))
-    d.polygon([(16, 17), (27, 11), (27, 23), (16, 29)], fill=hx("#2b2c30"))
-    ph = 2 * math.pi * k / F
-    g = int(170 + 85 * math.sin(ph))
-    col = (255, g, 40, 255)
-    for seg in (((16, 17), (16, 28)), ((16, 17), (8, 12)), ((16, 17), (24, 12)), ((10, 20), (7, 22)), ((21, 21), (25, 18))):
-        d.line(seg, fill=col)
-    d.rectangle([15, 16, 17, 18], fill=(255, 240, 160, 255))
-    return shade(im)
+def molten_core(base):
+    m = base.part("molten_core", origin=(8, 8, 8))
+    m.mid = "molten_core"
+    m.box(-2.7, 2.7, -2.7, 2.7, -2.7, 2.7, "lava", glow=15)
+    m.box(-4.2, 4.2, -5.2, -4.0, -4.2, 4.2, "crust")
+    m.box(-4.2, 4.2, 4.0, 5.2, -4.2, 4.2, "crust")
+    m.box(-4.5, 4.5, -4.3, -3.9, -4.5, 4.5, "gold")
+    m.box(-4.5, 4.5, 3.9, 4.3, -4.5, 4.5, "gold")
+    # Drachenknochen-Kaefig
+    for su in (-1, 1):
+        for sw in (-1, 1):
+            cu, cw = su * 3.6, sw * 3.6
+            m.box(cu - 0.55, cu + 0.55, -4, 4, cw - 0.55, cw + 0.55, "bone")
+            m.box(cu - 0.4 + su * 0.5, cu + 0.4 + su * 0.5, -1, 1, cw - 0.4 + sw * 0.5, cw + 0.4 + sw * 0.5, "bone")
+            m.spike(cu, cw, 5.2, 2.2, 0.6, "bone", steps=3, r1=0.15, lean=(su * 0.25, sw * 0.25))
+    m.box(-4.25, -4.15, -2.5, 2.5, -1.5, 1.5, "magma", glow=12)
+    m.box(4.15, 4.25, -2.5, 2.5, -1.5, 1.5, "magma", glow=12)
+    return m
 
 
-def molten_netherite(k):
-    im = Image.new("RGBA", (P, P), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    ph = 2 * math.pi * k / F
-    t = 0.5 + 0.5 * math.sin(ph)
-    body = "#%02x%02x%02x" % (int(200 + 40 * t), int(70 + 60 * t), 20)
-    ingot(d, body, "#ffe08a", "#7a1a05")
-    for i in range(3):                                         # Tropfen
-        y = 23 + int(((k + i * 3) % F) * 0.6)
-        d.rectangle([7 + i * 6, y, 7 + i * 6, y + 1], fill=hx("#ff8c1a"))
-    return shade(im)
+def molten_netherite(base):
+    m = base.part("molten_netherite", origin=(8, 8, 8))
+    m.mid = "molten_netherite"
+    m.box(-6.5, 6.5, -3, -0.5, -3.5, 3.5, "lava", glow=15)
+    m.box(-5.5, 5.5, -0.5, 1.2, -2.6, 2.6, "lava", glow=15)
+    # dunkle Kruste in Platten
+    for u1, u2, w1, w2 in ((-5.4, -2.2, -2.5, 0.5), (0.5, 3.5, -1.2, 2.5), (3.8, 5.4, -2.5, -0.8)):
+        m.box(u1, u2, 1.2, 1.7, w1, w2, "crust")
+    m.box(-6.6, -2, -3.1, -1.0, 3.4, 3.6, "crust")
+    m.box(2.5, 6.6, -2.4, -0.8, -3.6, -3.4, "crust")
+    # Glut darueber und Tropfen
+    for u, h, w in ((-1.5, 3.5, 0.2), (2.2, 4.6, -0.8), (4.6, 3.2, 1.2)):
+        m.box(u - 0.35, u + 0.35, h - 0.35, h + 0.35, w - 0.35, w + 0.35, "magma", glow=15)
+    for u, d in ((-3.5, 1.4), (1.5, 0.9), (4.5, 1.8)):
+        m.box(u - 0.35, u + 0.35, -3 - d, -3, 2.8, 3.5, "lava", glow=15)
+    return m
 
 
-def essence_of_time(k):
-    im = Image.new("RGBA", (P, P), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    ph = 2 * math.pi * k / F
-    d.ellipse([4, 4, 27, 27], fill=hx("#7e57c2", 120))
-    d.ellipse([7, 7, 24, 24], fill=hx("#d4ad45"))
-    d.ellipse([9, 9, 22, 22], fill=hx("#f3e3b0"))
-    for i in range(12):
-        a = i / 12 * 2 * math.pi
-        d.point((15.5 + 6 * math.cos(a), 15.5 + 6 * math.sin(a)), fill=hx("#5d4037"))
-    d.line([(15.5, 15.5), (15.5 + 5 * math.sin(ph), 15.5 - 5 * math.cos(ph))], fill=hx("#4a148c"))
-    d.line([(15.5, 15.5), (15.5 + 3 * math.sin(ph / 8), 15.5 - 3 * math.cos(ph / 8))], fill=hx("#3e2723"))
-    d.rectangle([14, 3, 17, 6], fill=hx("#b08a2c"))
-    for i in range(4):                                         # Funken
-        a = ph * 0.5 + i * math.pi / 2
-        d.point((15.5 + 13 * math.cos(a), 15.5 + 13 * math.sin(a)), fill=hx("#ffd54f"))
-    return shade(im)
+def essence_of_time(base):
+    m = base.part("essence_of_time", origin=(8, 8, 8))
+    m.mid = "essence_of_time"
+    for hh in (-7.5, 6):
+        m.box(-4.2, 4.2, hh, hh + 1.5, -4.2, 4.2, "gold")
+    for su in (-1, 1):
+        for sw in (-1, 1):
+            m.box(su * 3.4 - 0.4, su * 3.4 + 0.4, -6, 6, sw * 3.4 - 0.4, sw * 3.4 + 0.4, "gold")
+    m.box(-2.6, 2.6, -6, -2.5, -2.6, 2.6, "sand", glow=6)
+    m.box(-1.8, 1.8, -2.5, -1, -1.8, 1.8, "glass")
+    m.box(-0.5, 0.5, -1, 1, -0.5, 0.5, "sand", glow=10)
+    m.box(-1.8, 1.8, 1, 2.5, -1.8, 1.8, "glass")
+    m.box(-2.6, 2.6, 2.5, 6, -2.6, 2.6, "glass")
+    m.box(-2.0, 2.0, 2.5, 3.6, -2.0, 2.0, "sand", glow=6)
+    m.spike(0, 0, 7.5, 1.6, 0.9, "gem_purple", steps=2, r1=0.3, glow=15)
+    # kleines Zahnrad an der Seite
+    m.disc(5.2, 0, 1.8, -0.5, 0.5, "gold", step=0.6, ring_inner=0.7)
+    return m
 
 
-def northstar(k):
-    im = Image.new("RGBA", (P, P), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    ph = 2 * math.pi * k / F
-    s = 1 + 0.12 * math.sin(ph)
-    c = 15.5
-    long_, short = 13 * s, 4
-    d.polygon([(c, c - long_), (c + short, c), (c, c + long_), (c - short, c)], fill=hx("#b3e5fc"))
-    d.polygon([(c - long_ * 0.8, c), (c, c - short), (c + long_ * 0.8, c), (c, c + short)], fill=hx("#e1f5fe"))
-    d.polygon([(c, c - 7), (c + 2, c), (c, c + 7), (c - 2, c)], fill=hx("#ffffff"))
-    d.ellipse([c - 3, c - 3, c + 3, c + 3], fill=hx("#ffffff"))
-    for i, (x, y) in enumerate(((6, 7), (25, 9), (8, 25), (24, 24))):
-        if (k + i * 2) % F < 4:
-            d.point((x, y), fill=hx("#4fc3f7"))
-    return shade(im)
-
-
-SPRITES = {"blood_infused_netherite": blood_infused, "shadow_essence": shadow_essence, "molten_core": molten_core,
-           "molten_netherite": molten_netherite, "essence_of_time": essence_of_time, "northstar": northstar}
+def northstar(base):
+    m = base.part("northstar", origin=(8, 8, 8))
+    m.mid = "northstar"
+    m.box(-1.6, 1.6, -1.6, 1.6, -1.6, 1.6, "star", glow=15)
+    for i in range(5):                           # lange Spitzen oben/unten/links/rechts
+        r = 1.3 - i * 0.24
+        a1, a2 = 1.6 + i * 1.3, 1.6 + (i + 1) * 1.3
+        m.box(-r, r, a1, a2, -r * 0.7, r * 0.7, "star", glow=15)
+        m.box(-r, r, -a2, -a1, -r * 0.7, r * 0.7, "star", glow=15)
+        m.box(a1, a2, -r, r, -r * 0.7, r * 0.7, "star", glow=15)
+        m.box(-a2, -a1, -r, r, -r * 0.7, r * 0.7, "star", glow=15)
+    for su in (-1, 1):                           # kurze diagonale Spitzen
+        for sh in (-1, 1):
+            for k in range(3):
+                d = 1.4 + k * 0.9
+                r = 0.6 - k * 0.15
+                m.box(su * d - r, su * d + r, sh * d - r, sh * d + r, -r, r, "ice")
+    for u, h in ((3.5, 3.5), (-3.8, -3.2)):
+        m.box(u - 0.3, u + 0.3, h - 0.3, h + 0.3, -0.3, 0.3, "frost", glow=13)
+    return m
 
 
 def main(root=ROOT):
-    for d in ("models/item", "textures/item", "items"):
-        os.makedirs(os.path.join(root, d), exist_ok=True)
-    for name, fn in SPRITES.items():
-        strip = Image.new("RGBA", (P, P * F))
-        for k in range(F):
-            strip.paste(fn(k), (0, P * k))
-        strip.save(os.path.join(root, "textures", "item", name + ".png"))
-        with open(os.path.join(root, "textures", "item", name + ".png.mcmeta"), "w") as f:
-            json.dump({"animation": {"interpolate": False, "frametime": 3}}, f)
-        with open(os.path.join(root, "models", "item", name + ".json"), "w") as f:
-            json.dump({"parent": "minecraft:item/generated", "textures": {"layer0": f"smp:item/{name}"}}, f, indent=1)
-        with open(os.path.join(root, "items", name + ".json"), "w") as f:
-            json.dump({"model": {"type": "minecraft:model", "model": f"smp:item/{name}"}}, f, indent=1)
-    print("Zwischen-Items erzeugt:", ", ".join(SPRITES))
+    base = Altar("ingredients", STATIC, ANIM, mid="ingredients", origin=(8, 8, 8), dens=(2.0, 1.0))
+    base.write(root)                             # nur fuer die Texturen
+    for path in (os.path.join(root, "models", "item", "ingredients.json"), os.path.join(root, "items", "ingredients.json")):
+        if os.path.exists(path):
+            os.remove(path)
+    for fn in (blood_infused, shadow_essence, molten_core, molten_netherite, essence_of_time, northstar):
+        mdl = fn(base)
+        mdl.write(root, display=DISPLAY)
+        print(f"{mdl.mid}: {len(mdl.elements)} Elemente")
+    for old in ("blood_infused_netherite", "shadow_essence", "molten_core", "molten_netherite", "essence_of_time", "northstar"):
+        for ext in (".png", ".png.mcmeta"):
+            p = os.path.join(root, "textures", "item", old + ext)
+            if os.path.exists(p):
+                os.remove(p)
 
 
 if __name__ == "__main__":
