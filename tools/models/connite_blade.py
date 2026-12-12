@@ -163,7 +163,7 @@ def build():
     box(0.55, 1.15, 0.95, 1.95, 7.5, 8.5, "gem#glow")         # Stein an der dicksten Stelle
     box(2.6, 5.6, 1.9, 3.4, 7.2, 8.8, "steel")                # Habaki
     # Klinge: Ruecken bei x=2.3, Schneide verjuengt sich, abgeschraegte Spitze
-    spine, y0, ytip, ytop = 2.3, 3.4, 26.0, 31.6
+    spine, y0, ytip, ytop = 2.3, 3.4, 26.0, 30.6
     box(2.05, spine + 0.05, y0, ytip, 7.65, 8.35, "steel")    # Ruecken
     box(spine, 5.3, y0, ytip, 7.55, 8.45, "pearl")            # Klingenkoerper
     y = y0
