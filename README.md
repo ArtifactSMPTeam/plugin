@@ -49,7 +49,7 @@ inklusive neuem Resourcepack für alle Online-Spieler. Geht nur ab Version 1.15.
 | Donnerhammer | Blitzschlag | Statische Ladung | – | Schockwelle, Donnerschlag |
 | Shadow-Blade | Dagger Slash | Shadow Leap | Schattenschritt | Backstab ×2 (gegen alle Lebewesen) |
 | Drachen-Armbrust | Feuerpfeil (2 Herzen, durch Rüstung) | normal laden | Meteor (Explosion 3 Blöcke, 4 Herzen, Boden wird zu Magma/Lava/Obsidian/Netherrack + Feuer) | Höllenfeuer: alle Pfeile brennen 3 s, auch durch Feuerresistenz |
-| Poseidons Dreizack | Flutwelle (im Wasser: Riptide IV) | normal werfen (Loyalty V) | Sturmflut (Riptide überall) | Gezeitengriff (Treffer verlangsamen), Meeresgunst (Conduit Power im Wasser), Tiefenschreiter (Depth Strider IV, solange er im Inventar ist), Gezeitenwechsel (im Wasser Riptide IV statt Loyalty V, danach 5 s Sperre) |
+| Poseidons Dreizack | Flutwelle (im Wasser: Riptide IV) | normal werfen (Loyalty V) | Sturmflut (Riptide überall) | Gezeitengriff (Treffer verlangsamen), Meeresgunst (Conduit Power im Wasser), Gezeitenwechsel (im Wasser Riptide IV statt Loyalty V) |
 
 Drachen-Armbrust: Ist der Feuerpfeil bereit, schießt Rechtsklick ihn sofort. Während er abklingt
 (oder mit Schleichen + Rechtsklick) lädt und schießt die Armbrust ganz normal.

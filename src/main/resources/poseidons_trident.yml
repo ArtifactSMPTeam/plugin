@@ -8,7 +8,7 @@
 #  Aenderungen: /artifact load, dann die Waffe neu geben (/artifact waffe give ...).
 # ===================================================================
 # Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann in backups/ gesichert)
-config_version: 3
+config_version: 4
 
 item:
   material: TRIDENT
@@ -70,10 +70,9 @@ faehigkeiten:
       en: "Tidal Shift"
       de: "Gezeitenwechsel"
     riptide_level: 4        # Vanilla-Maximum ist 3
-    riptide_cooldown_seconds: 5   # nach jedem Riptide (auch Sturmflut) ist der Dreizack so lange gesperrt
     description:
-      en: "In the water **Loyalty V** turns into **Riptide IV** - right-click launches you through the water. On land it is Loyalty V again. After every Riptide the trident needs **5 seconds**."
-      de: "Im Wasser wird aus **Loyalty V** **Riptide IV** - Rechtsklick schleudert dich durchs Wasser. An Land ist es wieder Loyalty V. Nach jedem Riptide braucht der Dreizack **5 Sekunden**."
+      en: "In the water **Loyalty V** turns into **Riptide IV** - right-click launches you through the water. On land it is Loyalty V again."
+      de: "Im Wasser wird aus **Loyalty V** **Riptide IV** - Rechtsklick schleudert dich durchs Wasser. An Land ist es wieder Loyalty V."
   meeresgunst:
     name:
       en: "Favor of the Sea"
@@ -83,11 +82,3 @@ faehigkeiten:
     description:
       en: "In the water with the trident in your main hand you get **Conduit Power**."
       de: "Im Wasser mit dem Dreizack in der Haupthand bekommst du **Conduit Power**."
-  tiefenschreiter:
-    name:
-      en: "Depth Strider"
-      de: "Tiefenschreiter"
-    level: 4                # wie Depth Strider auf Schuhen; Minecraft deckelt bei III, IV wirkt also wie III
-    description:
-      en: "As long as the trident is **in your inventory** you swim like with **Depth Strider IV**."
-      de: "Solange der Dreizack **in deinem Inventar** ist, bewegst du dich wie mit **Depth Strider IV**."
