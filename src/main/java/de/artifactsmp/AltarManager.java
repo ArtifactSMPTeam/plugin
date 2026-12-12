@@ -98,13 +98,11 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
     static {
         MOVERS.put(WeaponType.BLUTMOND_KATANA, List.of(new Mover("moon", 1, 0f, -1.3f, 0f, 2.3f, 0f, 0f, 0f, 0.12f, 1f, 0f, 0f, 1f), new Mover("crystal", 3, 0f, 0f, 1.15f, 1.55f, 0.12f, 1.5f, 4f, 0.1f, 1f, 0f, 0f, 1f)));
         MOVERS.put(WeaponType.DRAGONS_CROSSBOW, List.of(new Mover("rock", 3, 0f, 0.2f, 1.45f, 1.0f, 0.35f, 1.2f, 3f, 0.1f, 1f, 20f, 0f, 1f), new Mover("ember", 4, 0f, 0f, 0.6f, 0.45f, 0.15f, -3f, 8f, 0.15f, 1f, 0f, 0f, 1f)));
-        MOVERS.put(WeaponType.DONNERHAMMER, List.of(new Mover("cloud", 1, 0f, 0f, 0f, 2.95f, 0f, 0f, 0.8f, 0.05f, 1f, 0f, 0f, 1f),
-                new Mover("bolt", 2, 0f, 0f, 1.1f, 2.75f, 0f, 7f, 0f, 0.0f, 1f, 0f, 0f, 1f),
+        MOVERS.put(WeaponType.DONNERHAMMER, List.of(
                 new Mover("orb", 4, 0f, 0f, 0.5f, 0.95f, 0f, -4f, 6f, 0.05f, 0.8f, 0f, 0f, 1f),
                 new Mover("ring", 1, 0f, 0f, 0f, 1.95f, 0f, 0f, 3f, 0.06f, 1f, 20f, 0f, 1f),
                 new Mover("ring", 1, 0f, 0f, 0f, 1.45f, 0f, 0f, -4f, 0.06f, 0.8f, -15f, 0f, 1f),
-                Mover.fixed("zap0", 1.06f, 1.83f, 45f), Mover.fixed("zap1", 1.06f, 1.83f, 135f),
-                Mover.fixed("zap2", 1.06f, 1.83f, 225f), Mover.fixed("zap3", 1.06f, 1.83f, 315f)));
+                new Mover("arc", 4, 0f, 0f, 0.75f, 1.83f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 1f, 90f)));
         MOVERS.put(WeaponType.SHADOW_BLADE, List.of(new Mover("shard", 5, 0f, 0f, 1.25f, 1.45f, 0.22f, 1.0f, 2f, 0.12f, 1f, 15f, 0f, 1f),
                 new Mover("ring", 1, 0f, 0f, 0f, 0.45f, 0f, 0f, 3f, 0.04f, 1f, 0f, 0f, 1f),
                 new Mover("ring", 1, 0f, 0f, 0f, 1.45f, 0f, 0f, -4f, 0.08f, 0.55f, 25f, 0f, 1f),
@@ -134,6 +132,7 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
         final Map<Lang, TextDisplay> labels = new java.util.EnumMap<>(Lang.class);
         Interaction hitbox;
         boolean busy;
+        int flashIdx = -1, flashLeft;   // Donnerhammer: gerade sichtbarer Blitz zwischen zwei Spulen
 
         Location ground(World w) {
             return new Location(w, x + 0.5, y, z + 0.5);
@@ -343,7 +342,8 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
             d.setDisplayWidth(3.2f);
             d.setDisplayHeight(3.2f);
         });
-        a.item = w.spawn(g.clone(), ItemDisplay.class, d -> {
+        boolean done = claimed(a.weapon);
+        if (!done) a.item = w.spawn(g.clone(), ItemDisplay.class, d -> {
             mark(d, a);
             d.setItemStack(plugin.items().create(a.weapon, labelLang()));
             d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);
@@ -360,11 +360,12 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
             part.setItemMeta(pm);
             for (int i = 0; i < mv.count(); i++) {
                 final int idx = i;
+                final int k = a.movers.size();
                 a.movers.add(w.spawn(g.clone(), ItemDisplay.class, d -> {
                     mark(d, a);
                     d.setItemStack(part);
                     d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
-                    d.setTransformation(moverTransform(a, mv, idx, 0));
+                    d.setTransformation(done ? restTransform(a, mv, k) : isFlash(mv) ? hidden(a, mv, idx) : moverTransform(a, mv, idx, 0));
                     d.setViewRange(1.5f);
                     d.setInterpolationDuration(2);
                 }));
@@ -414,6 +415,58 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
         Quaternionf rot = yaw(a.angle).rotateY((float) Math.toRadians(radial ? -deg : mv.spin() * t + i * 37))
                 .rotateX((float) Math.toRadians(mv.tilt()));
         return new Transformation(pos, rot, new Vector3f(mv.scale(), mv.scale(), mv.scale()), new Quaternionf());
+    }
+
+    /** Blitz-Teile (Lichtboegen) sind meist unsichtbar und blitzen zufaellig kurz auf. */
+    private static boolean isFlash(Mover mv) {
+        return mv.part().startsWith("arc");
+    }
+
+    private Transformation hidden(Altar a, Mover mv, int i) {
+        Transformation t = moverTransform(a, mv, i, 0);
+        return new Transformation(t.getTranslation(), t.getLeftRotation(), new Vector3f(), new Quaternionf());
+    }
+
+    private static final java.util.Set<String> LONG_PARTS = java.util.Set.of("shard", "crystal", "wisp", "moon", "bubble", "rock", "ember");
+
+    /** Nach dem Schmieden: Teil liegt neben dem Altar auf dem Boden. k = laufende Nummer aller Teile. */
+    private Transformation restTransform(Altar a, Mover mv, int k) {
+        int total = 0;
+        for (Mover m : MOVERS.getOrDefault(a.weapon, List.of())) total += m.count();
+        double th = Math.toRadians(k * 360.0 / Math.max(1, total) + 23);
+        double r = 1.62 + (k % 3) * 0.12;
+        Vector3f pos = new Vector3f((float) (r * Math.cos(th)), 0.06f, (float) (r * Math.sin(th)));
+        yaw(a.angle + 180f).transform(pos);
+        Quaternionf rot = yaw(a.angle).rotateY((float) Math.toRadians(k * 71 + 15));
+        if (LONG_PARTS.contains(mv.part())) rot.rotateX((float) Math.toRadians(90));
+        float sc = isFlash(mv) ? 0f : mv.scale();
+        return new Transformation(pos, rot, new Vector3f(sc, sc, sc), new Quaternionf());
+    }
+
+    /** Nach dem Schmieden: Waffe verschwindet, schwebende Teile fallen auf den Boden. */
+    private void collapse(Altar a) {
+        if (a.item != null && a.item.isValid()) a.item.remove();
+        a.item = null;
+        if (!a.spawned()) return;
+        World w = a.hitbox.getWorld();
+        Location g = a.hitbox.getLocation();
+        List<Mover> mvs = MOVERS.getOrDefault(a.weapon, List.of());
+        int k = 0;
+        for (Mover mv : mvs) {
+            for (int i = 0; i < mv.count(); i++, k++) {
+                if (k >= a.movers.size()) break;
+                ItemDisplay d = a.movers.get(k);
+                if (!d.isValid()) continue;
+                d.setInterpolationDelay(0);
+                d.setInterpolationDuration(10 + (k % 4) * 3);
+                d.setTransformation(restTransform(a, mv, k));
+            }
+        }
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            w.playSound(g, Sound.BLOCK_STONE_FALL, 1.2f, 0.7f);
+            w.playSound(g, Sound.BLOCK_ANVIL_LAND, 0.4f, 0.6f);
+            w.spawnParticle(Particle.CLOUD, g.clone().add(0, 0.2, 0), 30, 1.4, 0.1, 1.4, 0.02);
+        }, 14L);
     }
 
     private void despawn(Altar a) {
@@ -470,12 +523,34 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
                 a.item.setTransformation(itemTransform(a, s, s.bob() * Math.sin(tick * 0.08), s.spin() * tick * 2));
             }
             List<Mover> mvs = MOVERS.getOrDefault(a.weapon, List.of());
+            boolean done = claimed(a.weapon);
+            if (!done && a.flashLeft > 0 && --a.flashLeft == 0) a.flashIdx = -1;
             int k = 0;
             for (Mover mv : mvs) {
                 for (int i = 0; i < mv.count(); i++, k++) {
                     if (k >= a.movers.size()) break;
+                    if (done) continue;
                     ItemDisplay d = a.movers.get(k);
                     if (!d.isValid()) continue;
+                    if (isFlash(mv)) {
+                        if (a.flashIdx < 0 && !a.busy && java.util.concurrent.ThreadLocalRandom.current().nextDouble() < 0.1 / mv.count()) {
+                            a.flashIdx = k;
+                            a.flashLeft = 1 + java.util.concurrent.ThreadLocalRandom.current().nextInt(2);
+                            Transformation t = moverTransform(a, mv, i, 0);
+                            Quaternionf r = new Quaternionf(t.getLeftRotation());
+                            if (java.util.concurrent.ThreadLocalRandom.current().nextBoolean()) r.rotateX((float) Math.PI);
+                            d.setInterpolationDuration(0);
+                            d.setTransformation(new Transformation(t.getTranslation(), r, t.getScale(), new Quaternionf()));
+                            Location mid = g.clone().add(new org.bukkit.util.Vector(t.getTranslation().x, t.getTranslation().y, t.getTranslation().z));
+                            g.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, mid, 14, 0.4, 0.15, 0.4, 0.05);
+                            if (java.util.concurrent.ThreadLocalRandom.current().nextInt(3) == 0)
+                                g.getWorld().playSound(mid, Sound.BLOCK_COPPER_BULB_TURN_ON, 0.6f, 1.6f);
+                        } else if (a.flashIdx != k) {
+                            d.setInterpolationDuration(0);
+                            d.setTransformation(hidden(a, mv, i));
+                        }
+                        continue;
+                    }
                     d.setInterpolationDelay(0);
                     d.setInterpolationDuration(2);
                     d.setTransformation(moverTransform(a, mv, i, tick * 2));
@@ -708,6 +783,7 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
             }
         }
         refreshLabels();
+        if (claimed(a.weapon)) collapse(a);
         for (Altar o : altars.values()) {
             if (o.spawned() && o.item != null && o.item.isValid()) o.item.setTransformation(itemTransform(o, STYLES.get(o.weapon), 0, 0));
         }

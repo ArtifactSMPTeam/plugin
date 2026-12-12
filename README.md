@@ -75,7 +75,7 @@ Artefakte zählen nie als normale Zutat. Modelle: `python3 tools/models/altars.p
 |---|---|
 | Donnerhammer | Storm Core, 3 Spielerköpfe, 2 Netherite, 64 Erfahrungsfläschchen, 2 verzauberte Goldäpfel, 2 Ominous Trial Keys, 1 Heavy Core |
 | Blutmond-Katana | 3 Blood Infused Netherite, Netherite-Schwert, 16 Redstone-Blöcke, 8 Eisenblöcke, 1 Netherstern |
-| Shadow Blade | 3 Nethersterne, 3 Spielerköpfe, Shadow Essence, 16 Echo Shards, 2 Silence Armor Trims |
+| Shadow Blade | 1 Netherstern, 3 Spielerköpfe, Shadow Essence, 16 Echo Shards, 2 Silence Armor Trims |
 | Poseidons Dreizack | Tidal Heart, 4 Conduits, 32 Seelaternen, 64 Dark Prismarine, 2 Wassereimer, Dreizack, 3 Spielerköpfe |
 | Drachen-Armbrust | 4 Netherite, 4 Spielerköpfe, 4 Lavaeimer, 16 Lohenruten, Molten Core |
 | Bergspalter | 2 Molten Netherite, 3 Spielerköpfe, 64 Stein, 4 Lavaeimer, 32 Lohenruten |

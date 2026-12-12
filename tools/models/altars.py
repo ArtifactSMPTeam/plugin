@@ -144,7 +144,7 @@ def crossbow():
 
 # ------------------------------------------------------------------ Donnerhammer: Sturm-Amboss
 def hammer():
-    """Sturmturm: Kupfer-Plattform mit Runen, vier Tesla-Spulen mit Blitzkugeln, Gewitterwolke darueber."""
+    """Sturmturm: Kupfer-Plattform mit Runen, vier Tesla-Spulen, zwischen denen Blitze ueberspringen."""
     a = Altar("donnerhammer", {
         "deepslate": lambda: t_bricks2(["#2e2f34", "#36373d", "#3f4047", "#484950", "#52535a"], "#18191c", 52, bw=12, bh=12, chips=0.05),
         "tiles": lambda: t_bricks2(["#3f8676", "#4f9c8a", "#5aae9b", "#6bbfa9"], "#2b5e53", 54, bw=16, bh=16, chips=0.04),
@@ -152,13 +152,12 @@ def hammer():
         "copper": lambda: t_metal(["#4f9c8a", "#5aae9b", "#6bbfa9", "#3f8676"], 55),
         "copper_new": lambda: t_metal(["#a8552f", "#c2653a", "#d77b4a", "#e8955f"], 56),
         "brass": lambda: t_metal(["#7a5a12", "#9c7618", "#c19a26", "#e2bd3f"], 57),
-        "cloud": lambda: t_stone(["#3b3f4a", "#464b57", "#525866", "#5f6575", "#6d7385"], 58, 6, 0.25),
     }, {
         "spark": lambda ph: a_spark(ph, 61, lo="#5a4300", hi="#f2c200", bolt="#fffbe0"),
         "rune": lambda ph: a_glow("#7a5a00", "#fff59d", ph, 62),
         "storm": lambda ph: a_glow("#1a2a6c", "#9fd9fb", ph, 63, "veins"),
         "bolt": lambda ph: a_glow("#fff176", "#ffffff", ph, 64, "full"),
-    }, extra={"flash": dict(fn=x_flash(16, 12), size=16, frames=12, frametime=3, interpolate=True)}, **HQ)
+    }, **HQ)
     a.disc(0, 0, 23, 0, 2, "deepslate")
     ring(a, 20.5, 19.3, 2, 2.4, "rune", glow=12)
     a.disc(0, 0, 15, 2, 5, "tiles")
@@ -184,40 +183,29 @@ def hammer():
         for t in range(2, 8):
             f = t / 9
             a.box(cu * (1 - f) - 0.6, cu * (1 - f) + 0.6, 5, 5.5, cw * (1 - f) - 0.6, cw * (1 - f) + 0.6, "rune", glow=10)
-    # bewegliche Teile: Gewitterwolke, Blitz, Funkenkugeln, Lichtboegen, Ring
-    cloud = a.part("cloud")
-    for u, h, w, r in ((0, 0, 0, 5), (-6, -0.5, 2, 4), (5, -0.5, -3, 4.2), (2, 1.5, 4, 3.5), (-3, 1.2, -4, 3.6), (7, 0.3, 4, 3)):
-        cloud.box(u - r, u + r, h - r * 0.6, h + r * 0.6, w - r, w + r, "cloud")
-    cloud.box(-6, 6, -3.3, -2.9, -5, 5, "storm", glow=12)
-    for j, (u, w) in enumerate(((-4, 3), (3, -2), (5, 4), (-2, -5))):      # Wetterleuchten in der Wolke
-        cloud.box(u - 1.2, u + 1.2, -3.0, -2.4, w - 1.2, w + 1.2, f"flash@{j * 3}", glow=15)
-    bolt = a.part("bolt")
-    pts = [(0, 0), (1.5, -3), (-1, -6), (1, -9), (-1.5, -12), (0.5, -15)]
-    for (u1, h1), (u2, h2) in zip(pts, pts[1:]):
-        bolt.box(min(u1, u2) - 0.35, max(u1, u2) + 0.35, h2, h1, -0.35, 0.35, "bolt", glow=15)
+    # bewegliche Teile: Funkenkugeln, Ringe, Lichtboegen zwischen den Spulen (das Plugin laesst sie zufaellig aufblitzen)
     orb = a.part("orb")
     orb.box(-1.3, 1.3, -1.3, 1.3, -1.3, 1.3, "spark", glow=15)
     orb.box(-1.8, 1.8, -0.3, 0.3, -1.8, 1.8, "brass")
     orb.box(-0.3, 0.3, -1.8, 1.8, -1.8, 1.8, "brass")
-    # Lichtboegen: von der Spulenspitze (u=0) nach innen (u<0), blitzen zeitversetzt auf
-    zaps = []
-    for k in range(4):
-        z = a.part(f"zap{k}")
-        pts = [(0, 0, 0), (-2.5, 1.2, 0.8), (-5, -0.6, -0.6), (-7.5, 1.0, 0.5), (-10, -0.4, -0.3), (-12.5, 0.8, 0.2)]
-        for (u1, h1, w1), (u2, h2, w2) in zip(pts, pts[1:]):
-            n = 4
-            for i in range(n):
-                f = (i + 0.5) / n
-                u, h, w = u1 + (u2 - u1) * f, h1 + (h2 - h1) * f, w1 + (w2 - w1) * f
-                z.box(u - 0.45, u + 0.45, h - 0.3, h + 0.3, w - 0.3, w + 0.3, f"flash@{k * 3}", glow=15)
-        zaps.append(z)
+    arc = a.part("arc")                  # liegt entlang w (tangential), Mitte zwischen zwei Spulen
+    pts = [(0, 0.2, -12), (0.8, 1.6, -9), (-0.6, -0.4, -6), (0.5, 1.8, -3), (-0.7, 0.0, 0), (0.6, 1.5, 3), (-0.5, -0.6, 6),
+           (0.7, 1.1, 9), (0, 0.2, 12)]
+    for (u1, h1, w1), (u2, h2, w2) in zip(pts, pts[1:]):
+        n = 5
+        for i in range(n):
+            f = (i + 0.5) / n
+            u, h, w = u1 + (u2 - u1) * f, h1 + (h2 - h1) * f, w1 + (w2 - w1) * f
+            arc.box(u - 0.3, u + 0.3, h - 0.45, h + 0.45, w - 0.45, w + 0.45, "bolt", glow=15)
+    for (u, h, w) in ((0.8, 1.6, -9), (0.5, 1.8, -3), (0.7, 1.1, 9)):      # kleine Seitenaeste
+        arc.box(u - 0.2, u + 0.2, h, h + 1.6, w - 0.2, w + 0.2, "bolt", glow=15)
     rr = a.part("ring")
     rr.disc(0, 0, 9.5, -0.3, 0.3, "brass", step=1.2, ring_inner=8.7)
     for k in range(8):
         ang = k / 8 * 2 * math.pi
         rr.box(9.1 * math.cos(ang) - 0.8, 9.1 * math.cos(ang) + 0.8, -0.8, 0.8, 9.1 * math.sin(ang) - 0.8, 9.1 * math.sin(ang) + 0.8,
                "spark", glow=15)
-    a.parts = [cloud, bolt, orb, rr] + zaps
+    a.parts = [orb, rr, arc]
     return a
 
 
@@ -496,10 +484,12 @@ def frost():
     a.disc(0, 0, 23, 0, 2, "snow")
     a.disc(0, 0, 16, 2, 5, "icebricks")
     ring(a, 17, 16, 2, 5.3, "rune", glow=10)
-    a.box(-4, 4, 5, 12, -4, 4, "packed")
-    a.box(-5, 5, 12, 13.5, -5, 5, "blue")
-    a.box(-4.2, -3.9, 6, 11, -2, 2, "glow", glow=12)
-    a.box(3.9, 4.2, 6, 11, -2, 2, "glow", glow=12)
+    a.box(-7, 7, 5, 13, -7, 7, "packed")
+    a.box(-8, 8, 13, 15, -8, 8, "blue")
+    a.box(-8.5, 8.5, 5, 6.2, -8.5, 8.5, "blue")
+    for su in (-1, 1):
+        a.box(su * 7 - 0.15, su * 7 + 0.15, 6.5, 12.5, -3, 3, "glow", glow=12)
+        a.box(-3, 3, 6.5, 12.5, su * 7 - 0.15, su * 7 + 0.15, "glow", glow=12)
     spikes = [(-17, -6, 26, 3.4, "blue", (0.1, 0.05)), (16, -8, 30, 3.8, "packed", (-0.08, 0.06)), (-9, -16, 22, 3.0, "packed", (0.04, 0.1)),
               (10, -17, 18, 2.6, "blue", (-0.03, 0.12)), (-19, 9, 16, 2.6, "packed", (0.1, -0.05)), (18, 10, 20, 2.8, "blue", (-0.1, -0.05)),
               (0, -20, 34, 3.6, "blue", (0.0, 0.08)), (-12, 15, 10, 2.0, "glow", (0.05, -0.08)), (13, 16, 12, 2.0, "glow", (-0.05, -0.08))]
