@@ -66,7 +66,7 @@ public final class BanManager implements Listener {
     }
 
     private boolean spear(ItemStack it) {
-        return spearsBanned() && it != null && isSpear(it.getType());
+        return spearsBanned() && it != null && isSpear(it.getType()) && !IngredientItems.isIngredient(it);
     }
 
     /** Lunge entfernen. null = Item ist danach wertlos (leeres Verzauberungsbuch) und soll verschwinden. */

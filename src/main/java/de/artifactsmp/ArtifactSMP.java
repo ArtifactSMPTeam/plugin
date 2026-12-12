@@ -19,6 +19,8 @@ public final class ArtifactSMP extends JavaPlugin {
     private RewindManager rewind;
     private ResourcePackManager packs;
     private long jarStamp;
+    private IngredientItems ingredients;
+    private AltarManager altars;
     private Languages languages;
     private MaceManager maces;
     private CombatManager combat;
@@ -74,6 +76,18 @@ public final class ArtifactSMP extends JavaPlugin {
         }
         // Waffen und Streitkolben in die Sprache ihres Besitzers bringen
         getServer().getScheduler().runTaskTimer(this, () -> getServer().getOnlinePlayers().forEach(this::relocalize), 40L, 20L);
+        ingredients = new IngredientItems(this);
+        getServer().getPluginManager().registerEvents(ingredients, this);
+        ingredients.registerRecipes();
+        altars = new AltarManager(this);
+        getServer().getPluginManager().registerEvents(altars, this);
+        altars.load();
+        PluginCommand altarCmd = getCommand("altar");
+        if (altarCmd != null) {
+            altarCmd.setExecutor(altars);
+            altarCmd.setTabCompleter(altars);
+        }
+        getServer().getScheduler().runTaskTimer(this, () -> altars.tick(), 20L, 2L);
         packs = new ResourcePackManager(this);
         packs.start();
         getServer().getPluginManager().registerEvents(packs, this);
@@ -134,6 +148,8 @@ public final class ArtifactSMP extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (altars != null) altars.shutdown();
+        if (ingredients != null) ingredients.unregisterRecipes();
         handlers.values().forEach(WeaponHandler::shutdown);
         if (combat != null) combat.shutdown();
         if (packs != null) packs.stop();
@@ -158,6 +174,8 @@ public final class ArtifactSMP extends JavaPlugin {
         reloadConfig();
         addNewConfigKeys();
         reloadWeaponConfigs();
+        if (ingredients != null) ingredients.registerRecipes();
+        if (altars != null) altars.reload();
         String oldHash = packs == null ? "" : packs.hash();
         if (packs != null) {
             packs.stop();
@@ -199,6 +217,8 @@ public final class ArtifactSMP extends JavaPlugin {
     public Languages languages() { return languages; }
     public MaceManager maces() { return maces; }
     public CombatManager combat() { return combat; }
+    public AltarManager altars() { return altars; }
+    public IngredientItems ingredients() { return ingredients; }
 
     /** Waffen- und Streitkolben-Texte im Inventar an die Sprache des Spielers anpassen. */
     public void relocalize(org.bukkit.entity.Player p) {

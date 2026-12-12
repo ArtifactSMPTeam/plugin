@@ -1,0 +1,91 @@
+# ===================================================================
+#  Altaere: Rechtsklick auf einen Altar zieht die Zutaten aus dem Inventar und gibt die Waffe.
+#  Schleichen + Rechtsklick (oder Linksklick) zeigt nur das Rezept mit dem, was dir noch fehlt.
+#  Altar setzen: /altar place <waffe>   entfernen: /altar remove   Liste: /altar list
+#
+#  Zutaten:  MATERIAL: Anzahl          z. B. NETHER_STAR: 1  (Minecraft-Namen, egal ob gross/klein)
+#            custom:<id>: Anzahl       Zwischen-Items aus der Werkbank (siehe unten)
+#            WATER_BUCKET / LAVA_BUCKET: die leeren Eimer bekommst du zurueck
+#  Normale Items mit Plugin-Daten (andere Artefakte, Zwischen-Items) zaehlen nie als Vanilla-Zutat.
+#
+#  Zwischen-Items (Werkbank, Formen siehe README):
+#    custom:blood_infused_netherite  custom:shadow_essence  custom:molten_core
+#    custom:molten_netherite         custom:essence_of_time custom:northstar
+#
+#  max_crafts: wie oft die Waffe insgesamt auf dem Server geschmiedet werden kann (0 = unbegrenzt).
+#  Zaehler zuruecksetzen: /altar reset <waffe>
+# ===================================================================
+config_version: 1
+
+# Ruft der ganze Server, wenn jemand eine Waffe schmiedet
+broadcast: true
+
+weapons:
+  donnerhammer:
+    max_crafts: 1
+    ingredients:
+      PLAYER_HEAD: 3
+      NETHERITE_INGOT: 4
+      EXPERIENCE_BOTTLE: 64
+      ENCHANTED_GOLDEN_APPLE: 2
+      OMINOUS_TRIAL_KEY: 4
+      HEAVY_CORE: 2
+  blutmond_katana:
+    max_crafts: 1
+    ingredients:
+      custom:blood_infused_netherite: 3
+      NETHERITE_SWORD: 1
+      REDSTONE_BLOCK: 16
+      IRON_BLOCK: 8
+      NETHER_STAR: 1
+  shadow_blade:
+    max_crafts: 1
+    ingredients:
+      NETHER_STAR: 3
+      PLAYER_HEAD: 3
+      custom:shadow_essence: 1
+      ECHO_SHARD: 16
+      SILENCE_ARMOR_TRIM_SMITHING_TEMPLATE: 2
+  poseidons_trident:
+    max_crafts: 1
+    ingredients:
+      CONDUIT: 4
+      SEA_LANTERN: 32
+      DARK_PRISMARINE: 64
+      WATER_BUCKET: 4
+      TRIDENT: 1
+      PLAYER_HEAD: 3
+      NETHERITE_INGOT: 2
+  dragons_crossbow:
+    max_crafts: 1
+    ingredients:
+      NETHERITE_INGOT: 4
+      PLAYER_HEAD: 4
+      LAVA_BUCKET: 4
+      BLAZE_ROD: 16
+      custom:molten_core: 1
+  bergspalter:
+    max_crafts: 1
+    ingredients:
+      custom:molten_netherite: 2
+      PLAYER_HEAD: 3
+      STONE: 64
+      LAVA_BUCKET: 4
+      BLAZE_ROD: 32
+  chronos_zepter:
+    max_crafts: 1
+    ingredients:
+      custom:essence_of_time: 1
+      PLAYER_HEAD: 3
+      ECHO_SHARD: 32
+      NETHER_STAR: 1
+      GOLDEN_APPLE: 32
+      MUSIC_DISC_CREATOR: 1
+  frost_scythe:
+    max_crafts: 1
+    ingredients:
+      custom:northstar: 1
+      BLUE_ICE: 64
+      DIAMOND_BLOCK: 16
+      LAPIS_LAZULI: 32
+      PLAYER_HEAD: 3

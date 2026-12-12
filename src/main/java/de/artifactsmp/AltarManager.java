@@ -1,0 +1,712 @@
+package de.artifactsmp;
+
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
+import net.kyori.adventure.text.format.TextDecoration;
+import net.kyori.adventure.text.minimessage.MiniMessage;
+import org.bukkit.Bukkit;
+import org.bukkit.Chunk;
+import org.bukkit.Color;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.World;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandExecutor;
+import org.bukkit.command.CommandSender;
+import org.bukkit.command.TabCompleter;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Display;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Interaction;
+import org.bukkit.entity.ItemDisplay;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.TextDisplay;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.world.ChunkLoadEvent;
+import org.bukkit.event.world.ChunkUnloadEvent;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.util.Transformation;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Altaere: grosse Modelle (ItemDisplay) mit der schwebenden Waffe. Rechtsklick zieht die Zutaten aus dem Inventar
+ * und gibt die Waffe, Schleichen + Rechtsklick zeigt nur das Rezept.
+ * Rezepte: altars.yml, gesetzte Altaere + Zaehler: altars-data.yml (beides im Plugin-Ordner).
+ */
+public final class AltarManager implements Listener, CommandExecutor, TabCompleter {
+
+    private static final MiniMessage MM = MiniMessage.miniMessage();
+
+    /** Wie die Waffe auf dem Altar sitzt (zum Modell passend; Vorne = zum Spieler). */
+    private record Style(double ox, double oy, double oz, float rx, float ry, float rz, float scale, double bob,
+                         double labelY, Color color, String particle) {
+    }
+
+    private static final Map<WeaponType, Style> STYLES = new HashMap<>();
+
+    static {
+        STYLES.put(WeaponType.BLUTMOND_KATANA, new Style(0, 1.75, 0, 0, 0, -135, 2.0f, 0.0, 3.35, Color.fromRGB(230, 25, 55), "DUST"));
+        STYLES.put(WeaponType.DRAGONS_CROSSBOW, new Style(0, 1.25, -0.15, 0, 0, -45, 1.6f, 0.06, 3.1, Color.fromRGB(255, 122, 26), "FLAME"));
+        STYLES.put(WeaponType.DONNERHAMMER, new Style(0, 2.0, 0, 0, 0, 45, 2.2f, 0.07, 3.35, Color.fromRGB(100, 210, 255), "ELECTRIC_SPARK"));
+        STYLES.put(WeaponType.SHADOW_BLADE, new Style(0, 1.25, 0, 0, 0, -45, 1.8f, 0.08, 3.15, Color.fromRGB(150, 60, 230), "PORTAL"));
+        STYLES.put(WeaponType.POSEIDONS_TRIDENT, new Style(0, 1.75, 0, 0, 0, 45, 2.3f, 0.05, 3.4, Color.fromRGB(63, 182, 232), "BUBBLE_POP"));
+        STYLES.put(WeaponType.BERGSPALTER, new Style(0, 1.95, 0, 0, 0, -135, 2.0f, 0.0, 3.3, Color.fromRGB(255, 140, 26), "LAVA"));
+        STYLES.put(WeaponType.CHRONOS_ZEPTER, new Style(0, 1.6, 0, 0, 0, 45, 2.0f, 0.07, 3.4, Color.fromRGB(255, 213, 79), "END_ROD"));
+        STYLES.put(WeaponType.FROST_SCYTHE, new Style(0, 1.85, 0, 0, 0, 45, 2.0f, 0.06, 3.35, Color.fromRGB(179, 229, 252), "SNOWFLAKE"));
+    }
+
+    /** Eine Zutat: Vanilla-Material oder Zwischen-Item. */
+    private record Ingredient(Material material, String custom, int amount) {
+    }
+
+    /** Ein gesetzter Altar und seine Entities (solange der Chunk geladen ist). */
+    private static final class Altar {
+        String id;
+        WeaponType weapon;
+        String world;
+        int x, y, z;
+        float angle;           // Drehung in Grad (Vorderseite zum Spieler)
+        ItemDisplay base, item;
+        TextDisplay label;
+        Interaction hitbox;
+        boolean busy;
+
+        Location ground(World w) {
+            return new Location(w, x + 0.5, y, z + 0.5);
+        }
+
+        boolean spawned() {
+            return hitbox != null && hitbox.isValid();
+        }
+    }
+
+    private final ArtifactSMP plugin;
+    private final NamespacedKey tag;
+    private final Map<String, Altar> altars = new LinkedHashMap<>();
+    private final Map<WeaponType, List<Ingredient>> recipes = new HashMap<>();
+    private final Map<WeaponType, Integer> maxCrafts = new HashMap<>();
+    private final Map<WeaponType, Integer> crafts = new HashMap<>();
+    private final Map<UUID, Long> lastClick = new HashMap<>();
+    private YamlConfiguration cfg;
+    private int tick;
+
+    public AltarManager(ArtifactSMP plugin) {
+        this.plugin = plugin;
+        this.tag = new NamespacedKey(plugin, "altar");
+    }
+
+    // ------------------------------------------------------------------ Laden / Speichern
+
+    private File dataFile() {
+        return new File(plugin.getDataFolder(), "altars-data.yml");
+    }
+
+    public void load() {
+        File f = new File(plugin.getDataFolder(), "altars.yml");
+        if (!f.isFile()) plugin.saveResource("altars.yml", false);
+        cfg = YamlConfiguration.loadConfiguration(f);
+        recipes.clear();
+        maxCrafts.clear();
+        ConfigurationSection ws = cfg.getConfigurationSection("weapons");
+        for (WeaponType t : WeaponType.values()) {
+            ConfigurationSection s = ws == null ? null : ws.getConfigurationSection(t.id);
+            List<Ingredient> list = new ArrayList<>();
+            if (s != null) {
+                maxCrafts.put(t, s.getInt("max_crafts", 1));
+                ConfigurationSection ing = s.getConfigurationSection("ingredients");
+                if (ing != null) {
+                    for (String key : ing.getKeys(false)) {
+                        int n = Math.max(1, ing.getInt(key, 1));
+                        if (key.toLowerCase(Locale.ROOT).startsWith("custom:")) {
+                            String id = key.substring(7).toLowerCase(Locale.ROOT);
+                            if (!IngredientItems.DEFS.containsKey(id)) {
+                                plugin.getLogger().warning("altars.yml " + t.id + ": unbekanntes Zwischen-Item " + key);
+                                continue;
+                            }
+                            list.add(new Ingredient(null, id, n));
+                        } else {
+                            Material m = Material.matchMaterial(key);
+                            if (m == null) {
+                                plugin.getLogger().warning("altars.yml " + t.id + ": " + key + " gibt es auf diesem Server nicht - Zutat ignoriert.");
+                                continue;
+                            }
+                            list.add(new Ingredient(m, null, n));
+                        }
+                    }
+                }
+            }
+            recipes.put(t, list);
+        }
+        YamlConfiguration d = YamlConfiguration.loadConfiguration(dataFile());
+        crafts.clear();
+        ConfigurationSection c = d.getConfigurationSection("crafts");
+        if (c != null) for (String k : c.getKeys(false)) {
+            WeaponType t = WeaponType.byId(k);
+            if (t != null) crafts.put(t, c.getInt(k));
+        }
+        despawnAll();
+        altars.clear();
+        ConfigurationSection as = d.getConfigurationSection("altars");
+        if (as != null) {
+            for (String id : as.getKeys(false)) {
+                ConfigurationSection s = as.getConfigurationSection(id);
+                WeaponType t = s == null ? null : WeaponType.byId(s.getString("weapon"));
+                if (t == null) continue;
+                Altar a = new Altar();
+                a.id = id;
+                a.weapon = t;
+                a.world = s.getString("world");
+                a.x = s.getInt("x");
+                a.y = s.getInt("y");
+                a.z = s.getInt("z");
+                a.angle = (float) s.getDouble("angle");
+                altars.put(id, a);
+            }
+        }
+        // alte, liegengebliebene Altar-Entities entfernen und neu aufbauen
+        for (World w : Bukkit.getWorlds()) {
+            for (Entity e : w.getEntities()) {
+                if (e.getPersistentDataContainer().has(tag, PersistentDataType.STRING)) e.remove();
+            }
+        }
+        for (Altar a : altars.values()) {
+            World w = Bukkit.getWorld(a.world);
+            if (w != null && w.isChunkLoaded(a.x >> 4, a.z >> 4)) spawn(a);
+        }
+    }
+
+    private void save() {
+        YamlConfiguration d = new YamlConfiguration();
+        for (Map.Entry<WeaponType, Integer> en : crafts.entrySet()) d.set("crafts." + en.getKey().id, en.getValue());
+        for (Altar a : altars.values()) {
+            String p = "altars." + a.id + ".";
+            d.set(p + "weapon", a.weapon.id);
+            d.set(p + "world", a.world);
+            d.set(p + "x", a.x);
+            d.set(p + "y", a.y);
+            d.set(p + "z", a.z);
+            d.set(p + "angle", a.angle);
+        }
+        try {
+            d.save(dataFile());
+        } catch (Exception ex) {
+            plugin.getLogger().warning("altars-data.yml konnte nicht gespeichert werden: " + ex.getMessage());
+        }
+    }
+
+    public void shutdown() {
+        despawnAll();
+    }
+
+    // ------------------------------------------------------------------ Entities
+
+    private void mark(Entity e, Altar a) {
+        e.setPersistent(false);
+        e.getPersistentDataContainer().set(tag, PersistentDataType.STRING, a.id);
+    }
+
+    private static Quaternionf yaw(float deg) {
+        return new Quaternionf().rotateY((float) Math.toRadians(deg));
+    }
+
+    private Lang labelLang() {
+        return plugin.languages().def();
+    }
+
+    private Component weaponName(WeaponType t, Lang lang) {
+        String n = plugin.config(t).loc("item.name", lang, t.id);
+        return MM.deserialize("<!italic>" + n);
+    }
+
+    private Component labelText(Altar a) {
+        Lang l = labelLang();
+        int max = maxCrafts.getOrDefault(a.weapon, 1);
+        int done = crafts.getOrDefault(a.weapon, 0);
+        Component c = weaponName(a.weapon, l).decoration(TextDecoration.BOLD, true);
+        if (max > 0 && done >= max) {
+            c = c.append(Component.newline()).append(Component.text(Messages.t(l, "altar_label_claimed"), NamedTextColor.GRAY));
+        } else {
+            c = c.append(Component.newline()).append(Component.text(Messages.t(l, "altar_label_use"), NamedTextColor.YELLOW));
+            if (max > 0) c = c.append(Component.newline()).append(Component.text(Messages.t(l, "altar_label_count", done, max), NamedTextColor.GRAY));
+        }
+        return c;
+    }
+
+    private Transformation itemTransform(Altar a, Style s, double lift, float spin) {
+        Quaternionf front = yaw(a.angle + 180f);
+        Vector3f off = new Vector3f((float) s.ox(), (float) (s.oy() + lift), (float) s.oz());
+        front.transform(off);
+        Quaternionf rot = new Quaternionf(front).rotateY((float) Math.toRadians(spin))
+                .rotateXYZ((float) Math.toRadians(s.rx()), (float) Math.toRadians(s.ry()), (float) Math.toRadians(s.rz()));
+        return new Transformation(off, rot, new Vector3f(s.scale(), s.scale(), s.scale()), new Quaternionf());
+    }
+
+    private void spawn(Altar a) {
+        despawn(a);
+        World w = Bukkit.getWorld(a.world);
+        if (w == null) return;
+        Location g = a.ground(w);
+        Style s = STYLES.get(a.weapon);
+        ItemStack model = new ItemStack(Material.PAPER);
+        ItemMeta mm = model.getItemMeta();
+        mm.setItemModel(NamespacedKey.fromString("smp:altar_" + a.weapon.id));
+        model.setItemMeta(mm);
+        a.base = w.spawn(g.clone().add(0, 1.5, 0), ItemDisplay.class, d -> {
+            mark(d, a);
+            d.setItemStack(model);
+            d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
+            d.setTransformation(new Transformation(new Vector3f(), yaw(a.angle), new Vector3f(1, 1, 1), new Quaternionf()));
+            d.setViewRange(2.5f);
+            d.setDisplayWidth(3.2f);
+            d.setDisplayHeight(3.2f);
+        });
+        a.item = w.spawn(g.clone(), ItemDisplay.class, d -> {
+            mark(d, a);
+            d.setItemStack(plugin.items().create(a.weapon, labelLang()));
+            d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);
+            d.setTransformation(itemTransform(a, s, 0, 0));
+            d.setViewRange(2.0f);
+            d.setDisplayWidth(3f);
+            d.setDisplayHeight(4f);
+            d.setInterpolationDuration(4);
+        });
+        a.label = w.spawn(g.clone().add(0, s.labelY(), 0), TextDisplay.class, d -> {
+            mark(d, a);
+            d.text(labelText(a));
+            d.setBillboard(Display.Billboard.CENTER);
+            d.setAlignment(TextDisplay.TextAlignment.CENTER);
+            d.setShadowed(true);
+            d.setBackgroundColor(Color.fromARGB(90, 0, 0, 0));
+            d.setViewRange(0.6f);
+        });
+        a.hitbox = w.spawn(g.clone(), Interaction.class, d -> {
+            mark(d, a);
+            d.setInteractionWidth(3.0f);
+            d.setInteractionHeight(3.0f);
+            d.setResponsive(true);
+        });
+    }
+
+    private void despawn(Altar a) {
+        for (Entity e : new Entity[]{a.base, a.item, a.label, a.hitbox}) if (e != null && e.isValid()) e.remove();
+        a.base = null;
+        a.item = null;
+        a.label = null;
+        a.hitbox = null;
+    }
+
+    private void despawnAll() {
+        for (Altar a : altars.values()) despawn(a);
+    }
+
+    @EventHandler
+    public void onChunkLoad(ChunkLoadEvent e) {
+        Chunk c = e.getChunk();
+        for (Altar a : altars.values()) {
+            if (a.world.equals(c.getWorld().getName()) && (a.x >> 4) == c.getX() && (a.z >> 4) == c.getZ()) {
+                Bukkit.getScheduler().runTask(plugin, () -> spawn(a));
+            }
+        }
+    }
+
+    @EventHandler
+    public void onChunkUnload(ChunkUnloadEvent e) {
+        Chunk c = e.getChunk();
+        for (Altar a : altars.values()) {
+            if (a.world.equals(c.getWorld().getName()) && (a.x >> 4) == c.getX() && (a.z >> 4) == c.getZ()) despawn(a);
+        }
+    }
+
+    /** Alle 2 Ticks: Waffe schweben lassen, Partikel. */
+    public void tick() {
+        tick++;
+        for (Altar a : altars.values()) {
+            if (!a.spawned() || a.busy) continue;
+            Style s = STYLES.get(a.weapon);
+            Location g = a.hitbox.getLocation();
+            boolean near = false;
+            for (Player p : g.getWorld().getPlayers()) {
+                if (p.getLocation().distanceSquared(g) < 48 * 48) {
+                    near = true;
+                    break;
+                }
+            }
+            if (!near) continue;
+            if (s.bob() > 0 && a.item != null && a.item.isValid() && tick % 2 == 0) {
+                a.item.setInterpolationDelay(0);
+                a.item.setInterpolationDuration(4);
+                a.item.setTransformation(itemTransform(a, s, s.bob() * Math.sin(tick * 0.08), 0));
+            }
+            if (tick % 5 == 0) ambient(a, s, g);
+        }
+    }
+
+    private void ambient(Altar a, Style s, Location g) {
+        Location c = g.clone().add(0, s.oy() + 0.2, 0);
+        World w = g.getWorld();
+        try {
+            if ("DUST".equals(s.particle())) {
+                w.spawnParticle(Particle.DUST, c, 4, 0.5, 0.6, 0.5, 0, new Particle.DustOptions(s.color(), 1.2f));
+            } else {
+                w.spawnParticle(Particle.valueOf(s.particle()), c, 3, 0.6, 0.6, 0.6, 0.01);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    // ------------------------------------------------------------------ Klicks
+
+    /** Wurde gerade ein Altar angeklickt? (Damit Waffen-Faehigkeiten nicht mit ausloesen.) */
+    public boolean recentlyClicked(Player p) {
+        Long t = lastClick.get(p.getUniqueId());
+        return t != null && System.currentTimeMillis() - t < 300;
+    }
+
+    private Altar altarOf(Entity e) {
+        String id = e.getPersistentDataContainer().get(tag, PersistentDataType.STRING);
+        return id == null ? null : altars.get(id);
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onClick(PlayerInteractEntityEvent e) {
+        Altar a = altarOf(e.getRightClicked());
+        if (a == null) return;
+        e.setCancelled(true);
+        Player p = e.getPlayer();
+        lastClick.put(p.getUniqueId(), System.currentTimeMillis());
+        if (e.getHand() != EquipmentSlot.HAND) return;
+        use(p, a, p.isSneaking());
+    }
+
+    /** Linksklick auf den Altar: nur Rezept zeigen, kein Schaden. */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onHitAltar(EntityDamageByEntityEvent e) {
+        Altar a = altarOf(e.getEntity());
+        if (a == null) return;
+        e.setCancelled(true);
+        if (e.getDamager() instanceof Player p) {
+            lastClick.put(p.getUniqueId(), System.currentTimeMillis());
+            use(p, a, true);
+        }
+    }
+
+    // ------------------------------------------------------------------ Rezept pruefen / schmieden
+
+    private boolean matches(ItemStack it, Ingredient ing) {
+        if (it == null || it.getType().isAir()) return false;
+        String custom = IngredientItems.idOf(it);
+        if (ing.custom() != null) return ing.custom().equals(custom);
+        if (it.getType() != ing.material() || custom != null) return false;
+        return plugin.items().identify(it) == null;           // Artefakte zaehlen nie als normale Zutat
+    }
+
+    /** Inventar-Plaetze, die als Zutat zaehlen: Hauptinventar + Zweithand (keine Ruestung). */
+    private static List<Integer> slots(PlayerInventory inv) {
+        List<Integer> s = new ArrayList<>();
+        for (int i = 0; i < 36; i++) s.add(i);
+        s.add(40);
+        return s;
+    }
+
+    private int count(PlayerInventory inv, Ingredient ing) {
+        int n = 0;
+        for (int i : slots(inv)) {
+            ItemStack it = inv.getItem(i);
+            if (matches(it, ing)) n += it.getAmount();
+        }
+        return n;
+    }
+
+    private void take(PlayerInventory inv, Ingredient ing) {
+        int left = ing.amount();
+        for (int i : slots(inv)) {
+            if (left <= 0) break;
+            ItemStack it = inv.getItem(i);
+            if (!matches(it, ing)) continue;
+            int t = Math.min(left, it.getAmount());
+            left -= t;
+            if (t >= it.getAmount()) inv.setItem(i, null);
+            else {
+                it.setAmount(it.getAmount() - t);
+                inv.setItem(i, it);
+            }
+        }
+    }
+
+    private Component ingredientName(Ingredient ing, Lang lang) {
+        if (ing.custom() != null) {
+            IngredientItems.Def d = IngredientItems.DEFS.get(ing.custom());
+            return MM.deserialize("<!italic>" + d.color() + MM.escapeTags(lang == Lang.DE ? d.nameDe() : d.nameEn()));
+        }
+        return Component.translatable(ing.material().translationKey(), NamedTextColor.WHITE);
+    }
+
+    private void use(Player p, Altar a, boolean onlyShow) {
+        Lang l = plugin.languages().of(p);
+        int max = maxCrafts.getOrDefault(a.weapon, 1);
+        int done = crafts.getOrDefault(a.weapon, 0);
+        if (max > 0 && done >= max) {
+            p.sendMessage(Component.text(Messages.t(l, "altar_claimed_prefix"), NamedTextColor.RED)
+                    .append(weaponName(a.weapon, l))
+                    .append(Component.text(Messages.t(l, "altar_claimed_suffix", done, max), NamedTextColor.RED)));
+            p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 1f, 0.6f);
+            return;
+        }
+        if (a.busy) {
+            p.sendMessage(Component.text(Messages.t(l, "altar_busy"), NamedTextColor.GRAY));
+            return;
+        }
+        List<Ingredient> rec = recipes.getOrDefault(a.weapon, List.of());
+        PlayerInventory inv = p.getInventory();
+        boolean complete = !rec.isEmpty();
+        List<Component> lines = new ArrayList<>();
+        for (Ingredient ing : rec) {
+            int have = count(inv, ing);
+            boolean ok = have >= ing.amount();
+            complete &= ok;
+            lines.add(Component.text(ok ? " ✔ " : " ✘ ", ok ? NamedTextColor.GREEN : NamedTextColor.RED)
+                    .append(Component.text(ing.amount() + "x ", NamedTextColor.GRAY))
+                    .append(ingredientName(ing, l))
+                    .append(Component.text("  (" + Math.min(have, ing.amount()) + "/" + ing.amount() + ")", ok ? NamedTextColor.DARK_GREEN : NamedTextColor.DARK_GRAY)));
+        }
+        if (onlyShow || !complete) {
+            p.sendMessage(Component.empty());
+            p.sendMessage(weaponName(a.weapon, l).decoration(TextDecoration.BOLD, true)
+                    .append(Component.text(" - " + Messages.t(l, "altar_recipe"), NamedTextColor.GRAY)));
+            lines.forEach(p::sendMessage);
+            if (!onlyShow) {
+                p.sendMessage(Component.text(Messages.t(l, "altar_missing"), NamedTextColor.RED));
+                p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 1f, 0.6f);
+            } else {
+                p.sendMessage(Component.text(Messages.t(l, complete ? "altar_ready" : "altar_hint"), complete ? NamedTextColor.GREEN : NamedTextColor.GRAY));
+            }
+            return;
+        }
+        // alles da: Zutaten nehmen (leere Eimer zurueck) und Ritual starten
+        int buckets = 0;
+        for (Ingredient ing : rec) {
+            take(inv, ing);
+            if (ing.material() == Material.WATER_BUCKET || ing.material() == Material.LAVA_BUCKET) buckets += ing.amount();
+        }
+        if (buckets > 0) give(p, new ItemStack(Material.BUCKET, buckets));
+        ritual(p, a);
+    }
+
+    private void give(Player p, ItemStack it) {
+        for (ItemStack rest : p.getInventory().addItem(it).values()) p.getWorld().dropItemNaturally(p.getLocation(), rest);
+    }
+
+    private void ritual(Player p, Altar a) {
+        a.busy = true;
+        Style s = STYLES.get(a.weapon);
+        World w = a.hitbox.getWorld();
+        Location g = a.hitbox.getLocation();
+        w.playSound(g, Sound.BLOCK_BEACON_POWER_SELECT, 1.5f, 0.6f);
+        w.playSound(g, Sound.BLOCK_ENCHANTMENT_TABLE_USE, 1.5f, 0.8f);
+        new org.bukkit.scheduler.BukkitRunnable() {
+            int k = 0;
+
+            @Override
+            public void run() {
+                k++;
+                if (!a.spawned()) {
+                    cancel();
+                    a.busy = false;
+                    finish(p, a);
+                    return;
+                }
+                double lift = Math.min(1.0, k / 40.0) * 0.8;
+                if (a.item != null && a.item.isValid()) {
+                    a.item.setInterpolationDelay(0);
+                    a.item.setInterpolationDuration(2);
+                    a.item.setTransformation(itemTransform(a, s, lift, k * k * 0.25f));
+                }
+                Location c = g.clone().add(0, s.oy() + lift, 0);
+                for (int i = 0; i < 3; i++) {
+                    double ang = k * 0.35 + i * 2.094;
+                    double r = 2.2 - Math.min(2.0, k / 30.0);
+                    Location pt = c.clone().add(Math.cos(ang) * r, -0.6 + (k % 20) / 20.0, Math.sin(ang) * r);
+                    w.spawnParticle(Particle.DUST, pt, 2, 0.05, 0.05, 0.05, 0, new Particle.DustOptions(s.color(), 1.5f));
+                }
+                w.spawnParticle(Particle.ENCHANT, c, 10, 1.2, 1.0, 1.2, 0.5);
+                if (k % 10 == 0) w.playSound(g, Sound.BLOCK_AMETHYST_BLOCK_RESONATE, 1.2f, 0.6f + k / 60f);
+                if (k >= 60) {
+                    cancel();
+                    w.strikeLightningEffect(c);
+                    w.spawnParticle(Particle.EXPLOSION_EMITTER, c, 1);
+                    w.spawnParticle(Particle.TOTEM_OF_UNDYING, c, 80, 0.6, 0.8, 0.6, 0.5);
+                    w.playSound(g, Sound.UI_TOAST_CHALLENGE_COMPLETE, 1.2f, 1f);
+                    a.busy = false;
+                    finish(p, a);
+                }
+            }
+        }.runTaskTimer(plugin, 1L, 1L);
+    }
+
+
+    private void finish(Player p, Altar a) {
+        crafts.merge(a.weapon, 1, Integer::sum);
+        save();
+        if (p.isOnline()) {
+            Lang l = plugin.languages().of(p);
+            give(p, plugin.items().create(a.weapon, l));
+            p.sendMessage(Component.text(Messages.t(l, "altar_forged"), NamedTextColor.GREEN).append(weaponName(a.weapon, l)));
+        } else {
+            World w = Bukkit.getWorld(a.world);
+            if (w != null) w.dropItemNaturally(a.ground(w).add(0, 1, 0), plugin.items().create(a.weapon, labelLang()));
+        }
+        if (cfg.getBoolean("broadcast", true)) {
+            for (Player o : Bukkit.getOnlinePlayers()) {
+                Lang l = plugin.languages().of(o);
+                o.sendMessage(Component.text(p.getName(), NamedTextColor.GOLD)
+                        .append(Component.text(Messages.t(l, "altar_broadcast"), NamedTextColor.YELLOW))
+                        .append(weaponName(a.weapon, l)));
+            }
+        }
+        refreshLabels();
+        for (Altar o : altars.values()) {
+            if (o.spawned() && o.item != null && o.item.isValid()) o.item.setTransformation(itemTransform(o, STYLES.get(o.weapon), 0, 0));
+        }
+    }
+
+    private void refreshLabels() {
+        for (Altar a : altars.values()) if (a.label != null && a.label.isValid()) a.label.text(labelText(a));
+    }
+
+    /** /load: Waffen-Items auf den Altaeren und Texte neu aufbauen. */
+    public void reload() {
+        load();
+    }
+
+    // ------------------------------------------------------------------ /altar
+
+    @Override
+    public boolean onCommand(CommandSender s, Command cmd, String label, String[] args) {
+        Lang l = plugin.languages().of(s);
+        if (!s.hasPermission("artifactsmp.admin")) {
+            s.sendMessage(Component.text(Messages.t(l, "no_permission"), NamedTextColor.RED));
+            return true;
+        }
+        String sub = args.length == 0 ? "list" : args[0].toLowerCase(Locale.ROOT);
+        switch (sub) {
+            case "place" -> {
+                if (!(s instanceof Player p) || args.length < 2) {
+                    s.sendMessage(Component.text("/altar place <" + String.join("|", ids()) + ">", NamedTextColor.GRAY));
+                    return true;
+                }
+                WeaponType t = WeaponType.byId(args[1].toLowerCase(Locale.ROOT));
+                if (t == null) {
+                    s.sendMessage(Component.text(Messages.t(l, "altar_unknown", args[1]), NamedTextColor.RED));
+                    return true;
+                }
+                Location loc = p.getLocation();
+                Altar a = new Altar();
+                a.id = t.id + "-" + Long.toString(System.currentTimeMillis(), 36);
+                a.weapon = t;
+                a.world = loc.getWorld().getName();
+                a.x = loc.getBlockX();
+                a.y = loc.getBlockY();
+                a.z = loc.getBlockZ();
+                a.angle = -Math.round(loc.getYaw() / 90f) * 90f;      // Vorderseite zum Spieler
+                altars.put(a.id, a);
+                save();
+                spawn(a);
+                p.teleport(loc.clone().add(loc.getDirection().setY(0).normalize().multiply(-2.5)));
+                s.sendMessage(Component.text(Messages.t(l, "altar_placed"), NamedTextColor.GREEN).append(weaponName(t, l)));
+            }
+            case "remove" -> {
+                if (!(s instanceof Player p)) return true;
+                Altar best = null;
+                double bd = 6 * 6;
+                for (Altar a : altars.values()) {
+                    World w = Bukkit.getWorld(a.world);
+                    if (w == null || !w.equals(p.getWorld())) continue;
+                    double d = a.ground(w).distanceSquared(p.getLocation());
+                    if (d < bd) {
+                        bd = d;
+                        best = a;
+                    }
+                }
+                if (best == null) {
+                    s.sendMessage(Component.text(Messages.t(l, "altar_none_near"), NamedTextColor.RED));
+                    return true;
+                }
+                despawn(best);
+                altars.remove(best.id);
+                save();
+                s.sendMessage(Component.text(Messages.t(l, "altar_removed"), NamedTextColor.GREEN).append(weaponName(best.weapon, l)));
+            }
+            case "reset" -> {
+                WeaponType t = args.length < 2 ? null : WeaponType.byId(args[1].toLowerCase(Locale.ROOT));
+                if (args.length >= 2 && args[1].equalsIgnoreCase("all")) crafts.clear();
+                else if (t != null) crafts.remove(t);
+                else {
+                    s.sendMessage(Component.text("/altar reset <" + String.join("|", ids()) + "|all>", NamedTextColor.GRAY));
+                    return true;
+                }
+                save();
+                refreshLabels();
+                s.sendMessage(Component.text(Messages.t(l, "altar_reset"), NamedTextColor.GREEN));
+            }
+            default -> {
+                s.sendMessage(Component.text(Messages.t(l, "altar_list", altars.size()), NamedTextColor.GOLD));
+                for (Altar a : altars.values()) {
+                    int max = maxCrafts.getOrDefault(a.weapon, 1);
+                    s.sendMessage(Component.text(" - ", NamedTextColor.GRAY).append(weaponName(a.weapon, l))
+                            .append(Component.text("  " + a.world + " " + a.x + " " + a.y + " " + a.z + "  ("
+                                    + crafts.getOrDefault(a.weapon, 0) + "/" + (max > 0 ? max : "∞") + ")", NamedTextColor.GRAY)));
+                }
+                s.sendMessage(Component.text("/altar place <waffe> | remove | reset <waffe|all> | list", NamedTextColor.DARK_GRAY));
+            }
+        }
+        return true;
+    }
+
+    private static List<String> ids() {
+        List<String> l = new ArrayList<>();
+        for (WeaponType t : WeaponType.values()) if (STYLES.containsKey(t)) l.add(t.id);
+        return l;
+    }
+
+    @Override
+    public List<String> onTabComplete(CommandSender s, Command cmd, String alias, String[] args) {
+        List<String> out = new ArrayList<>();
+        if (args.length == 1) {
+            for (String o : List.of("place", "remove", "reset", "list")) if (o.startsWith(args[0].toLowerCase(Locale.ROOT))) out.add(o);
+        } else if (args.length == 2 && (args[0].equalsIgnoreCase("place") || args[0].equalsIgnoreCase("reset"))) {
+            List<String> ids = ids();
+            if (args[0].equalsIgnoreCase("reset")) ids.add("all");
+            for (String o : ids) if (o.startsWith(args[1].toLowerCase(Locale.ROOT))) out.add(o);
+        }
+        return out;
+    }
+
+    /** Fuer Tests: Anzahl gesetzter Altaere. */
+    public int size() {
+        return altars.size();
+    }
+}

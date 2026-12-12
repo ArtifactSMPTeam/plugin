@@ -32,6 +32,7 @@ public final class AbilityListener implements Listener {
 
     /** Loest eine Taste aus - hoechstens einmal pro Tick (Rechtsklick auf Spieler schickt zwei Pakete). */
     private void fire(Player p, Trigger t, ItemStack item, WeaponType type) {
+        if (plugin.altars() != null && plugin.altars().recentlyClicked(p)) return;   // Klick galt einem Altar
         long now = System.currentTimeMillis();
         Long last = lastFire.get(p.getUniqueId());
         if (last != null && now - last < 120) return;
@@ -71,7 +72,7 @@ public final class AbilityListener implements Listener {
     /** Rechtsklick direkt auf ein Lebewesen (z. B. Gegner in Nahkampfreichweite). */
     @EventHandler(priority = EventPriority.HIGH)
     public void onInteractEntity(org.bukkit.event.player.PlayerInteractEntityEvent e) {
-        if (e.getHand() != EquipmentSlot.HAND) return;
+        if (e.isCancelled() || e.getHand() != EquipmentSlot.HAND) return;
         Player p = e.getPlayer();
         ItemStack item = p.getInventory().getItemInMainHand();
         WeaponType t = plugin.items().identify(item);

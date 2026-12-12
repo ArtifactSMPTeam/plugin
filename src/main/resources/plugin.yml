@@ -23,6 +23,11 @@ commands:
     usage: /load
     permission: artifactsmp.admin
     aliases: [artifactload]
+  altar:
+    description: Altaere setzen/entfernen (Waffen schmieden per Rechtsklick)
+    usage: /altar <place|remove|reset|list>
+    permission: artifactsmp.admin
+    aliases: [altare, altars]
 permissions:
   artifactsmp.admin:
     description: Waffen geben, Config neu laden

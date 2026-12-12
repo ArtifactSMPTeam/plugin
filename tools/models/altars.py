@@ -1,0 +1,342 @@
+#!/usr/bin/env python3
+"""Erzeugt die 8 Altar-Modelle (resourcepack/assets/smp/.../altar_<waffe>).
+Aufruf:  python3 tools/models/altars.py   (braucht numpy + Pillow)
+
+Koordinaten: u (links/rechts) und w (hinten -24 / vorne +24) von -24 bis 24, h = Hoehe 0..48, 16 = 1 Block.
+Die Vorderseite (w > 0) zeigt zum Spieler, der den Altar gesetzt hat.
+"""
+import math
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from altarlib import (Altar, a_clock, a_glow, a_lava, a_pulse, a_sand, a_spark, a_water, hx, t_bricks, t_cloth,
+                      t_metal, t_plain, t_plank, t_stone)
+
+ROOT = os.path.normpath(os.path.join(HERE, "..", "..", "resourcepack", "assets", "smp"))
+
+
+def ring(a, r_out, r_in, h1, h2, tex, glow=0):
+    a.disc(0, 0, r_out, h1, h2, tex, ring_inner=r_in, glow=glow)
+
+
+# ------------------------------------------------------------------ Blutmond-Katana: Schwert im Blutstein
+def katana():
+    a = Altar("blutmond_katana", {
+        "dark_bricks": lambda: t_bricks(["#2a1416", "#33191b", "#3d1e20", "#47232a"], "#140809", 11),
+        "blood_bricks": lambda: t_bricks(["#4a0f16", "#5c121b", "#6e1620", "#7f1b26"], "#1f0507", 12, crack=1, cracks_col="#a3142a"),
+        "stone": lambda: t_stone(["#5d5a5c", "#6b6869", "#7a7778", "#888586", "#57504f"], 13),
+        "stone_dark": lambda: t_stone(["#3e3a3b", "#4a4647", "#55514f"], 14),
+        "gold": lambda: t_metal(["#8a6a1f", "#b08a2c", "#d4ad45", "#f0d27a"], 15),
+        "bone": lambda: t_stone(["#cfc6b0", "#ddd5c0", "#e9e2cf"], 16, 8, 0.3),
+    }, {
+        "rune": lambda ph: a_glow("#7a0618", "#ff2a4a", ph, 21),
+        "blood": lambda ph: a_pulse(["#3d0208", "#5a040c", "#760712", "#8f0b18"], ph, 22),
+        "moon": lambda ph: a_glow("#b3122e", "#ff6b80", ph, 23, "full"),
+        "crystal": lambda ph: a_glow("#8a0a1f", "#ff4d6d", ph, 24, "veins"),
+    })
+    a.disc(0, 0, 23, 0, 2, "dark_bricks")
+    a.disc(0, 0, 18, 2, 4, "blood_bricks")
+    ring(a, 20.5, 19.2, 2, 2.4, "rune", glow=10)
+    a.disc(0, 0, 13, 4, 6, "blood_bricks")
+    # Blutlachen
+    for u1, u2, w1, w2 in ((-12, -5, 4, 9), (5, 11, 6, 10), (-3, 4, 9, 12), (7, 12, -6, -1), (-12, -8, -8, -3)):
+        a.box(u1, u2, 6, 6.25, w1, w2, "blood", glow=3)
+    # Fels
+    for u1, u2, h1, h2, w1, w2 in ((-9, 9, 6, 13, -7, 8), (-7, 8, 13, 18, -6, 6), (-5, 6, 18, 21, -4, 5), (-3, 4, 21, 23, -3, 3),
+                                   (-12, -7, 6, 10, -4, 5), (7, 12, 6, 9, -6, 3), (-4, 5, 6, 9, 7, 10)):
+        a.box(u1, u2, h1, h2, w1, w2, "stone")
+    for u1, u2, h1, h2, w1, w2 in ((-9.2, -8.9, 7, 12, -2, 3), (2, 3, 8, 18, 5.9, 6.2), (-4, -3, 9, 17, 7.9, 8.2), (8.9, 9.2, 7, 12, 0, 4)):
+        a.box(u1, u2, h1, h2, w1, w2, "rune", glow=12)          # gluehende Risse
+    a.box(-1.5, 1.5, 23, 23.3, -1.5, 1.5, "rune", glow=12)       # Schlitz fuer die Klinge
+    # Ecksaeulen mit Blutkristallen
+    for su in (-1, 1):
+        for sw in (-1, 1):
+            cu, cw = su * 16, sw * 16
+            a.box(cu - 2.5, cu + 2.5, 2, 13, cw - 2.5, cw + 2.5, "dark_bricks")
+            a.box(cu - 3.2, cu + 3.2, 13, 14.5, cw - 3.2, cw + 3.2, "gold")
+            a.spike(cu, cw, 14.5, 9, 2.2, "crystal", steps=5, r1=0.4, glow=12, lean=(0.02 * su, 0.02 * sw))
+    # Blutmond hinten
+    cu, ch, r = 0, 37, 9
+    for i in range(18):
+        h1 = ch - r + i
+        y = h1 + 0.5 - ch
+        half = math.sqrt(max(0.0, r * r - y * y))
+        inner = math.sqrt(max(0.0, 7.6 ** 2 - (h1 + 0.5 - (ch + 1.5)) ** 2))
+        left, right = cu - half, cu + half
+        cut_l, cut_r = cu + 3.5 - inner, cu + 3.5 + inner
+        if inner > 0 and cut_l < right:
+            if cut_l > left:
+                a.box(left, cut_l, h1, h1 + 1, -22, -20.5, "moon", glow=15)
+            if cut_r < right:
+                a.box(cut_r, right, h1, h1 + 1, -22, -20.5, "moon", glow=15)
+        elif half > 0.2:
+            a.box(left, right, h1, h1 + 1, -22, -20.5, "moon", glow=15)
+    return a
+
+
+# ------------------------------------------------------------------ Drachen-Armbrust: Vulkantor
+def crossbow():
+    a = Altar("dragons_crossbow", {
+        "blackstone": lambda: t_stone(["#1d1a1f", "#25212a", "#2e2933", "#3a343f"], 31),
+        "bricks": lambda: t_bricks(["#24202a", "#2c2731", "#352f3b"], "#120f15", 32, crack=1, cracks_col="#ff7a1a"),
+        "basalt": lambda: t_stone(["#3b3b40", "#48484e", "#55555b", "#626268"], 33, 4, 0.2),
+        "gold": lambda: t_metal(["#8a6a1f", "#b08a2c", "#d4ad45", "#f0d27a"], 34),
+        "bone": lambda: t_stone(["#cfc6b0", "#ddd5c0", "#e9e2cf", "#b9ae94"], 35, 8, 0.3),
+        "obsidian": lambda: t_stone(["#0f0a1a", "#160f26", "#1f1533", "#2b1d45"], 36),
+    }, {
+        "lava": lambda ph: a_lava(ph, 41),
+        "magma": lambda ph: a_glow("#5a1a08", "#ff8c1a", ph, 42, "veins"),
+        "ember": lambda ph: a_glow("#c2300a", "#ffd36a", ph, 43, "full"),
+    })
+    a.disc(0, 0, 23, 0, 3, "basalt")
+    ring(a, 17, 13, 3, 5, "bricks")
+    a.disc(0, 0, 13, 3, 4, "lava", glow=15)
+    for u1, u2, w1, w2 in ((-20, -16, 6, 12), (15, 21, -4, 3), (-6, 0, 17, 21)):
+        a.box(u1, u2, 3, 3.3, w1, w2, "magma", glow=8)
+    # Tor
+    for su in (-1, 1):
+        u0 = su * 15
+        a.box(u0 - 4, u0 + 4, 3, 7, -12, -3, "bricks")
+        a.box(u0 - 3, u0 + 3, 7, 34, -11, -4, "bricks")
+        a.box(u0 - 0.6, u0 + 0.6, 8, 32, -4.1, -3.8, "magma", glow=12)
+        a.box(u0 + su * 3, u0 + su * 3.15, 9, 30, -9, -6, "magma", glow=12)
+    for i in range(16):
+        u1 = -16 + i * 2
+        m = u1 + 1
+        inner = 26 + 8 * math.sqrt(max(0.0, 1 - (m / 13) ** 2)) if abs(m) < 13 else 26
+        a.box(u1, u1 + 2, inner, 40, -11, -4, "bricks")
+    a.box(-12, 12, 39, 42, -12, -3, "blackstone")
+    a.box(-3, 3, 32, 38, -3.8, -3.2, "gold")
+    a.box(-1.5, 1.5, 33.5, 36.5, -3.4, -2.8, "ember", glow=15)
+    # Hoerner
+    for su in (-1, 1):
+        a.spike(su * 9, -7.5, 42, 6, 2.0, "bone", steps=4, r1=0.5, lean=(su * 0.35, 0.05))
+        a.spike(su * 15, -7.5, 40, 5, 1.6, "bone", steps=4, r1=0.4, lean=(su * 0.45, 0.0))
+    # Obsidian-Stufe vor dem Tor
+    a.box(-9, 9, 3, 5, 14, 19, "obsidian")
+    return a
+
+
+# ------------------------------------------------------------------ Donnerhammer: Sturm-Amboss
+def hammer():
+    a = Altar("donnerhammer", {
+        "bricks": lambda: t_bricks(["#6f7277", "#7b7e83", "#878a8f", "#93969b"], "#4a4c50", 51),
+        "deepslate": lambda: t_bricks(["#3a3b40", "#43444a", "#4c4d53"], "#26272b", 52, bw=8, bh=8),
+        "iron": lambda: t_metal(["#2c3036", "#363b42", "#41474f", "#4d545d"], 53, rivets="#7d8794"),
+        "copper": lambda: t_metal(["#4f9c8a", "#5aae9b", "#6bbfa9", "#3f8676"], 54),
+        "copper_new": lambda: t_metal(["#a8552f", "#c2653a", "#d77b4a", "#e8955f"], 55),
+        "banner": lambda: t_cloth(["#1a237e", "#283593", "#303f9f"], 56, stripe="#ffd54f"),
+    }, {
+        "spark": lambda ph: a_spark(ph, 61),
+        "rune": lambda ph: a_glow("#0d47a1", "#64d2ff", ph, 62),
+        "storm": lambda ph: a_pulse(["#1a2a6c", "#24439a", "#3a6fd1", "#9fd9fb"], ph, 63),
+    })
+    a.box(-23, 23, 0, 3, -23, 23, "bricks")
+    a.box(-17, 17, 3, 5, -17, 17, "deepslate")
+    ring(a, 15, 13.8, 5, 5.3, "rune", glow=10)
+    a.box(-7, 7, 5, 14, -7, 7, "deepslate")
+    for su in (-1, 1):
+        a.box(su * 7 - 0.1 * su, su * 7 + 0.15 * su, 6, 13, -1, 1, "rune", glow=12)
+        a.box(-1, 1, 6, 13, su * 7 - 0.1 * su, su * 7 + 0.15 * su, "rune", glow=12)
+    # Amboss
+    a.box(-6, 6, 14, 16, -5, 5, "iron")
+    a.box(-3, 3, 16, 19, -2.5, 2.5, "iron")
+    a.box(-9, 9, 19, 23, -4, 4, "iron")
+    a.box(9, 12, 20, 23, -2.5, 2.5, "iron")
+    a.box(12, 14, 21, 23, -1.5, 1.5, "iron")
+    # Blitzableiter
+    for su in (-1, 1):
+        for sw in (-1, 1):
+            cu, cw = su * 18, sw * 18
+            a.box(cu - 2.5, cu + 2.5, 3, 6, cw - 2.5, cw + 2.5, "copper_new")
+            a.box(cu - 1, cu + 1, 6, 32, cw - 1, cw + 1, "copper")
+            for hh in (12, 20, 28):
+                a.box(cu - 1.6, cu + 1.6, hh, hh + 1, cw - 1.6, cw + 1.6, "copper_new")
+            a.spike(cu, cw, 32, 6, 1.0, "spark", steps=3, r1=0.3, glow=15)
+    # Banner hinten
+    a.box(-6, 6, 5, 22, -20, -19.4, "banner")
+    a.box(-7, 7, 22, 23, -20.4, -19, "iron")
+    return a
+
+
+# ------------------------------------------------------------------ Shadow-Blade: Leere-Obelisk
+def shadow():
+    a = Altar("shadow_blade", {
+        "tiles": lambda: t_bricks(["#1b1b22", "#22222b", "#292933"], "#0e0e13", 71, bw=8, bh=8),
+        "obsidian": lambda: t_stone(["#0f0a1a", "#160f26", "#1f1533", "#2b1d45"], 72),
+        "crying": lambda: t_stone(["#160f26", "#1f1533", "#2b1d45", "#6a1bb5"], 73, 14, 0.4),
+        "stone": lambda: t_stone(["#2b2b33", "#34343e", "#3d3d48"], 74),
+    }, {
+        "sculk": lambda ph: a_pulse(["#03141c", "#06262f", "#0a3b47", "#0f6c7a", "#29dfeb"], ph, 81),
+        "rune": lambda ph: a_glow("#4a148c", "#d58bff", ph, 82),
+        "void": lambda ph: a_pulse(["#0a0014", "#1a0033", "#2e0a5c", "#6a1bb5", "#b388ff"], ph, 83),
+    })
+    a.disc(0, 0, 23, 0, 2, "tiles")
+    for u1, u2, w1, w2 in ((-18, -9, 5, 13), (10, 19, -12, -4), (-6, 3, -19, -13), (6, 15, 9, 15), (-20, -14, -10, -3)):
+        a.box(u1, u2, 2, 2.3, w1, w2, "sculk", glow=6)
+    ring(a, 10, 7, 2, 6, "stone")
+    a.disc(0, 0, 7, 2, 5.5, "void", glow=13)
+    # Obelisken
+    for su in (-1, 1):
+        cu = su * 15
+        a.spike(cu, -2, 2, 40, 4.5, "obsidian", steps=10, r1=0.8, lean=(-su * 0.06, 0.0))
+        for i in range(8):
+            hh = 6 + i * 4.2
+            r = 4.5 + (0.8 - 4.5) * (hh - 2) / 40 + 0.15
+            off = -su * 0.06 * (hh - 2)
+            a.box(cu + off - su * r - 0.15 * su, cu + off - su * r + 0.1 * su, hh, hh + 2.2, -3, -1, "rune", glow=12)
+        a.box(cu - 5, cu + 5, 2, 4, -7, 3, "crying")
+    # schwebende Splitter
+    for cu, hh, cw, r in ((-8, 26, -10, 1.2), (9, 31, -8, 1.0), (-4, 38, 6, 0.8), (12, 22, 8, 1.1), (-13, 34, 10, 0.9)):
+        a.box(cu - r, cu + r, hh - r, hh + r, cw - r, cw + r, "obsidian")
+    return a
+
+
+# ------------------------------------------------------------------ Poseidons Dreizack: Meeresschrein
+def trident():
+    a = Altar("poseidons_trident", {
+        "prismarine": lambda: t_stone(["#3f8f84", "#4aa38f", "#5bb59f", "#6cc4a9", "#2f7f73"], 91),
+        "pbricks": lambda: t_bricks(["#5fb7a3", "#6cc4ae", "#78d0b9"], "#3f8f84", 92, bw=16, bh=8),
+        "dark": lambda: t_bricks(["#1d4a44", "#235a52", "#2a6960"], "#123330", 93, bw=8, bh=8),
+        "sand": lambda: t_stone(["#d8c48f", "#e3d19f", "#ecdcab", "#cdb57d"], 94, 12, 0.6),
+        "gold": lambda: t_metal(["#8a6a1f", "#b08a2c", "#d4ad45", "#f0d27a"], 95),
+        "coral": lambda: t_stone(["#e0577a", "#f06b8a", "#ff8aa3", "#c43b5f"], 96, 8, 0.4),
+    }, {
+        "water": lambda ph: a_water(ph, 101),
+        "lantern": lambda ph: a_glow("#7fd6c8", "#e6fffb", ph, 102, "runes"),
+        "rune": lambda ph: a_glow("#00695c", "#64ffda", ph, 103),
+    })
+    a.disc(0, 0, 23, 0, 2, "sand")
+    a.disc(0, 0, 21, 2, 4, "pbricks")
+    ring(a, 17, 14, 4, 9, "dark")
+    ring(a, 17.6, 16.8, 8.5, 9.5, "gold")
+    a.disc(0, 0, 14, 4, 7.5, "water", glow=4)
+    a.box(-3, 3, 4, 11, -3, 3, "pbricks")
+    a.box(-4, 4, 11, 12.5, -4, 4, "gold")
+    ring(a, 6, 4.6, 7.5, 7.8, "rune", glow=12)
+    for su in (-1, 1):
+        for sw in (-1, 1):
+            cu, cw = su * 16, sw * 16
+            a.box(cu - 3, cu + 3, 4, 6, cw - 3, cw + 3, "dark")
+            a.box(cu - 2.2, cu + 2.2, 6, 30, cw - 2.2, cw + 2.2, "prismarine")
+            for hh in (12, 22):
+                a.box(cu - 2.7, cu + 2.7, hh, hh + 1.2, cw - 2.7, cw + 2.7, "gold")
+            a.box(cu - 3, cu + 3, 30, 31.5, cw - 3, cw + 3, "dark")
+            a.box(cu - 2.5, cu + 2.5, 31.5, 36.5, cw - 2.5, cw + 2.5, "lantern", glow=15)
+            a.box(cu - 3, cu + 3, 36.5, 37.5, cw - 3, cw + 3, "dark")
+    # Korallen
+    for cu, cw, hh in ((-10, 8, 5), (9, -9, 4), (11, 9, 5), (-8, -11, 4)):
+        a.box(cu - 0.6, cu + 0.6, 7, 7 + hh, cw - 0.6, cw + 0.6, "coral")
+        a.box(cu - 2, cu + 0.6, 7 + hh * 0.6, 8 + hh * 0.6, cw - 0.6, cw + 0.6, "coral")
+        a.box(cu - 0.6, cu + 2, 7 + hh * 0.3, 8 + hh * 0.3, cw - 0.6, cw + 0.6, "coral")
+    return a
+
+
+# ------------------------------------------------------------------ Bergspalter: gespaltener Berg
+def bergspalter():
+    a = Altar("bergspalter", {
+        "stone": lambda: t_stone(["#6b6869", "#7a7778", "#888586", "#5d5a5c", "#969394"], 111),
+        "cobble": lambda: t_bricks(["#5e5b5c", "#6f6c6d", "#807d7e"], "#3e3b3c", 112, bw=10, bh=7),
+        "granite": lambda: t_stone(["#8c5a48", "#9d6a56", "#ad7a66", "#7a4c3c"], 113),
+        "deepslate": lambda: t_stone(["#3e3a3b", "#4a4647", "#55514f"], 114),
+    }, {
+        "lava": lambda ph: a_lava(ph, 121),
+        "magma": lambda ph: a_glow("#5a1a08", "#ff8c1a", ph, 122, "veins"),
+    })
+    a.disc(0, 0, 23, 0, 3, "cobble")
+    for u1, u2, w1, w2 in ((-19, -12, 8, 15), (12, 20, -14, -6), (-5, 3, 15, 20)):
+        a.box(u1, u2, 3, 3.3, w1, w2, "magma", glow=9)
+    # zwei Felshaelften, nach aussen geneigt
+    for su in (-1, 1):
+        layers = [(1.2, 17, 3, 9, -11, 10), (1.5, 15, 9, 15, -10, 8), (2.2, 13, 15, 21, -8, 7), (3.0, 10, 21, 26, -6, 5), (4.0, 7, 26, 29, -4, 3)]
+        for i, (gap, ext, h1, h2, w1, w2) in enumerate(layers):
+            a.box(su * gap, su * (gap + ext - 1), h1, h2, w1, w2, "stone" if i % 2 == 0 else "granite")
+        a.box(su * 13, su * 19, 3, 7, -6, 6, "deepslate")
+    a.box(-1.3, 1.3, 3, 24, -7, 7, "lava", glow=15)
+    for su in (-1, 1):
+        a.box(su * 1.2, su * 1.4, 4, 22, -9, -7, "magma", glow=12)
+    # Geroell
+    for cu, cw, r in ((-15, 14, 2.2), (17, 12, 1.6), (-19, -10, 1.8), (6, -17, 2.0), (-8, 18, 1.4)):
+        a.box(cu - r, cu + r, 3, 3 + 1.6 * r, cw - r, cw + r, "stone")
+    return a
+
+
+# ------------------------------------------------------------------ Chronos-Zepter: Zeitheiligtum
+def zepter():
+    a = Altar("chronos_zepter", {
+        "marble": lambda: t_bricks(["#e9e4dc", "#f1ede6", "#ddd6cb"], "#bdb4a6", 131, bw=16, bh=16),
+        "purpur": lambda: t_bricks(["#8e5fa8", "#9b6bb5", "#a877c2"], "#6a3f82", 132, bw=8, bh=8),
+        "gold": lambda: t_metal(["#8a6a1f", "#b08a2c", "#d4ad45", "#f0d27a"], 133),
+        "glass": lambda: t_plain("#cfe8ef", 134, 0.05),
+    }, {
+        "clock": lambda ph: a_clock(ph, 141),
+        "sand": lambda ph: a_sand(ph, 142),
+        "rune": lambda ph: a_glow("#6a1b9a", "#ffd54f", ph, 143),
+    })
+    a.disc(0, 0, 23, 0, 2, "marble")
+    a.disc(0, 0, 19, 2, 4, "purpur")
+    ring(a, 15, 13, 4, 5, "gold")
+    a.box(-12, 12, 4, 4.6, -12, 12, "clock", glow=6, full=True)
+    ring(a, 18, 17, 4, 4.4, "rune", glow=12)
+    # Sanduhr-Saeulen
+    for ang in (45, 135, 225, 315):
+        cu, cw = 17 * math.cos(math.radians(ang)), 17 * math.sin(math.radians(ang))
+        a.box(cu - 3, cu + 3, 4, 6, cw - 3, cw + 3, "gold")
+        a.box(cu - 2.2, cu + 2.2, 6, 12, cw - 2.2, cw + 2.2, "sand", glow=4)
+        a.box(cu - 0.8, cu + 0.8, 12, 14, cw - 0.8, cw + 0.8, "glass")
+        a.box(cu - 2.2, cu + 2.2, 14, 17, cw - 2.2, cw + 2.2, "glass")
+        a.box(cu - 2.2, cu + 2.2, 17, 20, cw - 2.2, cw + 2.2, "sand", glow=4)
+        a.box(cu - 3, cu + 3, 20, 22, cw - 3, cw + 3, "gold")
+        for su in (-1, 1):
+            a.box(cu + su * 2.6 - 0.4, cu + su * 2.6 + 0.4, 6, 20, cw - 0.4, cw + 0.4, "gold")
+    # schwebende Zahnraeder (waagerecht)
+    for cu, hh, cw, r in ((-13, 32, -9, 5), (12, 38, -11, 4), (0, 44, -16, 3.5)):
+        a.disc(cu, cw, r, hh, hh + 1, "gold", step=1.5, ring_inner=r * 0.45)
+        for k in range(8):
+            ang = k / 8 * 2 * math.pi
+            tu, tw = cu + (r + 0.6) * math.cos(ang), cw + (r + 0.6) * math.sin(ang)
+            a.box(tu - 0.7, tu + 0.7, hh, hh + 1, tw - 0.7, tw + 0.7, "gold")
+    return a
+
+
+# ------------------------------------------------------------------ Frost-Sense: gefrorene Spitze
+def frost():
+    a = Altar("frost_scythe", {
+        "snow": lambda: t_stone(["#e8f1f5", "#f2f8fb", "#ffffff", "#dce8ef"], 151, 12, 0.5),
+        "packed": lambda: t_stone(["#8fb4e8", "#9dc0ef", "#abcbf4", "#7ea6df"], 152, 6, 0.3),
+        "blue": lambda: t_stone(["#6fa3e8", "#7fb1ef", "#8fbff4", "#5c90d9"], 153, 6, 0.25),
+        "icebricks": lambda: t_bricks(["#a9cdf0", "#b7d7f4", "#c5e1f8"], "#7aa6d6", 154),
+        "stone": lambda: t_stone(["#4d5460", "#59616d", "#656e7a"], 155),
+    }, {
+        "glow": lambda ph: a_glow("#4fc3f7", "#e0f7ff", ph, 161, "veins"),
+        "rune": lambda ph: a_glow("#0277bd", "#b3e5fc", ph, 162),
+    })
+    a.disc(0, 0, 23, 0, 2, "snow")
+    a.disc(0, 0, 16, 2, 5, "icebricks")
+    ring(a, 17, 16, 2, 5.3, "rune", glow=10)
+    a.box(-4, 4, 5, 12, -4, 4, "packed")
+    a.box(-5, 5, 12, 13.5, -5, 5, "blue")
+    a.box(-4.2, -3.9, 6, 11, -2, 2, "glow", glow=12)
+    a.box(3.9, 4.2, 6, 11, -2, 2, "glow", glow=12)
+    spikes = [(-17, -6, 26, 3.4, "blue", (0.1, 0.05)), (16, -8, 30, 3.8, "packed", (-0.08, 0.06)), (-9, -16, 22, 3.0, "packed", (0.04, 0.1)),
+              (10, -17, 18, 2.6, "blue", (-0.03, 0.12)), (-19, 9, 16, 2.6, "packed", (0.1, -0.05)), (18, 10, 20, 2.8, "blue", (-0.1, -0.05)),
+              (0, -20, 34, 3.6, "blue", (0.0, 0.08)), (-12, 15, 10, 2.0, "glow", (0.05, -0.08)), (13, 16, 12, 2.0, "glow", (-0.05, -0.08))]
+    for cu, cw, hgt, r, tex, lean in spikes:
+        a.spike(cu, cw, 2, hgt, r, tex, steps=6, r1=0.35, glow=12 if tex == "glow" else 0, lean=lean)
+    return a
+
+
+ALTARS = [katana, crossbow, hammer, shadow, trident, bergspalter, zepter, frost]
+
+
+def main(root=ROOT):
+    for fn in ALTARS:
+        alt = fn()
+        n = alt.write(root)
+        print(f"altar_{alt.name}: {n} Elemente")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1] if len(sys.argv) > 1 else ROOT)

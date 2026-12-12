@@ -1,0 +1,303 @@
+"""Gemeinsame Bausteine fuer die Altar-Modelle (tools/models/altars.py).
+
+Ein Altar ist ein grosses Item-Modell, das das Plugin per ItemDisplay in die Welt stellt (3 x 3 Bloecke, bis 3 hoch).
+Koordinaten beim Bauen: u/w = -24..24 (Mitte 0, 16 = 1 Block), h = 0..48 (0 = Boden).
+Zwei Texturen pro Modell: #0 = statischer Atlas (64er-Kacheln), #1 = animierter Atlas (32er-Kacheln, 12 Bilder).
+"""
+import json
+import math
+import os
+
+import numpy as np
+from PIL import Image
+
+N_FRAMES = 12
+
+
+# ------------------------------------------------------------------ Farben / Rauschen
+def hx(h):
+    h = h.lstrip("#")
+    return np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)], float)
+
+
+def noise(size, cells, seed):
+    g = (np.random.default_rng(seed).random((cells + 1, cells + 1)) * 255).astype(np.uint8)
+    return np.asarray(Image.fromarray(g).resize((size, size), Image.BICUBIC)).astype(float) / 255
+
+
+def grain(size, seed):
+    return np.random.default_rng(seed).random((size, size))
+
+
+def pal(v, cols):
+    """v (0..1) gleichmaessig auf die Farbliste verteilen."""
+    idx = np.clip((v * len(cols)).astype(int), 0, len(cols) - 1)
+    out = np.zeros(v.shape + (3,))
+    for i, c in enumerate(cols):
+        out[idx == i] = hx(c)
+    return out
+
+
+def mix(a, b, t):
+    t = np.asarray(t, float)
+    if t.ndim >= 2 or (t.ndim == 1 and t.shape[-1] != 3):
+        t = t[..., None]
+    return a * (1 - t) + b * t
+
+
+# ------------------------------------------------------------------ statische Kacheln (64 x 64, 1 Texel = 1 Einheit)
+S = 64
+
+
+def _yx(size=S):
+    return np.mgrid[0:size, 0:size].astype(float)
+
+
+def t_stone(cols, seed, cells=10, g=0.45):
+    v = noise(S, cells, seed) * (1 - g) + grain(S, seed + 1) * g
+    return pal(v, cols)
+
+
+def t_bricks(cols, mortar, seed, bw=16, bh=8, crack=0.0, cracks_col=None):
+    y, x = _yx()
+    a = t_stone(cols, seed, 12, 0.5)
+    row = (y // bh).astype(int)
+    off = (row % 2) * (bw // 2)
+    edge = ((y % bh) == 0) | (((x + off) % bw) == 0)
+    a[edge] = hx(mortar)
+    # leichte Helligkeit pro Stein
+    rng = np.random.default_rng(seed + 7)
+    shade = rng.random((S // bh + 1, S // bw + 2)) * 0.18 + 0.91
+    a *= shade[row, ((x + off) // bw).astype(int)][..., None]
+    if crack > 0:
+        c = noise(S, 6, seed + 3)
+        line = np.abs(c - 0.5) < crack * 0.03
+        a[line] = hx(cracks_col or mortar)
+    return a
+
+
+def t_plank(cols, seed):
+    y, x = _yx()
+    a = t_stone(cols, seed, 16, 0.3)
+    a[(y % 16) == 0] = hx(cols[0]) * 0.7
+    a *= (0.9 + 0.1 * np.sin(x / 3 + noise(S, 4, seed) * 6))[..., None]
+    return a
+
+
+def t_metal(cols, seed, rivets=None):
+    y, x = _yx()
+    a = pal(noise(S, 5, seed) * 0.7 + 0.3 * grain(S, seed), cols)
+    a *= (0.92 + 0.12 * (1 - y / S))[..., None]
+    if rivets:
+        m = ((x % 16) - 3) ** 2 + ((y % 16) - 3) ** 2 <= 2
+        a[m] = hx(rivets)
+    return a
+
+
+def t_cloth(cols, seed, stripe=None):
+    y, x = _yx()
+    a = pal(noise(S, 16, seed) * 0.5 + 0.5 * ((x + y) % 4 < 2), cols)
+    if stripe:
+        a[(y % 32) < 3] = hx(stripe)
+    return a
+
+
+def t_plain(col, seed, var=0.08):
+    return hx(col) * (1 - var + 2 * var * grain(S, seed))[..., None]
+
+
+# ------------------------------------------------------------------ animierte Kacheln (32 x 32, 12 Bilder)
+A = 32
+YA, XA = np.mgrid[0:A, 0:A].astype(float)
+
+
+def a_lava(ph, seed=1):
+    n1, n2 = noise(A, 4, seed), noise(A, 8, seed + 1)
+    v = 0.5 + 0.5 * np.sin(2 * math.pi * (XA + YA * 0.5) / A + ph + n1 * 5) * 0.6 + (n2 - 0.5) * 0.6
+    return pal(np.clip(v, 0, 0.999), ["#8a1a05", "#c2300a", "#e8590c", "#ff8c1a", "#ffc13b", "#fff3a0"])
+
+
+def a_water(ph, seed=2):
+    v = (np.sin(2 * math.pi * (XA * 2 + YA) / A + ph) + 0.7 * np.sin(2 * math.pi * (XA - 2 * YA) / A - 2 * ph)
+         + (noise(A, 4, seed) - 0.5) * 1.2) / 3.4 + 0.5
+    return pal(np.clip(v, 0, 0.999), ["#0b3d91", "#1257b5", "#1e6fd9", "#2f8be8", "#55aaf2", "#9fd9fb"])
+
+
+def a_glow(col_lo, col_hi, ph, seed, pattern="runes"):
+    """Leuchtende Runen / Adern, pulsierend."""
+    n = noise(A, 5, seed)
+    if pattern == "runes":
+        m = ((XA % 8 < 1) & (YA % 16 > 3)) | ((YA % 8 < 1) & (XA % 16 > 4)) | (np.abs(n - 0.5) < 0.04)
+    elif pattern == "veins":
+        m = np.abs(n - 0.5) < 0.07
+    else:  # full
+        m = np.ones_like(n, bool)
+    p = 0.55 + 0.45 * math.sin(ph)
+    base = mix(hx(col_lo) * 0.35, hx(col_lo), n * 0.5)
+    lit = mix(hx(col_lo), hx(col_hi), p * (0.6 + 0.4 * noise(A, 3, seed + 2)))
+    base = np.broadcast_to(base, (A, A, 3)).copy()
+    base[m] = lit[m]
+    return base
+
+
+def a_pulse(cols, ph, seed):
+    v = noise(A, 6, seed) * 0.7 + 0.3 * (0.5 + 0.5 * np.sin(ph + noise(A, 3, seed + 1) * 4))
+    return pal(np.clip(v, 0, 0.999), cols)
+
+
+def a_spark(ph, seed=9):
+    """Elektrische Funken (Blitzableiter-Spitzen)."""
+    a = mix(hx("#1a2a6c"), hx("#3fa9ff"), noise(A, 4, seed))
+    k = int(ph / (2 * math.pi) * N_FRAMES)
+    rng = np.random.default_rng(seed + k)
+    for _ in range(3):
+        x, y = rng.integers(0, A), 0
+        while y < A:
+            a[y, x % A] = hx("#e8f6ff")
+            x += rng.integers(-1, 2)
+            y += 1
+    return a
+
+
+def a_clock(ph, seed=3):
+    """Zifferblatt mit drehendem Zeiger."""
+    a = np.zeros((A, A, 3)) + hx("#f3e3b0")
+    d = np.hypot(XA - 15.5, YA - 15.5)
+    a[d > 14] = hx("#b8860b")
+    a[(d > 12.5) & (d <= 14)] = hx("#7e57c2")
+    for i in range(12):
+        ang = i / 12 * 2 * math.pi
+        a[int(15.5 - 11 * math.cos(ang)), int(15.5 + 11 * math.sin(ang))] = hx("#3e2723")
+    for r in np.linspace(0, 10, 20):
+        a[int(15.5 - r * math.cos(ph)), int(15.5 + r * math.sin(ph))] = hx("#4a148c")
+        a[int(15.5 - r * 0.6 * math.cos(ph / 12)), int(15.5 + r * 0.6 * math.sin(ph / 12))] = hx("#3e2723")
+    return a
+
+
+def a_sand(ph, seed=4):
+    v = (noise(A, 8, seed) + ((YA + ph / (2 * math.pi) * A) % A) / A * 0.3) % 1.0
+    return pal(v, ["#d8b56a", "#e6c77f", "#f0d898", "#c9a253"])
+
+
+# ------------------------------------------------------------------ Modell
+FACES = ("north", "south", "east", "west", "up", "down")
+
+
+class Altar:
+    def __init__(self, name, static_tiles, anim_tiles):
+        """static_tiles: {name: fn() -> 64x64x3}, anim_tiles: {name: fn(ph) -> 32x32x3} (max 16 je Atlas)."""
+        assert len(static_tiles) <= 16 and len(anim_tiles) <= 16
+        self.name = name
+        self.static = static_tiles
+        self.anim = anim_tiles
+        self.spos = {n: (i % 4, i // 4) for i, n in enumerate(static_tiles)}
+        self.apos = {n: (i % 4, i // 4) for i, n in enumerate(anim_tiles)}
+        self.elements = []
+        self.rng = np.random.default_rng(sum(ord(c) * 31 ** i for i, c in enumerate(name)) % 2 ** 32)
+
+    # u, h, w in Altar-Einheiten -> Modellkoordinaten
+    @staticmethod
+    def conv(u, h, w):
+        return 8 + u, -16 + h, 8 + w
+
+    def box(self, u1, u2, h1, h2, w1, w2, tex, rot=None, glow=0, faces=FACES, full=False):
+        """rot = (axis, angle, (u, h, w) origin); angle in -45/-22.5/0/22.5/45."""
+        f = self.conv(min(u1, u2), min(h1, h2), min(w1, w2))
+        t = self.conv(max(u1, u2), max(h1, h2), max(w1, w2))
+        f, t = [round(v, 4) for v in f], [round(v, 4) for v in t]
+        if min(f) < -16 or max(t) > 32:
+            raise ValueError(f"{self.name}: Element ausserhalb -16..32: {f} {t}")
+        el = {"from": f, "to": t, "faces": {}}
+        if rot:
+            ax, ang, o = rot
+            el["rotation"] = {"angle": ang, "axis": ax, "origin": [round(v, 4) for v in self.conv(*o)]}
+        anim = tex in self.anim
+        for fc in faces:
+            uv = self._full(tex, anim) if (full and fc == "up") else self._uv(fc, f, t, tex, anim)
+            el["faces"][fc] = {"uv": uv, "texture": "#1" if anim else "#0"}
+        if glow:
+            el["light_emission"] = glow
+        el["name"] = tex
+        self.elements.append(el)
+        return el
+
+    def _full(self, tex, anim):
+        tile, atlas, pos = (A, A * 4, self.apos[tex]) if anim else (S, S * 4, self.spos[tex])
+        x0, y0 = pos[0] * tile, pos[1] * tile
+        return [round(v * 16 / atlas, 4) for v in (x0, y0, x0 + tile, y0 + tile)]
+
+    def _uv(self, face, f, t, tex, anim):
+        wx, wy, wz = t[0] - f[0], t[1] - f[1], t[2] - f[2]
+        w, h = {"north": (wx, wy), "south": (wx, wy), "east": (wz, wy), "west": (wz, wy),
+                "up": (wx, wz), "down": (wx, wz)}[face]
+        tile, atlas, pos = (A, A * 4, self.apos[tex]) if anim else (S, S * 4, self.spos[tex])
+        dens = 1.0 if not anim else 0.5          # Texel pro Einheit
+        cw, ch = max(1, min(tile, round(w * dens))), max(1, min(tile, round(h * dens)))
+        ox = int(self.rng.integers(0, tile - cw + 1))
+        oy = int(self.rng.integers(0, tile - ch + 1))
+        x0, y0 = pos[0] * tile + ox, pos[1] * tile + oy
+        return [round(v * 16 / atlas, 4) for v in (x0, y0, x0 + cw, y0 + ch)]
+
+    # ---------- Formen
+    def disc(self, cu, cw_, r, h1, h2, tex, step=2.0, glow=0, ring_inner=None):
+        """Scheibe (oder Ring) aus Streifen entlang u."""
+        k = -r
+        while k < r - 1e-6:
+            k2 = min(k + step, r)
+            m = (k + k2) / 2
+            half = math.sqrt(max(0.0, r * r - m * m))
+            if half > 0.3:
+                if ring_inner and abs(m) < ring_inner:
+                    inner = math.sqrt(ring_inner ** 2 - m * m)
+                    self.box(cu - half, cu - inner, h1, h2, cw_ + k, cw_ + k2, tex, glow=glow)
+                    self.box(cu + inner, cu + half, h1, h2, cw_ + k, cw_ + k2, tex, glow=glow)
+                else:
+                    self.box(cu - half, cu + half, h1, h2, cw_ + k, cw_ + k2, tex, glow=glow)
+            k = k2
+
+    def spike(self, cu, cw_, h1, height, r0, tex, steps=5, r1=0.4, glow=0, lean=(0.0, 0.0)):
+        """Kegel/Kristall aus kleiner werdenden Quadern."""
+        for i in range(steps):
+            f = i / steps
+            r = r0 + (r1 - r0) * f
+            dh = height / steps
+            ou, ow = lean[0] * f * height, lean[1] * f * height
+            self.box(cu + ou - r, cu + ou + r, h1 + i * dh, h1 + (i + 1) * dh, cw_ + ow - r, cw_ + ow + r, tex, glow=glow)
+
+    # ---------- Ausgabe
+    def write(self, root, ns="smp"):
+        mid = "altar_" + self.name
+        os.makedirs(os.path.join(root, "models", "item"), exist_ok=True)
+        os.makedirs(os.path.join(root, "textures", "item"), exist_ok=True)
+        os.makedirs(os.path.join(root, "items"), exist_ok=True)
+        st = np.zeros((S * 4, S * 4, 4), np.uint8)
+        for n, (cx, cy) in self.spos.items():
+            st[cy * S:(cy + 1) * S, cx * S:(cx + 1) * S, :3] = np.clip(self.static[n](), 0, 255).astype(np.uint8)
+            st[cy * S:(cy + 1) * S, cx * S:(cx + 1) * S, 3] = 255
+        Image.fromarray(st, "RGBA").save(os.path.join(root, "textures", "item", mid + ".png"))
+        frames = []
+        for k in range(N_FRAMES):
+            fr = np.zeros((A * 4, A * 4, 4), np.uint8)
+            ph = 2 * math.pi * k / N_FRAMES
+            for n, (cx, cy) in self.apos.items():
+                fr[cy * A:(cy + 1) * A, cx * A:(cx + 1) * A, :3] = np.clip(self.anim[n](ph), 0, 255).astype(np.uint8)
+                fr[cy * A:(cy + 1) * A, cx * A:(cx + 1) * A, 3] = 255
+            frames.append(fr)
+        Image.fromarray(np.concatenate(frames, 0), "RGBA").save(os.path.join(root, "textures", "item", mid + "_anim.png"))
+        with open(os.path.join(root, "textures", "item", mid + "_anim.png.mcmeta"), "w") as f:
+            json.dump({"animation": {"interpolate": True, "frametime": 3}}, f)
+        model = {
+            "texture_size": [64, 64],
+            "textures": {"0": f"{ns}:item/{mid}", "1": f"{ns}:item/{mid}_anim", "particle": f"{ns}:item/{mid}"},
+            "elements": self.elements,
+            "display": {
+                "gui": {"rotation": [30, 225, 0], "translation": [0, 0, 0], "scale": [0.3, 0.3, 0.3]},
+                "ground": {"rotation": [0, 0, 0], "translation": [0, 3, 0], "scale": [0.2, 0.2, 0.2]},
+                "fixed": {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [0.33, 0.33, 0.33]},
+            },
+        }
+        with open(os.path.join(root, "models", "item", mid + ".json"), "w") as f:
+            json.dump(model, f, separators=(",", ":"))
+        with open(os.path.join(root, "items", mid + ".json"), "w") as f:
+            json.dump({"model": {"type": "minecraft:model", "model": f"{ns}:item/{mid}"}}, f, indent=1)
+        return len(self.elements)
