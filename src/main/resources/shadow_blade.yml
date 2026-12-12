@@ -6,7 +6,7 @@
 #  Aenderungen: /artifact load, dann die Waffe neu geben (/artifact waffe give ...).
 # ===================================================================
 # Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann in backups/ gesichert)
-config_version: 7
+config_version: 8
 
 item:
   material: NETHERITE_SWORD
@@ -41,8 +41,8 @@ faehigkeiten:
     blind_seconds: 10
     damage: 3.0             # 1,5 Herzen, ignoriert Ruestung
     description:
-      en: "**Shadow X**: **1.5 hearts** through armor, **10 s blind**, target **marked**."
-      de: "**Schatten-X**: **1,5 Herzen** durch Rüstung, **10 Sek. blind**, Ziel **markiert**."
+      en: "Fires an **X of shadow** forward. Whoever it hits takes **1.5 hearts** **through armor**, is **blinded for 10 seconds** and **marked** for you."
+      de: "Schießt ein **X aus Schatten** nach vorn. Wer getroffen wird, bekommt **1,5 Herzen** Schaden **durch Rüstung**, ist **10 Sek. blind** und für dich **markiert**."
   shadow_leap:
     name:
       en: "Shadow Leap"
@@ -51,8 +51,8 @@ faehigkeiten:
     cooldown: 60
     speed: 1.2
     description:
-      en: "Long **leap** forward - **no fall damage**."
-      de: "Weiter **Sprung** nach vorn - **kein Fallschaden**."
+      en: "A long **shadow leap** forward to close the distance or escape."
+      de: "Ein weiter **Schattensprung** nach vorn - zum Angreifen oder Fliehen."
   schattenschritt:
     name:
       en: "Shadow Step"
@@ -62,8 +62,8 @@ faehigkeiten:
     range: 30
     mark_seconds: 15
     description:
-      en: "Teleport **behind** your **marked** enemy (**30 blocks**). Hits mark - only you see it."
-      de: "Teleport **hinter** dein **markiertes** Ziel (**30 Blöcke**). Treffer markieren - nur du siehst es."
+      en: "Teleports you **behind** the enemy you **marked** (up to **30 blocks**). Your hits mark enemies - **only you** see the mark."
+      de: "Teleportiert dich **hinter** den Gegner, den du **markiert** hast (bis **30 Blöcke**). Deine Treffer markieren Gegner - **nur du** siehst es."
   backstab:
     name:
       en: "Backstab"
@@ -73,5 +73,5 @@ faehigkeiten:
     only_players: false     # true = nur gegen Spieler
     back_angle: 0.35        # wie genau "von hinten" sein muss (0 = seitlich reicht, 1 = genau von hinten)
     description:
-      en: "Hits **in the back**: **2x damage**."
-      de: "Treffer **in den Rücken**: **2x Schaden**."
+      en: "Hitting a creature **in the back** deals **2x damage**."
+      de: "Triffst du ein Lebewesen **in den Rücken**, macht der Schlag **doppelten Schaden**."

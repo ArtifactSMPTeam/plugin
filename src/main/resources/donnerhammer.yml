@@ -6,7 +6,7 @@
 #  Aenderungen: /artifact load, dann die Waffe neu geben (/artifact waffe give ...).
 # ===================================================================
 # Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann in backups/ gesichert)
-config_version: 6
+config_version: 7
 
 item:
   material: MACE
@@ -38,8 +38,8 @@ faehigkeiten:
     stun_ticks: 40
     splash_radius: 2.5
     description:
-      en: "**Lightning** on your target (**20 blocks**): **4 hearts** + **2 s stun**."
-      de: "**Blitz** aufs Ziel (**20 Blöcke**): **4 Herzen** + **2 Sek. Betäubung**."
+      en: "Calls **lightning** on the enemy or spot you aim at (up to **20 blocks**): **4 hearts** of damage and a **2 second stun**."
+      de: "Ruft einen **Blitz** auf den Gegner oder die Stelle, die du anvisierst (bis **20 Blöcke**): **4 Herzen** Schaden und **2 Sek. Betäubung**."
   statische_ladung:
     name:
       en: "Static Charge"
@@ -50,8 +50,8 @@ faehigkeiten:
     bonus_damage: 2.0
     smash_hits: false       # true = Bonus auch auf Smash-Treffer
     description:
-      en: "Next **3 hits**: **+1 heart** each (no smash)."
-      de: "Nächste **3 Treffer**: je **+1 Herz** (kein Smash)."
+      en: "Charges the hammer: your **next 3 normal hits** each deal **+1 heart** of extra damage."
+      de: "Lädt den Hammer auf: Deine **nächsten 3 normalen Treffer** machen je **+1 Herz** extra Schaden."
   schockwelle:
     name:
       en: "Shockwave"
@@ -62,8 +62,8 @@ faehigkeiten:
     knockback: 1.2
     slow_ticks: 100
     description:
-      en: "Land after **8+ blocks**: knockback + **Slowness II** (6 blocks)."
-      de: "Landung nach **8+ Blöcken**: Rückstoß + **Langsamkeit II** (6 Blöcke)."
+      en: "Land after a fall of **8+ blocks** and a **shockwave** knocks back all enemies within **6 blocks** and gives them **Slowness II** for **5 seconds**."
+      de: "Landest du nach **8+ Blöcken** Fall, schleudert eine **Schockwelle** alle Gegner im Umkreis von **6 Blöcken** weg und gibt ihnen **5 Sek. Langsamkeit II**."
   donnerschlag:
     name:
       en: "Thunderclap"
@@ -74,5 +74,5 @@ faehigkeiten:
     real_lightning: false   # true = echter Blitz (kann auch dich und Tiere treffen)
     max_smash_damage: 12.0  # Obergrenze fuer Smash-Treffer vor Ruestung (12 = 6 Herzen), 0 = keine
     description:
-      en: "**Smash hits** call **lightning**. Max **6 hearts** per smash."
-      de: "**Smash-Treffer** rufen **Blitze**. Max. **6 Herzen** pro Smash."
+      en: "Every **smash hit while falling** strikes the target with **lightning**: **+2 hearts** of damage and it **burns for 3 seconds**."
+      de: "Jeder **Smash-Treffer im Fallen** trifft das Ziel mit einem **Blitz**: **+2 Herzen** Schaden und es **brennt 3 Sekunden**."

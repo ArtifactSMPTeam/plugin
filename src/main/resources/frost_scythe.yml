@@ -6,7 +6,7 @@
 #  Aenderungen: /artifact load, dann die Waffe neu geben (/artifact waffe give ...).
 # ===================================================================
 # Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann in backups/ gesichert)
-config_version: 8
+config_version: 9
 
 item:
   material: NETHERITE_SWORD
@@ -38,8 +38,8 @@ faehigkeiten:
     damage: 2.0
     duration: 6
     description:
-      en: "**Ice blast** (6 blocks): **1 heart** + **Slowness V** for **6 s**."
-      de: "**Eisexplosion** (6 Blöcke): **1 Herz** + **Langsamkeit V** für **6 Sek.**"
+      en: "An **ice explosion** around you: everything within **6 blocks** takes **1 heart** and gets **Slowness V** for **6 seconds**."
+      de: "Eine **Eisexplosion** um dich herum: Alles im Umkreis von **6 Blöcken** bekommt **1 Herz** Schaden und **6 Sek. Langsamkeit V**."
   scythe_throw:
     name:
       en: "Scythe Throw"
@@ -53,8 +53,8 @@ faehigkeiten:
     damage: 6.0
     size: 1.08              # Groesse der geworfenen Sense
     description:
-      en: "Throw it **14 blocks** - it **hovers** and **returns**. **3 hearts** to all in its path."
-      de: "Wirf sie **14 Blöcke** - sie **schwebt** und **kehrt zurück**. **3 Herzen** für alle auf der Bahn."
+      en: "Throws the scythe **14 blocks**: it **spins** through the air, **hovers 1 second** and **flies back**. Everyone in its path takes **3 hearts** - on the way out and back."
+      de: "Wirft die Sense **14 Blöcke** weit: Sie **dreht sich** durch die Luft, **schwebt 1 Sekunde** und **fliegt zurück**. Alle in ihrer Bahn bekommen **3 Herzen** - hin und zurück."
   cyclone_spin:
     name:
       en: "Cyclone Spin"
@@ -65,5 +65,5 @@ faehigkeiten:
     damage: 4.0
     radius: 3.5
     description:
-      en: "**5 hits in a row**: a **360° spin** for **2 hearts**."
-      de: "**5 Treffer in Folge**: **360°-Drehung** mit **2 Herzen**."
+      en: "After **5 hits in a row** you spin **360°** and hit everything around you for **2 hearts**."
+      de: "Nach **5 Treffern in Folge** drehst du dich um **360°** und triffst alles um dich herum mit **2 Herzen**."
