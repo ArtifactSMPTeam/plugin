@@ -49,6 +49,7 @@ public final class Languages implements Listener, CommandExecutor, TabCompleter 
     public void set(Player p, Lang l) {
         p.getPersistentDataContainer().set(key, PersistentDataType.STRING, l.code);
         plugin.relocalize(p);
+        if (plugin.altars() != null) plugin.altars().updateVisibility(p);
     }
 
     public void prompt(Player p) {

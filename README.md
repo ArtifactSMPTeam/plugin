@@ -10,19 +10,21 @@ Zusammenarbeit: siehe [COWORK.md](COWORK.md).
 3. `resourcepack.zip` in `plugins/ArtifactSMP-plugin/` legen.
 4. In `config.yml` bei `resourcepack.public_address` die öffentliche IP/Domain eintragen
    und den Port (Standard `8163`, TCP) freigeben. Alternativ `mode: url` mit eigenem Link.
-5. `/load` – ab jetzt bekommt jeder Spieler das Pack beim Beitritt.
+5. `/artifact load` – ab jetzt bekommt jeder Spieler das Pack beim Beitritt.
 
 ## Befehle
 | Befehl | Recht |
 |---|---|
-| `/waffe give <waffe> [spieler]` | `artifactsmp.admin` (OP) |
-| `/waffe list` | – |
-| `/waffe pack [spieler]` – Resourcepack erneut senden | – |
-| `/waffe resetcd [spieler]` – alle Abklingzeiten zurücksetzen | `artifactsmp.admin` |
+| `/artifact waffe give <waffe> [spieler]` | `artifactsmp.admin` (OP) |
+| `/artifact waffe list` | `artifactsmp.admin` |
+| `/artifact item give <item> [spieler] [anzahl]` – Zwischen-Items (`/artifact item list`) | `artifactsmp.admin` |
+| `/rezepte` (`/recipes`) – Menü mit den Werkbank-Rezepten der Zwischen-Items | – |
+| `/artifact waffe pack [spieler]` – Resourcepack erneut senden | `artifactsmp.admin` |
+| `/artifact waffe resetcd [spieler]` – alle Abklingzeiten zurücksetzen | `artifactsmp.admin` |
 | `/language <en\|de>` (Alias `/sprache`) – Sprache der Waffen-Texte | – |
 | `/trust <spieler>` – Trust-Anfrage (der andere nimmt per Klick an), `/trust list` | – |
 | `/untrust <spieler>` – Trust sofort für beide beenden | – |
-| `/load` (Alias `/artifactload`) – Configs, Waffen in Inventaren und Resourcepack ohne Neustart neu laden | `artifactsmp.admin` |
+| `/artifact load` – Configs, Waffen, Altäre und Resourcepack ohne Neustart neu laden (spielt auch neue Plugin-Jars ein) | `artifactsmp.admin` |
 
 Alle Waffen-Texte gibt es auf Englisch und Deutsch. Beim ersten Beitritt wird jeder Spieler
 gefragt (anklickbar), bis dahin gilt `language.default` aus der `config.yml`. Waffen im Inventar
@@ -33,7 +35,7 @@ Fähigkeiten benutzen: `artifactsmp.use` (Standard: alle).
 
 ## Updates ohne Neustart
 Neue `ArtifactSMP-plugin-*.jar` einfach zusätzlich in `plugins/` legen (die alte darf liegen bleiben), neue
-`resourcepack.zip` nach `plugins/ArtifactSMP-plugin/`, dann **`/load`**. Das Plugin erkennt die neuere Jar, entlädt
+`resourcepack.zip` nach `plugins/ArtifactSMP-plugin/`, dann **`/artifact load`**. Das Plugin erkennt die neuere Jar, entlädt
 die alte Version, verschiebt die alte Jar nach `plugins/ArtifactSMP-plugin/old-jars/` und startet die neue -
 inklusive neuem Resourcepack für alle Online-Spieler. Geht nur ab Version 1.15.0 (einmal neu starten, um sie zu installieren).
 
@@ -55,26 +57,26 @@ Poseidons Dreizack genauso: Ist die Flutwelle bereit, schickt Rechtsklick sie, s
 Geworfen sieht er wie ein normaler Dreizack aus (das Wurf-Modell lässt sich per Resourcepack nicht pro Item ändern).
 
 Tasten, Abklingzeiten, Schaden, Texte, Verzauberungen und Werte stehen in der jeweiligen
-Waffen-Config und lassen sich mit `/load` live übernehmen. Ändert ein Plugin-Update eine
+Waffen-Config und lassen sich mit `/artifact load` live übernehmen. Ändert ein Plugin-Update eine
 Waffen-Config, wird die alte Datei automatisch in `plugins/ArtifactSMP-plugin/backups/` gesichert.
 ArtifactSMP-Waffen lassen sich nicht im Zaubertisch oder Amboss verändern (`custom_items_enchantable`).
 Schaden von Fähigkeiten ignoriert Rüstung und Schutz-Verzauberungen: der Schaden im Tooltip kommt
 genau so beim Gegner an (`ability_damage_pierces_armor`).
 
 ## Altäre (Waffen schmieden)
-`/altar place <waffe>` setzt einen Altar (3×3 Blöcke, Vorderseite zu dir, Rezept steht darüber), `/altar remove` entfernt den nächsten
-(`/altar remove <waffe>` alle Altäre dieser Waffe, `/altar remove all` alle),
-`/altar list` zeigt alle, `/altar reset <waffe|all>` setzt den Schmiede-Zähler zurück (z. B. wenn eine Waffe verloren ging).
+`/artifact altar place <waffe>` setzt einen Altar (3×3 Blöcke, Vorderseite zu dir, Rezept steht darüber), `/artifact altar remove` entfernt den nächsten
+(`/artifact altar remove <waffe>` alle Altäre dieser Waffe, `/artifact altar remove all` alle),
+`/artifact altar list` zeigt alle, `/artifact altar reset <waffe|all>` setzt den Schmiede-Zähler zurück (z. B. wenn eine Waffe verloren ging).
 Rechtsklick auf den Altar zieht die Zutaten aus dem Inventar und schmiedet die Waffe (leere Eimer gibt es zurück),
 Schleichen + Rechtsklick zeigt das Rezept mit ✔/✘. Jede Waffe gibt es nur **einmal pro Server** (`max_crafts` in `altars.yml`).
 Artefakte zählen nie als normale Zutat. Modelle: `python3 tools/models/altars.py`.
 
 | Waffe | Zutaten |
 |---|---|
-| Donnerhammer | 3 Spielerköpfe, 4 Netherite, 64 Erfahrungsfläschchen, 2 verzauberte Goldäpfel, 4 Ominous Trial Keys, 2 Heavy Cores |
+| Donnerhammer | Storm Core, 3 Spielerköpfe, 2 Netherite, 64 Erfahrungsfläschchen, 2 verzauberte Goldäpfel, 2 Ominous Trial Keys, 1 Heavy Core |
 | Blutmond-Katana | 3 Blood Infused Netherite, Netherite-Schwert, 16 Redstone-Blöcke, 8 Eisenblöcke, 1 Netherstern |
 | Shadow Blade | 3 Nethersterne, 3 Spielerköpfe, Shadow Essence, 16 Echo Shards, 2 Silence Armor Trims |
-| Poseidons Dreizack | 4 Conduits, 32 Seelaternen, 64 Dark Prismarine, 4 Wassereimer, Dreizack, 3 Spielerköpfe, 2 Netherite |
+| Poseidons Dreizack | Tidal Heart, 4 Conduits, 32 Seelaternen, 64 Dark Prismarine, 2 Wassereimer, Dreizack, 3 Spielerköpfe |
 | Drachen-Armbrust | 4 Netherite, 4 Spielerköpfe, 4 Lavaeimer, 16 Lohenruten, Molten Core |
 | Bergspalter | 2 Molten Netherite, 3 Spielerköpfe, 64 Stein, 4 Lavaeimer, 32 Lohenruten |
 | Chronos-Zepter | Essence of Time, 3 Spielerköpfe, 32 Echo Shards, 1 Netherstern, 32 Goldäpfel, Musikplatte „Creator“ |
@@ -91,6 +93,8 @@ ausgenommen und keine Waffen. Modelle: `python3 tools/models/ingredients.py`.
 | Molten Netherite | Ecken Lavaeimer, oben/unten Rib Armor Trim, links/rechts Netherite, Mitte Netherstern |
 | Essence of Time | Ecken Bergungskompass, oben/unten verzauberter Goldapfel, links/rechts Netherite, Mitte Uhr |
 | Northstar | Ecken Seelaternen, oben/unten Netherite, links Tide Trim, rechts Flow Trim, Mitte Netherstern |
+| Storm Core | Ecken Blitzableiter, oben/unten Ominous Trial Key, links/rechts Netherite, Mitte Heavy Core |
+| Tidal Heart | Ecken Nautilusschalen, oben/unten Wassereimer, links/rechts Netherite, Mitte Herz des Meeres |
 
 ## Trust
 Spieler, die sich per `/trust` gegenseitig vertrauen, sind gegen die Fähigkeiten der Spezialwaffen des

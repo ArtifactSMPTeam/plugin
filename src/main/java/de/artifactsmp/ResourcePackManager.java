@@ -82,7 +82,7 @@ public final class ResourcePackManager implements Listener {
             } else if (!urlMode) {
                 status = "no resourcepack.zip in the plugin folder";
                 plugin.getLogger().warning("Keine resourcepack.zip in " + plugin.getDataFolder().getPath()
-                        + " gefunden - lege die Datei dort ab und nutze /load.");
+                        + " gefunden - lege die Datei dort ab und nutze /artifact load.");
                 return;
             } else {
                 main = new Pack();
@@ -123,7 +123,7 @@ public final class ResourcePackManager implements Listener {
                 if (address == null || address.isBlank()) {
                     status = "'resourcepack.public_address' in config.yml is empty";
                     plugin.getLogger().warning("Resourcepack: 'resourcepack.public_address' in config.yml ist leer - "
-                            + "trage die oeffentliche IP/Domain deines Servers ein und nutze /load.");
+                            + "trage die oeffentliche IP/Domain deines Servers ein und nutze /artifact load.");
                     main = null;
                     return;
                 }

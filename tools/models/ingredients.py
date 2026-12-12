@@ -10,7 +10,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from altarlib import Altar, a_glow, a_lava, a_pulse, a_sand, hx, t_metal, t_plain, t_stone
+from altarlib import Altar, a_glow, a_lava, a_pulse, a_sand, a_spark, a_water, hx, t_metal, t_plain, t_stone
 
 ROOT = os.path.normpath(os.path.join(HERE, "..", "..", "resourcepack", "assets", "smp"))
 
@@ -24,6 +24,10 @@ STATIC = {
     "glass": lambda: t_plain("#d8eef5", 207, 0.04),
     "ice": lambda: t_stone(["#8fbff4", "#a3cdf7", "#b9dcfa", "#d4ebfd"], 208, 6, 0.25),
     "silver": lambda: t_metal(["#8f98a3", "#aab2bc", "#c6ccd4", "#e2e6eb"], 209),
+    "copper": lambda: t_metal(["#4f9c8a", "#5aae9b", "#6bbfa9", "#3f8676"], 210),
+    "copper_new": lambda: t_metal(["#a8552f", "#c2653a", "#d77b4a", "#e8955f"], 211),
+    "prismarine": lambda: t_stone(["#2f7f73", "#3f8f84", "#4aa38f", "#5bb59f", "#6cc4a9"], 212),
+    "shell": lambda: t_stone(["#e9dcc6", "#f2e8d6", "#d9c7a8", "#c9b08a"], 213, 6, 0.3),
 }
 ANIM = {
     "blood": lambda ph: a_glow("#5a040c", "#ff2a4a", ph, 211, "veins"),
@@ -36,6 +40,10 @@ ANIM = {
     "gem_purple": lambda ph: a_glow("#6a1b9a", "#ffd54f", ph, 218, "full"),
     "star": lambda ph: a_glow("#4fc3f7", "#ffffff", ph, 219, "full"),
     "frost": lambda ph: a_glow("#0277bd", "#b3e5fc", ph, 220, "veins"),
+    "storm": lambda ph: a_spark(ph, 221),
+    "storm_glow": lambda ph: a_glow("#1a2a6c", "#9fd9fb", ph, 222, "full"),
+    "water": lambda ph: a_water(ph, 223),
+    "sea": lambda ph: a_glow("#00695c", "#b9fff3", ph, 224, "full"),
 }
 
 DISPLAY = {
@@ -176,13 +184,59 @@ def northstar(base):
     return m
 
 
+def storm_core(base):
+    """Sturmkern (Donnerhammer): blitzende Kugel in einem Kupfer-Kaefig mit Blitzableiter-Spitzen."""
+    m = base.part("storm_core", origin=(8, 8, 8))
+    m.mid = "storm_core"
+    m.box(-2.6, 2.6, -2.6, 2.6, -2.6, 2.6, "storm", glow=15)
+    m.box(-1.6, 1.6, -3.1, 3.1, -1.6, 1.6, "storm_glow", glow=15)
+    m.box(-3.1, 3.1, -1.6, 1.6, -1.6, 1.6, "storm_glow", glow=15)
+    m.box(-1.6, 1.6, -1.6, 1.6, -3.1, 3.1, "storm_glow", glow=15)
+    # Kaefig: Ringe und Streben aus Kupfer
+    m.box(-4.2, 4.2, -5.0, -3.9, -4.2, 4.2, "copper")
+    m.box(-3.4, 3.4, -5.6, -5.0, -3.4, 3.4, "copper_new")
+    m.box(-4.2, 4.2, 3.9, 5.0, -4.2, 4.2, "copper")
+    for su in (-1, 1):
+        for sw in (-1, 1):
+            m.box(su * 3.6 - 0.45, su * 3.6 + 0.45, -3.9, 3.9, sw * 3.6 - 0.45, sw * 3.6 + 0.45, "copper")
+            m.box(su * 3.6 - 0.6, su * 3.6 + 0.6, -0.4, 0.4, sw * 3.6 - 0.6, sw * 3.6 + 0.6, "copper_new")
+    # Blitzableiter oben
+    m.box(-0.45, 0.45, 5.0, 7.0, -0.45, 0.45, "copper_new")
+    m.spike(0, 0, 7.0, 1.4, 0.6, "storm_glow", steps=2, r1=0.2, glow=15)
+    for su in (-1, 1):
+        m.box(su * 2.4 - 0.3, su * 2.4 + 0.3, 5.0, 6.2, -0.3, 0.3, "copper_new")
+    return m
+
+
+def tidal_heart(base):
+    """Gezeitenherz (Poseidons Dreizack): leuchtendes Meeresherz in einer Prismarin-Muschel mit Wasserring."""
+    m = base.part("tidal_heart", origin=(8, 8, 8))
+    m.mid = "tidal_heart"
+    m.box(-2.4, 2.4, -2.4, 2.4, -2.4, 2.4, "sea", glow=15)
+    m.box(-1.5, 1.5, -2.9, 2.9, -1.5, 1.5, "sea", glow=15)
+    m.box(-2.9, 2.9, -1.5, 1.5, -1.5, 1.5, "sea", glow=15)
+    m.box(-1.5, 1.5, -1.5, 1.5, -2.9, 2.9, "sea", glow=15)
+    # Muschelschalen oben und unten (Prismarin, goldener Rand)
+    for sh in (-1, 1):
+        m.box(-4.2, 4.2, sh * 3.1 - 0.5, sh * 3.1 + 0.5, -3.6, 3.6, "prismarine")
+        m.box(-3.2, 3.2, sh * 3.9 - 0.4, sh * 3.9 + 0.4, -2.6, 2.6, "prismarine")
+        m.box(-4.4, 4.4, sh * 3.1 - 0.15, sh * 3.1 + 0.15, -3.8, 3.8, "gold")
+        for k in (-2.4, 0, 2.4):                     # Rippen der Muschel
+            m.box(k - 0.3, k + 0.3, sh * 3.7 - 0.5, sh * 3.7 + 0.5, -3.7, 3.7, "shell")
+    # Wasserring um das Herz
+    m.disc(0, 0, 5.6, -0.4, 0.4, "water", step=0.9, ring_inner=4.4, glow=6)
+    for u, h, w in ((5.2, 1.8, 1.0), (-4.8, -1.5, -2.2), (1.4, 5.4, -1.6)):
+        m.box(u - 0.35, u + 0.35, h - 0.35, h + 0.35, w - 0.35, w + 0.35, "sea", glow=14)
+    return m
+
+
 def main(root=ROOT):
     base = Altar("ingredients", STATIC, ANIM, mid="ingredients", origin=(8, 8, 8), dens=(2.0, 1.0))
     base.write(root)                             # nur fuer die Texturen
     for path in (os.path.join(root, "models", "item", "ingredients.json"), os.path.join(root, "items", "ingredients.json")):
         if os.path.exists(path):
             os.remove(path)
-    for fn in (blood_infused, shadow_essence, molten_core, molten_netherite, essence_of_time, northstar):
+    for fn in (blood_infused, shadow_essence, molten_core, molten_netherite, essence_of_time, northstar, storm_core, tidal_heart):
         mdl = fn(base)
         mdl.write(root, display=DISPLAY)
         print(f"{mdl.mid}: {len(mdl.elements)} Elemente")

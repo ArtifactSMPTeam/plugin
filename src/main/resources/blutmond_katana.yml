@@ -3,7 +3,7 @@
 #  cooldown = Sekunden | *_ticks = Ticks (20 = 1 s) | Schaden 2.0 = 1 Herz
 #  trigger: RIGHT_CLICK | SNEAK_RIGHT_CLICK | SWAP_HANDS (F) | SNEAK_SWAP_HANDS (Schleichen + F)
 #  name/description: Texte auf Englisch (en) und Deutsch (de). **Text** wird im Tooltip weiss hervorgehoben. enabled: false schaltet eine Faehigkeit ab.
-#  Aenderungen: /waffe reload, dann die Waffe neu geben (/waffe give ...).
+#  Aenderungen: /artifact load, dann die Waffe neu geben (/artifact waffe give ...).
 # ===================================================================
 # Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann in backups/ gesichert)
 config_version: 7

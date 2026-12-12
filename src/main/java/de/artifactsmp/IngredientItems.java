@@ -88,6 +88,16 @@ public final class IngredientItems implements Listener {
                 "The coldest light in the sky.", "Das kälteste Licht am Himmel.",
                 new String[]{"SNS", "TXF", "SNS"}, 'S', "SEA_LANTERN", 'N', "NETHERITE_INGOT", 'T', "TIDE_ARMOR_TRIM_SMITHING_TEMPLATE",
                 'F', "FLOW_ARMOR_TRIM_SMITHING_TEMPLATE", 'X', "NETHER_STAR");
+        // Heavy Core Mitte, Blitzableiter in den Ecken, Ominous Trial Keys oben/unten, Netherite links/rechts
+        def("storm_core", new String[]{"WOODEN_SPEAR", "COPPER_SPEAR", "IRON_SPEAR"},
+                "Storm Core", "Sturmkern", "<gradient:#9fd9fb:#3a6fd1>",
+                "A thunderstorm, caught in a heavy core.", "Ein Gewitter, gefangen in einem schweren Kern.",
+                new String[]{"RKR", "NHN", "RKR"}, 'R', "LIGHTNING_ROD", 'K', "OMINOUS_TRIAL_KEY", 'N', "NETHERITE_INGOT", 'H', "HEAVY_CORE");
+        // Herz des Meeres Mitte, Nautilusschalen in den Ecken, Wassereimer oben/unten, Netherite links/rechts
+        def("tidal_heart", new String[]{"WOODEN_SPEAR", "STONE_SPEAR", "COPPER_SPEAR"},
+                "Tidal Heart", "Gezeitenherz", "<gradient:#b9fff3:#1e88e5>",
+                "The heartbeat of the ocean.", "Der Herzschlag des Ozeans.",
+                new String[]{"SWS", "NHN", "SWS"}, 'S', "NAUTILUS_SHELL", 'W', "WATER_BUCKET", 'N', "NETHERITE_INGOT", 'H', "HEART_OF_THE_SEA");
     }
 
     private final ArtifactSMP plugin;
@@ -134,6 +144,19 @@ public final class IngredientItems implements Listener {
         m.getPersistentDataContainer().set(KEY, PersistentDataType.STRING, id);
         it.setItemMeta(m);
         return it;
+    }
+
+    /** Anzeige-Item fuer eine Rezept-Zutat (fuer das Rezept-Menue). */
+    public static ItemStack displayOf(String spec) {
+        if (spec.equals("WATER_BOTTLE")) {
+            ItemStack water = new ItemStack(Material.POTION);
+            PotionMeta pm = (PotionMeta) water.getItemMeta();
+            pm.setBasePotionType(PotionType.WATER);
+            water.setItemMeta(pm);
+            return water;
+        }
+        Material m = Material.matchMaterial(spec);
+        return m == null ? new ItemStack(Material.BARRIER) : new ItemStack(m);
     }
 
     private static RecipeChoice choice(String spec) {

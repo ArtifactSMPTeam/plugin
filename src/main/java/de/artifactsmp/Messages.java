@@ -82,7 +82,15 @@ public final class Messages {
         // Befehle
         put("no_permission", "You don't have permission to do that.", "Dafür hast du keine Rechte.");
         put("player_not_found", "Player not found.", "Spieler nicht gefunden.");
-        put("usage", "/{0} give <weapon> [player] | list | reload | pack [player] | resetcd [player]", "/{0} give <waffe> [spieler] | list | reload | pack [spieler] | resetcd [spieler]");
+        put("usage", "/artifact weapon give <weapon> [player] | list | pack [player] | resetcd [player]", "/artifact waffe give <waffe> [spieler] | list | pack [spieler] | resetcd [spieler]");
+        put("artifact_help", "/artifact weapon … | item give <item> [player] [amount] | item list | altar … | load", "/artifact waffe … | item give <item> [spieler] [anzahl] | item list | altar … | load");
+        put("item_usage", "/artifact item give <item> [player] [amount] | /artifact item list", "/artifact item give <item> [spieler] [anzahl] | /artifact item list");
+        put("item_unknown", "Unknown item: {0}", "Unbekanntes Item: {0}");
+        put("item_given", "Gave {0}x {1} to {2}.", "{0}x {1} an {2} gegeben.");
+        put("recipes_title", "Recipes", "Rezepte");
+        put("recipes_click", "Click: show recipe", "Klick: Rezept anzeigen");
+        put("recipes_table", "Crafting table", "Werkbank");
+        put("recipes_back", "Back", "Zurück");
         put("cooldowns_reset", "Cooldowns of {0} reset.", "Abklingzeiten von {0} zurückgesetzt.");
         put("which_weapon", "Which weapon? /{0} list", "Welche Waffe? /{0} list");
         put("unknown_weapon", "Unknown weapon: {0}", "Unbekannte Waffe: {0}");

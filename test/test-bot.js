@@ -116,7 +116,7 @@ async function hit() { const e = bEnt(); if (e) { await A.lookAt(e.position.offs
 async function giveWeapon(id) {
   await cmd('/item replace entity TesterA hotbar.0 with minecraft:air', 200);
   await cmd('/clear TesterA minecraft:shield', 200);
-  await cmd(`/waffe give ${id} TesterA`, 500);
+  await cmd(`/artifact waffe give ${id} TesterA`, 500);
   A.setQuickBarSlot(0);
   await sleep(400);
   const nbt = await query('/data get entity TesterA SelectedItem');
@@ -153,12 +153,12 @@ async function testSetup() {
   const local = fs.readFileSync(path.join(dir, 'resourcepack.zip'));
   rec('Resourcepack-Download (Groesse + SHA-1 stimmen)', !!data && sha === p.hash && data.length === local.length, { bytes: data && data.length, sha1_ok: sha === p.hash });
   const before = A.chats.length;
-  await cmd('/waffe list', 800);
+  await cmd('/artifact waffe list', 800);
   const t0 = Date.now();
-  await cmd('/load', 1500);
+  await cmd('/artifact load', 1500);
   const out = A.chats.filter((c) => c.t >= t0).map((c) => c.s);
-  rec('/load laedt Configs, Waffen und Resourcepack neu', out.some((x) => /neu geladen/.test(x)) && out.some((x) => /Resourcepack: ready/.test(x)), out);
-  rec('/waffe list zeigt 6 Waffen', A.chats.slice(before).filter((c) => / - [a-z_]+ /.test(c.s)).length >= 6, A.chats.slice(before).map((c) => c.s));
+  rec('/artifact load laedt Configs, Waffen und Resourcepack neu', out.some((x) => /neu geladen/.test(x)) && out.some((x) => /Resourcepack: ready/.test(x)), out);
+  rec('/artifact waffe list zeigt 6 Waffen', A.chats.slice(before).filter((c) => / - [a-z_]+ /.test(c.s)).length >= 6, A.chats.slice(before).map((c) => c.s));
 }
 
 async function testBergspalter() {
@@ -376,20 +376,20 @@ async function testTrust() {
   await cmd('/trust TesterB', 500);
   B.chat('/trust accept TesterA'); await sleep(800);
   await giveWeapon('frost_scythe');
-  await cmd('/waffe resetcd TesterA', 200);
+  await cmd('/artifact waffe resetcd TesterA', 200);
   await arena(4);
   let hp = B.health;
   await use(); await sleep(600);
   let ef = await effects('TesterB');
   rec('Trust: Frost-Nova trifft getrusteten Spieler nicht', ef.slowness === undefined && hp - B.health < 0.5, { b_effekte: ef, schaden: +(hp - B.health).toFixed(1) });
   await cmd('/untrust TesterB', 500);
-  await cmd('/waffe resetcd TesterA', 200);
+  await cmd('/artifact waffe resetcd TesterA', 200);
   await arena(4);
   hp = B.health;
   await use(); await sleep(600);
   ef = await effects('TesterB');
   rec('Trust: nach /untrust trifft Frost-Nova wieder', ef.slowness === 4, { b_effekte: ef });
-  await cmd('/waffe resetcd TesterA', 200);
+  await cmd('/artifact waffe resetcd TesterA', 200);
 }
 
 async function testCombat() {

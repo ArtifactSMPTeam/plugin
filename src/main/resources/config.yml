@@ -5,7 +5,7 @@
 # ===================================================================
 
 # Das Resourcepack ist NICHT in der Jar. Lege es als 'resourcepack.zip' in diesen Ordner
-# (plugins/ArtifactSMP-plugin/) und fuehre /load aus.
+# (plugins/ArtifactSMP-plugin/) und fuehre /artifact load aus.
 resourcepack:
   enabled: true
   # self_host: das Plugin stellt das Pack selbst ueber einen kleinen Webserver bereit

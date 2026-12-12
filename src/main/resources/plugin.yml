@@ -4,10 +4,15 @@ main: de.artifactsmp.ArtifactSMP
 api-version: '1.21'
 description: Faehigkeiten, Tooltips und Resourcepack fuer die ArtifactSMP-Waffen
 commands:
-  waffe:
-    description: Waffen geben, auflisten, Config neu laden, Resourcepack senden
-    usage: /waffe <give|list|reload|pack>
-    aliases: [waffen, weapon, artifact]
+  artifact:
+    description: Alle Admin-Befehle (waffe, item, altar, load)
+    usage: /artifact <waffe|item|altar|load> ...
+    permission: artifactsmp.admin
+    aliases: [artifacts, asmp]
+  rezepte:
+    description: Rezepte der Altar-Zutaten anzeigen / show the recipes of the altar ingredients
+    usage: /rezepte
+    aliases: [recipes, rezept]
   language:
     description: Choose the language of weapon texts / Sprache der Waffen-Texte
     usage: /language <en|de>
@@ -18,16 +23,6 @@ commands:
   untrust:
     description: Remove a trust (for both players)
     usage: /untrust <player>
-  load:
-    description: ArtifactSMP ohne Neustart neu laden (Configs, Waffen, Resourcepack)
-    usage: /load
-    permission: artifactsmp.admin
-    aliases: [artifactload]
-  altar:
-    description: Altaere setzen/entfernen (Waffen schmieden per Rechtsklick)
-    usage: /altar <place <waffe>|remove [waffe|all]|reset <waffe|all>|list>
-    permission: artifactsmp.admin
-    aliases: [altare, altars]
 permissions:
   artifactsmp.admin:
     description: Waffen geben, Config neu laden

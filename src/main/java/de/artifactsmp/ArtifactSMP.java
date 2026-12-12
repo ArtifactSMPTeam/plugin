@@ -82,34 +82,24 @@ public final class ArtifactSMP extends JavaPlugin {
         altars = new AltarManager(this);
         getServer().getPluginManager().registerEvents(altars, this);
         altars.load();
-        PluginCommand altarCmd = getCommand("altar");
-        if (altarCmd != null) {
-            altarCmd.setExecutor(altars);
-            altarCmd.setTabCompleter(altars);
+        RecipeMenu recipeMenu = new RecipeMenu(this);
+        getServer().getPluginManager().registerEvents(recipeMenu, this);
+        PluginCommand recipesCmd = getCommand("rezepte");
+        if (recipesCmd != null) {
+            recipesCmd.setExecutor(recipeMenu);
+            recipesCmd.setTabCompleter(recipeMenu);
         }
         getServer().getScheduler().runTaskTimer(this, () -> altars.tick(), 20L, 2L);
         packs = new ResourcePackManager(this);
         packs.start();
         getServer().getPluginManager().registerEvents(packs, this);
 
-        PluginCommand cmd = getCommand("waffe");
-        if (cmd != null) {
-            WeaponCommand wc = new WeaponCommand(this);
-            cmd.setExecutor(wc);
-            cmd.setTabCompleter(wc);
-        }
-        PluginCommand load = getCommand("load");
-        if (load != null) {
-            load.setExecutor((sender, c, label, args) -> {
-                if (!sender.hasPermission("artifactsmp.admin")) {
-                    sender.sendMessage(net.kyori.adventure.text.Component.text(Messages.t(languages.of(sender), "no_permission"),
-                            net.kyori.adventure.text.format.NamedTextColor.RED));
-                    return true;
-                }
-                reloadAll(sender);
-                return true;
-            });
-            load.setTabCompleter((sender, c, label, args) -> java.util.List.of());
+        // alle Admin-Befehle unter /artifact
+        PluginCommand art = getCommand("artifact");
+        if (art != null) {
+            ArtifactCommand ac = new ArtifactCommand(this, new WeaponCommand(this));
+            art.setExecutor(ac);
+            art.setTabCompleter(ac);
         }
 
         long interval = Math.max(10L, getConfig().getLong("rewind.snapshot_interval_seconds", 60L)) * 20L;

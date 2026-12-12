@@ -1,7 +1,7 @@
 # ===================================================================
 #  Altaere: Rechtsklick auf einen Altar zieht die Zutaten aus dem Inventar und gibt die Waffe.
 #  Schleichen + Rechtsklick (oder Linksklick) zeigt nur das Rezept mit dem, was dir noch fehlt.
-#  Altar setzen: /altar place <waffe>   entfernen: /altar remove   Liste: /altar list
+#  Altar setzen: /artifact altar place <waffe>   entfernen: /artifact altar remove [waffe|all]   Liste: /artifact altar list
 #
 #  Zutaten:  MATERIAL: Anzahl          z. B. NETHER_STAR: 1  (Minecraft-Namen, egal ob gross/klein)
 #            custom:<id>: Anzahl       Zwischen-Items aus der Werkbank (siehe unten)
@@ -11,11 +11,12 @@
 #  Zwischen-Items (Werkbank, Formen siehe README):
 #    custom:blood_infused_netherite  custom:shadow_essence  custom:molten_core
 #    custom:molten_netherite         custom:essence_of_time custom:northstar
+#    custom:storm_core               custom:tidal_heart
 #
 #  max_crafts: wie oft die Waffe insgesamt auf dem Server geschmiedet werden kann (0 = unbegrenzt).
-#  Zaehler zuruecksetzen: /altar reset <waffe>
+#  Zaehler zuruecksetzen: /artifact altar reset <waffe>
 # ===================================================================
-config_version: 1
+config_version: 2
 
 # Ruft der ganze Server, wenn jemand eine Waffe schmiedet
 broadcast: true
@@ -24,12 +25,13 @@ weapons:
   donnerhammer:
     max_crafts: 1
     ingredients:
+      custom:storm_core: 1
       PLAYER_HEAD: 3
-      NETHERITE_INGOT: 4
+      NETHERITE_INGOT: 2
       EXPERIENCE_BOTTLE: 64
       ENCHANTED_GOLDEN_APPLE: 2
-      OMINOUS_TRIAL_KEY: 4
-      HEAVY_CORE: 2
+      OMINOUS_TRIAL_KEY: 2
+      HEAVY_CORE: 1
   blutmond_katana:
     max_crafts: 1
     ingredients:
@@ -49,13 +51,13 @@ weapons:
   poseidons_trident:
     max_crafts: 1
     ingredients:
+      custom:tidal_heart: 1
       CONDUIT: 4
       SEA_LANTERN: 32
       DARK_PRISMARINE: 64
-      WATER_BUCKET: 4
+      WATER_BUCKET: 2
       TRIDENT: 1
       PLAYER_HEAD: 3
-      NETHERITE_INGOT: 2
   dragons_crossbow:
     max_crafts: 1
     ingredients:

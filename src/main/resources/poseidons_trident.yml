@@ -5,7 +5,7 @@
 #  name/description: Texte auf Englisch (en) und Deutsch (de). **Text** wird im Tooltip weiss hervorgehoben. enabled: false schaltet eine Faehigkeit ab.
 #  Rechtsklick: ist die Flutwelle bereit, wird sie geschickt. Waehrend der Abklingzeit (oder mit Schleichen + Rechtsklick)
 #  wird der Dreizack ganz normal geworfen und kommt mit Loyalty zurueck. Im Wasser: Riptide IV statt Loyalty V (Rechtsklick = Riptide).
-#  Aenderungen: /waffe reload, dann die Waffe neu geben (/waffe give ...).
+#  Aenderungen: /artifact load, dann die Waffe neu geben (/artifact waffe give ...).
 # ===================================================================
 # Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann in backups/ gesichert)
 config_version: 3

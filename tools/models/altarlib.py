@@ -49,7 +49,8 @@ def mix(a, b, t):
 S = 64
 
 
-def _yx(size=S):
+def _yx(size=None):
+    size = size or S
     return np.mgrid[0:size, 0:size].astype(float)
 
 
@@ -104,6 +105,99 @@ def t_cloth(cols, seed, stripe=None):
 
 def t_plain(col, seed, var=0.08):
     return hx(col) * (1 - var + 2 * var * grain(S, seed))[..., None]
+
+
+# ------------------------------------------------------------------ hochwertigere Kacheln (Kanten, Glanz, Risse)
+def _bevel(a, mask_edge_top, mask_edge_bot, hi=1.25, lo=0.62):
+    a[mask_edge_top] *= hi
+    a[mask_edge_bot] *= lo
+    return a
+
+
+def t_bricks2(cols, mortar, seed, bw=16, bh=8, chips=0.0, crack_col=None, moss=None):
+    """Ziegel mit Fase (heller Rand oben/links, Schatten unten/rechts), eigener Farbe pro Stein, Absplitterungen."""
+    y, x = _yx()
+    rng = np.random.default_rng(seed)
+    base = pal(noise(S, S // 8, seed) * 0.45 + grain(S, seed + 1) * 0.55, cols)
+    row = (y // bh).astype(int)
+    off = (row % 2) * (bw // 2)
+    col = ((x + off) // bw).astype(int)
+    shade = rng.random((S // bh + 2, S // bw + 3)) * 0.22 + 0.89
+    a = base * shade[row, col][..., None]
+    ly, lx = y % bh, (x + off) % bw
+    a = _bevel(a, (ly == 1) | (lx == 1), (ly == bh - 1) | (lx == bw - 1))
+    a[(ly == 0) | (lx == 0)] = hx(mortar)
+    if chips:
+        n = noise(S, S // 6, seed + 5)
+        a[(n > 1 - chips) & (ly > 1) & (lx > 1)] *= 0.7
+    if crack_col:
+        c = noise(S, S // 10, seed + 9)
+        a[np.abs(c - 0.5) < 0.012] = hx(crack_col)
+    if moss:
+        m = noise(S, S // 12, seed + 13)
+        a[(m > 0.68) & (grain(S, seed + 14) > 0.4)] = hx(moss)
+    return a
+
+
+def t_rock(cols, seed, crack_col=None, speck=None):
+    """Felsen: grobe Helligkeitsflaechen, Poren, helle Kanten, feine Risse."""
+    big = noise(S, max(3, S // 24), seed)
+    mid = noise(S, max(6, S // 10), seed + 1)
+    v = big * 0.45 + mid * 0.35 + grain(S, seed + 2) * 0.2
+    a = pal(v, cols)
+    pores = grain(S, seed + 3) > 0.965
+    a[pores] *= 0.6
+    a[np.abs(mid - 0.5) < 0.015] *= 0.7
+    a[(np.abs(big - 0.62) < 0.01)] *= 1.2
+    if crack_col:
+        c = noise(S, S // 14, seed + 4)
+        a[np.abs(c - 0.5) < 0.01] = hx(crack_col)
+    if speck:
+        a[grain(S, seed + 5) > 0.985] = hx(speck)
+    return a
+
+
+def t_obsidian2(seed):
+    y, x = _yx()
+    v = noise(S, S // 10, seed) * 0.6 + grain(S, seed + 1) * 0.4
+    a = pal(v, ["#07040e", "#0d0818", "#140c24", "#1c1131", "#26173f"])
+    streak = np.abs(((x * 0.7 + y) % 37) - 18) < 0.6
+    a[streak & (noise(S, S // 16, seed + 2) > 0.55)] = hx("#4a2d7a")
+    a[grain(S, seed + 3) > 0.992] = hx("#8e5cff")
+    return a
+
+
+def t_ice2(cols, seed, cracks="#eaf6ff"):
+    y, x = _yx()
+    v = noise(S, S // 16, seed) * 0.5 + (1 - y / S) * 0.25 + grain(S, seed + 1) * 0.25
+    a = pal(np.clip(v, 0, 0.999), cols)
+    c = noise(S, S // 12, seed + 2)
+    a[np.abs(c - 0.5) < 0.012] = hx(cracks)
+    c2 = noise(S, S // 7, seed + 3)
+    a[np.abs(c2 - 0.5) < 0.008] = hx(cracks) * 0.92
+    a[(x + y) % 23 == 0] *= 1.12
+    return a
+
+
+def t_snow2(seed):
+    v = noise(S, S // 12, seed) * 0.6 + grain(S, seed + 1) * 0.4
+    a = pal(v, ["#cfdde8", "#dfe9f1", "#eef4f8", "#f8fbfd", "#ffffff"])
+    a[grain(S, seed + 2) > 0.99] = hx("#bfe6ff")
+    return a
+
+
+def a_sculk2(ph, seed=81):
+    """Sculk: dunkle Masse, verzweigte Adern, die von innen nach aussen pulsieren, helle Seelenpunkte."""
+    n = noise(A, 5, seed)
+    base = pal(noise(A, 8, seed + 1) * 0.6 + n * 0.4, ["#020c11", "#041820", "#062330", "#0a2f3d"])
+    vein = np.abs(n - 0.5) < 0.05
+    d = np.hypot(XA - 15.5, YA - 15.5) / 22
+    pulse = 0.5 + 0.5 * np.sin(ph * 1 - d * 6)
+    lit = mix(hx("#0f6c7a"), hx("#4ff6ff"), pulse)
+    base[vein] = lit[vein]
+    dots = noise(A, 10, seed + 2) > 0.82
+    base[dots] = mix(hx("#1d8a96"), hx("#d6fdff"), pulse)[dots]
+    return base
 
 
 # ------------------------------------------------------------------ animierte Kacheln (32 x 32, 12 Bilder)
@@ -184,7 +278,8 @@ FACES = ("north", "south", "east", "west", "up", "down")
 
 
 class Altar:
-    def __init__(self, name, static_tiles, anim_tiles, mid=None, origin=(8, -16, 8), dens=(1.0, 0.5), parent=None):
+    def __init__(self, name, static_tiles, anim_tiles, mid=None, origin=(8, -16, 8), dens=(1.0, 0.5), parent=None,
+                 stile=64, slow_tiles=None, slow_frametime=10):
         """static_tiles: {name: fn() -> 64x64x3}, anim_tiles: {name: fn(ph) -> 32x32x3} (max 16 je Atlas).
         mid: Modellname (Standard altar_<name>), origin: wo (u,h,w)=0 im Modell liegt, dens: Texel pro Einheit,
         parent: anderes Modell, dessen Texturen mitbenutzt werden (fuer bewegliche Teile)."""
@@ -194,6 +289,10 @@ class Altar:
         self.origin = origin
         self.dens = dens
         self.parent = parent
+        self.stile = stile
+        self.slow = slow_tiles or {}
+        self.slow_frametime = slow_frametime
+        self.lpos = {n: (i % 4, i // 4) for i, n in enumerate(self.slow)}
         self.static = static_tiles
         self.anim = anim_tiles
         self.spos = {n: (i % 4, i // 4) for i, n in enumerate(static_tiles)}
@@ -204,13 +303,13 @@ class Altar:
     def part(self, suffix, origin=(8, 8, 8)):
         """Bewegliches Teil mit eigenem Modell, gleichen Texturen (Mittelpunkt bei 0,0,0)."""
         return Altar(self.name + "_" + suffix, self.static, self.anim, mid=self.mid + "_" + suffix, origin=origin,
-                     dens=self.dens, parent=self)
+                     dens=self.dens, parent=self, stile=self.stile, slow_tiles=self.slow, slow_frametime=self.slow_frametime)
 
     # u, h, w in Altar-Einheiten -> Modellkoordinaten
     def conv(self, u, h, w):
         return self.origin[0] + u, self.origin[1] + h, self.origin[2] + w
 
-    def box(self, u1, u2, h1, h2, w1, w2, tex, rot=None, glow=0, faces=FACES, full=False):
+    def box(self, u1, u2, h1, h2, w1, w2, tex, rot=None, glow=0, faces=FACES, full=False, face_tex=None):
         """rot = (axis, angle, (u, h, w) origin); angle in -45/-22.5/0/22.5/45."""
         f = self.conv(min(u1, u2), min(h1, h2), min(w1, w2))
         t = self.conv(max(u1, u2), max(h1, h2), max(w1, w2))
@@ -221,27 +320,39 @@ class Altar:
         if rot:
             ax, ang, o = rot
             el["rotation"] = {"angle": ang, "axis": ax, "origin": [round(v, 4) for v in self.conv(*o)]}
-        anim = tex in self.anim
         for fc in faces:
-            uv = self._full(tex, anim) if (full and fc == "up") else self._uv(fc, f, t, tex, anim)
-            el["faces"][fc] = {"uv": uv, "texture": "#1" if anim else "#0"}
+            tx = (face_tex or {}).get(fc, tex)
+            kind = "slow" if tx in self.slow else ("anim" if tx in self.anim else "static")
+            use_full = full is True and fc == "up" or full == "all" or (full == "sides" and fc not in ("up", "down"))
+            uv = self._full(tx, kind) if use_full and tx == tex else self._uv(fc, f, t, tx, kind)
+            el["faces"][fc] = {"uv": uv, "texture": {"static": "#0", "anim": "#1", "slow": "#2"}[kind]}
         if glow:
             el["light_emission"] = glow
         el["name"] = tex
         self.elements.append(el)
         return el
 
-    def _full(self, tex, anim):
-        tile, atlas, pos = (A, A * 4, self.apos[tex]) if anim else (S, S * 4, self.spos[tex])
+    def _tile(self, tex, kind):
+        if kind is True:
+            kind = "anim"
+        elif kind is False:
+            kind = "static"
+        if kind == "anim":
+            return A, A * 4, self.apos[tex], self.dens[1]
+        if kind == "slow":
+            return A, A * 4, self.lpos[tex], self.dens[1]
+        return self.stile, self.stile * 4, self.spos[tex], self.dens[0]
+
+    def _full(self, tex, kind):
+        tile, atlas, pos, _ = self._tile(tex, kind)
         x0, y0 = pos[0] * tile, pos[1] * tile
         return [round(v * 16 / atlas, 4) for v in (x0, y0, x0 + tile, y0 + tile)]
 
-    def _uv(self, face, f, t, tex, anim):
+    def _uv(self, face, f, t, tex, kind):
         wx, wy, wz = t[0] - f[0], t[1] - f[1], t[2] - f[2]
         w, h = {"north": (wx, wy), "south": (wx, wy), "east": (wz, wy), "west": (wz, wy),
                 "up": (wx, wz), "down": (wx, wz)}[face]
-        tile, atlas, pos = (A, A * 4, self.apos[tex]) if anim else (S, S * 4, self.spos[tex])
-        dens = self.dens[1] if anim else self.dens[0]          # Texel pro Einheit
+        tile, atlas, pos, dens = self._tile(tex, kind)          # dens = Texel pro Einheit
         cw, ch = max(1, min(tile, round(w * dens))), max(1, min(tile, round(h * dens)))
         ox = int(self.rng.integers(0, tile - cw + 1))
         oy = int(self.rng.integers(0, tile - ch + 1))
@@ -284,10 +395,25 @@ class Altar:
             tex = self.parent.mid
             self._write_model(root, ns, mid, tex, display)
             return len(self.elements)
-        st = np.zeros((S * 4, S * 4, 4), np.uint8)
+        global S
+        old_s, S = S, self.stile
+        T = self.stile
+        st = np.zeros((T * 4, T * 4, 4), np.uint8)
         for n, (cx, cy) in self.spos.items():
-            st[cy * S:(cy + 1) * S, cx * S:(cx + 1) * S, :3] = np.clip(self.static[n](), 0, 255).astype(np.uint8)
-            st[cy * S:(cy + 1) * S, cx * S:(cx + 1) * S, 3] = 255
+            st[cy * T:(cy + 1) * T, cx * T:(cx + 1) * T, :3] = np.clip(self.static[n](), 0, 255).astype(np.uint8)
+            st[cy * T:(cy + 1) * T, cx * T:(cx + 1) * T, 3] = 255
+        S = old_s
+        if self.slow:
+            frames = []
+            for k in range(N_FRAMES):
+                fr = np.zeros((A * 4, A * 4, 4), np.uint8)
+                for n, (cx, cy) in self.lpos.items():
+                    fr[cy * A:(cy + 1) * A, cx * A:(cx + 1) * A, :3] = np.clip(self.slow[n](k), 0, 255).astype(np.uint8)
+                    fr[cy * A:(cy + 1) * A, cx * A:(cx + 1) * A, 3] = 255
+                frames.append(fr)
+            Image.fromarray(np.concatenate(frames, 0), "RGBA").save(os.path.join(root, "textures", "item", mid + "_slow.png"))
+            with open(os.path.join(root, "textures", "item", mid + "_slow.png.mcmeta"), "w") as f:
+                json.dump({"animation": {"interpolate": True, "frametime": self.slow_frametime}}, f)
         Image.fromarray(st, "RGBA").save(os.path.join(root, "textures", "item", mid + ".png"))
         frames = []
         for k in range(N_FRAMES):
@@ -306,7 +432,8 @@ class Altar:
     def _write_model(self, root, ns, mid, tex, display):
         model = {
             "texture_size": [64, 64],
-            "textures": {"0": f"{ns}:item/{tex}", "1": f"{ns}:item/{tex}_anim", "particle": f"{ns}:item/{tex}"},
+            "textures": {"0": f"{ns}:item/{tex}", "1": f"{ns}:item/{tex}_anim", "particle": f"{ns}:item/{tex}",
+                         **({"2": f"{ns}:item/{tex}_slow"} if self.slow else {})},
             "elements": self.elements,
             "display": display or {
                 "gui": {"rotation": [30, 225, 0], "translation": [0, 0, 0], "scale": [0.3, 0.3, 0.3]},

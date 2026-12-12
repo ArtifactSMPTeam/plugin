@@ -73,10 +73,10 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
         STYLES.put(WeaponType.DRAGONS_CROSSBOW, new Style(0, 1.25, -0.15, 0, 0, -45, 1.6f, 0.06, 3.1, Color.fromRGB(255, 122, 26), "FLAME"));
         STYLES.put(WeaponType.DONNERHAMMER, new Style(0, 1.6, 0, 90, 0, -45, 1.9f, 0.0, 3.2, Color.fromRGB(100, 210, 255), "ELECTRIC_SPARK"));   // liegt auf dem Amboss
         STYLES.put(WeaponType.SHADOW_BLADE, new Style(0, 1.25, 0, 0, 0, -45, 1.8f, 0.08, 3.15, Color.fromRGB(150, 60, 230), "PORTAL"));
-        STYLES.put(WeaponType.POSEIDONS_TRIDENT, new Style(0, 1.75, 0, 0, 0, 45, 2.3f, 0.05, 3.4, Color.fromRGB(63, 182, 232), "BUBBLE_POP"));
+        STYLES.put(WeaponType.POSEIDONS_TRIDENT, new Style(0, 1.72, 0, 0, 0, -135, 2.3f, 0.0, 3.6, Color.fromRGB(63, 182, 232), "BUBBLE_POP"));   // steckt kopfueber im Podest
         STYLES.put(WeaponType.BERGSPALTER, new Style(0, 1.95, 0, 0, 0, -135, 2.0f, 0.0, 3.3, Color.fromRGB(255, 140, 26), "LAVA"));
         STYLES.put(WeaponType.CHRONOS_ZEPTER, new Style(0, 1.6, 0, 0, 0, 45, 2.0f, 0.07, 3.4, Color.fromRGB(255, 213, 79), "END_ROD"));
-        STYLES.put(WeaponType.FROST_SCYTHE, new Style(0, 1.85, 0, 0, 0, 45, 2.0f, 0.06, 3.35, Color.fromRGB(179, 229, 252), "SNOWFLAKE"));
+        STYLES.put(WeaponType.FROST_SCYTHE, new Style(0, 1.6, 0, 0, 0, 45, 2.0f, 0.0, 3.35, Color.fromRGB(179, 229, 252), "SNOWFLAKE"));   // steckt im Eisblock
     }
 
     /** Bewegliches Teil (eigenes Modell smp:altar_<waffe>_<part>), kreist/schwebt/dreht sich. Werte pro Tick (Grad). */
@@ -110,7 +110,7 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
         float angle;           // Drehung in Grad (Vorderseite zum Spieler)
         ItemDisplay base, item;
         final List<ItemDisplay> movers = new ArrayList<>();
-        TextDisplay label;
+        final Map<Lang, TextDisplay> labels = new java.util.EnumMap<>(Lang.class);
         Interaction hitbox;
         boolean busy;
 
@@ -148,6 +148,20 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
         File f = new File(plugin.getDataFolder(), "altars.yml");
         if (!f.isFile()) plugin.saveResource("altars.yml", false);
         cfg = YamlConfiguration.loadConfiguration(f);
+        // neue Rezepte aus Plugin-Updates: alte Datei sichern und ersetzen
+        try (java.io.Reader r = new java.io.InputStreamReader(plugin.getResource("altars.yml"), java.nio.charset.StandardCharsets.UTF_8)) {
+            int newest = YamlConfiguration.loadConfiguration(r).getInt("config_version", 1);
+            if (cfg.getInt("config_version", 0) < newest) {
+                File dir = WeaponConfig.backupDir(plugin);
+                dir.mkdirs();
+                java.nio.file.Files.copy(f.toPath(), new File(dir, "altars.yml." + System.currentTimeMillis() + ".bak").toPath());
+                plugin.saveResource("altars.yml", true);
+                cfg = YamlConfiguration.loadConfiguration(f);
+                plugin.getLogger().info("altars.yml auf Version " + newest + " aktualisiert (alte Datei in backups/).");
+            }
+        } catch (Exception ex) {
+            plugin.getLogger().warning("altars.yml-Update fehlgeschlagen: " + ex.getMessage());
+        }
         recipes.clear();
         maxCrafts.clear();
         ConfigurationSection ws = cfg.getConfigurationSection("weapons");
@@ -178,6 +192,7 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
                     }
                 }
             }
+            list.sort(java.util.Comparator.comparingInt(i -> i.custom() != null ? 0 : 1));   // Zwischen-Items immer oben
             recipes.put(t, list);
         }
         YamlConfiguration d = YamlConfiguration.loadConfiguration(dataFile());
@@ -261,15 +276,13 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
         return MM.deserialize("<!italic>" + n);
     }
 
-    private Component labelText(Altar a) {
-        Lang l = labelLang();
+    private Component labelText(Altar a, Lang l) {
         int max = maxCrafts.getOrDefault(a.weapon, 1);
         int done = crafts.getOrDefault(a.weapon, 0);
         Component c = weaponName(a.weapon, l).decoration(TextDecoration.BOLD, true);
         if (max > 0 && done >= max) {
             c = c.append(Component.newline()).append(Component.text(Messages.t(l, "altar_label_claimed"), NamedTextColor.GRAY));
         } else {
-            c = c.append(Component.newline()).append(Component.text(Messages.t(l, "altar_label_use"), NamedTextColor.YELLOW));
             if (max > 0) c = c.append(Component.newline()).append(Component.text(Messages.t(l, "altar_label_count", done, max), NamedTextColor.GRAY));
             // Rezept: Namen kommen als Uebersetzung vom Client (jeder sieht sie in seiner Sprache)
             c = c.append(Component.newline()).append(Component.text("─── " + Messages.t(l, "altar_recipe") + " ───", NamedTextColor.DARK_GRAY));
@@ -336,16 +349,23 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
                 }));
             }
         }
-        a.label = w.spawn(g.clone().add(0, s.labelY(), 0), TextDisplay.class, d -> {
-            mark(d, a);
-            d.text(labelText(a));
-            d.setBillboard(Display.Billboard.CENTER);
-            d.setAlignment(TextDisplay.TextAlignment.CENTER);
-            d.setShadowed(true);
-            d.setLineWidth(320);
-            d.setBackgroundColor(Color.fromARGB(110, 0, 0, 0));
-            d.setViewRange(0.6f);
-        });
+        // ein Schild pro Sprache, jeder Spieler sieht nur das in seiner Sprache (/language)
+        for (Lang lang : Lang.values()) {
+            TextDisplay td = w.spawn(g.clone().add(0, s.labelY(), 0), TextDisplay.class, d -> {
+                mark(d, a);
+                d.setVisibleByDefault(false);
+                d.text(labelText(a, lang));
+                d.setBillboard(Display.Billboard.CENTER);
+                d.setAlignment(TextDisplay.TextAlignment.CENTER);
+                d.setShadowed(true);
+                d.setLineWidth(320);
+                d.setDefaultBackground(false);
+                d.setBackgroundColor(Color.fromARGB(0, 0, 0, 0));   // kein Kasten, nur schwebender Text
+                d.setViewRange(0.6f);
+            });
+            a.labels.put(lang, td);
+            for (Player pl : Bukkit.getOnlinePlayers()) if (plugin.languages().of(pl) == lang) pl.showEntity(plugin, td);
+        }
         a.hitbox = w.spawn(g.clone(), Interaction.class, d -> {
             mark(d, a);
             d.setInteractionWidth(3.0f);
@@ -369,10 +389,11 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
     private void despawn(Altar a) {
         for (ItemDisplay m : a.movers) if (m != null && m.isValid()) m.remove();
         a.movers.clear();
-        for (Entity e : new Entity[]{a.base, a.item, a.label, a.hitbox}) if (e != null && e.isValid()) e.remove();
+        for (TextDisplay td : a.labels.values()) if (td != null && td.isValid()) td.remove();
+        a.labels.clear();
+        for (Entity e : new Entity[]{a.base, a.item, a.hitbox}) if (e != null && e.isValid()) e.remove();
         a.base = null;
         a.item = null;
-        a.label = null;
         a.hitbox = null;
     }
 
@@ -663,7 +684,32 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
     }
 
     private void refreshLabels() {
-        for (Altar a : altars.values()) if (a.label != null && a.label.isValid()) a.label.text(labelText(a));
+        for (Altar a : altars.values()) {
+            for (Map.Entry<Lang, TextDisplay> en : a.labels.entrySet()) {
+                if (en.getValue() != null && en.getValue().isValid()) en.getValue().text(labelText(a, en.getKey()));
+            }
+        }
+    }
+
+    /** Schilder in der Sprache des Spielers zeigen (beim Beitritt und nach /language). */
+    public void updateVisibility(Player p) {
+        Lang l = plugin.languages().of(p);
+        for (Altar a : altars.values()) {
+            for (Map.Entry<Lang, TextDisplay> en : a.labels.entrySet()) {
+                TextDisplay td = en.getValue();
+                if (td == null || !td.isValid()) continue;
+                if (en.getKey() == l) p.showEntity(plugin, td);
+                else p.hideEntity(plugin, td);
+            }
+        }
+    }
+
+    @EventHandler
+    public void onJoin(org.bukkit.event.player.PlayerJoinEvent e) {
+        Player p = e.getPlayer();
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            if (p.isOnline()) updateVisibility(p);
+        }, 5L);
     }
 
     /** /load: Waffen-Items auf den Altaeren und Texte neu aufbauen. */
@@ -684,7 +730,7 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
         switch (sub) {
             case "place" -> {
                 if (!(s instanceof Player p) || args.length < 2) {
-                    s.sendMessage(Component.text("/altar place <" + String.join("|", ids()) + ">", NamedTextColor.GRAY));
+                    s.sendMessage(Component.text("/artifact altar place <" + String.join("|", ids()) + ">", NamedTextColor.GRAY));
                     return true;
                 }
                 WeaponType t = WeaponType.byId(args[1].toLowerCase(Locale.ROOT));
@@ -734,7 +780,7 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
                     }
                     if (best != null) targets.add(best);
                 } else {
-                    s.sendMessage(Component.text("/altar remove <" + String.join("|", ids()) + "|all>", NamedTextColor.GRAY));
+                    s.sendMessage(Component.text("/artifact altar remove <" + String.join("|", ids()) + "|all>", NamedTextColor.GRAY));
                     return true;
                 }
                 if (targets.isEmpty()) {
@@ -754,7 +800,7 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
                 if (args.length >= 2 && args[1].equalsIgnoreCase("all")) crafts.clear();
                 else if (t != null) crafts.remove(t);
                 else {
-                    s.sendMessage(Component.text("/altar reset <" + String.join("|", ids()) + "|all>", NamedTextColor.GRAY));
+                    s.sendMessage(Component.text("/artifact altar reset <" + String.join("|", ids()) + "|all>", NamedTextColor.GRAY));
                     return true;
                 }
                 save();
@@ -769,7 +815,7 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
                             .append(Component.text("  " + a.world + " " + a.x + " " + a.y + " " + a.z + "  ("
                                     + crafts.getOrDefault(a.weapon, 0) + "/" + (max > 0 ? max : "∞") + ")", NamedTextColor.GRAY)));
                 }
-                s.sendMessage(Component.text("/altar place <waffe> | remove [waffe|all] | reset <waffe|all> | list", NamedTextColor.DARK_GRAY));
+                s.sendMessage(Component.text("/artifact altar place <waffe> | remove [waffe|all] | reset <waffe|all> | list", NamedTextColor.DARK_GRAY));
             }
         }
         return true;
