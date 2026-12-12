@@ -85,6 +85,7 @@ async function main () {
       ok(`Resourcepack fuer ${bot.username} herunterladbar und korrekt`, h === expectedHash, `${data.length} Bytes`)
     }
   }
+  ok('GUI-Hinweis beim Beitritt im Chat', await waitFor(() => a.chatLog.some(m => /GUI/.test(m)), 10000), a.chatLog.find(m => /GUI/.test(m)) || '')
   // Neu-Beitritt (Problem: Pack kam nicht bei allen an)
   b.quit(); await sleep(2000)
   const b2 = await join('TestBot2')

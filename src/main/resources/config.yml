@@ -93,3 +93,8 @@ custom_items_enchantable: false
 # Ausfuehrliche Logs in der Server-Konsole (an/aus auch mit /artifact debug)
 debug:
   resourcepack: true        # jeder Pack-Download (IP, Dauer, Fehler), jedes Senden, jeder Client-Status, Selbsttest beim Start
+
+# Hinweis im Chat beim Beitritt: nicht mit GUI-Skalierung 4 spielen (erzwingen kann der Server das nicht)
+join_hint:
+  enabled: true
+  delay_seconds: 5

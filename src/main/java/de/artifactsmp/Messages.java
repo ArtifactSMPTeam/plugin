@@ -92,6 +92,9 @@ public final class Messages {
         put("usage", "/artifact weapon give <weapon> [player] | list | pack [player] | resetcd [player]", "/artifact waffe give <waffe> [spieler] | list | pack [spieler] | resetcd [spieler]");
         put("artifact_help", "/artifact weapon … | item give <item> [player] [amount] | item list | altar … | cooldown on|off|show|status [player|all] | load", "/artifact waffe … | item give <item> [spieler] [anzahl] | item list | altar … | cooldown an|aus|show|status [spieler|all] | load");
         put("cd_usage", "/artifact cooldown off [player|all] = no ability cooldowns | on [player|all] = normal again | show [player] = boss bars | status", "/artifact cooldown aus [spieler|all] = keine Abklingzeiten | an [spieler|all] = wieder normal | show [spieler] = Bossbars | status");
+        put("gui_hint_title", "Tip:", "Tipp:");
+        put("gui_hint", "Please don't play on GUI Scale 4 - use 3 or lower (Options > Video Settings > GUI Scale), otherwise weapon tooltips get cut off.",
+                "Spiel bitte nicht auf GUI-Skalierung 4, sondern auf 3 oder kleiner (Optionen > Grafikeinstellungen > GUI-Größe), sonst werden die Waffen-Tooltips abgeschnitten.");
         put("debug_on", "Debug logs ON - resource pack details are written to the server console.", "Debug-Logs AN - Resourcepack-Details stehen jetzt in der Server-Konsole.");
         put("debug_off", "Debug logs OFF.", "Debug-Logs AUS.");
         put("cd_bars_on", "Cooldown boss bars ON for {0} (same command turns them off).", "Cooldown-Bossbars für {0} an (gleicher Befehl schaltet sie aus).");

@@ -56,6 +56,7 @@ public final class ArtifactSMP extends JavaPlugin {
         getServer().getPluginManager().registerEvents(trident, this);
 
         getServer().getPluginManager().registerEvents(new AbilityListener(this), this);
+        getServer().getPluginManager().registerEvents(new JoinHint(this), this);
         combat = new CombatManager(this);
         getServer().getPluginManager().registerEvents(combat, this);
         getServer().getPluginManager().registerEvents(new AttributeSwapGuard(this), this);
