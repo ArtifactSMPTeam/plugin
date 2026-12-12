@@ -21,6 +21,7 @@ Zusammenarbeit: siehe [COWORK.md](COWORK.md).
 | `/rezepte` (`/recipes`) – Menü mit den Werkbank-Rezepten der Zwischen-Items | – |
 | `/artifact waffe pack [spieler]` – Resourcepack erneut senden | `artifactsmp.admin` |
 | `/artifact waffe resetcd [spieler]` – alle Abklingzeiten zurücksetzen | `artifactsmp.admin` |
+| `/artifact cooldown show [spieler]` – Bossbar für jede laufende Abklingzeit an/aus (bleibt gespeichert) | `artifactsmp.admin` |
 | `/artifact cooldown aus [spieler\|all]` – Fähigkeiten ohne Abklingzeit (auch Armbrust-Überhitzung); `an` stellt es zurück, `status` zeigt, für wen es aus ist. Bleibt nach Neustart erhalten (`cooldowns.yml`) | `artifactsmp.admin` |
 | `/language <en\|de>` (Alias `/sprache`) – Sprache der Waffen-Texte | – |
 | `/trust <spieler>` – Trust-Anfrage (der andere nimmt per Klick an), `/trust list` | – |

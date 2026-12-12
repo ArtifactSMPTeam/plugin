@@ -20,7 +20,7 @@ import java.util.Locale;
  *   /artifact waffe|weapon give|list|pack|resetcd ...
  *   /artifact item give <item> [spieler] [anzahl] | item list
  *   /artifact altar place|remove|reset|list ...
- *   /artifact cooldown an|aus|status [spieler|all]
+ *   /artifact cooldown an|aus|status [spieler|all] | show [spieler]
  *   /artifact load
  */
 public final class ArtifactCommand implements CommandExecutor, TabCompleter {
@@ -63,6 +63,16 @@ public final class ArtifactCommand implements CommandExecutor, TabCompleter {
         Lang l = lang(s);
         Cooldowns cd = plugin.cooldowns();
         String mode = a.length >= 1 ? a[0].toLowerCase(Locale.ROOT) : "";
+        if (mode.equals("show") || mode.equals("anzeigen") || mode.equals("bossbar")) {
+            Player t = a.length >= 2 ? Bukkit.getPlayerExact(a[1]) : (s instanceof Player pl ? pl : null);
+            if (t == null) {
+                s.sendMessage(Component.text(Messages.t(l, "player_not_found"), NamedTextColor.RED));
+                return;
+            }
+            boolean on = cd.toggleBars(t.getUniqueId());
+            s.sendMessage(Component.text(Messages.t(l, on ? "cd_bars_on" : "cd_bars_off", t.getName()), on ? NamedTextColor.GREEN : NamedTextColor.YELLOW));
+            return;
+        }
         if (mode.equals("status") || mode.equals("list")) {
             List<String> names = new ArrayList<>();
             for (java.util.UUID u : cd.disabledPlayers()) {
@@ -154,9 +164,9 @@ public final class ArtifactCommand implements CommandExecutor, TabCompleter {
             }
             case "cooldown", "cooldowns", "cd" -> {
                 if (rest.length == 1) {
-                    for (String o : List.of("aus", "an", "off", "on", "status")) if (o.startsWith(rest[0].toLowerCase(Locale.ROOT))) out.add(o);
+                    for (String o : List.of("aus", "an", "off", "on", "show", "status")) if (o.startsWith(rest[0].toLowerCase(Locale.ROOT))) out.add(o);
                 } else if (rest.length == 2 && !rest[0].equalsIgnoreCase("status")) {
-                    if ("all".startsWith(rest[1].toLowerCase(Locale.ROOT))) out.add("all");
+                    if (!rest[0].equalsIgnoreCase("show") && "all".startsWith(rest[1].toLowerCase(Locale.ROOT))) out.add("all");
                     for (Player p : Bukkit.getOnlinePlayers()) if (p.getName().toLowerCase(Locale.ROOT).startsWith(rest[1].toLowerCase(Locale.ROOT))) out.add(p.getName());
                 }
             }

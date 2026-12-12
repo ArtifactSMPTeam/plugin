@@ -13,6 +13,7 @@ public final class ArtifactSMP extends JavaPlugin {
     private final Map<WeaponType, WeaponConfig> configs = new EnumMap<>(WeaponType.class);
     private final Map<WeaponType, WeaponHandler> handlers = new EnumMap<>(WeaponType.class);
     private Cooldowns cooldowns;
+    private CooldownBars cooldownBars;
     private StunManager stun;
     private FallGuard fallGuard;
     private WeaponItems items;
@@ -93,6 +94,8 @@ public final class ArtifactSMP extends JavaPlugin {
             recipesCmd.setTabCompleter(recipeMenu);
         }
         getServer().getScheduler().runTaskTimer(this, () -> altars.tick(), 20L, 2L);
+        cooldownBars = new CooldownBars(this);
+        getServer().getScheduler().runTaskTimer(this, () -> cooldownBars.tick(), 20L, 5L);
         packs = new ResourcePackManager(this);
         packs.start();
         getServer().getPluginManager().registerEvents(packs, this);
@@ -142,6 +145,7 @@ public final class ArtifactSMP extends JavaPlugin {
     @Override
     public void onDisable() {
         if (altars != null) altars.shutdown();
+        if (cooldownBars != null) cooldownBars.hideAll();
         if (nametags != null) nametags.shutdown();
         if (ingredients != null) ingredients.unregisterRecipes();
         handlers.values().forEach(WeaponHandler::shutdown);

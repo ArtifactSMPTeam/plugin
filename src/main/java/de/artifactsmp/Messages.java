@@ -85,8 +85,10 @@ public final class Messages {
         put("no_permission", "You don't have permission to do that.", "Dafür hast du keine Rechte.");
         put("player_not_found", "Player not found.", "Spieler nicht gefunden.");
         put("usage", "/artifact weapon give <weapon> [player] | list | pack [player] | resetcd [player]", "/artifact waffe give <waffe> [spieler] | list | pack [spieler] | resetcd [spieler]");
-        put("artifact_help", "/artifact weapon … | item give <item> [player] [amount] | item list | altar … | cooldown on|off|status [player|all] | load", "/artifact waffe … | item give <item> [spieler] [anzahl] | item list | altar … | cooldown an|aus|status [spieler|all] | load");
-        put("cd_usage", "/artifact cooldown off [player|all] = no ability cooldowns | on [player|all] = normal again | status", "/artifact cooldown aus [spieler|all] = keine Abklingzeiten | an [spieler|all] = wieder normal | status");
+        put("artifact_help", "/artifact weapon … | item give <item> [player] [amount] | item list | altar … | cooldown on|off|show|status [player|all] | load", "/artifact waffe … | item give <item> [spieler] [anzahl] | item list | altar … | cooldown an|aus|show|status [spieler|all] | load");
+        put("cd_usage", "/artifact cooldown off [player|all] = no ability cooldowns | on [player|all] = normal again | show [player] = boss bars | status", "/artifact cooldown aus [spieler|all] = keine Abklingzeiten | an [spieler|all] = wieder normal | show [spieler] = Bossbars | status");
+        put("cd_bars_on", "Cooldown boss bars ON for {0} (same command turns them off).", "Cooldown-Bossbars für {0} an (gleicher Befehl schaltet sie aus).");
+        put("cd_bars_off", "Cooldown boss bars OFF for {0}.", "Cooldown-Bossbars für {0} aus.");
         put("cd_off_all", "Ability cooldowns are now OFF for everyone.", "Abklingzeiten sind jetzt für ALLE aus.");
         put("cd_on_all", "Ability cooldowns are ON again for everyone (single players stay as set).", "Abklingzeiten sind wieder für alle an (einzeln eingestellte Spieler bleiben so).");
         put("cd_off_player", "Ability cooldowns are now OFF for {0}.", "Abklingzeiten sind jetzt für {0} aus.");

@@ -16,6 +16,8 @@ import java.util.UUID;
 public final class Cooldowns {
 
     private final Map<UUID, Map<String, Long>> ends = new HashMap<>();
+    private final Map<UUID, Map<String, Long>> totals = new HashMap<>();   // Gesamtdauer in ms (fuer die Bossbar)
+    private final Set<UUID> bars = new HashSet<>();                       // Spieler mit Cooldown-Bossbars
     private final File file;
     private boolean offForAll;
     private final Set<UUID> offFor = new HashSet<>();
@@ -31,6 +33,12 @@ public final class Cooldowns {
                 } catch (IllegalArgumentException ignored) {
                 }
             }
+            for (String u : y.getStringList("bossbar_players")) {
+                try {
+                    bars.add(UUID.fromString(u));
+                } catch (IllegalArgumentException ignored) {
+                }
+            }
         }
     }
 
@@ -40,6 +48,9 @@ public final class Cooldowns {
         List<String> l = new ArrayList<>();
         for (UUID u : offFor) l.add(u.toString());
         y.set("disabled_players", l);
+        List<String> b = new ArrayList<>();
+        for (UUID u : bars) b.add(u.toString());
+        y.set("bossbar_players", b);
         try {
             file.getParentFile().mkdirs();
             y.save(file);
@@ -76,6 +87,32 @@ public final class Cooldowns {
         save();
     }
 
+    /** Bossbars an/aus fuer einen Spieler. Gibt den neuen Zustand zurueck. */
+    public boolean toggleBars(UUID id) {
+        boolean on = bars.add(id);
+        if (!on) bars.remove(id);
+        save();
+        return on;
+    }
+
+    public boolean showsBars(UUID id) {
+        return bars.contains(id);
+    }
+
+    /** Laufende Abklingzeiten: key -> {restMs, gesamtMs}. */
+    public Map<String, long[]> active(Player p) {
+        Map<String, long[]> out = new java.util.LinkedHashMap<>();
+        Map<String, Long> m = ends.get(p.getUniqueId());
+        if (m == null || disabled(p)) return out;
+        long now = System.currentTimeMillis();
+        Map<String, Long> t = totals.getOrDefault(p.getUniqueId(), Map.of());
+        for (Map.Entry<String, Long> e : m.entrySet()) {
+            long left = e.getValue() - now;
+            if (left > 0) out.put(e.getKey(), new long[]{left, Math.max(left, t.getOrDefault(e.getKey(), left))});
+        }
+        return out;
+    }
+
     public long remainingMs(Player p, String key) {
         if (disabled(p)) return 0;
         Map<String, Long> m = ends.get(p.getUniqueId());
@@ -93,6 +130,7 @@ public final class Cooldowns {
     public void start(Player p, String key, int seconds) {
         if (seconds <= 0 || disabled(p)) return;
         ends.computeIfAbsent(p.getUniqueId(), k -> new HashMap<>()).put(key, System.currentTimeMillis() + seconds * 1000L);
+        totals.computeIfAbsent(p.getUniqueId(), k -> new HashMap<>()).put(key, seconds * 1000L);
     }
 
     public void clear(Player p) {
