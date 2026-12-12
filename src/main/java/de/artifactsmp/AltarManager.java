@@ -396,6 +396,7 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
             d.setResponsive(true);
         });
         if (cfg.getBoolean("solid", true)) a.solid = spawnSolid(a, w, g);
+        sweep(a);
     }
 
     /** Unsichtbarer Shulker (vergroessert) als feste Kollision: SOLID_SIZE breit, oben auf SOLID_TOP Bloecken Hoehe. */
@@ -497,6 +498,30 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
         }, 14L);
     }
 
+    /** Gehoert dieses Entity zum aktuell gespawnten Satz des Altars? */
+    private static boolean owned(Altar a, Entity e) {
+        if (e.equals(a.base) || e.equals(a.item) || e.equals(a.hitbox) || e.equals(a.solid)) return true;
+        if (a.movers.contains(e)) return true;
+        return a.labels.containsValue(e);
+    }
+
+    /** Entfernt liegengebliebene Altar-Entities (z. B. von einem frueheren Laden), die nicht mehr animiert werden. */
+    private int sweep(Altar a) {
+        World w = Bukkit.getWorld(a.world);
+        if (w == null || !w.isChunkLoaded(a.x >> 4, a.z >> 4)) return 0;
+        int n = 0;
+        for (Entity e : w.getNearbyEntities(a.ground(w).add(0, 2, 0), 4, 5, 4)) {
+            String id = e.getPersistentDataContainer().get(tag, PersistentDataType.STRING);
+            if (id == null) continue;
+            if (id.equals(a.id) ? !owned(a, e) : !altars.containsKey(id)) {
+                e.remove();
+                n++;
+            }
+        }
+        if (n > 0) plugin.getLogger().info("Altar " + a.id + ": " + n + " verwaiste Entities entfernt.");
+        return n;
+    }
+
     private void despawn(Altar a) {
         for (ItemDisplay m : a.movers) if (m != null && m.isValid()) m.remove();
         a.movers.clear();
@@ -536,6 +561,7 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
         tick++;
         for (Altar a : altars.values()) {
             if (!a.spawned()) continue;
+            if (tick % 50 == 0) sweep(a);   // alle 5 Sekunden aufraeumen
             Style s = STYLES.get(a.weapon);
             Location g = a.hitbox.getLocation();
             boolean near = false;
