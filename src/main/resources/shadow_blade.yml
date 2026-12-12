@@ -6,7 +6,7 @@
 #  Aenderungen: /artifact load, dann die Waffe neu geben (/artifact waffe give ...).
 # ===================================================================
 # Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann in backups/ gesichert)
-config_version: 5
+config_version: 6
 
 item:
   material: NETHERITE_SWORD
@@ -38,11 +38,11 @@ faehigkeiten:
     cooldown: 45
     range: 16
     speed: 1.2
-    blind_seconds: 15
-    damage: 0.0
+    blind_seconds: 10
+    damage: 3.0             # 1,5 Herzen, ignoriert Ruestung
     description:
-      en: "Fires an **X of shadow** forward. Whoever it hits is **blinded for 15 seconds** and **marked** for you."
-      de: "Schießt ein **X aus Schatten** nach vorn. Wer getroffen wird, **erblindet 15 Sekunden** und wird für dich **markiert**."
+      en: "Fires an **X of shadow** forward. Whoever it hits takes **1.5 hearts** of damage **through armor**, is **blinded for 10 seconds** and **marked** for you."
+      de: "Schießt ein **X aus Schatten** nach vorn. Wer getroffen wird, bekommt **1,5 Herzen** Schaden **durch Rüstung**, **erblindet 10 Sekunden** und wird für dich **markiert**."
   shadow_leap:
     name:
       en: "Shadow Leap"
