@@ -8,7 +8,7 @@
 #  Aenderungen: /artifact load, dann die Waffe neu geben (/artifact waffe give ...).
 # ===================================================================
 # Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann in backups/ gesichert)
-config_version: 3
+config_version: 4
 
 item:
   material: CROSSBOW
@@ -26,7 +26,6 @@ item:
   attack_speed: 4.0
   enchantments:
     quick_charge: 4         # Vanilla-Maximum ist 3; 5+ wuerde die Armbrust kaputt machen
-    piercing: 1
 
 faehigkeiten:
   feuerpfeil:
