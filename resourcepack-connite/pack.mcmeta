@@ -4,9 +4,9 @@
   "pack_format": 46,
   "supported_formats": [
    46,
-   200
+   64
   ],
   "min_format": 46,
-  "max_format": 200
+  "max_format": 97
  }
 }
