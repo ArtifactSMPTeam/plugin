@@ -158,7 +158,7 @@ def build():
     v.set(sx - 1, F + 10, sz + 1, "black_concrete"); v.set(sx + 1, F + 10, sz + 1, "black_concrete")
     v.box(sx + 3, F + 7, sz - 1, sx + 4, F + 8, sz - 1, "smooth_quartz")
     v.box(sx + 4, F + 9, sz - 1, sx + 4, F + 10, sz - 1, "smooth_quartz")
-    bolt(v, [(sx + 4, F + 8, sz), (sx + 5, F + 11, sz), (sx + 4, F + 11, sz), (sx + 5, F + 14, sz)], 0.5)
+    bolt(v, [(sx + 4, F + 8, sz), (sx + 5, F + 10, sz), (sx + 4, F + 10, sz), (sx + 5, F + 12, sz)], 0.5)
     v.box(sx - 4, F + 5, sz, sx - 3, F + 5, sz + 1, "smooth_quartz")
     v.box(sx - 4, F + 2, sz + 2, sx - 4, F + 10, sz + 2, "polished_blackstone_wall[east=none,north=none,south=none,west=none,up=true,waterlogged=false]")
     v.set(sx - 4, F + 11, sz + 2, "ochre_froglight[axis=y]")
@@ -236,12 +236,14 @@ def build():
         axis = "x" if dx else "z"
         for k in range(ln):
             px, pz = x + dx * (3 + k), z + dz * (3 + k)
-            if k in (2, 4):
+            if k in (2, 4) or not (0 <= px < W and 0 <= pz < L):
                 continue      # in Stuecke zerbrochen
             y = G
             while y < H - 1 and v.a[px, y, pz] > AIR:
                 y += 1
-            v.set(px, y, pz, f"quartz_pillar[axis={axis}]")
+            # nur auf freiem Boden ablegen, nie in Waende/Saeulen/Stoa hinein
+            if y <= F + 1 and v.a[px, y, pz] <= AIR and v.a[px, y + 1, pz] <= AIR and not (SX0 - 1 <= px <= SX1 and SZ0 <= pz <= SZ1):
+                v.set(px, y, pz, f"quartz_pillar[axis={axis}]")
     # Ecke des Gebaelks ueber den gestuerzten Saeulen abgebrochen
     v.ruin(X0, E + 1, 18, 4, seed=27, rubble=0.4, rubble_spec=RUBBLE, floor_y=G)
     # Statue beschaedigt: Zepter-Arm abgebrochen
@@ -275,5 +277,13 @@ def build():
         if v.a[x, y, z] <= AIR:
             v.set(x, y, z, "cobweb")
     v.scatter((v.Y >= G) & (v.Y <= F + 1) & (v.X > 2) & (v.X < W - 3) & (v.Z > 2) & (v.Z < L - 3), "dead_bush", 0.012, seed=9)
+    # Truhen: Cella (2, neben der Statue) und Stoa
+    v.allow.add("chest")
+    CH = []
+    for (x, y, z, f) in ((CX0 + 1, F, CZ0 + 1, "east"), (CX1 - 1, F, CZ0 + 1, "west"), (SX1 - 1, G + 1, SZ0 + 4, "west")):
+        v.set(x, y, z, f"chest[facing={f},type=single,waterlogged=false]")
+        if v.a[x, y - 1, z] <= AIR:
+            v.set(x, y - 1, z, "smooth_quartz")
+        CH.append([x, y, z, "artifactsmp:thunder_hammer"])
     assert v.get(ax, G + 3, az).endswith("gold_block")
-    return v, dict(META, gold=(ax, G + 3, az))
+    return v, dict(META, gold=(ax, G + 3, az), loot=CH)

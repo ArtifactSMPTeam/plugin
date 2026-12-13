@@ -7,7 +7,7 @@ import numpy as np
 from lib import Vol, AIR, stair, slab, underpin
 from parts import tube, round_tower, square_tower, wall_seg, gable_roof, gothic_window, table, chairs_along, rubble_pile
 
-META = dict(id="frost_scythe", name="Frostfeste", anchor="surface", ground=12, blend=14,
+META = dict(id="frost_scythe", name="Frostfeste", anchor="surface", ground=12, blend=8,
             biomes=["snowy_taiga:1.0", "snowy_plains:0.85", "ice_spikes:0.85", "snowy_slopes:0.8", "grove:0.8", "frozen_peaks:0.75",
                     "jagged_peaks:0.75", "snowy_beach:0.6", "frozen_river:0.5"], min_biome_score=0.5,
             weapon="Frostsense")
@@ -52,7 +52,9 @@ def build():
     # Schnee + Eis auf den Hangflaechen
     gx, gz = np.gradient(h)
     slope = np.hypot(gx, gz)
-    snow_top = (slope < 1.6) | (h > g + 85)
+    from scipy.ndimage import gaussian_filter
+    slope = gaussian_filter(slope, 3.0)
+    snow_top = (slope < 2.4) | (h > g + 70)
     for x in range(W):
         for z in range(L):
             if not foot[x, z]:
@@ -60,10 +62,10 @@ def build():
             y = hi[x, z]
             if snow_top[x, z] and y < H:
                 v.a[x, y, z] = v.b("snow_block")
-                if y - 1 >= 0 and slope[x, z] < 0.8:
+                if y - 1 >= 0:
                     v.a[x, y - 1, z] = v.b("snow_block")
-            elif n2[x, z] > 0.66 and y > g + 20:
-                v.a[x, y, z] = v.b("packed_ice")
+            elif y > g + 20:
+                v.a[x, y, z] = v.b("packed_ice") if n2[x, z] > 0.6 else v.b("stone")
     # Eisadern im Fels
     ice = (nn > 0.78) & (v.a > AIR) & (v.Y > g + 10)
     v.a[ice & (v.noise3(5, 9) > 0.5)] = v.b("packed_ice")
@@ -83,17 +85,17 @@ def build():
     wall_seg(v, X1, Z0, X1, Z1, F, 12, wall="stone_bricks")
     wall_seg(v, X0, Z0, X1, Z0, F, 12, wall="stone_bricks")
     for (tx, tz) in ((X0, Z0), (X1, Z0), (X1, Z1)):
-        round_tower(v, tx, tz, F, 24, 6, roof="deepslate_tiles", roof_h=14)
+        round_tower(v, tx, tz, F, 24, 6, roof=None)
     # Torhaus (Sueden)
     for sx in (-7, 7):
-        round_tower(v, PX + sx, Z1, F, 18, 4, roof="deepslate_tiles", roof_h=10, ladder=False)
+        round_tower(v, PX + sx, Z1, F, 18, 4, roof=None, ladder=False)
     v.box(PX - 3, F, Z1 - 3, PX + 3, F + 7, Z1 + 3, "air")
     v.box(PX - 4, F + 8, Z1 - 3, PX + 4, F + 9, Z1 + 3, "stone_bricks")
     for k in range(-3, 4):
         v.set(PX + k, F + 7, Z1 - 3, "iron_bars"); v.set(PX + k, F + 7, Z1 + 3, "iron_bars")
 
     # Bergfried (intakter Hauptturm) im Nordosten, an den Fels gebaut
-    square_tower(v, 102, 90, 15, F, 62, roof="deepslate_tiles", roof_h=24)
+    square_tower(v, 102, 90, 15, F, 62, roof=None)
 
     # Grosse Halle
     HX0, HX1, HZ0, HZ1 = 60, 98, 96, 120
@@ -173,12 +175,9 @@ def build():
     # Fundamente unter Mauern/Tuermen bis auf den Fels
     underpin(v, P - 6, [("stone_bricks", 3), ("cobbled_deepslate", 2), ("andesite", 1)], region=(e < 1.5))
 
-    # umgestuerzter Turmschaft: liegt in drei Stuecken den Hang hinab nach Suedwesten
-    S = np.array([TX - 6.0, F + 9.0, TZ + 6.0])
-    ex, ez = 22, 172
-    E = np.array([ex, hi[ex, ez] + TR - 2.0, ez])
-    tube(v, S, E - S, float(np.linalg.norm(E - S)), TR, [("stone_bricks", 5), ("cracked_stone_bricks", 3), ("tuff_bricks", 2), ("andesite", 1)],
-         thick=2.2, gaps=((11, 14), (27, 31)), seed=5, decay=0.2)
+    # Truemmer des eingestuerzten Turms liegen im Hof und am Hang (aufliegend, nichts schwebt)
+    for (rx, rz, rr) in ((TX + 10, TZ - 6, 7), (TX - 4, TZ + 10, 6), (TX - 12, TZ + 14, 5), (TX + 2, TZ + 18, 5)):
+        rubble_pile(v, rx, rz, rr, ["cobblestone", "cracked_stone_bricks", "stone_bricks", "andesite", "tuff_bricks"], seed=rx + rz, max_h=4)
     rubble_pile(v, TX + 8, TZ - 8, 6, ["cobblestone", "cracked_stone_bricks", "stone_bricks", "andesite", "snow_block"], seed=9)
 
     # ------------------------------------------------------------------ Weg nach unten (Treppe vom Tor nach Sueden)
@@ -213,15 +212,6 @@ def build():
     # Moos/Eis an den unteren Mauern
     low = np.isin(v.a, [v.b("cobbled_deepslate"), v.b("deepslate_bricks")]) & (v.noise3(4, 30) > 0.8)
     v.a[low] = v.b("packed_ice")
-    # Schneehauben auf flachen Oberseiten der Burg
-    hgt = v.heights()
-    rnd = np.random.default_rng(40).random((W, L))
-    for x, z in zip(*np.nonzero((e <= 1.05) & (rnd < 0.55))):
-        y = hgt[x, z]
-        if 0 < y < H - 1 and y > P:
-            name = v.pal[v.a[x, y, z]]
-            if name.endswith(("bricks", "andesite", "tuff_bricks", "planks")) and "stairs" not in name and "slab" not in name:
-                v.a[x, y + 1, z] = v.b("snow_block") if rnd[x, z] < 0.18 else v.b("snow[layers=1]")
     # Eiszapfen (Packeis) unter den Kragen der Tuerme
     for (tx, tz) in ((X0, Z0), (X1, Z0), (X1, Z1)):
         for a in range(0, 360, 40):
@@ -245,5 +235,12 @@ def build():
     for (x, z) in ((70, 130), (96, 130), (70, 92), (112, 120)):
         v.box(x, F, z, x, F + 2, z, "stone_brick_wall[east=none,north=none,south=none,west=none,up=true,waterlogged=false]")
         v.set(x, F + 3, z, "soul_lantern[hanging=false]")
+    # Truhen: Halle (hinter den Tafeln), Gefangenenzelle, Bergfried
+    v.allow.add("chest")
+    CH = []
+    for (x, y, z, f) in ((HX0 + 3, F, HZ0 + 3, "south"), (X0 + 3, F, 93, "east"), (104, F + 1, 92, "south")):
+        if v.a[x, y - 1, z] > AIR:
+            v.set(x, y, z, f"chest[facing={f},type=single,waterlogged=false]")
+            CH.append([x, y, z, "artifactsmp:frost_scythe"])
     gold_check = (TX, F + 1, TZ)
-    return v, dict(META, gold=gold_check)
+    return v, dict(META, gold=gold_check, loot=CH)

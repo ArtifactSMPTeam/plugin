@@ -62,8 +62,12 @@ def stone_lantern(v, x, z, y):
     v.set(x, y + 4, z, "stone_brick_slab[type=bottom,waterlogged=false]")
 
 
-def square_roof(v, x0, z0, x1, z1, y, rows=2, block=ROOF):
-    """Pagodendach: umlaufende Treppenreihen nach innen ansteigend, Ecken hochgezogen."""
+def square_roof(v, x0, z0, x1, z1, y, rows=2, block=ROOF, frieze="dark_oak_planks"):
+    """Pagodendach: umlaufende Treppenreihen nach innen ansteigend, Ecken hochgezogen.
+    Unter dem Dach wird der Wandkranz geschlossen (sonst sieht man durch eine Luecke ins Innere)."""
+    for yy in range(y, y + rows):
+        v.box(x0, yy, z0, x1, yy, z0, frieze); v.box(x0, yy, z1, x1, yy, z1, frieze)
+        v.box(x0, yy, z0, x0, yy, z1, frieze); v.box(x1, yy, z0, x1, yy, z1, frieze)
     for r in range(rows):
         a0, b0, a1, b1 = x0 - (rows - r), z0 - (rows - r), x1 + (rows - r), z1 + (rows - r)
         yy = y + r
@@ -78,8 +82,12 @@ def square_roof(v, x0, z0, x1, z1, y, rows=2, block=ROOF):
     v.box(x0, y + rows, z0, x1, y + rows, z1, block + "s")
 
 
+CHESTS = []
+
+
 def pagoda(v, cx, cz, y, tiers=5, base=15):
     s = base
+    ybase = y
     for t in range(tiers):
         hh = 6 if t == 0 else 5
         x0, z0, x1, z1 = cx - s // 2, cz - s // 2, cx + s // 2, cz + s // 2
@@ -93,22 +101,26 @@ def pagoda(v, cx, cz, y, tiers=5, base=15):
         # Fenster (Holzgitter) + Tuer im Sueden
         for (wx, wz) in ((cx - 3, z0), (cx + 3, z0), (cx - 3, z1), (cx + 3, z1)):
             if x0 < wx < x1:
-                v.box(wx, y + 2, wz, wx, y + 3, wz, "spruce_trapdoor[facing=north,half=bottom,open=true,powered=false,waterlogged=false]") if False else v.box(wx, y + 2, wz, wx, y + 3, wz, "spruce_fence[waterlogged=false]")
+                v.box(wx, y + 2, wz, wx, y + 3, wz, "white_stained_glass")
         for (wx, wz) in ((x0, cz - 3), (x0, cz + 3), (x1, cz - 3), (x1, cz + 3)):
             if z0 < wz < z1:
-                v.box(wx, y + 2, wz, wx, y + 3, wz, "spruce_fence[waterlogged=false]")
+                v.box(wx, y + 2, wz, wx, y + 3, wz, "white_stained_glass")
         if t == 0:
             v.box(cx - 1, y, z1, cx + 1, y + 3, z1, "air")
         # Umgang (Balkon) ab dem 2. Stock
         if t > 0:
             v.box(x0 - 1, y - 1, z0 - 1, x1 + 1, y - 1, z1 + 1, "dark_oak_planks")
         square_roof(v, x0, z0, x1, z1, y + hh, rows=3 if t == 0 else 2)
-        v.set(cx, y + hh - 2, cz, "lantern[hanging=true,waterlogged=false]")
-        for k in range(y, y + hh):
-            v.set(cx, k, cz - s // 2 + 2, "ladder[facing=south,waterlogged=false]")
-        v.box(cx, y + hh - 1, cz - s // 2 + 2, cx, y + hh + 3, cz - s // 2 + 2, "ladder[facing=south,waterlogged=false]") if t < tiers - 1 else None
+        v.set(cx + 2, y + hh - 2, cz - 2, "lantern[hanging=true,waterlogged=false]")
+        if t == 0:
+            CHESTS.append((x0 + 1, y, z0 + 1, "south"))
+        if t == tiers - 1:
+            CHESTS.append((cx + 1, y, cz - 1, "west"))
         y += hh + (3 if t == 0 else 2)
         s -= 2
+    # Mittelpfeiler (Shinbashira) durch alle Stockwerke, Leiter an seiner Suedseite -> jedes Stockwerk erreichbar
+    v.box(cx, ybase - 1, cz, cx, y - 2, cz, "stripped_dark_oak_log[axis=y]")
+    v.box(cx, ybase, cz + 1, cx, y - 3, cz + 1, "ladder[facing=south,waterlogged=false]")
     # Sorin (Spitze)
     v.box(cx, y, cz, cx, y + 6, cz, "polished_blackstone_wall[east=none,north=none,south=none,west=none,up=true,waterlogged=false]")
     for k in (2, 4):
@@ -263,4 +275,10 @@ def build():
                 v.set(x, G + i, z, "bamboo[age=1,leaves=%s,stage=0]" % ("large" if i > hh - 3 else "none"))
     # Trittsteine/Blueten im Hof
     v.scatter(np.broadcast_to(area[:, None, :], v.a.shape) & (v.Y == G), "pink_petals[facing=north,flower_amount=2]", 0.05, seed=3)
-    return v, dict(META, gold=(C, G + 1, AZ))
+    CHESTS.append((HX0 + 2, G, HZ0 + 2, "south"))
+    v.allow.add("chest")
+    loot = []
+    for (x, y, z, f) in CHESTS:
+        v.set(x, y, z, f"chest[facing={f},type=single,waterlogged=false]")
+        loot.append([x, y, z, "artifactsmp:blood_moon_katana"])
+    return v, dict(META, gold=(C, G + 1, AZ), loot=loot)

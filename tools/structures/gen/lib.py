@@ -298,7 +298,46 @@ class Vol:
                 mass = mass_ids[self.a]; empty = self.a <= AIR
         return total
 
+    def remove_floating(self, ground, min_keep=300):
+        """Entfernt lose/schwebende Bloecke: zusammenhaengende Gruppen, die den Boden (Schichten <= ground) nicht
+        beruehren und kleiner als min_keep sind (z.B. Truemmer-Inseln aus dem Verfall)."""
+        from scipy import ndimage
+        solid = self.a > AIR
+        lab, n = ndimage.label(solid, structure=np.ones((3, 3, 3), bool))   # auch diagonal (Treppen-Daecher)
+        if n == 0:
+            return 0
+        grounded = np.zeros(n + 1, bool)
+        grounded[np.unique(lab[:, :ground + 1, :])] = True
+        # was den Rand der Struktur beruehrt, haengt am Gelaende (z.B. Fels eines Berges)
+        for sl in (lab[0], lab[-1], lab[:, :, 0], lab[:, :, -1]):
+            grounded[np.unique(sl)] = True
+        sizes = np.bincount(lab.ravel(), minlength=n + 1)
+        bad = (~grounded) & (sizes < min_keep)
+        bad[0] = False
+        m = bad[lab]
+        cnt = int(m.sum())
+        self.a[m] = AIR
+        return cnt
+
+    def cleanup_plants(self):
+        """Pflanzen/Kerzen/Laternen o.ae. ohne passenden Halt darunter entfernen (keine schwebenden Graeser)."""
+        need_soil = ("short_grass", "tall_grass", "fern", "dead_bush", "pink_petals", "sapling", "flower", "poppy", "dandelion", "bamboo[")
+        soils = [i for i, p in enumerate(self.pal) if any(k in p for k in ("grass_block", "dirt", "podzol", "moss_block", "sand", "terracotta", "mud", "bamboo[", "rooted"))]
+        removed = 0
+        for i, p in enumerate(self.pal):
+            if any(k in p for k in need_soil):
+                m = self.a == i
+                below = np.zeros_like(m)
+                below[:, 1:, :] = np.isin(self.a[:, :-1, :], soils)
+                bad = m & ~below
+                removed += int(bad.sum())
+                self.a[bad] = AIR
+        return removed
+
     def finalize(self):
+        snow = [i for i, p in enumerate(self.pal) if p.startswith("minecraft:snow[")]
+        if snow:
+            self.a[np.isin(self.a, snow)] = AIR       # keine Schneeschichten (sahen komisch aus / schmelzen)
         rods = [i for i, p in enumerate(self.pal) if "lightning_rod" in p]
         if rods:
             wall = mc(self.rod) + "[east=none,north=none,south=none,west=none,up=true,waterlogged=false]"

@@ -182,17 +182,6 @@ def build():
                         rz = z + nz * side * 7 * math.sin(u * math.pi * 0.85)
                         ry = base + 1 + 9 * math.sin(u * math.pi * 0.6) - u * 3
                         v.set(rx, ry, rz, "bone_block[axis=y]")
-    # Schaedel am oberen Ende
-    sx, sz = pts[-1]
-    xi, zi = int(sx), int(sz)
-    sb = hgt[xi, zi] + 1
-    v.fill(v.sphere(sx, sb + 3, sz, 4.5, 0.8), "bone_block[axis=y]")
-    v.fill(v.sphere(sx, sb + 3, sz, 3.2, 0.8), "air")
-    for side in (-2, 2):
-        v.set(sx + side, sb + 4, sz + 3, "magma_block")       # gluehende Augen
-        v.line((sx + side, sb + 6, sz), (sx + side * 2.5, sb + 12, sz - 3), 0.5, "bone_block[axis=y]")  # Hoerner
-    for k in range(6):
-        v.line((sx + 3 + k * 0.4, sb + 1, sz + 4 - k), (sx + 8 + k * 0.4, sb + 0.5, sz + 4 - k), 0.5, "bone_block[axis=y]")  # Kiefer
     # Fluegelknochen
     for side, (ax, az) in ((-1, pts[24]), (1, pts[28])):
         bb = hgt[int(ax), int(az)] + 2

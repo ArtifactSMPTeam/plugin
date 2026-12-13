@@ -4,7 +4,7 @@
   "name": "Frostfeste",
   "anchor": "surface",
   "ground": 12,
-  "blend": 14,
+  "blend": 8,
   "biomes": [
    "snowy_taiga:1.0",
    "snowy_plains:0.85",
@@ -18,6 +18,26 @@
   ],
   "min_biome_score": 0.5,
   "weapon": "Frostsense",
+  "loot": [
+   [
+    63,
+    45,
+    99,
+    "artifactsmp:frost_scythe"
+   ],
+   [
+    55,
+    45,
+    93,
+    "artifactsmp:frost_scythe"
+   ],
+   [
+    104,
+    46,
+    92,
+    "artifactsmp:frost_scythe"
+   ]
+  ],
   "size": [
    180,
    172,
@@ -73,6 +93,26 @@
   ],
   "min_biome_score": 0.9,
   "weapon": "Poseidons Dreizack",
+  "loot": [
+   [
+    80,
+    49,
+    71,
+    "artifactsmp:poseidons_trident"
+   ],
+   [
+    81,
+    47,
+    148,
+    "artifactsmp:poseidons_trident"
+   ],
+   [
+    81,
+    47,
+    12,
+    "artifactsmp:poseidons_trident"
+   ]
+  ],
   "size": [
    160,
    104,
@@ -498,6 +538,26 @@
   ],
   "min_biome_score": 0.4,
   "weapon": "Blood Moon Katana",
+  "loot": [
+   [
+    52,
+    7,
+    26,
+    "artifactsmp:blood_moon_katana"
+   ],
+   [
+    59,
+    37,
+    31,
+    "artifactsmp:blood_moon_katana"
+   ],
+   [
+    74,
+    6,
+    80,
+    "artifactsmp:blood_moon_katana"
+   ]
+  ],
   "size": [
    116,
    70,
@@ -524,6 +584,26 @@
   ],
   "min_biome_score": 0.5,
   "weapon": "Donnerhammer",
+  "loot": [
+   [
+    21,
+    7,
+    10,
+    "artifactsmp:thunder_hammer"
+   ],
+   [
+    29,
+    7,
+    10,
+    "artifactsmp:thunder_hammer"
+   ],
+   [
+    45,
+    5,
+    12,
+    "artifactsmp:thunder_hammer"
+   ]
+  ],
   "size": [
    50,
    52,
@@ -548,6 +628,26 @@
   ],
   "min_biome_score": 0.6,
   "weapon": "Chronos Zepter",
+  "loot": [
+   [
+    91,
+    8,
+    50,
+    "artifactsmp:chronos_zepter"
+   ],
+   [
+    109,
+    8,
+    62,
+    "artifactsmp:chronos_zepter"
+   ],
+   [
+    63,
+    16,
+    17,
+    "artifactsmp:chronos_zepter"
+   ]
+  ],
   "size": [
    118,
    72,

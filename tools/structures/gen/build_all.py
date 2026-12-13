@@ -32,6 +32,10 @@ def main():
         if getattr(v, "fill_slits", True):
             n = v.close_slits()
             print(f"  {n} Spaltbloecke gefuellt")
+        gl = meta.get("ground", 0) if meta.get("anchor") != "absolute" else 6
+        f = v.remove_floating(gl)
+        p = v.cleanup_plants()
+        print(f"  {f} lose Bloecke entfernt, {p} Pflanzen ohne Halt entfernt")
         extra = meta.pop("extra_pieces", [])
         size, npal = v.save(os.path.join(OUT, meta["id"] + ".sgz"))
         pieces = [dict(file=meta["id"] + ".sgz", dx=0, dz=0)]

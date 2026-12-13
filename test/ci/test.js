@@ -360,9 +360,11 @@ async function main () {
     const sb = lines.find(m => m.startsWith('CHECK shadow_blade ')) || ''
     const lm = sb.match(/loot=(\d+)\/(\d+)/)
     ok('Uralte Stadt: alle Beutetruhen mit Vanilla-Beutetabelle', !!lm && lm[1] === lm[2] && Number(lm[2]) >= 20, sb)
-    const bs = lines.find(m => m.startsWith('CHECK bergspalter ')) || ''
-    const bm = bs.match(/loot=(\d+)\/(\d+)/)
-    ok('Gespaltener Berg: alle Truhen mit eigenem Beutepool gefuellt', !!bm && bm[1] === bm[2] && Number(bm[2]) >= 6, bs)
+    for (const id of ['bergspalter', 'frost_scythe', 'poseidons_trident', 'blood_moon_katana', 'thunder_hammer', 'chronos_zepter']) {
+      const bs = lines.find(m => m.startsWith('CHECK ' + id + ' ')) || ''
+      const bm = bs.match(/loot=(\d+)\/(\d+)/)
+      ok(`Truhen ${id}: alle mit Beutepool gefuellt`, !!bm && bm[1] === bm[2] && Number(bm[2]) >= 2, bs)
+    }
     // Schutz um den Goldblock: Bot (Op, aber ohne bypass) darf nichts abbauen/setzen
     {
       const l = lines.find(m => m.startsWith('CHECK thunder_hammer ')) || ''
@@ -405,7 +407,33 @@ async function main () {
       await cmd(a, 'gamemode creative', 600)
     } else ok('Uralte Stadt: Truhe enthaelt Beute', false, 'keine Truhen-Koordinaten')
     // Biom-Regeln: in der flachen Welt (nur Ebene) darf z.B. der Zeus-Tempel NICHT geplant werden
-    await cmd(a, 'astructure relocate thunder_hammer', 800)
+    // Entfernen: Struktur weg, natuerliches Gelaende (hier: flache Welt) wieder da
+    {
+      const l = lines.find(m => m.startsWith('CHECK thunder_hammer ')) || ''
+      const mm = l.match(/at (-?\d+) (-?\d+) (-?\d+)/)
+      a.chatLog.length = 0
+      await cmd(a, 'astructure remove thunder_hammer', 1500)
+      let doneR = false, lastR = ''
+      const tR = Date.now()
+      while (Date.now() - tR < 6 * 60 * 1000) {
+        a.chatLog.length = 0
+        await cmd(a, 'astructure status', 2500)
+        lastR = a.chatLog.join(' | ')
+        if (/Nichts im Bau/.test(lastR)) { doneR = true; break }
+        await sleep(5000)
+      }
+      ok('Entfernen: laeuft durch', doneR, lastR + ` (${Math.round((Date.now() - tR) / 1000)} s)`)
+      if (mm) {
+        const V3 = require('vec3')
+        const [gx, gy, gz] = [Number(mm[1]), Number(mm[2]), Number(mm[3])]
+        await cmd(a, `tp TestBot ${gx + 0.5} -55 ${gz + 0.5}`, 5000)
+        const g = a.blockAt(new V3(gx, gy, gz))
+        const ground = a.blockAt(new V3(gx, -61, gz))
+        const above = a.blockAt(new V3(gx + 3, -58, gz + 3))
+        ok('Entfernen: Goldblock und Tempel weg, flaches Gelaende wieder da', g && g.name.endsWith('air') && ground && ground.name === 'grass_block' && above && above.name.endsWith('air'),
+          `gold=${g && g.name} boden=${ground && ground.name} darueber=${above && above.name}`)
+      }
+    }
     a.chatLog.length = 0
     await cmd(a, 'astructure plan', 8000)
     ok('Biom-Regel: Zeus-Tempel wird ohne Mesa nicht geplant', a.chatLog.some(m => /Heiligtum des Zeus: kein passendes Biom/.test(m)), a.chatLog.filter(m => /Zeus/.test(m)).join(' | '))

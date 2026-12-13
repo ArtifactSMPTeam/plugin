@@ -46,6 +46,9 @@ def round_tower(v, cx, cz, y0, h, r, wall="stone_bricks", trim="polished_andesit
                 a = 2 * math.pi * k / n
                 v.set(cx + math.cos(a) * (r + 1), top + 1, cz + math.sin(a) * (r + 1), wall)
         v.fill(v.cyl(cx, cz, r - 0.5, top, top), floor_block)
+    if ladder:      # Leiter bis aufs Dach (durch alle Boeden), damit alles im Survival erreichbar ist
+        for yy in range(y0 + 1, top + 1):
+            v.set(cx - 1, yy, int(cz - rin) + 1, "ladder[facing=south,waterlogged=false]")
     if roof and roof != "broken":
         rh = roof_h or int(r * 2.2)
         for i in range(rh):
@@ -90,6 +93,8 @@ def square_tower(v, x0, z0, s, y0, h, wall="stone_bricks", trim="polished_andesi
     for (bx, bz) in ((x0 - 1, z0 - 1), (x1 + 1, z0 - 1), (x0 - 1, z1 + 1), (x1 + 1, z1 + 1)):
         v.box(bx, top + 1, bz, bx, top + 4, bz, wall)
         v.set(bx, top + 5, bz, "lightning_rod")
+    for yy in range(y0 + 1, top + 1):          # Leiter bis aufs Dach
+        v.set(x0 + 2, yy, z0 + 2, "ladder[facing=south,waterlogged=false]")
     if roof:
         rh = roof_h or s + 6
         cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
@@ -140,7 +145,7 @@ def solid_of(block):
     return block + "_planks" if block in WOODS else block + "s"
 
 
-def gable_roof(v, x0, z0, x1, z1, y, block, axis="x", overhang=1, fill_gable=None):
+def gable_roof(v, x0, z0, x1, z1, y, block, axis="x", overhang=1, fill_gable=None, hollow=True):
     """Satteldach aus Treppen; First entlang 'axis'."""
     if axis == "x":
         za, zb = z0 - overhang, z1 + overhang
@@ -154,7 +159,7 @@ def gable_roof(v, x0, z0, x1, z1, y, block, axis="x", overhang=1, fill_gable=Non
                 break
             v.box(x0 - overhang, yy, za + i, x1 + overhang, yy, za + i, stair(block, "south"))
             v.box(x0 - overhang, yy, zb - i, x1 + overhang, yy, zb - i, stair(block, "north"))
-            if i > 0:
+            if i > 0 and not hollow:
                 v.box(x0 + 1, yy - 1, za + i, x1 - 1, yy - 1, zb - i, solid_of(block))
             # Giebelwaende
             if fill_gable:
@@ -173,7 +178,7 @@ def gable_roof(v, x0, z0, x1, z1, y, block, axis="x", overhang=1, fill_gable=Non
                 break
             v.box(xa + i, yy, z0 - overhang, xa + i, yy, z1 + overhang, stair(block, "east"))
             v.box(xb - i, yy, z0 - overhang, xb - i, yy, z1 + overhang, stair(block, "west"))
-            if i > 0:
+            if i > 0 and not hollow:
                 v.box(xa + i, yy - 1, z0 + 1, xb - i, yy - 1, z1 - 1, solid_of(block))
             if fill_gable:
                 v.box(xa + i + 1, yy, z0, xb - i - 1, yy, z0, fill_gable)

@@ -27,7 +27,7 @@ cat > plugins/ArtifactSMP-Structures/config.yml <<C
 # groesserer Bereich als auf dem echten Server, damit sich ein Seed mit allen seltenen Biomen (Pilzinsel, Mesa, ...) findet
 world:
   world_size: 8000
-  min_area: 1000
+  min_area: 2000
   max_area: 7500
 generation:
   auto: false

@@ -34,11 +34,13 @@ final class Planner {
     boolean inArea(Area a, int x0, int z0, int x1, int z1) {
         double hiMax = a.max / 2.0, loMin = a.min / 2.0;
         if (x0 < a.cx - hiMax || x1 > a.cx + hiMax || z0 < a.cz - hiMax || z1 > a.cz + hiMax) return false;
-        // darf das innere Quadrat nicht beruehren
-        boolean overlapX = x1 > a.cx - loMin && x0 < a.cx + loMin;
-        boolean overlapZ = z1 > a.cz - loMin && z0 < a.cz + loMin;
+        // darf das innere Quadrat (um den Spawn) nicht beruehren
+        boolean overlapX = x1 > a.mx() - loMin && x0 < a.mx() + loMin;
+        boolean overlapZ = z1 > a.mz() - loMin && z0 < a.mz() + loMin;
         return !(overlapX && overlapZ);
     }
+
+    long salt;
 
     Choice choose(World world, StructureDef def, Collection<Site> others) {
         Area a = plugin.area();
@@ -50,7 +52,7 @@ final class Planner {
         }
         if (c == null && plugin.getConfig().getBoolean("generation.search_beyond_area", true)) {
             double border = world.getWorldBorder().getSize() - 64;
-            Area big = new Area(world.getWorldBorder().getCenter().getX(), world.getWorldBorder().getCenter().getZ(), a.min(), Math.max(a.max(), border));
+            Area big = new Area(world.getWorldBorder().getCenter().getX(), world.getWorldBorder().getCenter().getZ(), a.min(), Math.max(a.max(), border), a.mx(), a.mz());
             c = choose(world, def, others, big, Math.min(def.minBiomeScore, 0.25));
             if (c != null) c.note = "ausserhalb von max_area, aber innerhalb der World Border";
         }
@@ -77,7 +79,7 @@ final class Planner {
         } catch (Throwable t) {
             plugin.getLogger().warning("Biom-Abfrage ohne Chunks nicht moeglich, Standorte werden ohne Biom gewaehlt: " + t);
         }
-        Random rnd = new Random(world.getSeed() ^ def.id.hashCode() * 0x9E3779B97F4A7C15L);
+        Random rnd = new Random(world.getSeed() ^ def.id.hashCode() * 0x9E3779B97F4A7C15L ^ salt);
         Choice best = null;
         int tries = plugin.getConfig().getInt("generation.search_tries", 40000);
         for (int i = 0; i < tries; i++) {
@@ -160,6 +162,9 @@ final class Planner {
         return out;
     }
 
-    record Area(double cx, double cz, double min, double max) {
+    record Area(double cx, double cz, double min, double max, double mx, double mz) {
+        Area(double cx, double cz, double min, double max) {
+            this(cx, cz, min, max, cx, cz);
+        }
     }
 }

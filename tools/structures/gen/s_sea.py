@@ -196,4 +196,11 @@ def build():
     # Moos/Algen-Optik: unten dunkler
     m = np.isin(v.a, [v.b("prismarine_bricks"), v.b("prismarine")]) & (v.Y < S - 2) & (v.noise3(4, 9) > 0.62)
     v.a[m] = v.b("dark_prismarine")
-    return v, dict(META, gold=(C, S + 6, C))
+    v.allow.add("chest")
+    loot = []
+    for (x, y, z, f) in ((C, S + 5, C - 9, "south"), (C + 1, S + 3, C + 66 + 2, "north"), (C + 1, S + 3, C - 66 - 2, "south")):
+        v.set(x, y, z, f"chest[facing={f},type=single,waterlogged=false]")
+        if v.a[x, y - 1, z] <= AIR:
+            v.set(x, y - 1, z, "smooth_quartz")
+        loot.append([x, y, z, "artifactsmp:poseidons_trident"])
+    return v, dict(META, gold=(C, S + 6, C), loot=loot)

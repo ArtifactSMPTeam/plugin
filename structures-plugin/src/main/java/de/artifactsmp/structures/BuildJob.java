@@ -130,6 +130,7 @@ final class BuildJob {
             if (!"absolute".equals(p.anchor)) tasks.add(foundationTask(s, px, fy0, pz, p.ground));
             if ("surface".equals(p.anchor)) tasks.add(clearPlantsTask(s, px, fy0, pz, p.ground));
             tasks.add(placeTask(s, px, fy0, pz, "sea".equals(p.anchor) ? p.ground : Integer.MIN_VALUE));
+            if (!"absolute".equals(p.anchor)) tasks.add(plantCleanupTask(px - p.blend - 2, pz - p.blend - 2, s.w + 2 * p.blend + 4, s.l + 2 * p.blend + 4, fy0 - 2, fy0 + s.h + 2));
             if (p.shaft != null) tasks.add(shaftTask(p, px, fy0, pz));
             if (first) {
                 site.lootY0 = fy0;
@@ -208,13 +209,13 @@ final class BuildJob {
                     int top = world.getHighestBlockYAt(x, z, HeightMap.MOTION_BLOCKING_NO_LEAVES);
                     Block topB = world.getBlockAt(x, top, z);
                     if (topB.isLiquid()) continue;
-                    double t = d / (double) m;
+                    double t = Math.min(1.0, Math.max(0.0, (d + (noise(x, z) - 0.5) * m * 0.6) / (double) m));
                     t = t * t * (3 - 2 * t);
                     int target = (int) Math.round(base + (top - base) * t);
                     Material surf = surfaceOf(topB.getType());
                     Material fill = fillerOf(surf);
                     if (target < top) {
-                        for (int y = top; y > target; y--) world.getBlockAt(x, y, z).setType(Material.AIR, false);
+                        for (int y = Math.min(maxY, top + 2); y > target; y--) world.getBlockAt(x, y, z).setType(Material.AIR, false);
                         world.getBlockAt(x, target, z).setType(surf, false);
                     } else if (target > top) {
                         for (int y = top; y < target; y++) world.getBlockAt(x, y, z).setType(fill, false);
@@ -230,6 +231,22 @@ final class BuildJob {
                 return true;
             }
         };
+    }
+
+    /** einfaches, glattes Wertrauschen (0..1) fuer unregelmaessige Raender */
+    private double noise(int x, int z) {
+        double fx = x / 9.0, fz = z / 9.0;
+        int x0 = (int) Math.floor(fx), z0 = (int) Math.floor(fz);
+        double tx = fx - x0, tz = fz - z0;
+        tx = tx * tx * (3 - 2 * tx); tz = tz * tz * (3 - 2 * tz);
+        double a = hash(x0, z0), b = hash(x0 + 1, z0), c = hash(x0, z0 + 1), d = hash(x0 + 1, z0 + 1);
+        return a + (b - a) * tx + (c - a) * tz + (a - b - c + d) * tx * tz;
+    }
+
+    private double hash(int x, int z) {
+        long h = x * 341873128712L + z * 132897987541L + world.getSeed();
+        h = (h ^ (h >>> 13)) * 0x5DEECE66DL;
+        return ((h >>> 20) & 0xFFFF) / 65535.0;
     }
 
     static Material surfaceOf(Material m) {
@@ -278,6 +295,43 @@ final class BuildJob {
                             b.setType(Material.AIR, false);
                             placed++;
                         }
+                    }
+                }
+                return true;
+            }
+        };
+    }
+
+    // ------------------------------------------------------------------ schwebende Pflanzen (Gras, Blumen, Schnee ...) ohne passenden Boden entfernen
+    static boolean soil(Material m) {
+        return m == Material.GRASS_BLOCK || m == Material.DIRT || m == Material.PODZOL || m == Material.COARSE_DIRT || m == Material.ROOTED_DIRT
+                || m == Material.MOSS_BLOCK || m == Material.MUD || m == Material.MUDDY_MANGROVE_ROOTS || m == Material.MYCELIUM || m == Material.FARMLAND;
+    }
+
+    private Task plantCleanupTask(int x0, int z0, int w, int l, int ylo, int yhi) {
+        return new Task() {
+            int c = 0;
+
+            public boolean run(long deadline) {
+                for (; c < w * l; c++) {
+                    if ((c & 31) == 0 && System.nanoTime() > deadline) return false;
+                    int x = x0 + c % w, z = z0 + c / w;
+                    for (int y = Math.max(minY + 1, ylo); y <= Math.min(maxY, yhi); y++) {
+                        Block b = world.getBlockAt(x, y, z);
+                        if (b.isEmpty() || b.isLiquid() || !b.isReplaceable()) continue;
+                        Material m = b.getType();
+                        if (m == Material.WATER || m == Material.LAVA || m == Material.FIRE || m == Material.SOUL_FIRE) continue;
+                        Material below = world.getBlockAt(x, y - 1, z).getType();
+                        boolean ok;
+                        if (m == Material.DEAD_BUSH) ok = below == Material.SAND || below == Material.RED_SAND || below.name().endsWith("TERRACOTTA") || soil(below);
+                        else if (m == Material.SNOW) ok = below.isSolid() && below.isOccluding();
+                        else if (m == Material.SHORT_GRASS || m == Material.TALL_GRASS || m == Material.FERN || m == Material.LARGE_FERN
+                                || m == Material.PINK_PETALS || Tag.FLOWERS.isTagged(m) || Tag.SAPLINGS.isTagged(m)) ok = soil(below) || (Tag.FLOWERS.isTagged(m) && below == m);
+                        else continue;
+                        if (m == Material.TALL_GRASS || m == Material.LARGE_FERN) {
+                            if (below == m) continue;      // obere Haelfte einer hohen Pflanze
+                        }
+                        if (!ok) { b.setType(Material.AIR, false); placed++; }
                     }
                 }
                 return true;

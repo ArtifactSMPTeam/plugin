@@ -29,6 +29,8 @@ public final class StructuresPlugin extends JavaPlugin implements TabExecutor {
     private Map<String, Site> sites = new LinkedHashMap<>();
     private final Deque<BuildJob> queue = new ArrayDeque<>();
     private BuildJob current;
+    private final Deque<RestoreJob> restores = new ArrayDeque<>();
+    private RestoreJob currentRestore;
     private int invalidStates;
     private File sitesFile;
     private LootPools loot;
@@ -103,7 +105,11 @@ public final class StructuresPlugin extends JavaPlugin implements TabExecutor {
         double size = getConfig().getDouble("world.world_size", 4000);
         double max = Math.min(getConfig().getDouble("world.max_area", 3500), size);
         double min = Math.min(getConfig().getDouble("world.min_area", 1000), max - 200);
-        return new Planner.Area(getConfig().getDouble("world.center_x", 0), getConfig().getDouble("world.center_z", 0), min, max);
+        double mx = getConfig().getDouble("world.center_x", 0), mz = getConfig().getDouble("world.center_z", 0);
+        if ("spawn".equalsIgnoreCase(getConfig().getString("world.min_center", "spawn")) && world() != null) {
+            mx = world().getSpawnLocation().getX(); mz = world().getSpawnLocation().getZ();
+        }
+        return new Planner.Area(getConfig().getDouble("world.center_x", 0), getConfig().getDouble("world.center_z", 0), min, max, mx, mz);
     }
 
     private void checkBorder(World w) {
@@ -163,6 +169,12 @@ public final class StructuresPlugin extends JavaPlugin implements TabExecutor {
     }
 
     private void tickBuilder() {
+        if (current == null && (currentRestore != null || !restores.isEmpty())) {
+            if (currentRestore == null) currentRestore = restores.poll();
+            long budgetR = getConfig().getLong("generation.ms_per_tick", 25) * 1_000_000L;
+            if (currentRestore.tick(System.nanoTime() + budgetR)) currentRestore = null;
+            return;
+        }
         if (current == null) {
             current = queue.poll();
             if (current == null) return;
@@ -212,7 +224,8 @@ public final class StructuresPlugin extends JavaPlugin implements TabExecutor {
                 }
             }
             case "status" -> {
-                if (current == null && queue.isEmpty()) sender.sendMessage(ChatColor.GREEN + "Nichts im Bau. Fertig: " + sites.values().stream().filter(s -> s.built).count() + "/" + defs.size());
+                if (currentRestore != null || !restores.isEmpty()) sender.sendMessage(ChatColor.YELLOW + "Entfernen laeuft: " + (currentRestore == null ? "-" : currentRestore.def.name + " Chunk " + currentRestore.chunkIdx + "/" + currentRestore.chunks.size()));
+                else if (current == null && queue.isEmpty()) sender.sendMessage(ChatColor.GREEN + "Nichts im Bau. Fertig: " + sites.values().stream().filter(s -> s.built).count() + "/" + defs.size());
                 else sender.sendMessage(ChatColor.YELLOW + "Im Bau: " + (current == null ? "-" : current.def.name + " " + (current.phase == BuildJob.Phase.LOAD ? "(Chunks laden " + current.pending.get() + ")" : current.progressPercent() + "%"))
                         + ", wartend: " + queue.size());
             }
@@ -239,11 +252,35 @@ public final class StructuresPlugin extends JavaPlugin implements TabExecutor {
                 queue.add(new BuildJob(this, defs.get(args[1]), s, pw));
                 sender.sendMessage(ChatColor.YELLOW + defs.get(args[1]).name + " wird bei " + x + ", " + z + " gebaut.");
             }
-            case "relocate" -> {
-                if (args.length < 2 || !sites.containsKey(args[1])) { sender.sendMessage(ChatColor.RED + "/astructure relocate <id>"); return true; }
-                sites.remove(args[1]);
-                saveSites();
-                sender.sendMessage(ChatColor.YELLOW + "Standort vergessen (bereits gebaute Bloecke bleiben stehen). Neu planen mit /astructure plan.");
+            case "remove", "relocate" -> {
+                if (args.length < 2 || !sites.containsKey(args[1])) { sender.sendMessage(ChatColor.RED + "/astructure " + sub + " <id>  (nur geplante/gebaute Strukturen)"); return true; }
+                if (isQueued(args[1])) { sender.sendMessage(ChatColor.RED + "Die Struktur wird gerade gebaut - bitte warten."); return true; }
+                Site s = sites.get(args[1]);
+                StructureDef d = defs.get(args[1]);
+                World sw = Bukkit.getWorld(s.world);
+                boolean move = sub.equals("relocate");
+                Runnable after = () -> {
+                    Site old = sites.remove(d.id);
+                    saveSites();
+                    msg(sender, ChatColor.GREEN + d.name + " entfernt, Gelaende ist wieder natuerlich.");
+                    if (move && sw != null) {
+                        Planner planner = new Planner(this);
+                        planner.salt = System.nanoTime();
+                        java.util.List<Site> others = new ArrayList<>(sites.values());
+                        if (old != null) others.add(old);         // nicht wieder an dieselbe Stelle
+                        Planner.Choice c = planner.choose(sw, d, others);
+                        if (c == null) { msg(sender, ChatColor.RED + d.name + ": kein neuer Platz gefunden."); return; }
+                        Site ns = new Site(d.id);
+                        ns.world = sw.getName(); ns.x = c.x; ns.z = c.z; ns.score = c.score;
+                        sites.put(d.id, ns);
+                        saveSites();
+                        queue.add(new BuildJob(this, d, ns, sw));
+                        msg(sender, ChatColor.YELLOW + d.name + " wird neu gebaut bei " + c.x + ", " + c.z + ".");
+                    }
+                };
+                if (!s.built || sw == null) { after.run(); return true; }
+                restores.add(new RestoreJob(this, d, s, sw, after));
+                sender.sendMessage(ChatColor.YELLOW + d.name + " wird entfernt und durch die natuerliche Generierung ersetzt ...");
             }
             case "tp" -> {
                 if (!(sender instanceof Player p) || args.length < 2) { sender.sendMessage(ChatColor.RED + "/astructure tp <id>  (IDs: " + String.join(", ", defs.keySet()) + ")"); return true; }
@@ -290,7 +327,7 @@ public final class StructuresPlugin extends JavaPlugin implements TabExecutor {
                 loadDefinitions();
                 sender.sendMessage(ChatColor.GREEN + "Config und Strukturen neu geladen.");
             }
-            default -> sender.sendMessage(ChatColor.GRAY + "/astructure list | status | plan | build [id|all] [force] | place <id> [x z] | relocate <id> | tp <id> | check [id] | reload");
+            default -> sender.sendMessage(ChatColor.GRAY + "/astructure list | status | plan | build [id|all] [force] | place <id> [x z] | remove <id> | relocate <id> | tp <id> | check [id] | reload");
         }
         return true;
     }
@@ -305,7 +342,7 @@ public final class StructuresPlugin extends JavaPlugin implements TabExecutor {
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         List<String> out = new ArrayList<>();
         if (args.length == 1) {
-            for (String s : List.of("list", "status", "plan", "build", "place", "relocate", "tp", "check", "reload"))
+            for (String s : List.of("list", "status", "plan", "build", "place", "remove", "relocate", "tp", "check", "reload"))
                 if (s.startsWith(args[0].toLowerCase(Locale.ROOT))) out.add(s);
         } else if (args.length == 2 && !args[0].equalsIgnoreCase("list")) {
             for (String id : defs.keySet()) if (id.startsWith(args[1])) out.add(id);

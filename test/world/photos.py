@@ -202,7 +202,7 @@ for i, sid in enumerate(ORDER, 1):
     ln = math.hypot(vx, vz)
     if ln < 4:
         vx, vz, ln = -0.63, 0.77, 1.0
-    tp((gx + vx / ln * 11, gy + 7, gz + vz / ln * 11), (gx, gy, gz))
+    tp((gx + vx / ln * 9, gy + 13, gz + vz / ln * 9), (gx, gy, gz))
     shot(tag + "_c_altarplatz", 30)
     if sid == "thunder_hammer":
         tp((gx - 14, gy + 6, gz - 2), (cx, gy + 8, cz - 8))

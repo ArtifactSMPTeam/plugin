@@ -301,8 +301,8 @@ def build():
         v.box(C + sx - 1, F + 3, PZ + 12, C + sx + 1, F + 3, PZ + 14, "soul_fire")
 
     def inside(x, y):
-        ax = abs(x)
-        return (ax <= 10 and 0 <= y <= 15) or (ax <= 7 and y <= 21) or (10 <= ax <= 14 and 13 <= y <= 18 - (ax - 10) // 2) or (ax <= 4 and y <= 23)
+        # hohes, nach oben gestuft schmaler werdendes Tor (wie ein uraltes Stadttor), flacher Sturz
+        return 0 <= y <= 21 and abs(x) <= 10 - max(0, y - 8) // 4
     for x in range(-18, 19):
         for y in range(0, 28):
             if inside(x, y):
@@ -327,8 +327,15 @@ def build():
             v.set(C + x, P, z, "soul_soil"); v.set(C + x, P + 1, z, "soul_fire")
     for x in range(-6, 7, 3):
         v.set(C + x, P + 22, PZ, "soul_lantern[hanging=true,waterlogged=false]")
-    for x in (-9, 9):
-        v.set(C + x, P + 15, PZ, "soul_lantern[hanging=true,waterlogged=false]")
+    # Hoerner an den oberen Ecken (schraeg nach aussen/oben) und Schlussstein
+    for sgn in (-1, 1):
+        for k in range(8):
+            for z in range(PZ - 1, PZ + 2):
+                v.set(C + sgn * (11 + k), P + 24 + k * 0.8, z, "reinforced_deepslate")
+                v.set(C + sgn * (11 + k), P + 23 + k * 0.8, z, "deepslate_tiles")
+        v.set(C + sgn * 19, P + 31, PZ, "sculk_catalyst")
+    v.box(C - 2, P + 23, PZ - 1, C + 2, P + 26, PZ + 1, "chiseled_deepslate")
+    v.box(C - 1, P + 24, PZ + 2, C + 1, P + 25, PZ + 2, "sea_lantern")
     v.box(C - 15, P, PZ - 7, C + 15, P + 26, PZ - 3, [("black_concrete", 3), ("sculk", 2), ("deepslate", 1)])
     v.box(C - 14, P + 1, PZ - 3, C + 14, P + 25, PZ - 3, "air")
     for x in range(-18, 19):           # Rueckwand schliesst direkt an den Rahmen an (keine Luecke)
