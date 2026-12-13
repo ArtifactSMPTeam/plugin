@@ -1,0 +1,58 @@
+name: Welt-Test (Strukturen in echter Welt fotografieren)
+
+on:
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: Welt-Seed
+        default: "20261213"
+  push:
+    branches: [main]
+    paths:
+      - "structures-plugin/**"
+      - "test/world/**"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: world-test
+  cancel-in-progress: true
+
+jobs:
+  world:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: Pakete (Xvfb, Mesa-Software-Rendering, Screenshot-Werkzeuge)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xdotool imagemagick mesa-utils libgl1-mesa-dri mesa-vulkan-drivers libegl1 libgles2 x11-utils > /dev/null
+          pip install -q portablemc pyyaml
+      - name: Strukturen-Plugin bauen
+        run: |
+          for i in 1 2 3; do mvn -B -ntp -q -f structures-plugin/pom.xml package -Dbuild.number=w${{ github.run_number }} && break; sleep 20; done
+          ls structures-plugin/target/*.jar
+      - name: Welt erzeugen, Strukturen bauen, Client fotografiert
+        env:
+          SEED: ${{ github.event.inputs.seed || '20261213' }}
+        run: test/world/run.sh structures-plugin/target/ArtifactSMP-Structures-*.jar
+      - name: Bilder auf Branch world-test-bilder
+        if: always()
+        run: |
+          set -e
+          mkdir -p /tmp/bilder && cp -r test/world/out/* /tmp/bilder/ 2>/dev/null || true
+          cp test/world/server/server.log /tmp/bilder/server.log 2>/dev/null || true
+          git config user.name "ci-bot"; git config user.email "ci-bot@users.noreply.github.com"
+          git fetch origin world-test-bilder 2>/dev/null && git checkout -q -B world-test-bilder origin/world-test-bilder || git checkout -q --orphan world-test-bilder
+          git rm -rq --cached . 2>/dev/null || true
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          mkdir -p run-${{ github.run_number }} && cp -r /tmp/bilder/* run-${{ github.run_number }}/ 2>/dev/null || true
+          git add run-${{ github.run_number }}
+          git commit -qm "Welt-Test Bilder run ${{ github.run_number }}" || true
+          git push -q origin world-test-bilder

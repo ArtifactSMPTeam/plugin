@@ -362,6 +362,13 @@ COLORS = {
 
 def color_of(name):
     n = name.split(":")[1].split("[")[0]
+    if "copper" in n and "lightning" not in n:
+        base = (82, 162, 132) if "oxidized" in n else (108, 153, 110) if "weathered" in n else (161, 125, 103) if "exposed" in n else (192, 107, 79)
+        if "grate" in n:
+            base = tuple(int(c * 0.75) for c in base)
+        if "bulb" in n:
+            base = (250, 200, 120)
+        return base
     if n in COLORS:
         return COLORS[n]
     best = None
