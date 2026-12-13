@@ -6,7 +6,7 @@
 #  Aenderungen: /artifact load, dann die Waffe neu geben (/artifact waffe give ...).
 # ===================================================================
 # Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann in backups/ gesichert)
-config_version: 10
+config_version: 11
 
 item:
   material: NETHERITE_SWORD
@@ -41,8 +41,8 @@ faehigkeiten:
     blind_seconds: 10
     damage: 3.0             # 1,5 Herzen, ignoriert Ruestung
     description:
-      en: "Fires an **X of shadow** up to **16 blocks** forward. Whoever it hits goes **through armor**, is **blinded for 10 seconds** and **marked** for you."
-      de: "Schießt ein **X aus Schatten** bis zu **16 Blöcke** nach vorn. Wer getroffen wird, wird **durch Rüstung** getroffen, ist **10 Sekunden blind** und für dich **markiert**."
+      en: "Fires an **X of shadow** up to **16 blocks** forward. Whoever it hits goes **through armor** and is **blinded for 10 seconds**. Hit **players** are **marked** for you."
+      de: "Schießt ein **X aus Schatten** bis zu **16 Blöcke** nach vorn. Wer getroffen wird, wird **durch Rüstung** getroffen und ist **10 Sekunden blind**. Getroffene **Spieler** sind für dich **markiert**."
   shadow_leap:
     name:
       en: "Shadow Leap"
@@ -61,9 +61,10 @@ faehigkeiten:
     cooldown: 60
     range: 30
     mark_seconds: 15
+    marked_damage_taken: 0.10   # markierte Spieler nehmen +10 % Schaden von allem
     description:
-      en: "Teleports you **behind** an enemy you **marked**, up to **30 blocks** away. Your hits mark enemies for **15 seconds** and **only you** see the mark."
-      de: "Teleportiert dich **hinter** einen Gegner, den du **markiert** hast, bis **30 Blöcke** weit. Deine Treffer markieren Gegner für **15 Sekunden**, **nur du** siehst die Markierung."
+      en: "Teleports you **behind** a player you **marked** with Dagger Slash, up to **30 blocks** away. The mark lasts **15 seconds**, only **you** can see it and it is **used up** by the teleport or when the player dies."
+      de: "Teleportiert dich **hinter** einen Spieler, den du mit dem Dagger Slash **markiert** hast, bis **30 Blöcke** weit. Die Markierung hält **15 Sekunden**, nur **du** siehst sie, und sie **verschwindet** beim Teleport oder wenn der Spieler stirbt."
   backstab:
     name:
       en: "Backstab"

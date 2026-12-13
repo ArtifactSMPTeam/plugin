@@ -20,7 +20,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /** Shadow-Blade (Dolch): Dagger Slash (X-Projektil), Shadow Leap, Schattenschritt, Backstab (passiv). */
-public final class ShadowBladeHandler extends BaseHandler {
+public final class ShadowBladeHandler extends BaseHandler implements org.bukkit.event.Listener {
 
     private static final TextColor C = TextColor.color(0xC08CFF);
 
@@ -131,14 +131,17 @@ public final class ShadowBladeHandler extends BaseHandler {
         p.teleport(dest);
         Fx.particle("PORTAL", dest.clone().add(0, 1, 0), 40, 0.3, 0.6, 0.3, 0.2);
         Fx.sound(dest, Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 0.8f);
-        mark(p, t);
+        if (marks.remove(p.getUniqueId()) != null) dbg("Markierung von " + p.getName() + " durch Teleport verbraucht");
         start(p, "schattenschritt", 60);
         used(p, "schattenschritt", "Schattenschritt", C);
     }
 
+    /** Markieren geht nur bei Spielern (und nur ueber den Dagger Slash). */
     private void mark(Player p, LivingEntity t) {
+        if (!(t instanceof Player) || t.equals(p)) return;
         long ms = (long) (num("schattenschritt", "mark_seconds", 15) * 1000);
         marks.put(p.getUniqueId(), new Mark(t.getUniqueId(), System.currentTimeMillis() + ms));
+        dbg(p.getName() + " markiert " + t.getName());
     }
 
     private LivingEntity marked(Player p, double range) {
@@ -151,7 +154,6 @@ public final class ShadowBladeHandler extends BaseHandler {
 
     @Override
     public void onHit(Player p, LivingEntity v, EntityDamageByEntityEvent e) {
-        mark(p, v);
         // Backstab (passiv): Treffer in den Ruecken - gegen jedes Lebewesen
         if (!enabled("backstab")) return;
         if (flag("backstab", "only_players", false) && !(v instanceof Player)) return;
@@ -166,6 +168,45 @@ public final class ShadowBladeHandler extends BaseHandler {
         Fx.dust(v.getLocation().add(0, 1.2, 0), 120, 40, 220, 1.6f, 20, 0.4);
         Fx.sound(v.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 1f, 0.6f);
         p.sendActionBar(Component.text(msg(p, "backstab", title(p, "backstab", "Backstab"), mult == Math.rint(mult) ? String.valueOf((long) mult) : String.valueOf(mult)), C));
+    }
+
+    private void dbg(String m) {
+        if (plugin.getConfig().getBoolean("debug.shadow", true)) plugin.getLogger().info("[Shadow-Debug] " + m);
+    }
+
+    /** Ist dieser Spieler gerade von irgendwem markiert? */
+    private boolean isMarked(UUID target) {
+        long now = System.currentTimeMillis();
+        for (Mark m : marks.values()) if (m.target().equals(target) && m.until() >= now) return true;
+        return false;
+    }
+
+    /** Markierte Spieler nehmen von allem etwas mehr Schaden (Standard +10 %). */
+    @org.bukkit.event.EventHandler(priority = org.bukkit.event.EventPriority.HIGH, ignoreCancelled = true)
+    public void onMarkedDamaged(org.bukkit.event.entity.EntityDamageEvent e) {
+        if (!(e.getEntity() instanceof Player v) || !isMarked(v.getUniqueId())) return;
+        double bonus = num("schattenschritt", "marked_damage_taken", 0.10);
+        if (bonus > 0) {
+            double before = e.getDamage();
+            e.setDamage(before * (1 + bonus));
+            dbg(String.format(java.util.Locale.ROOT, "%s ist markiert: Schaden %.2f -> %.2f", v.getName(), before, e.getDamage()));
+        }
+    }
+
+    /** Tod: Markierung auf dem Spieler (und seine eigene) verschwindet. */
+    @org.bukkit.event.EventHandler
+    public void onDeath(org.bukkit.event.entity.PlayerDeathEvent e) {
+        UUID id = e.getPlayer().getUniqueId();
+        if (isMarked(id)) dbg("Markierung auf " + e.getPlayer().getName() + " durch Tod entfernt");
+        marks.values().removeIf(m -> m.target().equals(id));
+        marks.remove(id);
+    }
+
+    @org.bukkit.event.EventHandler
+    public void onQuit(org.bukkit.event.player.PlayerQuitEvent e) {
+        UUID id = e.getPlayer().getUniqueId();
+        marks.values().removeIf(m -> m.target().equals(id));
+        marks.remove(id);
     }
 
     /** Markierungen zeichnen - nur der markierende Spieler sieht sie. */

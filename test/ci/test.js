@@ -255,6 +255,42 @@ async function main () {
     const lg = fs.readFileSync(process.env.SERVER_LOG, 'utf8')
     const zl = lg.split('\n').filter(l => l.includes('[Zeitlupe-Debug]') && l.includes('TestBot3'))
     ok('Zeitstopp: Rueckstoss in der Zeitlupe nur waagerecht', zl.length > 0, zl.length ? zl[zl.length - 1].replace(/^.*\[Zeitlupe-Debug\] /, '') : 'kein Rueckstoss-Ereignis in der Zeitlupe gesehen')
+    // ---------------------------------------------------------------- Shadow Blade: Markierung
+    const shadowLog = () => fs.readFileSync(process.env.SERVER_LOG, 'utf8').split('\n').filter(l => l.includes('[Shadow-Debug]'))
+    con('effect clear TestBot3'); con('effect give TestBot3 instant_health 1 10'); con('gamemode survival TestBot3')
+    con('tp TestBot3 30 -60 30'); con('tp TestBot 30 -60 36 180 0'); con('tp TestBot2 31 -60 30')
+    con('clear TestBot'); con('artifact waffe give shadow_blade TestBot'); con('artifact cooldown aus TestBot')
+    await sleep(3500)   // Zeitlupe vorbei
+    a.setQuickBarSlot(0)
+    await a.lookAt(v.entity.position.offset(0, 1.2, 0), true)
+    a.activateItem(); await sleep(200); a.deactivateItem()
+    await sleep(2500)
+    ok('Shadow: Dagger Slash markiert Spieler', shadowLog().some(l => l.includes('TestBot markiert TestBot3')), shadowLog().slice(-1)[0] || 'keine Markierung')
+    const n0 = shadowLog().length
+    const tgt2 = c2.players.TestBot3 && c2.players.TestBot3.entity
+    if (tgt2) c2.attack(tgt2)
+    await sleep(1500)
+    const bonusLine = shadowLog().slice(n0).find(l => l.includes('ist markiert'))
+    ok('Shadow: Markierter nimmt +10 % Schaden', !!bonusLine && (() => { const m = /Schaden ([\d.]+) -> ([\d.]+)/.exec(bonusLine); return m && Math.abs(parseFloat(m[2]) / parseFloat(m[1]) - 1.1) < 0.01 })(), bonusLine || 'kein Mehrschaden')
+    // Teleport (F) verbraucht die Markierung
+    a.swapHands ? a.swapHands() : a._client.write('block_dig', { status: 6, location: { x: 0, y: 0, z: 0 }, face: 0, sequence: 0 })
+    await sleep(1500)
+    ok('Shadow: Teleport verbraucht die Markierung', shadowLog().some(l => l.includes('durch Teleport verbraucht')), shadowLog().slice(-1)[0] || '')
+    // normaler Treffer markiert nicht
+    const n1 = shadowLog().length
+    const tgt3 = a.players.TestBot3 && a.players.TestBot3.entity
+    if (tgt3) { await a.lookAt(tgt3.position.offset(0, 1.2, 0), true); a.attack(tgt3) }
+    await sleep(1000)
+    ok('Shadow: normaler Treffer markiert nicht', !shadowLog().slice(n1).some(l => l.includes('markiert TestBot3')))
+    // Tod entfernt die Markierung
+    con('tp TestBot 30 -60 36 180 0')
+    await sleep(1500)
+    await a.lookAt(v.entity.position.offset(0, 1.2, 0), true)
+    a.activateItem(); await sleep(200); a.deactivateItem()
+    await sleep(2500)
+    con('kill TestBot3')
+    await sleep(1500)
+    ok('Shadow: Tod entfernt die Markierung', shadowLog().some(l => l.includes('Markierung auf TestBot3 durch Tod entfernt')), shadowLog().slice(-1)[0] || '')
     v.quit(); c2.quit()
   }
 

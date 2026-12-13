@@ -96,6 +96,7 @@ custom_items_enchantable: false
 
 # Ausfuehrliche Logs in der Server-Konsole (an/aus auch mit /artifact debug)
 debug:
+  shadow: true              # Shadow Blade: Markieren, Teleport, Mehrschaden auf Markierte
   mace: true                # jeder Smash-Treffer auf Spieler: Fallhoehe, Roh- und Endschaden
   resourcepack: true        # jeder Pack-Download (IP, Dauer, Fehler), jedes Senden, jeder Client-Status, Selbsttest beim Start
 
