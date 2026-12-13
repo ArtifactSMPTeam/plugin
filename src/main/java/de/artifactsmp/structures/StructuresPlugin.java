@@ -42,7 +42,7 @@ public final class StructuresPlugin implements TabExecutor {
         this.log = new java.util.logging.Logger("ArtifactSMP-Structures", null) {
             @Override
             public void log(java.util.logging.LogRecord r) {
-                r.setMessage("[ArtifactSMP-Structures] " + r.getMessage());
+                r.setLoggerName("ArtifactSMP-Structures");     // Server-Log zeigt dann [ArtifactSMP-Structures] ...
                 host.getLogger().log(r);
             }
         };
