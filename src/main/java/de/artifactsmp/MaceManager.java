@@ -74,6 +74,24 @@ public final class MaceManager implements Listener {
     }
 
     /** Vanilla-Mace = Mace, der keine ArtifactSMP-Waffe ist (also nicht der Donnerhammer). */
+    /** Vanilla-Form des Smash-Schadens (Grundschaden mit Krit + Fallbonus + Dichte), nur fuer das Verhaeltnis. */
+    static double smashCurve(double fall, int density) {
+        double bonus = fall <= 3 ? 4 * fall : fall <= 8 ? 12 + 2 * (fall - 3) : 22 + (fall - 8);
+        return 9 + bonus + density * 0.5 * fall;
+    }
+
+    /** Welcher Rohschaden ergibt gegen volle Diamant-Ruestung (20 Ruestung, 8 Haerte) mit Schutz IV den Endschaden? */
+    static double rawForFinal(double fin) {
+        double lo = 0, hi = 2000;
+        for (int i = 0; i < 80; i++) {
+            double mid = (lo + hi) / 2;
+            double armor = Math.min(20, Math.max(20 / 5.0, 20 - 4 * mid / (8 + 8)));
+            double after = mid * (1 - armor / 25) * (1 - 0.64);   // Schutz IV x4 = 16 Punkte = 64 %
+            if (after < fin) lo = mid; else hi = mid;
+        }
+        return (lo + hi) / 2;
+    }
+
     private boolean vanillaMace(ItemStack it) {
         return it != null && it.getType() == Material.MACE && plugin.items().identify(it) == null;
     }
@@ -203,12 +221,21 @@ public final class MaceManager implements Listener {
         if (!vanillaMace(hand)) return;
         boolean vsPlayer = e.getEntity() instanceof Player;
         boolean smash = p.getFallDistance() > 1.5f;
-        // Buff fuer normale Maces (nicht Mace #1, nicht Donnerhammer): Smash ignoriert einen Teil der Ruestung
+        // Smash-Schaden gegen Spieler fest einstellen (gemessen an voller Diamant-Ruestung mit Schutz IV)
         Integer nr = maceNumber(hand);
-        double pierce = plugin.getConfig().getDouble("mace.normal_smash_armor_pierce", 0.4);
-        if (smash && pierce > 0 && (nr == null || nr != 1) && e.isApplicable(EntityDamageEvent.DamageModifier.ARMOR)) {
-            double armor = e.getDamage(EntityDamageEvent.DamageModifier.ARMOR);   // negativ = abgefangener Schaden
-            e.setDamage(EntityDamageEvent.DamageModifier.ARMOR, armor * (1 - Math.min(1.0, pierce)));
+        boolean enchanted = (nr != null && nr == 1) || hand.getEnchantmentLevel(org.bukkit.enchantments.Enchantment.DENSITY) > 0;
+        if (smash && vsPlayer && plugin.getConfig().getBoolean("mace.smash_tuning.enabled", true)) {
+            double fall = p.getFallDistance();
+            int density = hand.getEnchantmentLevel(org.bukkit.enchantments.Enchantment.DENSITY);
+            double hearts = plugin.getConfig().getDouble(enchanted ? "mace.smash_tuning.enchanted_hearts_at_8_blocks"
+                    : "mace.smash_tuning.normal_hearts_at_8_blocks", enchanted ? 6.0 : 2.5);
+            double raw8 = rawForFinal(hearts * 2);
+            double raw = raw8 * smashCurve(fall, density) / smashCurve(8, density);
+            e.setDamage(raw);
+            if (plugin.getConfig().getBoolean("debug.mace", true)) {
+                plugin.getLogger().info(String.format(java.util.Locale.ROOT, "[Mace-Debug] %s -> %s: Fall %.2f Bloecke, %s, Rohschaden %.2f, Endschaden %.2f (%.2f Herzen)",
+                        p.getName(), e.getEntity().getName(), fall, enchanted ? "verzaubert" : "normal", raw, e.getFinalDamage(), e.getFinalDamage() / 2));
+            }
         }
         int seconds = plugin.getConfig().getInt("mace.cooldown_seconds", 60);
         if (seconds <= 0) return;

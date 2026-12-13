@@ -75,7 +75,10 @@ mace:
   cooldown_on: smash        # smash = nur Smash-Treffer im Fallen | any = jeder Treffer
   cooldown_players_only: true   # nur Treffer auf Spieler starten die Abklingzeit (Mobs nie)
   craft_limit: 3            # serverweit; Zaehler steht in data.yml
-  normal_smash_armor_pierce: 0.4   # normale Maces (nicht #1, nicht Donnerhammer): Smash ignoriert so viel Ruestung (0.4 = 40 %)
+  smash_tuning:             # Smash-Treffer auf Spieler: Schaden bei 8 Bloecken Fall gegen volle Diamant-Ruestung Schutz IV
+    enabled: true
+    enchanted_hearts_at_8_blocks: 6.0   # Mace #1 / Maces mit Dichte
+    normal_hearts_at_8_blocks: 2.5      # alle anderen
   first_enchantments:       # der erste gecraftete Streitkolben; die weiteren sind nicht verzauberbar
     density: 3
     wind_burst: 1
@@ -92,6 +95,7 @@ custom_items_enchantable: false
 
 # Ausfuehrliche Logs in der Server-Konsole (an/aus auch mit /artifact debug)
 debug:
+  mace: true                # jeder Smash-Treffer auf Spieler: Fallhoehe, Roh- und Endschaden
   resourcepack: true        # jeder Pack-Download (IP, Dauer, Fehler), jedes Senden, jeder Client-Status, Selbsttest beim Start
 
 # Hinweis im Chat beim Beitritt: nicht mit GUI-Skalierung 4 spielen (erzwingen kann der Server das nicht)

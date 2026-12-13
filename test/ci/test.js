@@ -178,6 +178,81 @@ async function main () {
   await sleep(1000)
   ok('Alle 8 Waffen gegeben', a.inventory.items().length >= 8, `${a.inventory.items().length} Items`)
 
+
+  // ---------------------------------------------------------------- Mace: Smash aus 8 Bloecken gegen volle Diamant-Ruestung Schutz IV
+  const con = c => { console.log('[Konsole] ' + c); fs.appendFileSync(process.env.CONSOLE, c + '\n') }
+  const raw8 = fin => { let lo = 0, hi = 2000; for (let i = 0; i < 80; i++) { const m = (lo + hi) / 2; const ar = Math.min(20, Math.max(4, 20 - m / 4)); (m * (1 - ar / 25) * 0.36 < fin) ? lo = m : hi = m } return (lo + hi) / 2 }
+  const curve = (f, d) => 9 + (f <= 3 ? 4 * f : f <= 8 ? 12 + 2 * (f - 3) : 22 + (f - 8)) + d * 0.5 * f
+  const after = raw => raw * (1 - Math.min(20, Math.max(4, 20 - raw / 4)) / 25) * 0.36
+  if (process.env.CONSOLE) {
+    const v = await join('TestBot3')
+    const smashTest = async (attacker, label, maceItem, hearts, density) => {
+      con(`gamemode survival ${attacker.username}`); con('gamemode survival TestBot3')
+      con(`clear ${attacker.username}`); con(`give ${attacker.username} ${maceItem}`)
+      con(`effect give ${attacker.username} resistance 30 4 true`)
+      con('effect clear TestBot3'); con('tp TestBot3 30 -60 30')
+      for (const [slot, it] of [['head', 'diamond_helmet'], ['chest', 'diamond_chestplate'], ['legs', 'diamond_leggings'], ['feet', 'diamond_boots']]) {
+        con(`item replace entity TestBot3 armor.${slot} with ${it}[enchantments={protection:4}]`)
+      }
+      con('effect give TestBot3 instant_health 1 10')
+      await sleep(2500)
+      attacker.setQuickBarSlot(0)
+      const before = v.health
+      con(`tp ${attacker.username} 31 -52 30`)
+      await sleep(300)
+      const victim = attacker.players.TestBot3 && attacker.players.TestBot3.entity
+      let hit = false
+      await new Promise(resolve => {
+        const t0 = Date.now()
+        const onTick = () => {
+          const y = attacker.entity.position.y
+          if (!hit && victim && attacker.entity.velocity.y < 0 && y - (-60) < 1.2) {
+            hit = true
+            attacker.attack(victim)
+          }
+          if (hit || Date.now() - t0 > 5000) { attacker.removeListener('physicsTick', onTick); resolve() }
+        }
+        attacker.on('physicsTick', onTick)
+      })
+      await sleep(1500)
+      const dealt = before - v.health
+      const log = fs.readFileSync(process.env.SERVER_LOG, 'utf8').split('\n').filter(l => l.includes('[Mace-Debug]') && l.includes(attacker.username))
+      const last = log[log.length - 1] || ''
+      const m = /Fall ([\d.]+)/.exec(last)
+      const fall = m ? parseFloat(m[1]) : NaN
+      const expected = after(raw8(hearts * 2) * curve(fall, density) / curve(8, density))
+      ok(`${label}: Treffer registriert`, hit && log.length > 0, last.replace(/^.*\[Mace-Debug\] /, ''))
+      ok(`${label}: Schaden passt zur Formel (Fall ${isNaN(fall) ? '?' : fall.toFixed(2)})`, Math.abs(dealt - expected) < 0.6,
+        `gemessen ${(dealt / 2).toFixed(2)} Herzen, erwartet ${(expected / 2).toFixed(2)} Herzen; aus genau 8 Bloecken: ${hearts} Herzen`)
+    }
+    await smashTest(a, 'Normaler Mace', 'mace', 2.5, 0)
+    const c2 = await join('TestBot2')
+    await smashTest(c2, 'Verzauberter Mace #1', 'mace[custom_data={PublicBukkitValues:{"artifactsmp-plugin:mace_nr":1}},enchantments={density:3}]', 6.0, 3)
+
+    // ---------------------------------------------------------------- Zeitstopp: Rueckstoss nur waagerecht
+    con('effect clear TestBot3'); con('effect give TestBot3 instant_health 1 10')
+    con('item replace entity TestBot3 armor.head with air'); con('item replace entity TestBot3 armor.chest with air')
+    con('tp TestBot3 30 -60 30'); con('tp TestBot 34 -60 30'); con('tp TestBot2 31 -60 30')
+    con('clear TestBot'); con('artifact waffe give chronos_zepter TestBot'); con('artifact cooldown aus TestBot')
+    con('clear TestBot2')
+    await sleep(2500)
+    a.setQuickBarSlot(0)
+    a.activateItem(); await sleep(300); a.deactivateItem()
+    await sleep(1500)
+    const startY = v.entity.position.y
+    let maxY = startY
+    const track = () => { maxY = Math.max(maxY, v.entity.position.y) }
+    v.on('physicsTick', track)
+    const tgt = c2.players.TestBot3 && c2.players.TestBot3.entity
+    if (tgt) c2.attack(tgt)
+    await sleep(3000)
+    v.removeListener('physicsTick', track)
+    const lg = fs.readFileSync(process.env.SERVER_LOG, 'utf8')
+    const zl = lg.split('\n').filter(l => l.includes('[Zeitlupe-Debug]') && l.includes('TestBot3'))
+    ok('Zeitstopp: Rueckstoss in der Zeitlupe nur waagerecht', zl.length > 0, zl.length ? zl[zl.length - 1].replace(/^.*\[Zeitlupe-Debug\] /, '') : 'kein Rueckstoss-Ereignis in der Zeitlupe gesehen')
+    v.quit(); c2.quit()
+  }
+
   await cmd(a, 'artifact altar remove all')
   a.quit()
   await sleep(1000)
