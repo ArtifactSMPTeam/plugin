@@ -144,7 +144,11 @@ for i, sid in enumerate(ORDER, 1):
     cam2 = (cx + S * 0.55, top + S * 0.18, cz - S * 0.45)
     tp(cam2, (cx, gy, cz))
     shot(tag + "_b_andere_seite", 35)
-    tp((gx - 9, gy + 6, gz + 11), (gx, gy, gz))
+    vx, vz = cx - gx, cz - gz
+    ln = math.hypot(vx, vz)
+    if ln < 4:
+        vx, vz, ln = -0.63, 0.77, 1.0
+    tp((gx + vx / ln * 11, gy + 7, gz + vz / ln * 11), (gx, gy, gz))
     shot(tag + "_c_altarplatz", 30)
 
 client.kill(); xvfb.kill()

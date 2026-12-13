@@ -125,6 +125,7 @@ final class BuildJob {
             final int fy0 = y0;
             if (!"absolute".equals(p.anchor) && p.blend > 0) tasks.add(blendTask(s, px, fy0, pz, p.ground, p.blend));
             if (!"absolute".equals(p.anchor)) tasks.add(foundationTask(s, px, fy0, pz));
+            if ("surface".equals(p.anchor)) tasks.add(clearPlantsTask(s, px, fy0, pz, p.ground));
             tasks.add(placeTask(s, px, fy0, pz, "sea".equals(p.anchor) ? p.ground : Integer.MIN_VALUE));
             if (p.shaft != null) tasks.add(shaftTask(p, px, fy0, pz));
         }
@@ -241,6 +242,37 @@ final class BuildJob {
             case GRAVEL -> Material.STONE;
             case MUD -> Material.MUD;
             default -> surf;
+        };
+    }
+
+    // ------------------------------------------------------------------ Baeume/Pflanzen auf der Flaeche entfernen (sonst wachsen sie durch die Struktur)
+    private Task clearPlantsTask(Schem s, int px, int y0, int pz, int ground) {
+        return new Task() {
+            int c = 0;
+
+            public boolean run(long deadline) {
+                for (; c < s.w * s.l; c++) {
+                    if ((c & 31) == 0 && System.nanoTime() > deadline) return false;
+                    int x = c % s.w, z = c / s.w;
+                    boolean foot = false;
+                    for (int y = Math.max(0, ground - 1); y < Math.min(s.h, ground + 2) && !foot; y++) foot = s.at(x, y, z) != Schem.VOID;
+                    if (!foot) continue;
+                    int top = Math.min(maxY, y0 + s.h + 24);
+                    for (int y = Math.max(minY, y0 + ground); y <= top; y++) {
+                        int ly = y - y0;
+                        if (ly < s.h && s.at(x, ly, z) != Schem.VOID) continue;
+                        Block b = world.getBlockAt(px + x, y, pz + z);
+                        if (b.isEmpty()) continue;
+                        Material m = b.getType();
+                        if (Tag.LEAVES.isTagged(m) || Tag.LOGS.isTagged(m) || b.isReplaceable() || m == Material.BAMBOO || m == Material.VINE
+                                || m == Material.SNOW || m == Material.BEE_NEST || m == Material.MANGROVE_ROOTS || m == Material.MOSS_CARPET) {
+                            b.setType(Material.AIR, false);
+                            placed++;
+                        }
+                    }
+                }
+                return true;
+            }
         };
     }
 
