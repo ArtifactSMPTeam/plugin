@@ -300,6 +300,28 @@ async function main () {
     v.quit(); c2.quit()
   }
 
+  // ---------------------------------------------------------------- Eisschloss-Schematic (WorldEdit) einfuegen und Bloecke pruefen
+  const weDir = require('path').join(__dirname, 'server', 'plugins', 'WorldEdit.jar')
+  if (fs.existsSync(weDir)) {
+    const probes = JSON.parse(fs.readFileSync(require('path').join(__dirname, 'eisschloss-proben.json'), 'utf8'))
+    await cmd(a, 'gamemode creative', 800)
+    await cmd(a, 'tp TestBot 200 -60 200 0 0', 4000)
+    a.chatLog.length = 0
+    await cmd(a, '/schem load Frost-Eisschloss', 2500)
+    await cmd(a, '/paste', 5000)
+    await cmd(a, 'tp TestBot 200 -40 230 180 20', 4000)
+    let good = 0, bad = []
+    const o = { x: 200, y: -60, z: 200 }
+    for (const [dx, dy, dz, b] of probes) {
+      const bl = a.blockAt(new (require('vec3'))(o.x + dx, o.y + dy, o.z + dz))
+      const name = bl ? bl.name : '?'
+      if (name === b || (b === 'air' && (name === 'air' || name === 'cave_air'))) good++
+      else bad.push(`${dx},${dy},${dz}: ${name} statt ${b}`)
+    }
+    ok('Eisschloss: Schematic laesst sich laden und einfuegen', a.chatLog.some(m => /loaded|geladen|pasted|eingef/i.test(m)), a.chatLog.slice(-3).join(' | '))
+    ok('Eisschloss: Bloecke stimmen', good >= probes.length - 2, `${good}/${probes.length} stimmen` + (bad.length ? '; z.B. ' + bad.slice(0, 3).join('; ') : ''))
+  }
+
   await cmd(a, 'artifact altar remove all')
   a.quit()
   await sleep(1000)

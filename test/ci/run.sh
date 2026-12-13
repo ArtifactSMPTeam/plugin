@@ -36,6 +36,16 @@ if [ -n "${BOT_VERSION:-}" ] && [ "$BOT_VERSION" != "$MC" ]; then
   done
 fi
 
+# WorldEdit fuer den Schematic-Test (wenn fuer diese Version verfuegbar)
+WE=$(curl -fsSL "https://api.modrinth.com/v2/project/worldedit/version?loaders=%5B%22paper%22%5D&game_versions=%5B%22$MC%22%5D" \
+  | python3 -c "import sys,json; v=json.load(sys.stdin); print(v[0]['files'][0]['url'] if v else '')" || true)
+if [ -n "$WE" ]; then
+  curl -fsSL -o plugins/WorldEdit.jar "$WE" && echo "WorldEdit: $WE"
+  mkdir -p plugins/WorldEdit/schematics && cp "$HERE/../../structures/"*.schem plugins/WorldEdit/schematics/ 2>/dev/null || true
+else
+  echo "WorldEdit fuer $MC nicht gefunden - Schematic-Test wird uebersprungen"
+fi
+
 cp "$JAR" plugins/
 cp "$PACK" plugins/ArtifactSMP-plugin/resourcepack.zip
 cat > plugins/ArtifactSMP-plugin/config.yml <<'YML'
