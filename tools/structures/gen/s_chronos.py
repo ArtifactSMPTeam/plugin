@@ -41,43 +41,76 @@ def observatory():
     v.fill(np.broadcast_to(area[:, None, :], v.a.shape) & (v.Y < G), [("sandstone", 3), ("sand", 2)])
     v.fill(np.broadcast_to(area[:, None, :], v.a.shape) & (v.Y >= G), "air")
 
-    # ------------------------------------------------------------------ Sonnenuhr-Plattform
+    # ------------------------------------------------------------------ Zentrum: "Platz der Stunden" (neu)
+    # Gestufte runde Plattform, buendiges Zifferblatt-Mosaik mit Stundenmarken und kupfernen Zeigern (10:10),
+    # Kranz aus 12 Saeulen mit umlaufendem Architrav, gestuftes Podest mit dem Goldblock unter freiem Himmel.
     PR = 24
     for i in range(4):
         v.fill(v.cyl(C, C, PR + 3 - i, G - 1 + i, G - 1 + i), SAND if i < 3 else "smooth_sandstone")
-    PY = G + 3                                      # Oberflaeche der Plattform
-    v.fill(v.cyl(C, C, PR, PY, PY, r_in=PR - 1), "cut_sandstone")
-    # Stundenlinien + 12 Obelisken
-    for k in range(12):
-        a = 2 * math.pi * k / 12
-        for s in np.arange(6, PR - 1, 0.5):
-            v.set(C + math.cos(a) * s, PY, C + math.sin(a) * s, "orange_terracotta" if k % 3 else "blue_terracotta")
-        ox, oz = C + math.cos(a) * (PR + 1), C + math.sin(a) * (PR + 1)
-        hh = 7 if k % 3 == 0 else 4
-        v.box(int(ox), PY + 1, int(oz), int(ox), PY + hh, int(oz), "chiseled_sandstone" if k % 3 == 0 else "cut_sandstone")
-        if k % 3 == 0:
-            v.set(int(ox), PY + hh + 1, int(oz), "lightning_rod[facing=up,powered=false,waterlogged=false]")
-    v.fill(v.cyl(C, C, 5.5, PY, PY), "smooth_sandstone")
-    v.fill(v.cyl(C, C, 3.4, PY + 1, PY + 1), "chiseled_sandstone")
-    v.fill(v.cyl(C, C, 2.3, PY + 2, PY + 2), "cut_sandstone")
+    PY = G + 3                                      # Laufhoehe auf der Plattform (Boden = PY - 1)
+    FY = PY - 1
+    xx_, zz_ = np.meshgrid(np.arange(W), np.arange(L), indexing="ij")
+    rr_ = np.sqrt((xx_ - C) ** 2 + (zz_ - C) ** 2)
+    ang_ = (np.arctan2(zz_ - C, xx_ - C) + math.pi / 2) % (2 * math.pi)      # 0 = Norden (12 Uhr), im Uhrzeigersinn
+    def floor(mask, blk):
+        for (x, z) in zip(*np.nonzero(mask)):
+            v.set(x, FY, z, blk)
+    floor(rr_ <= PR, "smooth_sandstone")
+    floor((rr_ > PR - 1.6) & (rr_ <= PR), "cut_sandstone")
+    floor((rr_ > 20.2) & (rr_ <= 20.9), "chiseled_sandstone")
+    floor((rr_ > 14.2) & (rr_ <= 14.9), "chiseled_sandstone")
+    floor((rr_ > 7.6) & (rr_ <= 8.4), "blue_terracotta")
+    hour = ang_ / (2 * math.pi) * 12
+    dh = np.abs(((hour + 0.5) % 1.0) - 0.5)                                 # Abstand zur naechsten vollen Stunde
+    big = (np.round(hour) % 3 == 0)
+    floor((rr_ > 15.5) & (rr_ < 19.8) & big & (dh * rr_ * 2 * math.pi / 12 < 1.1), "blue_terracotta")
+    floor((rr_ > 16.8) & (rr_ < 19.8) & ~big & (dh * rr_ * 2 * math.pi / 12 < 0.6), "orange_terracotta")
+    def hand(hour_pos, r0, r1, wdt, blk):
+        a = -math.pi / 2 + 2 * math.pi * hour_pos / 12
+        for t in np.arange(r0, r1, 0.25):
+            for w in np.arange(-wdt, wdt + 0.01, 0.25):
+                x = C + math.cos(a) * t - math.sin(a) * w; z = C + math.sin(a) * t + math.cos(a) * w
+                v.set(x, FY, z, blk)
+    hand(10.15, 5, 11.5, 0.8, "waxed_cut_copper")                # Stundenzeiger
+    hand(2.0, 5, 17.5, 0.4, "waxed_exposed_cut_copper")          # Minutenzeiger
+    # Podest in drei Stufen, Goldblock oben in der Mitte
+    v.fill(v.cyl(C, C, 5.5, PY, PY), "cut_sandstone")
+    v.fill(v.cyl(C, C, 4.4, PY + 1, PY + 1), "chiseled_sandstone")
+    v.fill(v.cyl(C, C, 3.3, PY + 2, PY + 2), "smooth_sandstone")
+    for (dx, dz, f) in ((0, 1, "north"), (0, -1, "south"), (1, 0, "west"), (-1, 0, "east")):
+        for (rad, yy) in ((6, PY), (5, PY + 1), (4, PY + 2)):
+            for w in (-1, 0, 1):
+                v.set(C + dx * rad + (w if dz else 0), yy, C + dz * rad + (w if dx else 0), stair("sandstone", f))
     v.set(C, PY + 2, C, "gold_block")
-    # Armillarsphaere: Aequatorring + zwei geneigte Ringe (gehen nie ueber den Goldblock)
-    SY = PY + 9
-    ring(v, C, SY, C, 9, (0, 1, 0), RING)
-    ring(v, C, SY, C, 9, (0.8, 0.6, 0), RING)
-    ring(v, C, SY, C, 9, (-0.8, 0.6, 0.2), RING)
-    ring(v, C, SY, C, 10.5, (0, 0.7, 0.71), RING)
-    for k in range(4):     # Stuetzen der Sphaere
-        a = k * math.pi / 2 + math.pi / 4
-        x, z = C + math.cos(a) * 9, C + math.sin(a) * 9
-        v.line((x, PY + 1, z), (x, SY, z), 0.5, "waxed_weathered_cut_copper")
-        v.set(x, PY + 1, z, "chiseled_sandstone")
-    # Zeiger der Sonnenuhr: schlanker, schraeger Bronzestab nach Norden (kein massiver Block, nie ueber dem Goldblock)
-    v.box(C - 1, PY + 1, C - 13, C + 1, PY + 1, C - 11, "chiseled_sandstone")
-    v.line((C, PY + 2, C - 12), (C, PY + 15, C - 24), 0.5, "waxed_weathered_cut_copper")
-    v.line((C, PY + 2, C - 24), (C, PY + 14, C - 24), 0.5, "smooth_sandstone")
-    v.box(C - 1, PY + 1, C - 25, C + 1, PY + 1, C - 23, "chiseled_sandstone")
-    v.set(C, PY + 16, C - 25, "waxed_copper_bulb[lit=true,powered=false]")
+    # vier Saeulchen mit Kupferlampen auf den Diagonalen
+    for k in range(4):
+        a = math.pi / 4 + k * math.pi / 2
+        x, z = int(round(C + math.cos(a) * 9)), int(round(C + math.sin(a) * 9))
+        v.set(x, PY, z, "chiseled_sandstone")
+        v.box(x, PY + 1, z, x, PY + 2, z, "smooth_sandstone")
+        v.set(x, PY + 3, z, "waxed_copper_bulb[lit=true,powered=false]")
+    # Saeulenkranz: 12 Saeulen (versetzt zwischen den Stunden, Eingaenge N/O/S/W frei), Architrav-Ring oben
+    CR = 22
+    for k in range(12):
+        a = -math.pi / 2 + 2 * math.pi * (k + 0.5) / 12
+        x, z = int(round(C + math.cos(a) * CR)), int(round(C + math.sin(a) * CR))
+        v.box(x - 1, PY, z - 1, x + 1, PY, z + 1, "chiseled_sandstone")
+        v.box(x, PY + 1, z, x, PY + 6, z, "cut_sandstone")
+        v.set(x, PY + 3, z, "orange_terracotta")
+        v.box(x - 1, PY + 7, z - 1, x + 1, PY + 7, z + 1, "chiseled_sandstone")
+    v.fill(v.cyl(C, C, CR + 1.6, PY + 8, PY + 8, r_in=CR - 1.6), "smooth_sandstone")
+    v.fill(v.cyl(C, C, CR + 1.6, PY + 9, PY + 9, r_in=CR + 0.6), "cut_sandstone")
+    v.fill(v.cyl(C, C, CR - 0.6, PY + 9, PY + 9, r_in=CR - 1.6), "cut_sandstone")
+    for k in range(12):
+        a = -math.pi / 2 + 2 * math.pi * (k + 0.5) / 12
+        x, z = int(round(C + math.cos(a) * CR)), int(round(C + math.sin(a) * CR))
+        v.set(x, PY + 9, z, "chiseled_sandstone")
+        v.set(x, PY + 10, z, "lantern[hanging=false,waterlogged=false]")
+        v.set(x, PY + 7, z, "chiseled_sandstone")
+    for k in range(12):                                            # Stundenmarken aussen am Ring (blau, alle 3 Std)
+        a = -math.pi / 2 + 2 * math.pi * k / 12
+        x, z = C + math.cos(a) * (CR + 1.6), C + math.sin(a) * (CR + 1.6)
+        v.set(x, PY + 8, z, "blue_terracotta" if k % 3 == 0 else "orange_terracotta")
     # Treppen auf die Plattform (4 Seiten)
     for (dx, dz, f) in ((0, 1, "north"), (0, -1, "south"), (1, 0, "west"), (-1, 0, "east")):
         for i in range(4):

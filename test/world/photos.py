@@ -217,6 +217,8 @@ for i, sid in enumerate(ORDER, 1):
         shot(tag + "_d_tempel_nah", 25)
         tp((gx - 40, gy + 10, gz - 40), (gx - 25, gy - 2, gz - 72))
         shot(tag + "_e_dorf", 25)
+        tp((gx - 26, gy + 14, gz + 26), (gx, gy, gz))
+        shot(tag + "_f_zentrum", 25)
     if sid == "bergspalter":
         tp((cx + 40, gy + 28, gz + 8), (cx + 46, gy + 6, gz - 2))
         shot(tag + "_d_axt", 25)
@@ -231,10 +233,12 @@ for i, sid in enumerate(ORDER, 1):
         shot(tag + "_g_teich", 25)
     if sid == "dragons_crossbow":
         ca, sa = math.cos(1.3 * math.pi), math.sin(1.3 * math.pi)
-        tp((cx + ca * 92, gy - 72, cz + sa * 92), (cx + ca * 70, gy - 84, cz + sa * 70))
+        tp((cx + ca * 108, gy - 68, cz + sa * 108), (cx + ca * 86, gy - 84, cz + sa * 86))
         shot(tag + "_d_eingang_unten", 25)
         tp((gx + 0.5, gy + 22, gz + 36), (gx + 0.5, gy + 8, gz + 22))
         shot(tag + "_e_tor", 25)
+        tp((gx + 0.5, gy + 4, gz + 6), (gx + 0.5, gy + 3, gz + 18))
+        shot(tag + "_f_plattform", 25)
     if sid == "poseidons_trident":
         tp((gx + 28, gy + 12, gz + 10), (gx + 40, gy - 2, gz))
         shot(tag + "_e_damm", 25)

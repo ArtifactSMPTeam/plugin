@@ -102,45 +102,87 @@ def build():
         v.set(x, LAKE + 3 + hh, z, "campfire[lit=true,signal_fire=false,waterlogged=false,facing=north]")
         if k % 2 == 0:
             v.set(x, LAKE + 1 + hh, z, "cracked_polished_blackstone_bricks")
-    # Tor auf dem Kraterrand (Sueden) und Treppenbruecke hinab zur Insel
+    # Natuerliches Gelaende (Huegel/Baeume), das in den Vulkan hineinragen wuerde, wird entfernt
+    for x in range(W):
+        for z in range(L):
+            if foot[x, z]:
+                col = v.a[x, hi[x, z] + 1:, z]
+                col[col == VOID] = AIR
+
+    # Tor aussen am Kraterrand (Sueden) -> ausgemauerter Tunnel durch den Rand -> Aussichtsplattform ueber dem
+    # Lavasee -> Treppe hinab -> Landeplatz an der Insel
     gz = C + RCRATER + 5
     gy = int(hi[C - 3:C + 4, gz].max()) + 1           # Laufhoehe am Tor
-    zs_ = list(range(C + IR - 1, gz + 1))
-    ys_ = {}
-    yy = gy - 1                                         # Oberkante des Weges am Tor
-    for z in reversed(zs_):
-        ys_[z] = yy
-        yy = max(LAKE + 1, yy - 1)
-    for z in zs_:
-        y = ys_[z]
-        rising = ys_.get(z + 1, y) > y
+    BR = "polished_blackstone_bricks"
+    RAIL = "blackstone_wall[east=none,north=none,south=none,west=none,up=true,waterlogged=false]"
+    # Vorplatz vor dem Tor
+    v.box(C - 5, gy - 3, gz + 1, C + 5, gy - 2, gz + 5, "blackstone")
+    v.box(C - 5, gy - 1, gz + 1, C + 5, gy - 1, gz + 5, BR)
+    v.box(C - 5, gy, gz + 1, C + 5, gy + 6, gz + 5, "air")
+    # Torpfeiler + Sturz
+    for sx in (-4, 4):
+        v.box(C + sx - 1, gy - 3, gz - 1, C + sx + 1, gy + 9, gz + 1, BR)
+        v.set(C + sx, gy + 10, gz, "campfire[lit=true,signal_fire=false,waterlogged=false,facing=north]")
+    v.box(C - 3, gy + 7, gz - 1, C + 3, gy + 8, gz + 1, BR)
+    v.box(C - 3, gy, gz - 1, C + 3, gy + 6, gz + 1, "air")
+    v.box(C - 3, gy - 1, gz - 1, C + 3, gy - 1, gz + 1, BR)
+    # Innenkante des Kraters auf Torhoehe finden
+    zin = gz - 2
+    while zin > C + IR + 6 and v.a[C, gy + 2, zin] > AIR:
+        zin -= 1
+    zin = min(zin, C + RCRATER - 1)
+    # Tunnel (Boden, Waende, Decke ausgemauert, Laternen)
+    for z in range(zin, gz - 1):
+        v.box(C - 4, gy - 2, z, C + 4, gy - 1, z, BR)
+        v.box(C - 4, gy, z, C - 4, gy + 5, z, BR); v.box(C + 4, gy, z, C + 4, gy + 5, z, BR)
+        v.box(C - 4, gy + 6, z, C + 4, gy + 6, z, BR)
+        v.box(C - 3, gy, z, C + 3, gy + 5, z, "air")
+        if (gz - z) % 3 == 0:
+            v.set(C - 3, gy + 5, z, "lantern[hanging=true,waterlogged=false]")
+            v.set(C + 3, gy + 5, z, "lantern[hanging=true,waterlogged=false]")
+    # innerer Torbogen
+    v.box(C - 5, gy - 2, zin - 1, C + 5, gy + 7, zin - 1, BR)
+    v.box(C - 3, gy, zin - 1, C + 3, gy + 5, zin - 1, "air")
+    v.box(C - 3, gy - 1, zin - 1, C + 3, gy - 1, zin - 1, BR)
+    # Aussichtsplattform, Treppe, Landeplatz
+    rise = (gy - 1) - (LAKE + 1)
+    zs_ = C + IR + 2 + rise                 # hier beginnt die Treppe
+    zp1 = zin - 2
+    zp0 = min(zs_, zp1 - 3)
+    v.box(C - 6, gy - 1, zp0, C + 6, gy - 1, zp1, BR)
+    v.box(C - 6, gy - 2, zp0, C + 6, gy - 2, zp1, "blackstone")
+    v.box(C - 6, gy, zp0, C + 6, gy + 6, zp1, "air")
+    for (px, pz) in ((C - 6, zp0), (C + 6, zp0), (C - 6, zp1), (C + 6, zp1)):
+        v.box(px, LAKE - 3, pz, px, gy - 2, pz, BR)
+        v.set(px, gy, pz, BR); v.set(px, gy + 1, pz, "lantern[hanging=false,waterlogged=false]")
+    for z in range(zp0, zp1 + 1):
+        for x in (C - 6, C + 6):
+            if v.a[x, gy, z] <= AIR:
+                v.set(x, gy, z, RAIL)
+    for x in range(C - 6, C + 7):
+        if abs(x - C) > 2 and v.a[x, gy, zp0] <= AIR:
+            v.set(x, gy, zp0, RAIL)
+    y = gy - 1
+    z = zp0 - 1
+    while y > LAKE + 1:
+        y -= 1
         for x in range(C - 2, C + 3):
             edge = abs(x - C) == 2
+            v.box(x, y - 1, z, x, y, z, "blackstone" if edge else BR)
             if edge:
-                v.set(x, y, z, "blackstone")
-                v.set(x, y + 1, z, "blackstone_wall[east=none,north=none,south=none,west=none,up=true,waterlogged=false]")
+                v.set(x, y + 1, z, RAIL)
             else:
-                v.set(x, y, z, stair("polished_blackstone_brick", "south") if (ys_.get(z - 1, y - 1) < y and z > zs_[0]) and False else "polished_blackstone_bricks")
-            for yy2 in range(y + (2 if edge else 1), y + 5):
-                if v.a[x, yy2, z] > AIR:
-                    v.a[x, yy2, z] = AIR
-        # Stufen sichtbar machen: Treppenblock auf der Stufenkante
-        if z + 1 in ys_ and ys_[z + 1] > y:
-            for x in range(C - 1, C + 2):
                 v.set(x, y + 1, z, stair("polished_blackstone_brick", "south"))
-        if (z - C) % 5 == 0:
-            v.box(C - 2, LAKE - 3, z, C + 2, y - 1, z, "polished_blackstone_bricks")
-            v.set(C - 2, y + 2, z, "lantern[hanging=false,waterlogged=false]")
-            v.set(C + 2, y + 2, z, "lantern[hanging=false,waterlogged=false]")
-    for sx in (-4, 4):
-        v.box(C + sx - 1, gy - 8, gz - 1, C + sx + 1, gy + 9, gz + 1, "polished_blackstone_bricks")
-        v.set(C + sx, gy + 10, gz, "campfire[lit=true,signal_fire=false,waterlogged=false,facing=north]")
-    v.box(C - 3, gy + 7, gz - 1, C + 3, gy + 8, gz + 1, "polished_blackstone_bricks")
-    v.box(C - 3, gy, gz - 1, C + 3, gy + 6, gz + 1, "air")              # Torgang frei (kein Magma/Fels)
-    v.box(C - 3, gy - 1, gz - 1, C + 3, gy - 1, gz + 1, "polished_blackstone_bricks")
+            v.box(x, y + 2 if edge else y + 2, z, x, y + 6, z, "air")
+        if (z - C) % 3 == 0:
+            v.box(C - 2, LAKE - 3, z, C + 2, y - 2, z, BR)
+        z -= 1
+    for zz in range(C + IR - 1, z + 1):         # Landeplatz an der Insel
+        v.box(C - 3, LAKE - 3, zz, C + 3, LAKE + 1, zz, BR)
+        v.box(C - 3, LAKE + 2, zz, C + 3, LAKE + 6, zz, "air")
     GATE = (C, gy, gz)
-    # rund um Tor und Treppenbruecke keine Magma-Adern im Fels (sah aus wie Bloecke im Torgang)
-    sub = v.a[C - 7:C + 8, LAKE - 2:gy + 12, C + IR:gz + 3]
+    # rund um Tor, Tunnel und Treppe keine Magma-Adern im Fels
+    sub = v.a[C - 7:C + 8, LAKE - 2:gy + 12, C + IR:gz + 6]
     sub[sub == v.b("magma_block")] = v.b("blackstone")
 
     # ------------------------------------------------------------------ Pfad, der sich um den Vulkan nach oben windet
@@ -148,30 +190,52 @@ def build():
     # Der Weg endet genau vor dem Tor (Sueden, Winkel pi/2) und beginnt unten am Fuss mit einem Eingangsplatz
     turns = 1.6
     steps = 1400
-    R0, REND = 68.0, float(gz - C + 3)
+    R0, REND = 76.0, float(gz - C + 3)
     aa0 = math.pi / 2 - 2 * math.pi * turns
-    sx0, sz0 = int(round(C + math.cos(aa0) * R0)), int(round(C + math.sin(aa0) * R0))
-    y0 = int(hgt[sx0, sz0]) + 1
-    # Eingangsplatz mit zwei Obelisken
     ex, ez = math.cos(aa0), math.sin(aa0)
-    for u in np.arange(-3, 3.01, 0.5):
-        for w in np.arange(-3.5, 3.51, 0.5):
-            px = C + ex * (R0 + 1 + u) - ez * w; pz = C + ez * (R0 + 1 + u) + ex * w
-            xi, zi = int(round(px)), int(round(pz))
+    sx0, sz0 = int(round(C + ex * 70)), int(round(C + ez * 70))
+    y0 = max(g + 2, int(hgt[sx0, sz0]) + 1)
+    hn0 = min(0.999, max(0.0, (y0 - 1 - g) / (TOP - g)))
+    rr0 = min(R0, max(REND, RCRATER + 66.0 * (1 - hn0 ** (1 / 1.7)) - 2.0))
+    # Startpunkt: Rampe vom Wegbeginn sanft (halbe Bloecke) hinab bis auf Bodenhoehe, dort ein Platz mit zwei
+    # Obelisken und Signalrauch - weicher Uebergang ins normale Gelaende
+    path_air0 = set()
+    hcur = float(y0)
+    r = rr0
+    while hcur > g + 1:
+        r += 1.0; hcur -= 0.5
+        fl = int(math.floor(hcur))
+        half = (hcur - fl) >= 0.5
+        for w in np.arange(-2, 2.01, 0.5):
+            xi, zi = int(round(C + ex * r - ez * w)), int(round(C + ez * r + ex * w))
+            if not (0 <= xi < W and 0 <= zi < L):
+                continue
+            v.box(xi, max(0, fl - 5), zi, xi, fl - 1, zi, "blackstone")
+            v.set(xi, fl - 1, zi, "polished_blackstone_bricks" if abs(w) >= 1.9 else "blackstone")
+            v.box(xi, fl, zi, xi, fl + 5, zi, "air")
+            if half and abs(w) < 1.9:
+                v.set(xi, fl, zi, "blackstone_slab[type=bottom,waterlogged=false]")
+            for yy in range(fl, fl + 6):
+                path_air0.add((xi, yy, zi))
+    yb = int(math.floor(hcur))
+    rp = r + 5
+    for u in np.arange(-4.5, 4.51, 0.5):
+        for w in np.arange(-4.5, 4.51, 0.5):
+            xi, zi = int(round(C + ex * (rp + u) - ez * w)), int(round(C + ez * (rp + u) + ex * w))
             if 0 <= xi < W and 0 <= zi < L:
-                if hgt[xi, zi] >= y0 - 4:
-                    v.box(xi, max(0, int(hgt[xi, zi])), zi, xi, y0 - 2, zi, "blackstone")
-                else:
-                    continue
-                v.set(xi, y0 - 1, zi, "polished_blackstone_bricks" if abs(w) > 2.6 or abs(u) > 2.6 else "blackstone")
-                v.box(xi, y0, zi, xi, y0 + 5, zi, "air")
+                v.box(xi, max(0, yb - 6), zi, xi, yb - 2, zi, "blackstone")
+                ring = max(abs(u), abs(w)) > 3.6
+                v.set(xi, yb - 1, zi, "polished_blackstone_bricks" if ring else ("blackstone" if (int(u) + int(w)) % 2 else "polished_blackstone"))
+                v.box(xi, yb, zi, xi, yb + 7, zi, "air")
     for sgn in (-1, 1):
-        px, pz = int(round(C + ex * (R0 + 3) - ez * 4 * sgn)), int(round(C + ez * (R0 + 3) + ex * 4 * sgn))
-        v.box(px, y0 - 1, pz, px, y0 + 6, pz, "polished_blackstone_bricks")
-        v.set(px, y0 + 7, pz, "chiseled_polished_blackstone")
-        v.set(px, y0 + 8, pz, "campfire[lit=true,signal_fire=false,waterlogged=false,facing=north]")
+        px, pz = int(round(C + ex * rp - ez * 4 * sgn)), int(round(C + ez * rp + ex * 4 * sgn))
+        v.box(px, yb - 1, pz, px, yb + 6, pz, "polished_blackstone_bricks")
+        v.set(px, yb + 7, pz, "chiseled_polished_blackstone")
+        v.set(px, yb + 8, pz, "campfire[lit=true,signal_fire=true,waterlogged=false,facing=north]")
+    px, pz = int(round(C + ex * (rp + 3))), int(round(C + ez * (rp + 3)))
+    v.set(px, yb, pz, "lantern[hanging=false,waterlogged=false]")
     prev = None
-    path_air = set(); lamp_pts = []
+    path_air = set(path_air0); lamp_pts = []
     for i in range(steps + 1):
         t = i / steps
         aa = math.pi / 2 + 2 * math.pi * turns * (t - 1)
@@ -188,8 +252,8 @@ def build():
                 continue
             yi = int(round(y))
             v.set(xi, yi - 1, zi, "blackstone" if abs(w) < 1.6 else "polished_blackstone_bricks")
-            for yy in range(yi, yi + 4):
-                if 0 <= yy < H and v.a[xi, yy, zi] > AIR:
+            for yy in range(yi, yi + 6):
+                if 0 <= yy < H and v.a[xi, yy, zi] != AIR:
                     v.a[xi, yy, zi] = AIR
             if abs(w) >= 1.9 and i % 3 == 0:
                 if v.a[xi, yi, zi] <= AIR:
