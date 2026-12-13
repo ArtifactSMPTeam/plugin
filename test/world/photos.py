@@ -86,7 +86,7 @@ def stop_server():
 
 
 import random as _r  # noqa: E402
-cands = [SEED0] + [_r.Random(SEED0 + i).randrange(1, 2 ** 40) for i in range(1, 14)]
+cands = [SEED0] + [_r.Random(SEED0 + i).randrange(1, 2 ** 40) for i in range(1, 30)]
 found = None
 for seed in cands:
     for d in ("world", "world_nether", "world_the_end"):
@@ -98,18 +98,18 @@ for seed in cands:
     start_server(seed)
     if not wait_log(r"Done \(", 900):
         say("FEHLER: Server startet nicht"); sys.exit(1)
-    console("worldborder set 4000")
+    console("worldborder set 8000")
     n0 = len(log_text())
     console("astructure plan")
     end = time.time() + 300
     while time.time() < end:
         t = log_text()[n0:]
-        if len(re.findall(r"geplant bei|kein passendes Biom", t)) >= 8:
+        if len(set(re.findall(r"\] ([^\]:]+?)(?: geplant bei|: kein passendes Biom)", t))) >= 8:
             break
         time.sleep(3)
     t = log_text()[n0:]
-    planned = len(re.findall(r"geplant bei", t))
-    missing = re.findall(r"\] (.*?): kein passendes Biom", t)
+    planned = len(set(re.findall(r"\] ([^\]:]+?) geplant bei", t)))
+    missing = sorted(set(re.findall(r"\] ([^\]:]+?): kein passendes Biom", t)))
     say(f"Seed {seed}: {planned}/8 Biome gefunden" + (f" (fehlt: {', '.join(missing)})" if missing else ""))
     if planned == 8:
         found = seed
