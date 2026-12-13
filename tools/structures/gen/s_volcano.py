@@ -210,7 +210,9 @@ def build():
             xi, zi = int(round(C + ex * r - ez * w)), int(round(C + ez * r + ex * w))
             if not (0 <= xi < W and 0 <= zi < L):
                 continue
-            v.box(xi, max(0, fl - 5), zi, xi, fl - 1, zi, "blackstone")
+            v.box(xi, max(0, fl - 2), zi, xi, fl - 1, zi, "blackstone")            # nur 2 dick, keine Saeule ins Wasser
+            if abs(w) >= 1.9 and int(r) % 4 == 0:
+                v.box(xi, max(0, fl - 12), zi, xi, fl - 3, zi, "polished_blackstone_bricks")   # Stuetzpfeiler (Steg)
             v.set(xi, fl - 1, zi, "polished_blackstone_bricks" if abs(w) >= 1.9 else "blackstone")
             v.box(xi, fl, zi, xi, fl + 5, zi, "air")
             if half and abs(w) < 1.9:
@@ -223,8 +225,10 @@ def build():
         for w in np.arange(-4.5, 4.51, 0.5):
             xi, zi = int(round(C + ex * (rp + u) - ez * w)), int(round(C + ez * (rp + u) + ex * w))
             if 0 <= xi < W and 0 <= zi < L:
-                v.box(xi, max(0, yb - 6), zi, xi, yb - 2, zi, "blackstone")
+                v.set(xi, yb - 2, zi, "blackstone")
                 ring = max(abs(u), abs(w)) > 3.6
+                if abs(u) >= 4 and abs(w) >= 4:
+                    v.box(xi, max(0, yb - 12), zi, xi, yb - 3, zi, "polished_blackstone_bricks")
                 v.set(xi, yb - 1, zi, "polished_blackstone_bricks" if ring else ("blackstone" if (int(u) + int(w)) % 2 else "polished_blackstone"))
                 v.box(xi, yb, zi, xi, yb + 7, zi, "air")
     for sgn in (-1, 1):
