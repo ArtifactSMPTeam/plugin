@@ -15,18 +15,19 @@ world:
 generation:
   auto: true                # beim Start: Standorte nach Biom waehlen und alle noch nicht gebauten Strukturen bauen
   ms_per_tick: 25           # wie viele Millisekunden pro Tick gebaut werden darf (kleiner = weniger Lag, dauert laenger)
-  search_tries: 5000        # Versuche bei der Standortsuche je Struktur
+  search_tries: 40000       # Versuche bei der Standortsuche je Struktur
+  strict_biomes: true       # true = Struktur entsteht NUR im passenden Biom (sonst gar nicht); false = notfalls bester Platz
   announce_to_ops: true     # Ops bekommen eine Nachricht, wenn eine Struktur fertig ist
 
 # Einzelne Strukturen ein-/ausschalten
 structures:
-  frost_scythe:      { enabled: true }   # Frostfeste (Bergfestung, Schnee/Eis)
-  dragons_crossbow:  { enabled: true }   # Drachenvulkan
-  poseidons_trident: { enabled: true }   # Versunkene Akropolis (Meer)
+  frost_scythe:      { enabled: true }   # Frostfeste (Bergfestung) - jedes kalte/verschneite Biom, am liebsten Verschneite Taiga
+  dragons_crossbow:  { enabled: true }   # Drachenvulkan - nur Pilzinsel
+  poseidons_trident: { enabled: true }   # Versunkene Akropolis - nur Ozean
   shadow_blade:                          # Verschlungene Stadt (Uralte Stadt unter der Erde)
     enabled: true
-    warden_shriekers: true               # true = Sculk-Kreischer koennen den Waechter rufen
-  blood_moon_katana: { enabled: true }   # Kirschbluetenschrein
-  thunder_hammer:    { enabled: true }   # Gewitterkammer
-  chronos_zepter:    { enabled: true }   # Observatorium der Zeit (Wueste)
-  bergspalter:       { enabled: true }   # Gespaltener Berg (Zwergenschmiede)
+    warden_shriekers: true               # true = Sculk-Kreischer koennen den Waechter rufen (27 Beutetruhen wie in einer echten Uralten Stadt)
+  blood_moon_katana: { enabled: true }   # Kirschbluetenschrein - nur Kirschhain
+  thunder_hammer:    { enabled: true }   # Heiligtum des Zeus - nur Mesa (Badlands)
+  chronos_zepter:    { enabled: true }   # Observatorium der Zeit - nur Wueste
+  bergspalter:       { enabled: true }   # Gespaltener Berg (Zwergenschmiede) - nur Taiga

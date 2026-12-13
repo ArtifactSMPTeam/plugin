@@ -8,7 +8,8 @@ from lib import Vol, AIR, stair, slab, underpin
 from parts import tube, round_tower, square_tower, wall_seg, gable_roof, gothic_window, table, chairs_along, rubble_pile
 
 META = dict(id="frost_scythe", name="Frostfeste", anchor="surface", ground=12, blend=0,
-            biomes=["snowy_slopes", "frozen_peaks", "jagged_peaks", "ice_spikes", "snowy_plains", "grove", "snowy_taiga"],
+            biomes=["snowy_taiga:1.0", "snowy_plains:0.85", "ice_spikes:0.85", "snowy_slopes:0.8", "grove:0.8", "frozen_peaks:0.75",
+                    "jagged_peaks:0.75", "snowy_beach:0.6", "frozen_river:0.5"], min_biome_score=0.5,
             weapon="Frostsense")
 
 STONE_GRAD = ["cobbled_deepslate", "deepslate_bricks", "tuff_bricks", "cracked_stone_bricks", "stone_bricks",

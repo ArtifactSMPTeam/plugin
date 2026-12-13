@@ -125,7 +125,8 @@ public final class StructuresPlugin extends JavaPlugin implements TabExecutor {
             StructureDef d = defs.get(id);
             Planner.Choice c = planner.choose(w, d, sites.values());
             if (c == null) {
-                msg(who, ChatColor.RED + d.name + ": kein Platz im erlaubten Bereich gefunden.");
+                msg(who, ChatColor.RED + d.name + ": kein passendes Biom (" + String.join(", ", d.biomes) + ") im erlaubten Bereich gefunden - wird nicht gebaut."
+                        + " (Bereich in der config vergroessern, oder von Hand: /astructure place " + d.id + " <x> <z>)");
                 continue;
             }
             Site s = new Site(id);
@@ -252,7 +253,19 @@ public final class StructuresPlugin extends JavaPlugin implements TabExecutor {
                     int[] e = d.extent();
                     int ox = s.x - d.sizeX / 2, oz = s.z - d.sizeZ / 2;
                     boolean inArea = new Planner(this).inArea(ox + e[0], oz + e[1], ox + e[2], oz + e[3]);
-                    sender.sendMessage("CHECK " + d.id + " gold=" + gold + " sky=" + sky + " area=" + (s.score < 0 ? "manual" : inArea) + " at " + s.goldX + " " + s.goldY + " " + s.goldZ);
+                    int lootOk = 0;
+                    String firstLoot = "";
+                    for (Object o : d.loot) {
+                        if (!(o instanceof List<?> l) || l.size() < 4) continue;
+                        int lx = ox + ((Number) l.get(0)).intValue(), ly = j0(s, d) + ((Number) l.get(1)).intValue(), lz = oz + ((Number) l.get(2)).intValue();
+                        org.bukkit.block.BlockState st = sw.getBlockAt(lx, ly, lz).getState();
+                        if (st instanceof org.bukkit.loot.Lootable lt && lt.getLootTable() != null) {
+                            lootOk++;
+                            if (firstLoot.isEmpty() && String.valueOf(l.get(3)).endsWith("ancient_city")) firstLoot = " chest " + lx + " " + ly + " " + lz;
+                        }
+                    }
+                    sender.sendMessage("CHECK " + d.id + " gold=" + gold + " sky=" + sky + " area=" + (s.score < 0 ? "manual" : inArea)
+                            + " loot=" + lootOk + "/" + d.loot.size() + firstLoot + " at " + s.goldX + " " + s.goldY + " " + s.goldZ);
                 }
                 sender.sendMessage("CHECK invalid_states=" + invalidStates);
             }
@@ -264,6 +277,12 @@ public final class StructuresPlugin extends JavaPlugin implements TabExecutor {
             default -> sender.sendMessage(ChatColor.GRAY + "/astructure list | status | plan | build [id|all] [force] | place <id> [x z] | relocate <id> | tp <id> | check [id] | reload");
         }
         return true;
+    }
+
+    /** Welt-y der untersten Schicht des Hauptteils (nur fuer absolute Strukturen bekannt, sonst ueber den Goldblock). */
+    private static int j0(Site s, StructureDef d) {
+        if ("absolute".equals(d.anchor)) return d.absY;
+        return s.lootY0;
     }
 
     @Override

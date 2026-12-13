@@ -10,7 +10,7 @@ from parts import round_tower
 
 S = 44   # Schicht der Wasseroberflaeche (Welt-y = Meeresspiegel - 1)
 META = dict(id="poseidons_trident", name="Versunkene Akropolis", anchor="sea", ground=S, blend=0, sea_level_layer=S + 1,
-            biomes=["warm_ocean", "lukewarm_ocean", "deep_lukewarm_ocean", "ocean", "deep_ocean", "cold_ocean", "deep_cold_ocean"],
+            biomes=["warm_ocean", "lukewarm_ocean", "deep_lukewarm_ocean", "ocean", "deep_ocean", "cold_ocean", "deep_cold_ocean"], min_biome_score=0.9,
             weapon="Poseidons Dreizack")
 
 BASE = [("prismarine_bricks", 4), ("dark_prismarine", 2), ("prismarine", 3)]

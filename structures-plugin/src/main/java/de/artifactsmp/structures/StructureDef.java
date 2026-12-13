@@ -12,6 +12,8 @@ final class StructureDef {
     final int ground, absY, blend, seaLayer;
     final int sizeX, sizeY, sizeZ;
     final List<String> biomes;
+    final double minBiomeScore;
+    final List<?> loot;
     final List<Piece> pieces = new ArrayList<>();
     final Map<?, ?> sinkhole;
 
@@ -34,6 +36,8 @@ final class StructureDef {
         List<Integer> size = s.getIntegerList("size");
         this.sizeX = size.get(0); this.sizeY = size.get(1); this.sizeZ = size.get(2);
         this.biomes = s.getStringList("biomes");
+        this.minBiomeScore = s.getDouble("min_biome_score", 0.5);
+        this.loot = s.getList("loot", List.of());
         ConfigurationSection sh = s.getConfigurationSection("sinkhole");
         this.sinkhole = sh == null ? null : sh.getValues(false);
         for (Map<?, ?> m : s.getMapList("pieces")) {

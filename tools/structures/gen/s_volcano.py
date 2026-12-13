@@ -8,8 +8,7 @@ from lib import Vol, AIR, VOID, stair, slab, underpin
 from parts import round_tower, rubble_pile
 
 META = dict(id="dragons_crossbow", name="Drachenvulkan", anchor="surface", ground=10, blend=0,
-            biomes=["badlands", "eroded_badlands", "wooded_badlands", "savanna", "savanna_plateau", "windswept_savanna",
-                    "stony_shore", "windswept_gravelly_hills", "plains"],
+            biomes=["mushroom_fields"], min_biome_score=0.2,
             weapon="Dragons Crossbow")
 
 

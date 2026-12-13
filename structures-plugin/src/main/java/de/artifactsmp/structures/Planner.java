@@ -40,8 +40,16 @@ final class Planner {
         Area a = plugin.area();
         int[] ext = def.extent();
         int halfW = (ext[2] - ext[0]) / 2 + def.blend + 4, halfL = (ext[3] - ext[1]) / 2 + def.blend + 4;
-        Set<String> wanted = new HashSet<>();
-        for (String b : def.biomes) wanted.add(b.toLowerCase(Locale.ROOT).replace("minecraft:", ""));
+        // Biome mit Gewicht ("snowy_taiga:1.0"): bevorzugte Biome zaehlen mehr
+        java.util.Map<String, Double> wanted = new java.util.HashMap<>();
+        for (String b : def.biomes) {
+            String n = b.toLowerCase(Locale.ROOT).replace("minecraft:", "");
+            double w = 1.0;
+            int c = n.indexOf(':');
+            if (c > 0) { w = Double.parseDouble(n.substring(c + 1)); n = n.substring(0, c); }
+            wanted.put(n, w);
+        }
+        boolean strict = plugin.getConfig().getBoolean("generation.strict_biomes", true);
         boolean ocean = "sea".equals(def.anchor);
         BiomeProvider bp = null;
         try {
@@ -51,7 +59,7 @@ final class Planner {
         }
         Random rnd = new Random(world.getSeed() ^ def.id.hashCode() * 0x9E3779B97F4A7C15L);
         Choice best = null;
-        int tries = plugin.getConfig().getInt("generation.search_tries", 5000);
+        int tries = plugin.getConfig().getInt("generation.search_tries", 40000);
         for (int i = 0; i < tries; i++) {
             int x = (int) (a.cx + (rnd.nextDouble() - 0.5) * a.max);
             int z = (int) (a.cz + (rnd.nextDouble() - 0.5) * a.max);
@@ -63,7 +71,15 @@ final class Planner {
                 if (Math.hypot(o.x - x, o.z - z) < need) { tooClose = true; break; }
             }
             if (tooClose) continue;
-            double score = bp == null ? 0 : score(world, bp, x, z, halfW, halfL, wanted, ocean);
+            double score;
+            if (bp == null) score = 0;
+            else {
+                // schneller Vorab-Test: liegt die Mitte im richtigen Biom?
+                String key = bp.getBiome(world, x, ocean ? world.getSeaLevel() - 4 : world.getSeaLevel() + 8, z).getKey().getKey();
+                if (!wanted.containsKey(key)) { if (strict) continue; score = 0; }
+                else score = score(world, bp, x, z, halfW, halfL, wanted, ocean);
+            }
+            if (strict && score < def.minBiomeScore) continue;
             if (best == null || score > best.score) {
                 best = new Choice();
                 best.x = x; best.z = z; best.score = score;
@@ -73,8 +89,9 @@ final class Planner {
         return best;
     }
 
-    private double score(World world, BiomeProvider bp, int x, int z, int hw, int hl, Set<String> wanted, boolean ocean) {
-        int good = 0, n = 0;
+    private double score(World world, BiomeProvider bp, int x, int z, int hw, int hl, java.util.Map<String, Double> wanted, boolean ocean) {
+        double good = 0;
+        int n = 0;
         int y = ocean ? world.getSeaLevel() - 4 : world.getSeaLevel() + 8;
         boolean centerOk = false;
         for (int ix = -2; ix <= 2; ix++) {
@@ -82,9 +99,9 @@ final class Planner {
                 int sx = x + ix * hw / 2, sz = z + iz * hl / 2;
                 Biome b = bp.getBiome(world, sx, y, sz);
                 String key = b.getKey().getKey();
-                boolean ok = wanted.contains(key);
-                if (!ocean && (key.contains("ocean") || key.contains("river"))) ok = false;
-                if (ok) good++;
+                boolean ok = wanted.containsKey(key);
+                if (!ocean && (key.contains("ocean") || key.equals("river"))) ok = false;
+                if (ok) good += wanted.get(key);
                 if (ix == 0 && iz == 0) centerOk = ok;
                 n++;
             }

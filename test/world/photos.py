@@ -38,12 +38,6 @@ def wait_log(pattern, timeout, start=0):
     return None
 
 
-def console(cmd):
-    with open(os.path.join(SRV, "console.in"), "w") as f:
-        f.write(cmd + "\n")
-    time.sleep(0.4)
-
-
 def shot(name, wait=30):
     time.sleep(wait)
     path = os.path.join(OUT, name + ".png")
@@ -63,20 +57,78 @@ def tp(cam, target):
     console(f"tp {NAME} {cam[0]:.1f} {cam[1]:.1f} {cam[2]:.1f} {yaw:.1f} {pitch:.1f}")
 
 
-# ---------------------------------------------------------------------- 1) Server + Strukturen
-if not wait_log(r"Done \(", 900):
-    say("FEHLER: Server startet nicht"); sys.exit(1)
-console("worldborder set 4000")
+# ---------------------------------------------------------------------- 1) Seed suchen, Server, Strukturen
+SEED0 = int(sys.argv[4]) if len(sys.argv) > 4 else 20261213
+server = None
+
+
+def console(cmd):
+    server.stdin.write((cmd + "\n").encode())
+    server.stdin.flush()
+    time.sleep(0.4)
+
+
+def start_server(seed):
+    global server
+    props = open(os.path.join(SRV, "server.properties")).read()
+    props = re.sub(r"level-seed=.*", f"level-seed={seed}", props)
+    open(os.path.join(SRV, "server.properties"), "w").write(props)
+    server = subprocess.Popen(["java", "-Xmx5G", "-jar", "purpur.jar", "--nogui"], cwd=SRV, stdin=subprocess.PIPE,
+                              stdout=open(LOG, "w"), stderr=subprocess.STDOUT)
+
+
+def stop_server():
+    console("stop")
+    try:
+        server.wait(120)
+    except subprocess.TimeoutExpired:
+        server.kill()
+
+
+import random as _r  # noqa: E402
+cands = [SEED0] + [_r.Random(SEED0 + i).randrange(1, 2 ** 40) for i in range(1, 14)]
+found = None
+for seed in cands:
+    for d in ("world", "world_nether", "world_the_end"):
+        subprocess.run(["rm", "-rf", os.path.join(SRV, d)])
+    try:
+        os.remove(os.path.join(SRV, "plugins", "ArtifactSMP-Structures", "sites.yml"))
+    except FileNotFoundError:
+        pass
+    start_server(seed)
+    if not wait_log(r"Done \(", 900):
+        say("FEHLER: Server startet nicht"); sys.exit(1)
+    console("worldborder set 4000")
+    n0 = len(log_text())
+    console("astructure plan")
+    end = time.time() + 300
+    while time.time() < end:
+        t = log_text()[n0:]
+        if len(re.findall(r"geplant bei|kein passendes Biom", t)) >= 8:
+            break
+        time.sleep(3)
+    t = log_text()[n0:]
+    planned = len(re.findall(r"geplant bei", t))
+    missing = re.findall(r"\] (.*?): kein passendes Biom", t)
+    say(f"Seed {seed}: {planned}/8 Biome gefunden" + (f" (fehlt: {', '.join(missing)})" if missing else ""))
+    if planned == 8:
+        found = seed
+        break
+    stop_server()
+if not found:
+    say("Kein Seed mit allen 8 Biomen gefunden - baue mit dem letzten Seed nur die gefundenen.")
+say(f"Benutzter Seed: {found or seed}")
 t0 = time.time()
-m = wait_log(r"Alle Strukturen fertig", 40 * 60)
+n0 = len(log_text())
+console("astructure build all")
+m = wait_log(r"Alle Strukturen fertig", 40 * 60, n0)
 say(f"Strukturen fertig nach {int(time.time() - t0)} s" if m else "FEHLER: Strukturen nicht fertig (Timeout)")
-for line in re.findall(r".*ArtifactSMP-Structures\].*(?:geplant bei|fertig gebaut|Strukturbereich|WARN|Fehler).*", log_text()):
+for line in re.findall(r".*ArtifactSMP-Structures\].*(?:geplant bei|fertig gebaut|Strukturbereich|kein passendes|Beutetruhen|WARN|Fehler).*", log_text()):
     say(line.split("]: ", 1)[-1])
 n0 = len(log_text())
 console("astructure check")
 time.sleep(3)
-checks = re.findall(r"CHECK .*", log_text()[n0:])
-for c in checks:
+for c in re.findall(r"CHECK .*", log_text()[n0:]):
     say(c)
 
 import yaml  # noqa: E402  (pyyaml)
@@ -104,7 +156,7 @@ joined = wait_log(NAME + r" joined the game", 20 * 60, n0)
 if not joined:
     shot("00_kein_beitritt", 0)
     say("FEHLER: Client ist nicht beigetreten (siehe client.log)")
-    client.kill(); xvfb.kill()
+    client.kill(); xvfb.kill(); stop_server()
     open(os.path.join(OUT, "bericht.txt"), "w").write("\n".join(report) + "\n")
     sys.exit(1)
 say("Client ist beigetreten")
@@ -152,5 +204,6 @@ for i, sid in enumerate(ORDER, 1):
     shot(tag + "_c_altarplatz", 30)
 
 client.kill(); xvfb.kill()
-open(os.path.join(OUT, "bericht.txt"), "w").write("\n".join(report) + "\n")
+stop_server()
 say("fertig")
+open(os.path.join(OUT, "bericht.txt"), "w").write("\n".join(report) + "\n")

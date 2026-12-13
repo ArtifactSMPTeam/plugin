@@ -34,6 +34,7 @@ class Vol:
         self.idx = {p: i for i, p in enumerate(self.pal)}
         self.rng = np.random.default_rng(seed)
         self.X, self.Y, self.Z = np.ogrid[0:W, 0:H, 0:L]
+        self.allow = set()      # ausdruecklich erlaubte Bloecke (z.B. Beutetruhen in der Uralten Stadt)
 
     # ---------------------------------------------------------------- Paletten
     def b(self, name):
@@ -255,7 +256,7 @@ class Vol:
                 if bad.any():
                     self.a[bad] = self.b(GRAVITY.get(short, "stone"))
             for f in FORBIDDEN:
-                if f in short and (self.a == i).any():
+                if f in short and short not in self.allow and (self.a == i).any():
                     raise ValueError(f"verbotener Block: {p}")
         gold = int((self.a == self.idx.get("minecraft:gold_block", -1)).sum()) if "minecraft:gold_block" in self.idx else 0
         return gold

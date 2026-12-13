@@ -9,7 +9,7 @@ from lib import Vol, AIR, VOID, stair, slab, underpin
 from parts import gothic_window
 
 META = dict(id="chronos_zepter", name="Observatorium der Zeit", anchor="surface", ground=8, blend=12,
-            biomes=["desert", "badlands", "savanna", "eroded_badlands"],
+            biomes=["desert"], min_biome_score=0.6,
             weapon="Chronos Zepter")
 
 SAND = [("sandstone", 4), ("cut_sandstone", 3), ("smooth_sandstone", 2), ("chiseled_sandstone", 1)]

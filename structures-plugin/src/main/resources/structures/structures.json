@@ -6,14 +6,17 @@
   "ground": 12,
   "blend": 0,
   "biomes": [
-   "snowy_slopes",
-   "frozen_peaks",
-   "jagged_peaks",
-   "ice_spikes",
-   "snowy_plains",
-   "grove",
-   "snowy_taiga"
+   "snowy_taiga:1.0",
+   "snowy_plains:0.85",
+   "ice_spikes:0.85",
+   "snowy_slopes:0.8",
+   "grove:0.8",
+   "frozen_peaks:0.75",
+   "jagged_peaks:0.75",
+   "snowy_beach:0.6",
+   "frozen_river:0.5"
   ],
+  "min_biome_score": 0.5,
   "weapon": "Frostsense",
   "size": [
    180,
@@ -35,16 +38,9 @@
   "ground": 10,
   "blend": 0,
   "biomes": [
-   "badlands",
-   "eroded_badlands",
-   "wooded_badlands",
-   "savanna",
-   "savanna_plateau",
-   "windswept_savanna",
-   "stony_shore",
-   "windswept_gravelly_hills",
-   "plains"
+   "mushroom_fields"
   ],
+  "min_biome_score": 0.2,
   "weapon": "Dragons Crossbow",
   "size": [
    176,
@@ -75,6 +71,7 @@
    "cold_ocean",
    "deep_cold_ocean"
   ],
+  "min_biome_score": 0.9,
   "weapon": "Poseidons Dreizack",
   "size": [
    160,
@@ -110,6 +107,171 @@
    "flower_forest"
   ],
   "weapon": "Shadow Blade",
+  "min_biome_score": 0.5,
+  "loot": [
+   [
+    19,
+    9,
+    62,
+    "minecraft:chests/ancient_city"
+   ],
+   [
+    32,
+    9,
+    131,
+    "minecraft:chests/ancient_city"
+   ],
+   [
+    34,
+    9,
+    119,
+    "minecraft:chests/ancient_city"
+   ],
+   [
+    58,
+    7,
+    134,
+    "minecraft:chests/ancient_city"
+   ],
+   [
+    59,
+    7,
+    103,
+    "minecraft:chests/ancient_city"
+   ],
+   [
+    66,
+    9,
+    151,
+    "minecraft:chests/ancient_city"
+   ],
+   [
+    69,
+    7,
+    54,
+    "minecraft:chests/ancient_city"
+   ],
+   [
+    95,
+    9,
+    151,
+    "minecraft:chests/ancient_city"
+   ],
+   [
+    97,
+    7,
+    55,
+    "minecraft:chests/ancient_city"
+   ],
+   [
+    98,
+    9,
+    30,
+    "minecraft:chests/ancient_city"
+   ],
+   [
+    112,
+    9,
+    35,
+    "minecraft:chests/ancient_city"
+   ],
+   [
+    112,
+    9,
+    149,
+    "minecraft:chests/ancient_city"
+   ],
+   [
+    113,
+    7,
+    109,
+    "minecraft:chests/ancient_city"
+   ],
+   [
+    128,
+    9,
+    53,
+    "minecraft:chests/ancient_city"
+   ],
+   [
+    134,
+    9,
+    118,
+    "minecraft:chests/ancient_city"
+   ],
+   [
+    135,
+    9,
+    131,
+    "minecraft:chests/ancient_city"
+   ],
+   [
+    140,
+    9,
+    72,
+    "minecraft:chests/ancient_city"
+   ],
+   [
+    142,
+    9,
+    104,
+    "minecraft:chests/ancient_city"
+   ],
+   [
+    68,
+    7,
+    73,
+    "minecraft:chests/ancient_city"
+   ],
+   [
+    102,
+    7,
+    73,
+    "minecraft:chests/ancient_city"
+   ],
+   [
+    66,
+    7,
+    61,
+    "minecraft:chests/ancient_city"
+   ],
+   [
+    104,
+    7,
+    61,
+    "minecraft:chests/ancient_city"
+   ],
+   [
+    115,
+    7,
+    58,
+    "minecraft:chests/ancient_city_ice_box"
+   ],
+   [
+    33,
+    21,
+    33,
+    "minecraft:chests/ancient_city"
+   ],
+   [
+    33,
+    21,
+    141,
+    "minecraft:chests/ancient_city"
+   ],
+   [
+    141,
+    21,
+    33,
+    "minecraft:chests/ancient_city"
+   ],
+   [
+    141,
+    21,
+    141,
+    "minecraft:chests/ancient_city"
+   ]
+  ],
   "sinkhole": {
    "x": 85,
    "z": 99,
@@ -196,13 +358,9 @@
   "ground": 6,
   "blend": 14,
   "biomes": [
-   "cherry_grove",
-   "meadow",
-   "flower_forest",
-   "birch_forest",
-   "forest",
-   "plains"
+   "cherry_grove"
   ],
+  "min_biome_score": 0.4,
   "weapon": "Blood Moon Katana",
   "size": [
    116,
@@ -219,24 +377,20 @@
  },
  "thunder_hammer": {
   "id": "thunder_hammer",
-  "name": "Gewitterkammer",
+  "name": "Heiligtum des Zeus",
   "anchor": "surface",
   "ground": 4,
-  "blend": 10,
+  "blend": 12,
   "biomes": [
-   "plains",
-   "sunflower_plains",
-   "meadow",
-   "savanna",
-   "windswept_hills",
-   "forest",
-   "taiga",
-   "snowy_plains"
+   "badlands",
+   "eroded_badlands",
+   "wooded_badlands"
   ],
+  "min_biome_score": 0.5,
   "weapon": "Donnerhammer",
   "size": [
    50,
-   50,
+   52,
    50
   ],
   "pieces": [
@@ -254,11 +408,9 @@
   "ground": 8,
   "blend": 12,
   "biomes": [
-   "desert",
-   "badlands",
-   "savanna",
-   "eroded_badlands"
+   "desert"
   ],
+  "min_biome_score": 0.6,
   "weapon": "Chronos Zepter",
   "size": [
    118,
@@ -280,15 +432,11 @@
   "ground": 10,
   "blend": 0,
   "biomes": [
-   "windswept_hills",
-   "windswept_gravelly_hills",
-   "windswept_forest",
-   "stony_peaks",
-   "meadow",
-   "grove",
    "taiga",
-   "old_growth_pine_taiga"
+   "old_growth_pine_taiga",
+   "old_growth_spruce_taiga"
   ],
+  "min_biome_score": 0.5,
   "weapon": "Bergspalter",
   "size": [
    156,

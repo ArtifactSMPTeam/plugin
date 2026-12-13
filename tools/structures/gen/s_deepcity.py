@@ -16,7 +16,7 @@ TOWER_R = 6
 META = dict(id="shadow_blade", name="Verschlungene Stadt", anchor="absolute", y=CITY_Y, blend=0,
             biomes=["dark_forest", "old_growth_spruce_taiga", "old_growth_pine_taiga", "taiga", "forest", "plains",
                     "birch_forest", "meadow", "savanna", "snowy_plains", "swamp", "flower_forest"],
-            weapon="Shadow Blade")
+            weapon="Shadow Blade", min_biome_score=0.5)
 
 DEEP = [("deepslate_bricks", 5), ("cracked_deepslate_bricks", 2), ("deepslate_tiles", 2), ("cracked_deepslate_tiles", 1), ("polished_deepslate", 1)]
 
@@ -62,9 +62,12 @@ def house(v, x0, z0, w, d, l0, rng, ruined=False):
     v.set(mx, l0 + hgt - 1, z0 + d // 2, "soul_lantern[hanging=true,waterlogged=false]")
     v.set(x0 + 1, l0 + 2, z0 + 1, "candle[candles=4,lit=true,waterlogged=false]")
     v.set(x0 + w - 2, l0 + 1, z0 + d - 2, "barrel[facing=up,open=false]")
+    want_chest = rng.random() < 0.55      # Beutetruhe an der Rueckwand (nach dem Verfall setzen)
     v.set(x0 + w - 2, l0 + 2, z0 + d - 2, "candle[candles=2,lit=true,waterlogged=false]")
     if ruined:
         v.ruin(x0 + w / 2, l0 + hgt, z0 + d / 2, max(w, d) * 0.45, seed=int(x0 * 7 + z0), rubble=0.3, floor_y=l0)
+    if want_chest and v.is_solid(x0 + 1, l0, z0 + d - 2):
+        v.set(x0 + 1, l0 + 1, z0 + d - 2, "chest[facing=east,type=single,waterlogged=false]")
 
 
 def build():
@@ -144,6 +147,7 @@ def build():
 
     # ------------------------------------------------------------------ Haeuser
     occupied = np.zeros((W, L), bool)
+    occupied[C + 23:C + 38, C - 37:C - 22] = True      # Platz fuer die Eiskammer
     def blocked(x0, z0, w, dd):
         if x0 < 4 or z0 < 4 or x0 + w >= W - 4 or z0 + dd >= L - 4:
             return True
@@ -231,6 +235,26 @@ def build():
         if cave[x, z] and not occupied[max(0, x - 3):x + 3, max(0, z - 3):z + 3].any() and math.hypot(x - GX, z - GZ) > 20 and abs(x - C) > 6 and abs(z - C) > 6:
             v.fill(v.cyl(x, z, 1.6, F + 1, ceil_i[x, z]), [("deepslate", 3), ("cobbled_deepslate", 1), ("tuff", 1)])
 
+    # ------------------------------------------------------------------ Beutetruhen an besonderen Orten
+    for (x, z, f) in ((C - 17, PZ + 6, "south"), (C + 17, PZ + 6, "south"), (C - 19, PZ - 6, "north"), (C + 19, PZ - 6, "north")):
+        v.set(x, F + 1, z, f"chest[facing={f},type=single,waterlogged=false]")
+    for (tx, tz) in TOWERS:            # in jedem Turm auf Wehrgang-Hoehe
+        v.set(tx + 2, WL + 1, tz + 2, "chest[facing=west,type=single,waterlogged=false]")
+    # Eiskammer (wie das "ice box" der echten Uralten Stadt): Packeis, Schnee, Kuehltruhe
+    IX, IZ = C + 30, C - 30
+    v.box(IX - 5, F, IZ - 5, IX + 5, F + 7, IZ + 5, DEEP)
+    v.box(IX - 4, F + 1, IZ - 4, IX + 4, F + 6, IZ + 4, "air")
+    v.box(IX - 4, F, IZ - 4, IX + 4, F, IZ + 4, "packed_ice")
+    v.box(IX - 4, F + 1, IZ - 4, IX - 4, F + 3, IZ + 4, "packed_ice")
+    v.box(IX - 4, F + 1, IZ + 4, IX + 4, F + 3, IZ + 4, "packed_ice")
+    for (x, z) in ((IX - 2, IZ + 2), (IX + 2, IZ - 1), (IX, IZ + 3), (IX - 3, IZ - 2)):
+        v.set(x, F + 1, z, "snow[layers=2]")
+    v.set(IX - 3, F + 1, IZ + 3, "blue_ice"); v.set(IX + 3, F + 1, IZ + 3, "blue_ice")
+    v.set(IX, F + 1, IZ + 3, "chest[facing=north,type=single,waterlogged=false]")
+    ICEBOX = (IX, F + 1, IZ + 3)
+    v.box(IX - 1, F + 1, IZ - 5, IX + 1, F + 4, IZ - 5, "air")
+    v.set(IX, F + 5, IZ, "soul_lantern[hanging=true,waterlogged=false]")
+
     # ------------------------------------------------------------------ Turmspitze fuer die Oberflaeche (eigenes Teil)
     TW = 2 * (TOWER_R + 9) + 1; TH = 30; TG = 4
     t = Vol(TW, TH, TW, seed=42)
@@ -257,6 +281,13 @@ def build():
     for i, (tx, tz) in enumerate(TOWERS):
         v_pieces.append(dict(dx=tx - tc, dz=tz - tc, anchor="surface", ground=TG, blend=0,
                              shaft=dict(x=tc, z=tc, r=TOWER_R, to_y=CITY_Y + H - 1, step=STEP)))
-    meta = dict(META, gold=(GX, F + 2, GZ), sinkhole=dict(x=GX, z=GZ, r=SH_R, from_y=CITY_Y + H - 1),
+    v.allow.add("chest")
+    loot = []
+    for i, p in enumerate(v.pal):
+        if p.startswith("minecraft:chest["):
+            for (x, y, z) in np.argwhere(v.a == i):
+                tbl = "minecraft:chests/ancient_city_ice_box" if (x, y, z) == ICEBOX else "minecraft:chests/ancient_city"
+                loot.append([int(x), int(y), int(z), tbl])
+    meta = dict(META, gold=(GX, F + 2, GZ), loot=loot, sinkhole=dict(x=GX, z=GZ, r=SH_R, from_y=CITY_Y + H - 1),
                 extra_pieces=[("shadow_blade_tower", t, p) for p in v_pieces])
     return v, meta

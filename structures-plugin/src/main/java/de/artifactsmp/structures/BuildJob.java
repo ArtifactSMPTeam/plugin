@@ -111,6 +111,7 @@ final class BuildJob {
     // ------------------------------------------------------------------ Planung
     private void plan() {
         int ox = originX(), oz = originZ();
+        boolean first = true;
         for (StructureDef.Piece p : def.pieces) {
             Schem s = p.schem;
             int px = ox + p.dx, pz = oz + p.dz;
@@ -128,6 +129,11 @@ final class BuildJob {
             if ("surface".equals(p.anchor)) tasks.add(clearPlantsTask(s, px, fy0, pz, p.ground));
             tasks.add(placeTask(s, px, fy0, pz, "sea".equals(p.anchor) ? p.ground : Integer.MIN_VALUE));
             if (p.shaft != null) tasks.add(shaftTask(p, px, fy0, pz));
+            if (first) {
+                site.lootY0 = fy0;
+                if (!def.loot.isEmpty()) tasks.add(lootTask(px, fy0, pz));
+            }
+            first = false;
         }
         if (def.sinkhole != null) tasks.add(sinkholeTask());
         tasks.add(skyTask());
@@ -416,6 +422,29 @@ final class BuildJob {
                 }
                 return true;
             }
+        };
+    }
+
+    // ------------------------------------------------------------------ Beutetruhen mit Vanilla-Beutetabellen fuellen (Inhalt entsteht beim ersten Oeffnen)
+    private Task lootTask(int px, int y0, int pz) {
+        return deadline -> {
+            int ok = 0;
+            for (Object o : def.loot) {
+                if (!(o instanceof List<?> l) || l.size() < 4) continue;
+                int x = px + ((Number) l.get(0)).intValue(), y = y0 + ((Number) l.get(1)).intValue(), z = pz + ((Number) l.get(2)).intValue();
+                String key = String.valueOf(l.get(3));
+                org.bukkit.loot.LootTable table = org.bukkit.Bukkit.getLootTable(org.bukkit.NamespacedKey.fromString(key));
+                org.bukkit.block.BlockState st = world.getBlockAt(x, y, z).getState();
+                if (table != null && st instanceof org.bukkit.loot.Lootable lt) {
+                    lt.setLootTable(table, rnd.nextLong());
+                    st.update(true, false);
+                    ok++;
+                } else {
+                    plugin.getLogger().warning(def.name + ": Beutetruhe bei " + x + " " + y + " " + z + " nicht gesetzt (" + key + ")");
+                }
+            }
+            plugin.getLogger().info(def.name + ": " + ok + " Beutetruhen gefuellt.");
+            return true;
         };
     }
 

@@ -1,227 +1,224 @@
-"""Gewitterkammer (Donnerhammer), Neubau: achteckige Pruefungskammer aus Tuff und Kupfer (50x50).
-Erhoehter Sockel mit Freitreppen, Aussenmauer mit Strebepfeilern und Spitzbogenfenstern, ueberdachter Umgang
-mit Arkaden, vier Spulentuerme mit Kupferringen, die mit Blitzableiter-Kabeln verbunden sind, und in der Mitte
-eine offene Arena mit sechs Tesla-Saeulen. Der Goldblock liegt auf dem Kupferpodest unter freiem Himmel.
-Kupfer altert von unten (oxidiert, gruen) nach oben (frisch, orange)."""
+"""Heiligtum des Zeus (Donnerhammer): antiker griechischer Tempel in der Mesa, ohne Berg, flach im Gelaende.
+Dreistufiger Unterbau, Saeulenumgang aus Marmorsaeulen, bemalter Fries (Triglyphen/Metopen), Ziegeldach mit
+Giebelfeldern und Blitz-Relief, Cella mit thronender Zeus-Statue. Davor - wie in der Antike - der Brandopferaltar
+unter freiem Himmel mit dem Goldblock. Daneben ein riesiger Blitz, der in den Boden eingeschlagen ist,
+eine Saeulenhalle (Stoa), umgestuerzte Saeulen und ein Adler auf einer Saeule."""
 import math
 
 import numpy as np
 
 from lib import Vol, AIR, VOID, stair, slab
 
-META = dict(id="thunder_hammer", name="Gewitterkammer", anchor="surface", ground=4, blend=10,
-            biomes=["plains", "sunflower_plains", "meadow", "savanna", "windswept_hills", "forest", "taiga", "snowy_plains"],
+META = dict(id="thunder_hammer", name="Heiligtum des Zeus", anchor="surface", ground=4, blend=12,
+            biomes=["badlands", "eroded_badlands", "wooded_badlands"], min_biome_score=0.5,
             weapon="Donnerhammer")
 
-TUFF = [("tuff_bricks", 7), ("polished_tuff", 2), ("tuff", 1)]
-CU_AGE = ["waxed_oxidized", "waxed_weathered", "waxed_exposed", "waxed"]
-BULB = "waxed_copper_bulb[lit=true,powered=false]"
-ROD = "lightning_rod[facing=up,powered=false,waterlogged=false]"
+PAVE = [("cut_red_sandstone", 4), ("smooth_red_sandstone", 3), ("red_sandstone", 2), ("orange_terracotta", 1), ("terracotta", 1)]
+BOLT = [("yellow_concrete", 3), ("ochre_froglight[axis=y]", 2)]
 
 
-def cu(kind, y, y0=4, y1=36):
-    """Kupferblock mit Alterung nach Hoehe. kind: 'cut_copper' | 'copper_grate' | 'copper_block' ..."""
-    t = min(3, max(0, int((y - y0) / max(1, (y1 - y0)) * 4)))
-    pre = CU_AGE[t]
-    if kind == "copper_block":
-        return {"waxed_oxidized": "waxed_oxidized_copper", "waxed_weathered": "waxed_weathered_copper",
-                "waxed_exposed": "waxed_exposed_copper", "waxed": "waxed_copper_block"}[pre]
-    return pre + "_" + kind
+def column(v, x, z, y0, h, broken_at=None):
+    v.set(x, y0, z, "chiseled_quartz_block")
+    top = y0 + h - 1
+    for y in range(y0 + 1, top):
+        if broken_at is not None and y >= broken_at:
+            return
+        v.set(x, y, z, "quartz_pillar[axis=y]")
+    if broken_at is None:
+        v.set(x, top, z, "chiseled_quartz_block")
 
 
-def rod_line(v, p0, p1):
-    """Kabel aus liegenden Blitzableitern zwischen zwei Punkten (leicht durchhaengend)."""
-    p0, p1 = np.array(p0, float), np.array(p1, float)
-    n = int(np.linalg.norm(p1 - p0) * 1.5) + 1
-    d = p1 - p0
-    face = ("east" if abs(d[0]) >= abs(d[2]) else "south")
-    for t in np.linspace(0, 1, n):
-        p = p0 + d * t
-        p[1] -= math.sin(math.pi * t) * 2.2
-        x, y, z = (int(round(c)) for c in p)
-        if v.a[x, y, z] <= AIR:
-            v.set(x, y, z, f"lightning_rod[facing={face},powered=false,waterlogged=false]")
+def bolt(v, pts, r=1.0):
+    for a, b in zip(pts, pts[1:]):
+        v.line(a, b, r, BOLT)
 
 
 def build():
-    W = L = 50; H = 50; g = 4
-    v = Vol(W, H, L, seed=62)
-    C = 24.5
-    rng = np.random.default_rng(6)
-    X = v.X - C; Z = v.Z - C
-    OCT = np.maximum(np.maximum(np.abs(X), np.abs(Z)), (np.abs(X) + np.abs(Z)) * 0.7071)
-    R2 = np.sqrt(X ** 2 + Z ** 2)
-    F = g + 2                       # Laufebene oben auf dem Sockel
+    W = L = 50; H = 52; g = 4
+    v = Vol(W, H, L, seed=63)
+    rng = np.random.default_rng(12)
+    G = g
+    pw = np.array([w for _, w in PAVE], float); pw /= pw.sum()
+    # ------------------------------------------------------------------ Gelaende: flacher Tempelbezirk
+    v.box(0, 0, 0, W - 1, G - 2, L - 1, [("terracotta", 3), ("red_sandstone", 2), ("orange_terracotta", 1)])
+    v.box(0, G - 1, 0, W - 1, G - 1, L - 1, [("red_sand", 5), ("coarse_dirt", 1), ("terracotta", 1)])
+    v.box(0, G, 0, W - 1, H - 1, L - 1, "air")
+    for x in range(3, W - 3):
+        for z in range(3, L - 3):
+            if rng.random() < 0.82:
+                v.set(x, G - 1, z, PAVE[int(rng.choice(len(PAVE), p=pw))][0])
+    # niedrige, verfallene Bezirksmauer (Temenos)
+    for x in range(2, W - 2):
+        for z in (2, L - 3):
+            hh = int(rng.integers(0, 4))
+            if hh and abs(x - 25) > 3:
+                v.box(x, G, z, x, G + hh - 1, z, [("cut_red_sandstone", 3), ("red_sandstone", 1)])
+    for z in range(2, L - 2):
+        for x in (2, W - 3):
+            hh = int(rng.integers(0, 4))
+            if hh:
+                v.box(x, G, z, x, G + hh - 1, z, [("cut_red_sandstone", 3), ("red_sandstone", 1)])
 
-    # ------------------------------------------------------------------ Sockel + Freitreppen
-    v.fill((OCT <= 24) & (v.Y < g), [("tuff", 3), ("cobbled_deepslate", 1)])
-    v.fill((OCT <= 23.6) & (v.Y >= g - 1) & (v.Y < F), TUFF)
-    v.fill((OCT <= 23.6) & (OCT > 22.6) & (v.Y == F - 1), "chiseled_tuff")
-    for (dx, dz, f) in ((0, 1, "north"), (0, -1, "south"), (1, 0, "west"), (-1, 0, "east")):
-        for i in range(3):
-            for w in range(-4, 5):
-                x = int(C + 0.5 + dx * (21 + i) + (w if dz else 0) - (0.5 if dx < 0 else 0)); z = int(C + 0.5 + dz * (21 + i) + (w if dx else 0) - (0.5 if dz < 0 else 0))
-                v.set(x, F - 1 - i, z, stair("polished_tuff", f))
-                v.box(x, g - 1, z, x, F - 2 - i, z, "tuff_bricks")
-                for k in range(F - i, F + 4):
-                    if v.a[x, k, z] > AIR:
-                        v.a[x, k, z] = AIR
-    # Bodenmuster oben
-    floor = (OCT <= 22.6) & (v.Y == F - 1)
-    v.fill(floor, "polished_tuff")
-    v.fill(floor & ((np.abs(X) + np.abs(Z)).astype(int) % 6 == 0), "chiseled_tuff_bricks")
+    # ------------------------------------------------------------------ Tempel: Unterbau (Krepis), 3 Stufen
+    X0, X1, Z0, Z1 = 15, 35, 5, 31
+    for i in range(3):
+        v.box(X0 - 2 + i, G + i, Z0 - 2 + i, X1 + 2 - i, G + i, Z1 + 2 - i, "smooth_quartz")
+        v.box(X0 - 2 + i, G + i, Z0 - 2 + i, X1 + 2 - i, G + i, Z0 - 2 + i, stair("quartz", "south"))
+        v.box(X0 - 2 + i, G + i, Z1 + 2 - i, X1 + 2 - i, G + i, Z1 + 2 - i, stair("quartz", "north"))
+        v.box(X0 - 2 + i, G + i, Z0 - 1 + i, X0 - 2 + i, G + i, Z1 + 1 - i, stair("quartz", "east"))
+        v.box(X1 + 2 - i, G + i, Z0 - 1 + i, X1 + 2 - i, G + i, Z1 + 1 - i, stair("quartz", "west"))
+    F = G + 3
+    v.box(X0, F - 1, Z0, X1, F - 1, Z1, "smooth_quartz")
+    # ------------------------------------------------------------------ Saeulenumgang (Peristasis) 7 x 9
+    CH = 13
+    xs = list(range(16, 35, 3)); zs = list(range(6, 31, 3))
+    cols = [(x, zs[0]) for x in xs] + [(x, zs[-1]) for x in xs] + [(xs[0], z) for z in zs[1:-1]] + [(xs[-1], z) for z in zs[1:-1]]
+    broken = {(34, 9): F + 6, (34, 12): F + 3, (31, 6): F + 8}
+    for (x, z) in cols:
+        column(v, x, z, F, CH, broken.get((x, z)))
+    # ------------------------------------------------------------------ Gebaelk: Architrav, Fries (Triglyphen + Metopen), Gesims
+    E = F + CH
+    v.box(X0, E, Z0, X1, E, Z1, "smooth_quartz")
+    v.box(X0 + 3, E, Z0 + 3, X1 - 3, E, Z1 - 3, "air")
+    for x in range(X0, X1 + 1):
+        for z in range(Z0, Z1 + 1):
+            if x in (X0, X1) or z in (Z0, Z1):
+                v.set(x, E + 1, z, "cyan_terracotta" if (x + z) % 3 == 0 else "white_terracotta")
+            elif x in (X0 + 1, X1 - 1) or z in (Z0 + 1, Z1 - 1):
+                v.set(x, E + 1, z, "smooth_quartz")
+    v.box(X0 - 1, E + 2, Z0 - 1, X1 + 1, E + 2, Z1 + 1, "smooth_quartz")
+    for x in range(X0 - 1, X1 + 2):
+        if x % 2:
+            v.set(x, E + 2, Z0 - 1, "red_terracotta"); v.set(x, E + 2, Z1 + 1, "red_terracotta")
+    # ------------------------------------------------------------------ Satteldach (Ziegel), First in Laengsrichtung, Giebelfelder
+    R0 = E + 3
+    half = (X1 - X0) // 2 + 1
+    ridge = R0
+    for i in range(half + 1):
+        y = R0 + i // 2
+        xa, xb = X0 - 1 + i, X1 + 1 - i
+        if xa > xb:
+            break
+        ridge = y
+        if xa == xb:
+            v.box(xa, y, Z0 - 1, xa, y, Z1 + 1, "bricks")
+            break
+        if i % 2 == 0:
+            v.box(xa, y, Z0 - 1, xa, y, Z1 + 1, stair("brick", "east"))
+            v.box(xb, y, Z0 - 1, xb, y, Z1 + 1, stair("brick", "west"))
+        else:
+            v.box(xa, y, Z0 - 1, xa, y, Z1 + 1, "brick_slab[type=top,waterlogged=false]")
+            v.box(xb, y, Z0 - 1, xb, y, Z1 + 1, "brick_slab[type=top,waterlogged=false]")
+        if xa + 1 <= xb - 1:
+            v.box(xa + 1, y, Z0, xb - 1, y, Z0, "smooth_quartz")
+            v.box(xa + 1, y, Z1, xb - 1, y, Z1, "smooth_quartz")
+    # Blitz-Relief in beiden Giebelfeldern + Akroterien
+    cx = 25
+    bolt(v, [(cx - 4, R0, Z1 + 1), (cx + 1, R0 + 2, Z1 + 1), (cx - 1, R0 + 2, Z1 + 1), (cx + 4, R0 + 5, Z1 + 1)], 0.5)
+    bolt(v, [(cx + 4, R0, Z0 - 1), (cx - 1, R0 + 2, Z0 - 1), (cx + 1, R0 + 2, Z0 - 1), (cx - 4, R0 + 5, Z0 - 1)], 0.5)
+    for (x, z) in ((X0 - 1, Z0 - 1), (X1 + 1, Z0 - 1), (X0 - 1, Z1 + 1), (X1 + 1, Z1 + 1)):
+        v.set(x, R0, z, "chiseled_quartz_block")
+        v.set(x, R0 + 1, z, "lightning_rod[facing=up,powered=false,waterlogged=false]")
+    for z in (Z0 - 1, Z1 + 1):
+        v.set(cx, ridge + 1, z, "chiseled_quartz_block")
+        v.set(cx, ridge + 2, z, "lightning_rod[facing=up,powered=false,waterlogged=false]")
+    # Dach teilweise eingestuerzt (hinten rechts)
+    v.ruin(32, R0 + 2, 10, 5.5, seed=7, rubble=0.0)
+    # ------------------------------------------------------------------ Cella mit Zeus-Statue
+    CX0, CX1, CZ0, CZ1 = 20, 30, 9, 27
+    v.box(CX0, F, CZ0, CX1, E - 1, CZ1, "quartz_bricks")
+    v.box(CX0 + 1, F, CZ0 + 1, CX1 - 1, E - 1, CZ1 - 1, "air")
+    v.box(23, F, CZ1, 27, F + 8, CZ1, "air")
+    v.box(22, F + 9, CZ1, 28, F + 9, CZ1, "chiseled_quartz_block")
+    for x in range(CX0 + 1, CX1):
+        for z in range(CZ0 + 1, CZ1):
+            v.set(x, F - 1, z, "polished_diorite" if (x + z) % 2 else ("cyan_terracotta" if (x - z) % 4 == 0 else "smooth_quartz"))
+    for z in range(CZ0 + 6, CZ1):
+        v.set(25, F, z, "red_carpet")
+    for z in range(CZ0 + 6, CZ1 - 1, 4):
+        for x in (22, 28):
+            v.set(x, F, z, "chiseled_quartz_block")
+            v.set(x, F + 1, z, "campfire[facing=north,lit=true,signal_fire=false,waterlogged=false]")
+    # Thron + sitzende Statue (ca. 11 hoch)
+    sx, sz = 25, CZ0 + 3
+    v.box(sx - 3, F, sz - 2, sx + 3, F + 1, sz + 2, "polished_blackstone_bricks")
+    v.box(sx - 3, F + 2, sz - 2, sx + 3, F + 8, sz - 2, "polished_blackstone")
+    v.box(sx - 3, F + 2, sz - 1, sx - 3, F + 4, sz + 1, "polished_blackstone")
+    v.box(sx + 3, F + 2, sz - 1, sx + 3, F + 4, sz + 1, "polished_blackstone")
+    v.box(sx - 2, F + 2, sz - 1, sx + 2, F + 3, sz + 1, "smooth_quartz")
+    v.box(sx - 2, F + 2, sz + 2, sx - 1, F + 3, sz + 2, "smooth_quartz")
+    v.box(sx + 1, F + 2, sz + 2, sx + 2, F + 3, sz + 2, "smooth_quartz")
+    v.box(sx - 2, F + 4, sz - 1, sx + 2, F + 8, sz, "smooth_quartz")
+    v.box(sx - 1, F + 4, sz + 1, sx + 1, F + 6, sz + 1, "white_wool")
+    v.box(sx - 1, F + 9, sz - 1, sx + 1, F + 10, sz + 1, "smooth_quartz")
+    v.box(sx - 1, F + 8, sz + 1, sx + 1, F + 8, sz + 1, "white_wool")
+    v.set(sx, F + 7, sz + 1, "white_wool")
+    v.box(sx - 1, F + 11, sz - 1, sx + 1, F + 11, sz + 1, "white_wool")
+    v.set(sx - 1, F + 10, sz + 1, "black_concrete"); v.set(sx + 1, F + 10, sz + 1, "black_concrete")
+    v.box(sx + 3, F + 7, sz - 1, sx + 4, F + 8, sz - 1, "smooth_quartz")
+    v.box(sx + 4, F + 9, sz - 1, sx + 4, F + 10, sz - 1, "smooth_quartz")
+    bolt(v, [(sx + 4, F + 8, sz), (sx + 5, F + 11, sz), (sx + 4, F + 11, sz), (sx + 5, F + 14, sz)], 0.5)
+    v.box(sx - 4, F + 5, sz, sx - 3, F + 5, sz + 1, "smooth_quartz")
+    v.box(sx - 4, F + 2, sz + 2, sx - 4, F + 10, sz + 2, "polished_blackstone_wall[east=none,north=none,south=none,west=none,up=true,waterlogged=false]")
+    v.set(sx - 4, F + 11, sz + 2, "ochre_froglight[axis=y]")
+    for z in range(CZ0 + 2, CZ1 - 1, 3):
+        for x in (CX0 + 1, CX1 - 1):
+            v.set(x, F + 7, z, "chiseled_quartz_block")
+            v.set(x, F + 8, z, "lantern[hanging=false,waterlogged=false]")
 
-    # ------------------------------------------------------------------ Aussenmauer (Achteck) mit Strebepfeilern
-    WALL_T = F + 11
-    wall = (OCT <= 21) & (OCT > 19.2) & (v.Y >= F) & (v.Y <= WALL_T)
-    v.fill(wall, TUFF)
-    # Kupferbaender
-    for yy in (F + 4, F + 10):
-        v.fill((OCT <= 21.4) & (OCT > 19.2) & (v.Y == yy), cu("cut_copper", yy))
-    # Zinnen
-    cren = (OCT <= 21.4) & (OCT > 20.2) & (v.Y == WALL_T + 1) & (((v.X + v.Z) % 3) != 0)
-    v.fill(cren, "tuff_brick_wall[east=none,north=none,south=none,west=none,up=true,waterlogged=false]")
-    # Strebepfeiler an Ecken und Seitenmitten (aussen)
-    for k in range(16):
-        a = 2 * math.pi * k / 16 + math.pi / 16 * 0
-        ang = math.pi / 8 * k
-        ex, ez = math.cos(ang), math.sin(ang)
-        # Punkt auf dem Achteck
-        s = 21 / max(abs(ex), abs(ez), (abs(ex) + abs(ez)) * 0.7071)
-        bx, bz = C + ex * s, C + ez * s
-        if k % 2 == 1:
-            continue
-        for d in range(1, 3):
-            hh = WALL_T - 2 - d * 3
-            v.box(int(round(bx + ex * d)), F, int(round(bz + ez * d)), int(round(bx + ex * d)), hh, int(round(bz + ez * d)), "tuff_bricks")
-            v.set(bx + ex * d, hh + 1, bz + ez * d, "tuff_brick_slab[type=bottom,waterlogged=false]")
-    # Spitzbogenfenster mit Kupfergittern (zwischen den Pfeilern)
-    for k in range(8):
-        ang = math.pi / 8 * (2 * k + 1)
-        ex, ez = math.cos(ang), math.sin(ang)
-        s = 20.1 / max(abs(ex), abs(ez), (abs(ex) + abs(ez)) * 0.7071)
-        for dy in range(2, 8):
-            wdt = 1.5 if dy < 6 else (0.8 if dy == 6 else 0.2)
-            for o in np.arange(-wdt, wdt + 0.01, 0.5):
-                tx, tz = -ez, ex
-                for dd in (-1.0, -0.4, 0.4, 1.0):
-                    x, z = C + ex * (s + dd) + tx * o, C + ez * (s + dd) + tz * o
-                    v.set(x, F + dy, z, "air")
-            for o in np.arange(-wdt, wdt + 0.01, 0.5):
-                x, z = C + ex * (s + 0.9) + (-ez) * o, C + ez * (s + 0.9) + ex * o
-                v.set(x, F + dy, z, cu("copper_grate", F + dy))
+    # ------------------------------------------------------------------ Brandopferaltar vor dem Tempel (Goldblock, freier Himmel)
+    ax, az = 25, 42
+    v.box(ax - 4, G, az - 3, ax + 4, G, az + 3, "smooth_quartz")
+    v.box(ax - 3, G + 1, az - 2, ax + 3, G + 1, az + 2, "chiseled_quartz_block")
+    v.box(ax - 2, G + 2, az - 1, ax + 2, G + 2, az + 1, "quartz_bricks")
+    v.box(ax - 4, G, az - 2, ax - 4, G, az + 2, stair("quartz", "east")); v.box(ax + 4, G, az - 2, ax + 4, G, az + 2, stair("quartz", "west"))
+    v.box(ax - 3, G, az - 3, ax + 3, G, az - 3, stair("quartz", "south")); v.box(ax - 3, G, az + 3, ax + 3, G, az + 3, stair("quartz", "north"))
+    for (dx, dz) in ((-2, -1), (2, -1), (-2, 1), (2, 1)):
+        v.set(ax + dx, G + 2, az + dz, "cyan_terracotta")
+    v.set(ax, G + 3, az, "gold_block")
+    # Dreifuesse (Bronze) mit Feuer
+    for dx in (-7, 7):
+        x = ax + dx
+        for (ox, oz) in ((-1, -1), (1, -1), (0, 1)):
+            v.box(x + ox, G, az + oz, x + ox, G + 1, az + oz, "waxed_exposed_cut_copper")
+        v.set(x, G + 2, az, "waxed_exposed_copper")
+        v.set(x, G + 3, az, "campfire[facing=north,lit=true,signal_fire=true,waterlogged=false]")
+    # Prozessionsweg Altar -> Tempel
+    for z in range(Z1 + 3, az - 3):
+        for x in range(23, 28):
+            v.set(x, G - 1, z, "smooth_quartz" if x in (23, 27) else "polished_diorite")
+    for i in range(3):
+        v.box(23, G + i, Z1 + 2 - i, 27, G + i, Z1 + 2 - i, stair("quartz", "north"))
 
-    # ------------------------------------------------------------------ Umgang (ueberdacht) mit Arkaden zur Arena
-    ROOF = F + 7
-    v.fill((OCT <= 19.2) & (OCT > 12.6) & (v.Y == ROOF), "polished_tuff")
-    v.fill((OCT <= 19.2) & (OCT > 12.6) & (v.Y == ROOF) & ((np.abs(X) + np.abs(Z)).astype(int) % 5 == 0), cu("copper_grate", ROOF))
-    v.fill((OCT <= 13.4) & (OCT > 12.6) & (v.Y == ROOF + 1), "tuff_brick_wall[east=none,north=none,south=none,west=none,up=true,waterlogged=false]")
-    v.fill((OCT <= 13.4) & (OCT > 12.6) & (v.Y == ROOF), "chiseled_tuff_bricks")
-    # Arkadenpfeiler + Boegen
-    ring = (OCT <= 13.4) & (OCT > 12.6)
-    ang = np.arctan2(Z, X)
-    seg = ((ang + math.pi) / (2 * math.pi) * 24) % 1.0          # 24 Felder
-    pier = ring & ((seg < 0.22) | (seg > 0.78))
-    v.fill(pier & (v.Y >= F) & (v.Y < ROOF), "polished_tuff")
-    arch = ring & (v.Y >= F + 4) & (v.Y < ROOF) & (np.abs(seg - 0.5) > (0.28 - (v.Y - F - 4) * 0.09))
-    v.fill(arch, "tuff_bricks")
-    # Gang-Einrichtung: Lampen unter dem Dach, Nischen, Toepfe
-    for k in range(16):
-        a = 2 * math.pi * (k + 0.5) / 16
-        x, z = C + math.cos(a) * 16.5, C + math.sin(a) * 16.5
-        v.set(x, ROOF - 1, z, BULB)
-    for k in range(12):
-        a = 2 * math.pi * (k + 0.25) / 12
-        x, z = C + math.cos(a) * 18.3, C + math.sin(a) * 18.3
-        if v.a[int(x), F, int(z)] <= AIR:
-            v.set(x, F, z, "decorated_pot[cracked=false,facing=north,waterlogged=false]" if k % 3 else "waxed_copper_grate")
-    # Treppe vom Umgang aufs Dach (Nordwest)
-    for i in range(7):
-        a = math.radians(200 + i * 5.5)
-        x, z = C + math.cos(a) * 17.5, C + math.sin(a) * 17.5
-        v.set(x, F + i, z, "polished_tuff")
-        v.set(C + math.cos(a) * 16.6, F + i, C + math.sin(a) * 16.6, "polished_tuff")
-        for k in range(1, 4):
-            v.set(x, F + i + k, z, "air"); v.set(C + math.cos(a) * 16.6, F + i + k, C + math.sin(a) * 16.6, "air")
+    # ------------------------------------------------------------------ Eingeschlagener Riesenblitz (Westen) mit Krater
+    kx, kz = 9, 37
+    v.fill(v.cyl(kx, kz, 5.5, G - 1, G - 1), [("blackstone", 3), ("basalt[axis=y]", 2), ("magma_block", 1)])
+    v.fill(v.cyl(kx, kz, 3.2, G - 1, G - 1), "magma_block")
+    bolt(v, [(kx, G - 1, kz), (kx + 2, G + 7, kz - 1), (kx - 2, G + 9, kz - 1), (kx + 1, G + 19, kz - 3), (kx - 3, G + 21, kz - 3), (kx, G + 33, kz - 6)], 1.1)
 
-    # ------------------------------------------------------------------ Haupttor (Sued)
-    gz = int(C + 20.5)
-    for z in range(gz - 2, gz + 2):
-        for x in range(int(C) - 2, int(C) + 4):
-            for y in range(F, F + 7):
-                v.set(x, y, z, "air")
-        for x in range(int(C) - 1, int(C) + 3):
-            v.set(x, F + 7, z, "air")
-    for side in (-1, 1):
-        px = int(C) + (4 if side > 0 else -3)
-        v.box(px - 1 if side < 0 else px, F, gz - 2, px + 1 if side > 0 else px, WALL_T + 3, gz + 2, "chiseled_tuff_bricks")
-        v.set(px, WALL_T + 4, gz, ROD)
-        for y in (F + 3, F + 7, F + 11):
-            v.set(px + side, y, gz + 2, BULB)
-    v.box(int(C) - 2, F + 8, gz + 2, int(C) + 3, F + 8, gz + 2, cu("cut_copper", F + 8))
-    v.box(int(C) - 1, F + 9, gz + 2, int(C) + 2, F + 9, gz + 2, "chiseled_tuff")
-
-    # ------------------------------------------------------------------ Vier Spulentuerme (diagonal)
-    tops = []
-    for k in range(4):
-        a = math.pi / 4 + k * math.pi / 2
-        tx, tz = C + math.cos(a) * 19.2, C + math.sin(a) * 19.2
-        TT = F + 30
-        v.fill(v.cyl(tx, tz, 3.3, F - 1, TT - 6), TUFF)
-        v.fill(v.cyl(tx, tz, 1.9, F, TT - 6), "air")
-        for y in range(F + 3, TT - 6, 4):                 # Spulenringe
-            v.fill(v.cyl(tx, tz, 3.8, y, y, r_in=2.9), cu("cut_copper", y))
-        for y in range(F + 5, TT - 6, 6):
-            v.set(tx, y, tz, BULB)
-        v.fill(v.cyl(tx, tz, 2.6, TT - 6, TT - 5), cu("copper_block", TT - 4))
-        v.fill(v.cyl(tx, tz, 1.8, TT - 4, TT - 1), cu("copper_grate", TT))
-        v.fill(v.cyl(tx, tz, 1.2, TT, TT + 1), "waxed_copper_block")
-        v.set(tx, TT + 2, tz, ROD); v.set(tx, TT + 3, tz, ROD)
-        for (dx, dz) in ((2, 0), (-2, 0), (0, 2), (0, -2)):
-            v.set(tx + dx, TT, tz + dz, ROD)
-        tops.append((tx, TT, tz))
-    for k in range(4):     # Kabel zwischen benachbarten Tuermen (nie ueber der Mitte)
-        a, b = tops[k], tops[(k + 1) % 4]
-        rod_line(v, (a[0], a[1] - 1, a[2]), (b[0], b[1] - 1, b[2]))
-
-    # ------------------------------------------------------------------ Arena mit Tesla-Saeulen und Goldblock
-    arena = (OCT <= 12.6) & (v.Y == F - 1)
-    v.fill(arena, "polished_tuff")
-    v.fill(arena & (R2 > 9.4) & (R2 < 10.6), cu("cut_copper", F - 1))
-    v.fill(arena & (R2 > 5.4) & (R2 < 6.4), "chiseled_tuff_bricks")
-    for k in range(8):
-        a = k * math.pi / 4
-        for s in np.arange(6.5, 9.4, 0.5):
-            v.set(C + math.cos(a) * s, F - 1, C + math.sin(a) * s, "tuff_bricks")
-    tesla = []
-    for k in range(6):
-        a = 2 * math.pi * k / 6 + math.pi / 6
-        x, z = C + math.cos(a) * 10, C + math.sin(a) * 10
-        xi, zi = int(round(x)), int(round(z))
-        v.box(xi - 1, F, zi - 1, xi + 1, F, zi + 1, "chiseled_tuff")
-        v.box(xi, F + 1, zi, xi, F + 8, zi, "waxed_oxidized_copper")
-        for y in (F + 2, F + 5):
-            v.box(xi - 1, y, zi - 1, xi + 1, y, zi + 1, "waxed_weathered_cut_copper")
-            v.set(xi, y, zi, BULB)
-        v.box(xi - 1, F + 8, zi - 1, xi + 1, F + 8, zi + 1, "waxed_exposed_copper_grate")
-        v.set(xi, F + 9, zi, "waxed_copper_block")
-        v.set(xi, F + 10, zi, ROD)
-        tesla.append((xi, F + 9, zi))
-    for k in range(6):
-        a, b = tesla[k], tesla[(k + 1) % 6]
-        rod_line(v, (a[0], a[1], a[2]), (b[0], b[1], b[2]))
-    gx, gz2 = 24, 24
-    v.box(gx - 3, F, gz2 - 3, gx + 3, F, gz2 + 3, "polished_tuff")
-    v.box(gx - 2, F + 1, gz2 - 2, gx + 2, F + 1, gz2 + 2, "chiseled_tuff_bricks")
-    v.box(gx - 1, F + 2, gz2 - 1, gx + 1, F + 2, gz2 + 1, "waxed_copper_grate")
-    for (dx, dz, f) in ((0, 3, "north"), (0, -3, "south"), (3, 0, "west"), (-3, 0, "east")):
-        v.set(gx + dx, F, gz2 + dz, stair("polished_tuff", f))
-    v.set(gx, F + 2, gz2, "gold_block")
-    for (dx, dz) in ((-2, -2), (2, -2), (-2, 2), (2, 2)):
-        v.set(gx + dx, F + 2, gz2 + dz, ROD)
-    # Verwitterung
-    m = (v.a == v.b("tuff_bricks")) & (v.noise3(4, 3) > 0.74)
-    v.a[m] = v.b("tuff")
-    m = (v.a == v.b("tuff_bricks")) & (v.noise3(3, 8) > 0.8)
-    v.a[m] = v.b("cracked_tuff_bricks") if False else v.b("polished_tuff")
-    return v, dict(META, gold=(gx, F + 2, gz2))
+    # ------------------------------------------------------------------ Stoa (Saeulenhalle) im Osten
+    SX0, SX1, SZ0, SZ1 = 40, 46, 8, 34
+    v.box(SX0, G, SZ0, SX1, G, SZ1, "smooth_red_sandstone")
+    v.box(SX1, G + 1, SZ0, SX1, G + 7, SZ1, "cut_red_sandstone")
+    for z in range(SZ0, SZ1 + 1, 3):
+        column(v, SX0, z, G + 1, 7, (G + 1 + int(rng.integers(2, 6))) if z in (17, 26) else None)
+    v.box(SX0, G + 8, SZ0, SX1, G + 8, SZ1, "smooth_red_sandstone")
+    for z in range(SZ0, SZ1 + 1):
+        v.set(SX0 - 1, G + 8, z, stair("smooth_red_sandstone", "east"))
+    v.box(SX0 - 1, G + 8, 15, SX1, G + 8, 20, "air")
+    for z in range(SZ0 + 2, SZ1, 6):
+        v.set(SX1 - 1, G + 1, z, "chiseled_red_sandstone")
+        v.set(SX1 - 1, G + 2, z, "decorated_pot[cracked=false,facing=west,waterlogged=false]")
+    # ------------------------------------------------------------------ Umgestuerzte Saeulentrommeln, Adler auf Saeule
+    for (x, z, ln) in ((5, 12, 6), (10, 24, 4), (37, 40, 4)):
+        v.box(x, G, z, x + ln, G, z, "quartz_pillar[axis=x]")
+    for (x, z) in ((7, 18), (11, 8)):
+        v.box(x, G, z, x, G + int(rng.integers(2, 5)), z, "quartz_pillar[axis=y]")
+    ex, ez = 16, 45
+    v.box(ex, G, ez, ex, G + 6, ez, "quartz_pillar[axis=y]")
+    v.set(ex, G + 7, ez, "chiseled_quartz_block")
+    v.box(ex - 2, G + 9, ez, ex + 2, G + 9, ez, "polished_blackstone")
+    v.box(ex - 1, G + 8, ez, ex + 1, G + 10, ez, "polished_blackstone")
+    v.set(ex, G + 11, ez, "polished_blackstone"); v.set(ex, G + 11, ez + 1, "yellow_concrete")
+    v.scatter((v.Y == G) & (v.X > 2) & (v.X < W - 3) & (v.Z > 2) & (v.Z < L - 3), "dead_bush", 0.012, seed=9)
+    return v, dict(META, gold=(ax, G + 3, az))

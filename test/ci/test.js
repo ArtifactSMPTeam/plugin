@@ -334,10 +334,11 @@ async function main () {
   if (fs.readdirSync(plugDir).some(f => f.startsWith('ArtifactSMP-Structures'))) {
     await cmd(a, 'gamemode creative', 800)
     a.chatLog.length = 0
-    await cmd(a, 'astructure plan', 4000)
-    const planned = a.chatLog.filter(m => / geplant bei /.test(m))
-    ok('Strukturen: 8 Standorte geplant', planned.length === 8, planned.length + ' geplant')
-    await cmd(a, 'astructure build all', 1500)
+    // Flache Testwelt hat nur Ebene -> Strukturen von Hand platzieren (bauen wird getestet), Biom-Regeln separat
+    const spots = { frost_scythe: [800, 800], dragons_crossbow: [-800, 800], poseidons_trident: [800, -800], shadow_blade: [-800, -800],
+      blood_moon_katana: [1300, 0], thunder_hammer: [-1300, 0], chronos_zepter: [0, 1300], bergspalter: [0, -1300] }
+    for (const [id, [x, z]] of Object.entries(spots)) await cmd(a, `astructure place ${id} ${x} ${z}`, 600)
+    ok('Strukturen: 8 von Hand platziert', a.chatLog.filter(m => / wird bei .* gebaut/.test(m)).length === 8, a.chatLog.slice(-2).join(' | '))
     let done = false
     let last = ''
     const t0 = Date.now()
@@ -354,11 +355,35 @@ async function main () {
     const lines = a.chatLog.filter(m => m.startsWith('CHECK'))
     for (const id of ['frost_scythe', 'dragons_crossbow', 'poseidons_trident', 'shadow_blade', 'blood_moon_katana', 'thunder_hammer', 'chronos_zepter', 'bergspalter']) {
       const l = lines.find(m => m.startsWith('CHECK ' + id + ' ')) || ''
-      ok(`Struktur ${id}: Goldblock da, freier Himmel, im erlaubten Bereich`, /gold=true sky=true area=true/.test(l), l)
+      ok(`Struktur ${id}: Goldblock da, freier Himmel`, /gold=true sky=true area=(true|manual)/.test(l), l)
     }
+    const sb = lines.find(m => m.startsWith('CHECK shadow_blade ')) || ''
+    ok('Uralte Stadt: alle 27 Beutetruhen mit Vanilla-Beutetabelle', /loot=27\/27/.test(sb), sb)
+    // Bot oeffnet eine Beutetruhe und schaut, ob Beute drin ist
+    const cm = sb.match(/chest (-?\d+) (-?\d+) (-?\d+)/)
+    if (cm) {
+      const V3 = require('vec3')
+      const [cx, cy, cz] = [Number(cm[1]), Number(cm[2]), Number(cm[3])]
+      await cmd(a, 'gamemode survival', 600)
+      await cmd(a, `tp TestBot ${cx + 0.5} ${cy} ${cz + 1.5}`, 5000)
+      let items = []
+      try {
+        const win = await a.openContainer(a.blockAt(new V3(cx, cy, cz)))
+        await sleep(800)
+        items = win.containerItems().map(i => `${i.count}x ${i.name}`)
+        win.close()
+      } catch (e) { items = ['Fehler: ' + e.message] }
+      ok('Uralte Stadt: Truhe enthaelt Beute', items.length > 0 && !items[0].startsWith('Fehler'), items.slice(0, 12).join(', '))
+      await cmd(a, 'gamemode creative', 600)
+    } else ok('Uralte Stadt: Truhe enthaelt Beute', false, 'keine Truhen-Koordinaten')
+    // Biom-Regeln: in der flachen Welt (nur Ebene) darf z.B. der Zeus-Tempel NICHT geplant werden
+    await cmd(a, 'astructure relocate thunder_hammer', 800)
+    a.chatLog.length = 0
+    await cmd(a, 'astructure plan', 8000)
+    ok('Biom-Regel: Zeus-Tempel wird ohne Mesa nicht geplant', a.chatLog.some(m => /Heiligtum des Zeus: kein passendes Biom/.test(m)), a.chatLog.filter(m => /Zeus/.test(m)).join(' | '))
     ok('Strukturen: alle Bloecke/Zustaende erkannt', lines.some(m => m === 'CHECK invalid_states=0'), lines.find(m => m.includes('invalid')) || '')
     // Bot schaut selbst nach: Goldblock beim Kirschbluetenschrein + Gewitterkammer
-    for (const id of ['blood_moon_katana', 'thunder_hammer', 'frost_scythe']) {
+    for (const id of ['blood_moon_katana', 'thunder_hammer', 'shadow_blade']) {
       const l = lines.find(m => m.startsWith('CHECK ' + id + ' ')) || ''
       const mm = l.match(/at (-?\d+) (-?\d+) (-?\d+)/)
       if (!mm) { ok(`Bot sieht Goldblock (${id})`, false, 'keine Koordinaten'); continue }

@@ -8,7 +8,7 @@ import numpy as np
 from lib import Vol, AIR, VOID, stair, slab, underpin
 
 META = dict(id="blood_moon_katana", name="Kirschbluetenschrein", anchor="surface", ground=6, blend=14,
-            biomes=["cherry_grove", "meadow", "flower_forest", "birch_forest", "forest", "plains"],
+            biomes=["cherry_grove"], min_biome_score=0.4,
             weapon="Blood Moon Katana")
 
 LEAF = "cherry_leaves[distance=1,persistent=true,waterlogged=false]"

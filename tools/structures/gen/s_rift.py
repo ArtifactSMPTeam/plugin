@@ -8,7 +8,7 @@ import numpy as np
 from lib import Vol, AIR, VOID, stair, slab, underpin
 
 META = dict(id="bergspalter", name="Gespaltener Berg", anchor="surface", ground=10, blend=0,
-            biomes=["windswept_hills", "windswept_gravelly_hills", "windswept_forest", "stony_peaks", "meadow", "grove", "taiga", "old_growth_pine_taiga"],
+            biomes=["taiga", "old_growth_pine_taiga", "old_growth_spruce_taiga"], min_biome_score=0.5,
             weapon="Bergspalter")
 
 DWARF = [("deepslate_bricks", 4), ("polished_deepslate", 2), ("deepslate_tiles", 2), ("cracked_deepslate_bricks", 1)]

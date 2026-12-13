@@ -25,13 +25,8 @@ motd=ArtifactSMP Welt-Test
 P
 cat > plugins/ArtifactSMP-Structures/config.yml <<C
 generation:
-  auto: true
+  auto: false
   ms_per_tick: 40
 C
-rm -f console.in; mkfifo console.in
-( exec 3<>console.in; java -Xmx5G -jar purpur.jar --nogui < console.in > server.log 2>&1; echo "Server beendet" ) &
-exec 3>console.in
-echo "Server startet (Seed $SEED) ..."
-python3 "$HERE/photos.py" "$SRV" "$HERE/../../structures-plugin/src/main/resources/structures/structures.json" "$HERE/out"
-echo stop >&3
-sleep 20
+# photos.py startet den Server selbst, sucht einen Seed, in dem alle 8 Biome im Bereich vorkommen, baut und fotografiert
+python3 "$HERE/photos.py" "$SRV" "$HERE/../../structures-plugin/src/main/resources/structures/structures.json" "$HERE/out" "$SEED"
