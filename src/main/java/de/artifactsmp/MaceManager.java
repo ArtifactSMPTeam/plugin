@@ -245,7 +245,9 @@ public final class MaceManager implements Listener {
             double hearts = plugin.getConfig().getDouble(enchanted ? "mace.smash_tuning.enchanted_hearts_at_8_blocks"
                     : "mace.smash_tuning.normal_hearts_at_8_blocks", enchanted ? 6.0 : 2.5);
             double raw8 = rawForFinal(hearts * 2);
-            double raw = raw8 * smashCurve(fall, density) / smashCurve(8, density);
+            // Bezug: wer aus 8 Bloecken Hoehe auf den Gegner faellt, trifft nach ~6,6 Bloecken Fall (Gegner ist 1,8 hoch)
+            double ref = plugin.getConfig().getDouble("mace.smash_tuning.reference_fall_distance", 6.6);
+            double raw = raw8 * smashCurve(fall, density) / smashCurve(ref, density);
             e.setDamage(raw);
             if (plugin.getConfig().getBoolean("debug.mace", true)) {
                 plugin.getLogger().info(String.format(java.util.Locale.ROOT, "[Mace-Debug] %s -> %s: Fall %.2f Bloecke, %s, Rohschaden %.2f, Endschaden %.2f (%.2f Herzen)",

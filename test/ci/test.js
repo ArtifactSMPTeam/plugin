@@ -225,10 +225,10 @@ async function main () {
       const last = log[log.length - 1] || ''
       const m = /Fall ([\d.]+)/.exec(last)
       const fall = m ? parseFloat(m[1]) : NaN
-      const expected = after(raw8(hearts * 2) * curve(fall, density) / curve(8, density))
+      const expected = after(raw8(hearts * 2) * curve(fall, density) / curve(6.6, density))
       ok(`${label}: Treffer registriert`, hit && log.length > 0, last.replace(/^.*\[Mace-Debug\] /, ''))
       ok(`${label}: Schaden passt zur Formel (Fall ${isNaN(fall) ? '?' : fall.toFixed(2)})`, Math.abs(dealt - expected) < 0.6,
-        `gemessen ${(dealt / 2).toFixed(2)} Herzen, erwartet ${(expected / 2).toFixed(2)} Herzen; aus genau 8 Bloecken: ${hearts} Herzen`)
+        `gemessen ${(dealt / 2).toFixed(2)} Herzen, erwartet ${(expected / 2).toFixed(2)} Herzen; Ziel bei 8 Bloecken Hoehe: ${hearts} Herzen`)
     }
     await smashTest(a, 'Normaler Mace', 'mace', 2.5, 0)
     const c2 = await join('TestBot2')
