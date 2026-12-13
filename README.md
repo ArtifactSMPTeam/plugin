@@ -4,7 +4,7 @@ Plugin für Purpur/Paper 1.21.4+: Fähigkeiten, Tooltips und Resourcepack für d
 Zusammenarbeit: siehe [COWORK.md](COWORK.md).
 
 ## Installation (Server)
-1. Neuestes [Release](../../releases/latest) laden.
+1. Neuestes [Release](../../releases/latest) laden. Jedes Release enthaelt immer beide Plugins: `ArtifactSMP-plugin-*.jar` (Waffen/Altare) und `ArtifactSMP-Structures-*.jar` (Strukturen) sowie `resourcepack.zip`.
 2. `ArtifactSMP-plugin-*.jar` nach `plugins/`, Server einmal starten.
    Es entsteht `plugins/ArtifactSMP-plugin/` mit `config.yml` und einer Config pro Waffe.
 3. `resourcepack.zip` in `plugins/ArtifactSMP-plugin/` legen.

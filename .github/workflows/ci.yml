@@ -137,8 +137,20 @@ jobs:
           path: dist
 
       - name: Release-Text
+        id: notes
         run: |
+          SJ=$(basename $(ls dist/ArtifactSMP-Structures-*.jar))
+          SV=${SJ#ArtifactSMP-Structures-}; SV=${SV%.jar}
+          echo "structures=$SV" >> "$GITHUB_OUTPUT"
+          BASE="https://github.com/${GITHUB_REPOSITORY}/releases/download/${{ needs.build.outputs.tag }}"
           {
+            echo "### Downloads"
+            echo "| Datei | Inhalt |"
+            echo "|---|---|"
+            echo "| [$(basename $(ls dist/ArtifactSMP-plugin-*.jar))]($BASE/$(basename $(ls dist/ArtifactSMP-plugin-*.jar))) | Waffen- und Altar-Plugin |"
+            echo "| [$SJ]($BASE/$SJ) | Strukturen-Plugin (Version $SV) |"
+            echo "| [resourcepack.zip]($BASE/resourcepack.zip) | Ressourcenpaket |"
+            echo
             echo "Automatischer Build von \`${GITHUB_SHA::7}\`."
             echo
             echo "**Installation:** \`ArtifactSMP-plugin-*.jar\` nach \`plugins/\`, \`resourcepack.zip\` nach \`plugins/ArtifactSMP-plugin/\`, dann \`/load\`."
@@ -151,7 +163,7 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.build.outputs.tag }}
-          name: ArtifactSMP ${{ needs.build.outputs.version }}
+          name: ArtifactSMP ${{ needs.build.outputs.version }} + Strukturen ${{ steps.notes.outputs.structures }}
           target_commitish: ${{ github.sha }}
           body_path: notes.md
           generate_release_notes: true
