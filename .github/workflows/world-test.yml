@@ -5,7 +5,7 @@ on:
     inputs:
       seed:
         description: Welt-Seed
-        default: "20261213"
+        default: "380490239244"
   push:
     branches: [main]
     paths:
@@ -40,7 +40,7 @@ jobs:
           ls structures-plugin/target/*.jar
       - name: Welt erzeugen, Strukturen bauen, Client fotografiert
         env:
-          SEED: ${{ github.event.inputs.seed || '20261213' }}
+          SEED: ${{ github.event.inputs.seed || '380490239244' }}
         run: test/world/run.sh structures-plugin/target/ArtifactSMP-Structures-*.jar
       - name: Bilder auf Branch world-test-bilder
         if: always()

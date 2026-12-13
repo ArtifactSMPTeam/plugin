@@ -220,5 +220,59 @@ def build():
     v.box(ex - 2, G + 9, ez, ex + 2, G + 9, ez, "polished_blackstone")
     v.box(ex - 1, G + 8, ez, ex + 1, G + 10, ez, "polished_blackstone")
     v.set(ex, G + 11, ez, "polished_blackstone"); v.set(ex, G + 11, ez + 1, "yellow_concrete")
-    v.scatter((v.Y == G) & (v.X > 2) & (v.X < W - 3) & (v.Z > 2) & (v.Z < L - 3), "dead_bush", 0.012, seed=9)
+    # ------------------------------------------------------------------ Verfall: Jahrhunderte spaeter
+    RUBBLE = ["smooth_quartz", "quartz_bricks", "calcite", "diorite", "chiseled_quartz_block", "brick_slab[type=bottom,waterlogged=false]", "bricks"]
+    # grosse Dachluecken, eingestuerzter Giebel hinten, Loch in der Cella-Wand
+    v.ruin(19, R0 + 3, Z1 - 6, 7.5, seed=21, rubble=0.35, rubble_spec=RUBBLE, floor_y=F)
+    v.ruin(26, R0 + 5, 17, 5.5, seed=22, rubble=0.3, rubble_spec=RUBBLE, floor_y=F)
+    v.ruin(X1 - 1, R0 + 1, Z0 + 1, 6, seed=23, rubble=0.3, rubble_spec=RUBBLE, floor_y=F)
+    v.ruin(X0 + 2, R0 + 3, Z0 + 4, 4, seed=24, rubble=0.3, rubble_spec=RUBBLE, floor_y=F)
+    v.ruin(CX0, F + 6, 19, 4.5, seed=25, rubble=0.4, rubble_spec=RUBBLE, floor_y=F)
+    v.ruin(CX1, F + 9, 13, 3.5, seed=26, rubble=0.4, rubble_spec=RUBBLE, floor_y=F)
+    # weitere Saeulen umgestuerzt: Stumpf bleibt, Trommeln liegen daneben im Sand
+    for (x, z, cut, dx, dz, ln) in ((16, 15, F + 3, -1, 0, 7), (16, 21, F + 5, -1, 0, 6), (19, 30, F + 2, 0, 1, 6), (34, 24, F + 4, 1, 0, 5), (28, 6, F + 7, 0, -1, 4)):
+        v.box(x, cut, z, x, E - 1, z, "air")
+        axis = "x" if dx else "z"
+        for k in range(ln):
+            px, pz = x + dx * (3 + k), z + dz * (3 + k)
+            if k in (2, 4):
+                continue      # in Stuecke zerbrochen
+            y = G
+            while y < H - 1 and v.a[px, y, pz] > AIR:
+                y += 1
+            v.set(px, y, pz, f"quartz_pillar[axis={axis}]")
+    # Ecke des Gebaelks ueber den gestuerzten Saeulen abgebrochen
+    v.ruin(X0, E + 1, 18, 4, seed=27, rubble=0.4, rubble_spec=RUBBLE, floor_y=G)
+    # Statue beschaedigt: Zepter-Arm abgebrochen
+    v.box(sx - 4, F + 5, sz, sx - 4, F + 11, sz + 2, "air")
+    v.set(sx - 5, F, sz + 3, "polished_blackstone_wall[east=none,north=none,south=none,west=none,up=true,waterlogged=false]")
+    # fehlende Stufen im Unterbau
+    for k in range(26):
+        x, z = int(rng.integers(X0 - 2, X1 + 3)), int(rng.integers(Z0 - 2, Z1 + 3))
+        for y in (G, G + 1, G + 2):
+            if "stairs" in v.pal[v.a[x, y, z]] and rng.random() < 0.6:
+                v.a[x, y, z] = AIR if y > G else v.b("red_sand")
+    # Verwitterung: Marmor wird fleckig, Ziegel werden zu Terrakotta
+    n1 = v.noise3(4, 31); n2 = v.noise3(3, 32)
+    marble = np.isin(v.a, [v.b("smooth_quartz"), v.b("quartz_bricks")])
+    v.a[marble & (n1 > 0.62)] = v.b("calcite")
+    v.a[marble & (n2 > 0.72)] = v.b("diorite")
+    v.a[np.isin(v.a, [v.b("smooth_quartz")]) & (n2 < 0.2)] = v.b("polished_diorite")
+    v.a[(v.a == v.b("bricks")) & (n1 > 0.6)] = v.b("terracotta")
+    # Sandverwehungen im Tempel und auf den Stufen, Spinnweben, vertrocknete Bueschel
+    for k in range(260):
+        x, z = int(rng.integers(X0 - 3, X1 + 4)), int(rng.integers(Z0 - 3, Z1 + 4))
+        y = H - 2
+        while y > 0 and v.a[x, y, z] <= AIR:
+            y -= 1
+        if y < F + 2 and v.a[x, y, z] > AIR and "stairs" not in v.pal[v.a[x, y, z]] and "slab" not in v.pal[v.a[x, y, z]] \
+                and "carpet" not in v.pal[v.a[x, y, z]] and "campfire" not in v.pal[v.a[x, y, z]]:
+            v.set(x, y + 1, z, "red_sand")
+            if rng.random() < 0.3 and v.a[x, y + 2, z] <= AIR:
+                v.set(x, y + 2, z, "red_sand")
+    for (x, y, z) in ((CX0 + 1, E - 1, CZ0 + 1), (CX1 - 1, E - 1, CZ0 + 1), (CX0 + 1, E - 2, CZ1 - 1), (CX1 - 1, E - 3, CZ1 - 1), (17, E - 1, 7), (33, E - 1, 29)):
+        if v.a[x, y, z] <= AIR:
+            v.set(x, y, z, "cobweb")
+    v.scatter((v.Y >= G) & (v.Y <= F + 1) & (v.X > 2) & (v.X < W - 3) & (v.Z > 2) & (v.Z < L - 3), "dead_bush", 0.012, seed=9)
+    assert v.get(ax, G + 3, az).endswith("gold_block")
     return v, dict(META, gold=(ax, G + 3, az))

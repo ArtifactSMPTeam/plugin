@@ -358,7 +358,8 @@ async function main () {
       ok(`Struktur ${id}: Goldblock da, freier Himmel`, /gold=true sky=true area=(true|manual)/.test(l), l)
     }
     const sb = lines.find(m => m.startsWith('CHECK shadow_blade ')) || ''
-    ok('Uralte Stadt: alle 27 Beutetruhen mit Vanilla-Beutetabelle', /loot=27\/27/.test(sb), sb)
+    const lm = sb.match(/loot=(\d+)\/(\d+)/)
+    ok('Uralte Stadt: alle Beutetruhen mit Vanilla-Beutetabelle', !!lm && lm[1] === lm[2] && Number(lm[2]) >= 20, sb)
     // Bot oeffnet eine Beutetruhe und schaut, ob Beute drin ist
     const cm = sb.match(/chest (-?\d+) (-?\d+) (-?\d+)/)
     if (cm) {

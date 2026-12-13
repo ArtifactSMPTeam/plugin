@@ -110,27 +110,27 @@
   "min_biome_score": 0.5,
   "loot": [
    [
-    19,
+    20,
     9,
-    62,
+    69,
     "minecraft:chests/ancient_city"
    ],
    [
-    32,
+    27,
     9,
-    131,
+    43,
     "minecraft:chests/ancient_city"
    ],
    [
-    34,
+    31,
     9,
-    119,
+    113,
     "minecraft:chests/ancient_city"
    ],
    [
-    58,
-    7,
-    134,
+    47,
+    9,
+    141,
     "minecraft:chests/ancient_city"
    ],
    [
@@ -140,104 +140,68 @@
     "minecraft:chests/ancient_city"
    ],
    [
-    66,
+    68,
     9,
-    151,
+    145,
     "minecraft:chests/ancient_city"
    ],
    [
-    69,
+    110,
     7,
-    54,
-    "minecraft:chests/ancient_city"
-   ],
-   [
-    95,
-    9,
-    151,
-    "minecraft:chests/ancient_city"
-   ],
-   [
-    97,
-    7,
-    55,
-    "minecraft:chests/ancient_city"
-   ],
-   [
-    98,
-    9,
-    30,
-    "minecraft:chests/ancient_city"
-   ],
-   [
-    112,
-    9,
-    35,
-    "minecraft:chests/ancient_city"
-   ],
-   [
-    112,
-    9,
-    149,
-    "minecraft:chests/ancient_city"
-   ],
-   [
     113,
-    7,
-    109,
     "minecraft:chests/ancient_city"
    ],
    [
+    111,
+    9,
+    142,
+    "minecraft:chests/ancient_city"
+   ],
+   [
+    117,
+    9,
+    31,
+    "minecraft:chests/ancient_city"
+   ],
+   [
+    126,
+    9,
     128,
-    9,
-    53,
     "minecraft:chests/ancient_city"
    ],
    [
-    134,
+    136,
     9,
-    118,
+    117,
     "minecraft:chests/ancient_city"
    ],
    [
-    135,
+    136,
     9,
-    131,
+    127,
     "minecraft:chests/ancient_city"
    ],
    [
-    140,
-    9,
+    70,
+    10,
     72,
     "minecraft:chests/ancient_city"
    ],
    [
-    142,
-    9,
-    104,
+    100,
+    10,
+    72,
     "minecraft:chests/ancient_city"
    ],
    [
-    68,
-    7,
-    73,
-    "minecraft:chests/ancient_city"
-   ],
-   [
-    102,
-    7,
-    73,
-    "minecraft:chests/ancient_city"
-   ],
-   [
-    66,
-    7,
+    70,
+    10,
     61,
     "minecraft:chests/ancient_city"
    ],
    [
-    104,
-    7,
+    100,
+    10,
     61,
     "minecraft:chests/ancient_city"
    ],

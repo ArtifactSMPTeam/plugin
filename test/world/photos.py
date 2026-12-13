@@ -188,6 +188,8 @@ for i, sid in enumerate(ORDER, 1):
         shot(tag + "_b_stadt", 40)
         tp((gx, gy + 5, gz + 14), (gx, gy + 8, gz - 30))
         shot(tag + "_c_portal", 30)
+        tp((gx + 2, gy + 9, gz - 14), (gx, gy + 13, gz - 34))
+        shot(tag + "_d_portal_nah", 25)
         continue
     top = gy + sy * 0.35
     cam = (cx - S * 0.62, top + S * 0.32, cz + S * 0.62)
@@ -202,6 +204,9 @@ for i, sid in enumerate(ORDER, 1):
         vx, vz, ln = -0.63, 0.77, 1.0
     tp((gx + vx / ln * 11, gy + 7, gz + vz / ln * 11), (gx, gy, gz))
     shot(tag + "_c_altarplatz", 30)
+    if sid == "thunder_hammer":
+        tp((gx - 14, gy + 6, gz - 2), (cx, gy + 8, cz - 8))
+        shot(tag + "_d_tempel_nah", 25)
 
 client.kill(); xvfb.kill()
 stop_server()

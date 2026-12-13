@@ -94,34 +94,95 @@ def build():
         v.fill(v.rect(x0, z0, x1, z1) & (v.Y == F) & np.broadcast_to(cave[:, None, :], v.a.shape), [("polished_deepslate", 3), ("deepslate_bricks", 1)])
     v.fill(v.cyl(C, C, 48, F, F, r_in=44) & np.broadcast_to(cave[:, None, :], v.a.shape), [("polished_deepslate", 3), ("deepslate_tiles", 1)])
 
-    # ------------------------------------------------------------------ Grosses Portal (Norden)
+    # ------------------------------------------------------------------ Grosses Portal (Norden): Waechterkopf-Silhouette, Seelenfeuer, Waechter-Statuen
     PZ = C - 18
-    for sx in (-19, 19):
-        v.box(C + sx - 4, F, PZ - 4, C + sx + 4, F + 34, PZ + 4, DEEP)
-        v.box(C + sx - 5, F + 34, PZ - 5, C + sx + 5, F + 35, PZ + 5, "polished_deepslate")
-        for l in range(F + 4, F + 32, 6):
-            v.box(C + sx - 1, l, PZ + 4, C + sx + 1, l + 3, PZ + 4, "air")
-            v.set(C + sx, l + 1, PZ + 5, "soul_lantern[hanging=false,waterlogged=false]") if False else None
-    v.box(C - 15, F + 27, PZ - 3, C + 15, F + 33, PZ + 3, DEEP)
-    v.box(C - 15, F + 1, PZ - 2, C + 15, F + 26, PZ + 2, "air")
-    # Portalrahmen (Waechter-Silhouette) aus verstaerktem Tiefenschiefer
-    frame = [(-12, 0), (-12, 20), (12, 0), (12, 20), (-12, 20), (12, 20)]
-    for x in range(-12, 13):
-        v.set(C + x, F + 1, PZ, "reinforced_deepslate"); v.set(C + x, F + 22, PZ, "reinforced_deepslate")
-    for y in range(F + 1, F + 23):
-        v.set(C - 12, y, PZ, "reinforced_deepslate"); v.set(C + 12, y, PZ, "reinforced_deepslate")
-    for k, x in enumerate(range(-12, 13, 2)):
-        v.set(C + x, F + 23 + (k % 2), PZ, "reinforced_deepslate")
-    for (sx, sy) in ((-8, 16), (8, 16)):   # "Augen"
-        v.box(C + sx - 1, F + sy, PZ, C + sx + 1, F + sy + 1, PZ, "reinforced_deepslate")
-    v.box(C - 11, F + 1, PZ, C + 11, F + 21, PZ, "air")
-    v.box(C - 11, F + 1, PZ - 1, C + 11, F + 1, PZ + 1, "deepslate_tiles")
-    # Treppe vor dem Portal
+    P = F + 3                                   # Oberkante der Portal-Plattform
+    # Plattform mit umlaufenden Stufen
+    for i in range(3):
+        v.box(C - 26 + i, F + 1 + i, PZ - 9 + i, C + 26 - i, F + 1 + i, PZ + 9 - i, "polished_deepslate" if i == 2 else "deepslate_tiles")
+        v.box(C - 26 + i, F + 1 + i, PZ + 9 - i, C + 26 - i, F + 1 + i, PZ + 9 - i, stair("deepslate_tile", "north"))
+    v.box(C - 24, P, PZ - 7, C + 24, P, PZ + 7, [("polished_deepslate", 3), ("deepslate_tiles", 2), ("sculk", 1)])
+    # breite Freitreppe nach Sueden
     for i in range(4):
-        v.box(C - 13 + i, F + 1 + i, PZ + 6 - i, C + 13 - i, F + 1 + i, PZ + 6 - i, stair("deepslate_tile", "north"))
-        v.box(C - 13 + i, F + 1, PZ + 6 - i, C + 13 - i, F + i, PZ + 6 - i, "deepslate_tiles")
-    v.box(C - 13, F + 1, PZ - 2, C + 13, F + 4, PZ + 2, "deepslate_tiles")
-    v.box(C - 11, F + 5, PZ - 1, C + 11, F + 21, PZ + 1, "air")
+        v.box(C - 9, F + 1 + i, PZ + 13 - i, C + 9, F + 1 + i, PZ + 13 - i, stair("deepslate_brick", "north"))
+        v.box(C - 9, F + 1, PZ + 13 - i, C + 9, F + i, PZ + 13 - i, "deepslate_bricks")
+    # Seelenfeuer-Becken links und rechts der Treppe
+    for sx in (-14, 14):
+        v.box(C + sx - 2, F + 1, PZ + 11, C + sx + 2, F + 2, PZ + 15, "polished_deepslate")
+        v.box(C + sx - 1, F + 2, PZ + 12, C + sx + 1, F + 2, PZ + 14, "soul_soil")
+        v.box(C + sx - 1, F + 3, PZ + 12, C + sx + 1, F + 3, PZ + 14, "soul_fire")
+    # Portal: Silhouette eines Waechterkopfes (wie in der echten Uralten Stadt, aber groesser)
+    def inside(x, y):
+        ax = abs(x)
+        return (ax <= 10 and 0 <= y <= 15) or (ax <= 7 and y <= 21) or (10 <= ax <= 14 and 13 <= y <= 18 - (ax - 10) // 2) or (ax <= 4 and y <= 23)
+    for x in range(-18, 19):
+        for y in range(0, 28):
+            if inside(x, y):
+                continue
+            near = min((abs(dx) + abs(dy) for dx in range(-3, 4) for dy in range(-3, 4) if inside(x + dx, y + dy)), default=99)
+            if near <= 1:
+                for z in range(PZ - 1, PZ + 2):
+                    v.set(C + x, P + 1 + y, z, "reinforced_deepslate")
+            elif near <= 3:
+                for z in range(PZ - 2, PZ + 3):
+                    v.set(C + x, P + 1 + y, z, "deepslate_tiles" if (x + y) % 5 else "chiseled_deepslate")
+            elif near <= 4 and y <= 20:
+                v.set(C + x, P + 1 + y, PZ, "polished_deepslate")
+    for x in range(-18, 19):
+        for y in range(0, 28):
+            if inside(x, y):
+                for z in range(PZ - 2, PZ + 3):
+                    v.set(C + x, P + 1 + y, z, "air")
+    # Seelenfeuer-Vorhang am Boden des Portals + Laternen im Bogen
+    for x in range(-10, 11):
+        v.set(C + x, P, PZ, "soul_soil"); v.set(C + x, P + 1, PZ, "soul_fire")
+        v.set(C + x, P, PZ - 1, "soul_soil"); v.set(C + x, P + 1, PZ - 1, "soul_fire")
+    for x in range(-6, 7, 3):
+        v.set(C + x, P + 22, PZ, "soul_lantern[hanging=true,waterlogged=false]")
+    for x in (-9, 9):
+        v.set(C + x, P + 15, PZ, "soul_lantern[hanging=true,waterlogged=false]")
+    # Wand hinter dem Portal (dunkel, mit Sculk) - das Portal fuehrt "ins Nichts"
+    v.box(C - 15, P, PZ - 7, C + 15, P + 26, PZ - 5, [("black_concrete", 3), ("sculk", 2), ("deepslate", 1)])
+    # leuchtender Riss im Nichts hinter dem Portal
+    for y in range(0, 23):
+        off = int(round(math.sin(y * 0.9) * 1.6 + math.sin(y * 0.37) * 1.2))
+        v.set(C + off, P + 1 + y, PZ - 5, "sea_lantern")
+        v.set(C + off, P + 1 + y, PZ - 4, "light_blue_stained_glass")
+        for side in (-1, 1):
+            if y % 3 != 1:
+                v.set(C + off + side, P + 1 + y, PZ - 5, "cyan_stained_glass")
+    for k in range(10):
+        a = rng.random() * 2 * math.pi; rr = 3 + rng.random() * 7
+        v.set(C + math.cos(a) * rr, P + 9 + math.sin(a) * rr, PZ - 5, "sculk_catalyst")
+    # Waechter-Statuen links und rechts (ca. 20 Bloecke hoch), leuchtender Brustkorb
+    def warden(cx, cz):
+        y0 = P + 1
+        for lx in (-2, 2):                                                   # Beine
+            v.box(cx + lx - 1, y0, cz - 1, cx + lx + 1, y0 + 5, cz + 1, "deepslate_tiles")
+        v.box(cx - 4, y0 + 6, cz - 2, cx + 4, y0 + 13, cz + 2, [("cobbled_deepslate", 2), ("sculk", 2), ("deepslate", 1)])   # Rumpf
+        for k, y in enumerate(range(y0 + 8, y0 + 13)):                       # Brustkorb leuchtet
+            for x in range(cx - 2, cx + 3):
+                v.set(x, y, cz + 2, "sea_lantern" if (x + k) % 2 == 0 else "sculk")
+            v.set(cx - 3, y, cz + 2, "sculk"); v.set(cx + 3, y, cz + 2, "sculk")
+        v.box(cx - 2, y0 + 8, cz + 1, cx + 2, y0 + 12, cz + 1, "sea_lantern")
+        for ax in (-6, 6):                                                   # Arme haengen herab
+            v.box(cx + ax - 1, y0 + 4, cz - 1, cx + ax + 1, y0 + 13, cz + 1, [("deepslate_tiles", 2), ("sculk", 1)])
+            v.box(cx + ax - 1, y0 + 2, cz, cx + ax + 1, y0 + 3, cz + 1, "polished_deepslate")
+        v.box(cx - 4, y0 + 14, cz - 2, cx + 4, y0 + 19, cz + 2, [("deepslate_tiles", 2), ("polished_deepslate", 1)])   # Kopf
+        v.box(cx - 3, y0 + 15, cz + 2, cx + 3, y0 + 15, cz + 2, "black_concrete")           # Maul
+        for sx2 in (-1, 1):                                                  # "Ohren"/Hoerner, leuchtende Spitzen
+            for k in range(5):
+                v.set(cx + sx2 * (5 + k), y0 + 18 + k // 2, cz, "deepslate_tiles")
+            v.set(cx + sx2 * 10, y0 + 20, cz, "sculk_catalyst")
+            v.set(cx + sx2 * 10, y0 + 21, cz, "soul_lantern[hanging=false,waterlogged=false]")
+    warden(C - 21, PZ - 1)
+    warden(C + 21, PZ - 1)
+    # Sculk-Teppich und Kerzen auf der Plattform
+    for k in range(40):
+        x = C + int(rng.integers(-23, 24)); z = PZ + int(rng.integers(-6, 8))
+        if v.a[x, P + 1, z] <= AIR and v.a[x, P, z] > AIR:
+            v.set(x, P + 1, z, "candle[candles=%d,lit=true,waterlogged=false]" % int(rng.integers(1, 5)) if k % 3 else "sculk_sensor[sculk_sensor_phase=inactive,power=0,waterlogged=false]")
+    PORTAL_CHESTS = [(C - 15, P + 1, PZ + 5, "south"), (C + 15, P + 1, PZ + 5, "south"), (C - 15, P + 1, PZ - 6, "north"), (C + 15, P + 1, PZ - 6, "north")]
 
     # ------------------------------------------------------------------ Platz mit Goldblock (unter dem Lichtschacht)
     GX, GZ = C, C + 14
@@ -157,7 +218,7 @@ def build():
             return True
         if abs(x0 + w / 2 - C) < 8 + w / 2 or abs(z0 + dd / 2 - C) < 8 + dd / 2:
             return True     # Strassen frei
-        if math.hypot(x0 + w / 2 - GX, z0 + dd / 2 - GZ) < 22 or (abs(x0 + w / 2 - C) < 30 and abs(z0 + dd / 2 - PZ) < 12):
+        if math.hypot(x0 + w / 2 - GX, z0 + dd / 2 - GZ) < 22 or (abs(x0 + w / 2 - C) < 30 + w / 2 and abs(z0 + dd / 2 - PZ) < 17 + dd / 2):
             return True
         rr = math.hypot(x0 + w / 2 - C, z0 + dd / 2 - C)
         if 40 < rr < 52:
@@ -236,8 +297,8 @@ def build():
             v.fill(v.cyl(x, z, 1.6, F + 1, ceil_i[x, z]), [("deepslate", 3), ("cobbled_deepslate", 1), ("tuff", 1)])
 
     # ------------------------------------------------------------------ Beutetruhen an besonderen Orten
-    for (x, z, f) in ((C - 17, PZ + 6, "south"), (C + 17, PZ + 6, "south"), (C - 19, PZ - 6, "north"), (C + 19, PZ - 6, "north")):
-        v.set(x, F + 1, z, f"chest[facing={f},type=single,waterlogged=false]")
+    for (x, y, z, f) in PORTAL_CHESTS:
+        v.set(x, y, z, f"chest[facing={f},type=single,waterlogged=false]")
     for (tx, tz) in TOWERS:            # in jedem Turm auf Wehrgang-Hoehe
         v.set(tx + 2, WL + 1, tz + 2, "chest[facing=west,type=single,waterlogged=false]")
     # Eiskammer (wie das "ice box" der echten Uralten Stadt): Packeis, Schnee, Kuehltruhe
