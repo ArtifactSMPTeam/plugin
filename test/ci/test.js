@@ -305,15 +305,15 @@ async function main () {
   if (fs.existsSync(weDir)) {
     const probes = JSON.parse(fs.readFileSync(require('path').join(__dirname, 'eisschloss-proben.json'), 'utf8'))
     await cmd(a, 'gamemode creative', 800)
-    await cmd(a, 'tp TestBot 200 -60 200 0 0', 4000)
+    await cmd(a, 'tp TestBot 200 -50 200 0 0', 4000)
     a.chatLog.length = 0
     await cmd(a, '/schem list', 2000)
     console.log('WE list: ' + a.chatLog.slice(-4).join(' | '))
     await cmd(a, '/schem load Frost-Eisschloss.schem', 2500)
     await cmd(a, '/paste', 5000)
-    await cmd(a, 'tp TestBot 200 -40 230 180 20', 4000)
+    await cmd(a, 'tp TestBot 200 -30 230 180 20', 4000)
     let good = 0, bad = []
-    const o = { x: 200, y: -60, z: 200 }
+    const o = { x: 200, y: -50, z: 200 }
     for (const [dx, dy, dz, b] of probes) {
       const bl = a.blockAt(new (require('vec3'))(o.x + dx, o.y + dy, o.z + dz))
       const name = bl ? bl.name : '?'
