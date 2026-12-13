@@ -329,6 +329,53 @@ async function main () {
     ok('Eisschloss: Bloecke stimmen', good >= probes.length - skipped - 2 && good > 150, `${good}/${probes.length - skipped} stimmen (Paste bei ${o})` + (bad.length ? '; z.B. ' + bad.slice(0, 3).join('; ') : ''))
   }
 
+  // ---------------------------------------------------------------- Strukturen-Plugin: planen, alle 8 bauen, Goldblock + Himmel pruefen
+  const plugDir = require('path').join(__dirname, 'server', 'plugins')
+  if (fs.readdirSync(plugDir).some(f => f.startsWith('ArtifactSMP-Structures'))) {
+    await cmd(a, 'gamemode creative', 800)
+    a.chatLog.length = 0
+    await cmd(a, 'astructure plan', 4000)
+    const planned = a.chatLog.filter(m => / geplant bei /.test(m))
+    ok('Strukturen: 8 Standorte geplant', planned.length === 8, planned.length + ' geplant')
+    await cmd(a, 'astructure build all', 1500)
+    let done = false
+    let last = ''
+    const t0 = Date.now()
+    while (Date.now() - t0 < 12 * 60 * 1000) {
+      a.chatLog.length = 0
+      await cmd(a, 'astructure status', 2500)
+      last = a.chatLog.join(' | ')
+      if (/Nichts im Bau/.test(last)) { done = true; break }
+      await sleep(7000)
+    }
+    ok('Strukturen: alle gebaut', done && /Fertig: 8\/8/.test(last), last + ` (${Math.round((Date.now() - t0) / 1000)} s)`)
+    a.chatLog.length = 0
+    await cmd(a, 'astructure check', 3000)
+    const lines = a.chatLog.filter(m => m.startsWith('CHECK'))
+    for (const id of ['frost_scythe', 'dragons_crossbow', 'poseidons_trident', 'shadow_blade', 'blood_moon_katana', 'thunder_hammer', 'chronos_zepter', 'bergspalter']) {
+      const l = lines.find(m => m.startsWith('CHECK ' + id + ' ')) || ''
+      ok(`Struktur ${id}: Goldblock da, freier Himmel, im erlaubten Bereich`, /gold=true sky=true area=true/.test(l), l)
+    }
+    ok('Strukturen: alle Bloecke/Zustaende erkannt', lines.some(m => m === 'CHECK invalid_states=0'), lines.find(m => m.includes('invalid')) || '')
+    // Bot schaut selbst nach: Goldblock beim Kirschbluetenschrein + Gewitterkammer
+    for (const id of ['blood_moon_katana', 'thunder_hammer', 'frost_scythe']) {
+      const l = lines.find(m => m.startsWith('CHECK ' + id + ' ')) || ''
+      const mm = l.match(/at (-?\d+) (-?\d+) (-?\d+)/)
+      if (!mm) { ok(`Bot sieht Goldblock (${id})`, false, 'keine Koordinaten'); continue }
+      const [gx, gy, gz] = [Number(mm[1]), Number(mm[2]), Number(mm[3])]
+      await cmd(a, `tp TestBot ${gx + 0.5} ${gy + 1} ${gz + 0.5}`, 5000)
+      const V3 = require('vec3')
+      const bl = a.blockAt(new V3(gx, gy, gz))
+      const above = a.blockAt(new V3(gx, gy + 1, gz))
+      ok(`Bot sieht Goldblock (${id})`, bl && bl.name === 'gold_block' && above && above.name.endsWith('air'), `${bl && bl.name} / darueber ${above && above.name}`)
+    }
+    // Daten bleiben gespeichert, nichts wird doppelt gebaut
+    a.chatLog.length = 0
+    await cmd(a, 'astructure build all', 2000)
+    await cmd(a, 'astructure status', 2000)
+    ok('Strukturen: werden nicht doppelt gebaut', a.chatLog.some(m => /Nichts im Bau/.test(m)), a.chatLog.join(' | '))
+  }
+
   await cmd(a, 'artifact altar remove all')
   a.quit()
   await sleep(1000)

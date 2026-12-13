@@ -1,0 +1,16 @@
+name: ArtifactSMP-Structures
+version: '${project.version}-${build.number}'
+main: de.artifactsmp.structures.StructuresPlugin
+api-version: '1.21'
+author: ArtifactSMPTeam
+description: Grosse Strukturen fuer die ArtifactSMP-Waffenaltaere (je eine pro Waffe, mit Goldblock fuer den Altar).
+commands:
+  astructure:
+    description: Verwalten der ArtifactSMP-Strukturen
+    usage: /astructure list|status|plan|build|place|relocate|tp|check|reload
+    aliases: [artstructure, strukturen]
+    permission: artifactsmp.structures.admin
+permissions:
+  artifactsmp.structures.admin:
+    description: Strukturen planen, bauen und verwalten
+    default: op

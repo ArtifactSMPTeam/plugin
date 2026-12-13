@@ -47,6 +47,12 @@ else
 fi
 
 cp "$JAR" plugins/
+# Strukturen-Plugin (separates Jar), automatisches Bauen im Test aus -> der Test startet es selbst
+if [ -n "${STRUCT_JAR:-}" ]; then
+  cp "$(readlink -f "$STRUCT_JAR")" plugins/
+  mkdir -p plugins/ArtifactSMP-Structures
+  printf 'generation:\n  auto: false\n  ms_per_tick: 30\n' > plugins/ArtifactSMP-Structures/config.yml
+fi
 cp "$PACK" plugins/ArtifactSMP-plugin/resourcepack.zip
 cat > plugins/ArtifactSMP-plugin/config.yml <<'YML'
 resourcepack:
@@ -77,7 +83,7 @@ PY
 
 mkfifo console.in
 # Server liest Konsolen-Befehle direkt aus der FIFO; fd 3 haelt sie offen (sonst EOF)
-java -Xmx2G -jar paper.jar --nogui < console.in > server.log 2>&1 &
+java -Xmx3G -jar paper.jar --nogui < console.in > server.log 2>&1 &
 SERVER_PID=$!
 exec 3> console.in
 for i in $(seq 1 180); do

@@ -1,0 +1,281 @@
+package de.artifactsmp.structures;
+
+import org.bukkit.Bukkit;
+import org.bukkit.ChatColor;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.World;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandSender;
+import org.bukkit.command.TabExecutor;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.java.JavaPlugin;
+
+import java.io.File;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+public final class StructuresPlugin extends JavaPlugin implements TabExecutor {
+    private final Map<String, StructureDef> defs = new LinkedHashMap<>();
+    private Map<String, Site> sites = new LinkedHashMap<>();
+    private final Deque<BuildJob> queue = new ArrayDeque<>();
+    private BuildJob current;
+    private int invalidStates;
+    private File sitesFile;
+
+    @Override
+    public void onEnable() {
+        saveDefaultConfig();
+        sitesFile = new File(getDataFolder(), "sites.yml");
+        sites = Site.load(sitesFile);
+        loadDefinitions();
+        var cmd = getCommand("astructure");
+        if (cmd != null) { cmd.setExecutor(this); cmd.setTabCompleter(this); }
+        Bukkit.getScheduler().runTaskTimer(this, this::tickBuilder, 40L, 1L);
+        // nach dem Laden der Welten: Standorte waehlen und (falls gewuenscht) bauen
+        Bukkit.getScheduler().runTaskLater(this, () -> {
+            World w = world();
+            if (w == null) { getLogger().severe("Welt '" + getConfig().getString("world.name") + "' nicht gefunden."); return; }
+            checkBorder(w);
+            if (getConfig().getBoolean("generation.auto", true)) {
+                planAll(w, null);
+                queueAll(null);
+            }
+        }, 100L);
+    }
+
+    @Override
+    public void onDisable() {
+        if (current != null && current.phase != BuildJob.Phase.DONE)
+            getLogger().warning(current.def.name + " war noch im Bau und wird beim naechsten Start neu gebaut.");
+        saveSites();
+    }
+
+    // ------------------------------------------------------------------ Laden
+    private void loadDefinitions() {
+        defs.clear();
+        invalidStates = 0;
+        try (InputStream in = getResource("structures/structures.json")) {
+            if (in == null) { getLogger().severe("structures.json fehlt im Plugin"); return; }
+            YamlConfiguration y = YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8));
+            boolean summon = getConfig().getBoolean("structures.shadow_blade.warden_shriekers", true);
+            for (String id : y.getKeys(false)) {
+                StructureDef d = new StructureDef(id, y.getConfigurationSection(id));
+                for (StructureDef.Piece p : d.pieces) {
+                    try (InputStream s = getResource("structures/" + p.file)) {
+                        if (s == null) throw new IllegalStateException("Datei fehlt: " + p.file);
+                        p.schem = Schem.load(s, getLogger(), summon);
+                        invalidStates += p.schem.invalid;
+                    }
+                }
+                defs.put(id, d);
+            }
+            getLogger().info(defs.size() + " Strukturen geladen, ungueltige Blockzustaende: " + invalidStates);
+        } catch (Exception e) {
+            getLogger().log(java.util.logging.Level.SEVERE, "Strukturen konnten nicht geladen werden", e);
+        }
+    }
+
+    World world() {
+        String name = getConfig().getString("world.name", "world");
+        World w = Bukkit.getWorld(name);
+        if (w == null && !Bukkit.getWorlds().isEmpty()) w = Bukkit.getWorlds().get(0);
+        return w;
+    }
+
+    Planner.Area area() {
+        double size = getConfig().getDouble("world.world_size", 4000);
+        double max = Math.min(getConfig().getDouble("world.max_area", 3500), size);
+        double min = Math.min(getConfig().getDouble("world.min_area", 1000), max - 200);
+        return new Planner.Area(getConfig().getDouble("world.center_x", 0), getConfig().getDouble("world.center_z", 0), min, max);
+    }
+
+    private void checkBorder(World w) {
+        double border = w.getWorldBorder().getSize();
+        double cfg = getConfig().getDouble("world.world_size", 4000);
+        Planner.Area a = area();
+        getLogger().info("Strukturbereich: von " + (int) (a.min() / 2) + " bis " + (int) (a.max() / 2) + " Bloecke vom Zentrum ("
+                + (int) a.cx() + ", " + (int) a.cz() + "), Weltgroesse laut Config " + (int) cfg + ", World Border im Spiel " + (int) border + ".");
+        if (border < a.max())
+            getLogger().warning("Die World Border (" + (int) border + ") ist kleiner als world.max_area (" + (int) a.max() + ") - Strukturen koennten ausserhalb liegen! Bitte config.yml pruefen.");
+    }
+
+    void saveSites() {
+        Site.save(sitesFile, sites);
+    }
+
+    // ------------------------------------------------------------------ Planen + Bauen
+    private boolean enabled(String id) {
+        return getConfig().getBoolean("structures." + id + ".enabled", true);
+    }
+
+    void planAll(World w, CommandSender who) {
+        Planner planner = new Planner(this);
+        for (String id : Planner.order(defs.values())) {
+            if (!enabled(id) || sites.containsKey(id)) continue;
+            StructureDef d = defs.get(id);
+            Planner.Choice c = planner.choose(w, d, sites.values());
+            if (c == null) {
+                msg(who, ChatColor.RED + d.name + ": kein Platz im erlaubten Bereich gefunden.");
+                continue;
+            }
+            Site s = new Site(id);
+            s.world = w.getName(); s.x = c.x; s.z = c.z; s.score = c.score;
+            sites.put(id, s);
+            msg(who, ChatColor.GRAY + d.name + " geplant bei " + c.x + ", " + c.z + " (Biom-Treffer " + Math.round(c.score * 100) + "%)");
+        }
+        saveSites();
+    }
+
+    void queueAll(CommandSender who) {
+        for (Site s : sites.values()) {
+            if (s.built || !defs.containsKey(s.id) || !enabled(s.id)) continue;
+            if (isQueued(s.id)) continue;
+            World w = Bukkit.getWorld(s.world);
+            if (w == null) continue;
+            queue.add(new BuildJob(this, defs.get(s.id), s, w));
+            msg(who, ChatColor.GRAY + defs.get(s.id).name + " wird gebaut ...");
+        }
+    }
+
+    private boolean isQueued(String id) {
+        if (current != null && current.def.id.equals(id)) return true;
+        for (BuildJob j : queue) if (j.def.id.equals(id)) return true;
+        return false;
+    }
+
+    private void tickBuilder() {
+        if (current == null) {
+            current = queue.poll();
+            if (current == null) return;
+            getLogger().info("Baue " + current.def.name + " bei " + current.site.x + ", " + current.site.z + " ...");
+            current.start();
+        }
+        long budget = getConfig().getLong("generation.ms_per_tick", 25) * 1_000_000L;
+        if (current.tick(System.nanoTime() + budget)) {
+            BuildJob j = current;
+            current = null;
+            saveSites();
+            if (j.phase == BuildJob.Phase.DONE) {
+                String where = j.site.hasGold ? j.site.goldX + " " + j.site.goldY + " " + j.site.goldZ : "?";
+                String text = j.def.name + " (" + j.def.weapon + ") fertig gebaut. Goldblock fuer den Altar: " + where;
+                getLogger().info(text);
+                if (getConfig().getBoolean("generation.announce_to_ops", true))
+                    for (Player p : Bukkit.getOnlinePlayers()) if (p.hasPermission("artifactsmp.structures.admin")) p.sendMessage(ChatColor.GOLD + "[Strukturen] " + ChatColor.YELLOW + text);
+                if (queue.isEmpty() && current == null) getLogger().info("Alle Strukturen fertig.");
+            }
+        }
+    }
+
+    private static void msg(CommandSender who, String text) {
+        if (who != null) who.sendMessage(text);
+        Bukkit.getLogger().info("[ArtifactSMP-Structures] " + ChatColor.stripColor(text));
+    }
+
+    // ------------------------------------------------------------------ Befehle
+    @Override
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (!sender.hasPermission("artifactsmp.structures.admin")) { sender.sendMessage(ChatColor.RED + "Keine Berechtigung."); return true; }
+        String sub = args.length == 0 ? "list" : args[0].toLowerCase(Locale.ROOT);
+        World w = world();
+        switch (sub) {
+            case "list" -> {
+                sender.sendMessage(ChatColor.GOLD + "Strukturen (" + defs.size() + "):");
+                for (StructureDef d : defs.values()) {
+                    Site s = sites.get(d.id);
+                    String st = !enabled(d.id) ? ChatColor.DARK_GRAY + "aus" : s == null ? ChatColor.GRAY + "nicht geplant"
+                            : s.built ? ChatColor.GREEN + "gebaut" : isQueued(d.id) ? ChatColor.YELLOW + "im Bau" : ChatColor.YELLOW + "geplant";
+                    String pos = s == null ? "" : ChatColor.WHITE + " Mitte " + s.x + " " + s.z + (s.hasGold ? ChatColor.GOLD + " Gold " + s.goldX + " " + s.goldY + " " + s.goldZ : "");
+                    sender.sendMessage(ChatColor.AQUA + " " + d.id + ChatColor.GRAY + " (" + d.name + ", " + d.weapon + "): " + st + pos);
+                }
+            }
+            case "status" -> {
+                if (current == null && queue.isEmpty()) sender.sendMessage(ChatColor.GREEN + "Nichts im Bau. Fertig: " + sites.values().stream().filter(s -> s.built).count() + "/" + defs.size());
+                else sender.sendMessage(ChatColor.YELLOW + "Im Bau: " + (current == null ? "-" : current.def.name + " " + (current.phase == BuildJob.Phase.LOAD ? "(Chunks laden " + current.pending.get() + ")" : current.progressPercent() + "%"))
+                        + ", wartend: " + queue.size());
+            }
+            case "plan" -> { if (w != null) planAll(w, sender); }
+            case "build" -> {
+                if (args.length > 1 && !args[1].equalsIgnoreCase("all")) {
+                    Site s = sites.get(args[1]);
+                    if (s == null) { sender.sendMessage(ChatColor.RED + "Nicht geplant. Erst /astructure plan oder place."); return true; }
+                    if (s.built && !(args.length > 2 && args[2].equalsIgnoreCase("force"))) { sender.sendMessage(ChatColor.RED + "Schon gebaut. Mit 'force' nochmal bauen."); return true; }
+                    s.built = false;
+                }
+                queueAll(sender);
+            }
+            case "place" -> {
+                if (args.length < 2 || !defs.containsKey(args[1])) { sender.sendMessage(ChatColor.RED + "/astructure place <id> [x z]"); return true; }
+                int x, z; World pw = w;
+                if (args.length >= 4) { x = Integer.parseInt(args[2]); z = Integer.parseInt(args[3]); }
+                else if (sender instanceof Player p) { x = p.getLocation().getBlockX(); z = p.getLocation().getBlockZ(); pw = p.getWorld(); }
+                else { sender.sendMessage(ChatColor.RED + "Koordinaten angeben."); return true; }
+                Site s = new Site(args[1]);
+                s.world = pw.getName(); s.x = x; s.z = z; s.score = -1;
+                sites.put(args[1], s);
+                saveSites();
+                queue.add(new BuildJob(this, defs.get(args[1]), s, pw));
+                sender.sendMessage(ChatColor.YELLOW + defs.get(args[1]).name + " wird bei " + x + ", " + z + " gebaut.");
+            }
+            case "relocate" -> {
+                if (args.length < 2 || !sites.containsKey(args[1])) { sender.sendMessage(ChatColor.RED + "/astructure relocate <id>"); return true; }
+                sites.remove(args[1]);
+                saveSites();
+                sender.sendMessage(ChatColor.YELLOW + "Standort vergessen (bereits gebaute Bloecke bleiben stehen). Neu planen mit /astructure plan.");
+            }
+            case "tp" -> {
+                if (!(sender instanceof Player p) || args.length < 2 || !sites.containsKey(args[1])) { sender.sendMessage(ChatColor.RED + "/astructure tp <id>"); return true; }
+                Site s = sites.get(args[1]);
+                World sw = Bukkit.getWorld(s.world);
+                if (s.hasGold) p.teleport(new Location(sw, s.goldX + 0.5, s.goldY + 1, s.goldZ + 2.5));
+                else p.teleport(new Location(sw, s.x + 0.5, sw.getHighestBlockYAt(s.x, s.z) + 1, s.z + 0.5));
+            }
+            case "check" -> {
+                // fuer Tests und Admins: liegt der Goldblock da, ist der Himmel frei, liegt die Struktur im Bereich?
+                for (StructureDef d : defs.values()) {
+                    if (args.length > 1 && !args[1].equals(d.id)) continue;
+                    Site s = sites.get(d.id);
+                    if (s == null || !s.built || !s.hasGold) { sender.sendMessage("CHECK " + d.id + " nicht gebaut"); continue; }
+                    World sw = Bukkit.getWorld(s.world);
+                    boolean gold = sw.getBlockAt(s.goldX, s.goldY, s.goldZ).getType() == Material.GOLD_BLOCK;
+                    boolean sky = true;
+                    for (int y = s.goldY + 1; y < sw.getMaxHeight(); y++) if (!sw.getBlockAt(s.goldX, y, s.goldZ).isEmpty()) { sky = false; break; }
+                    int[] e = d.extent();
+                    int ox = s.x - d.sizeX / 2, oz = s.z - d.sizeZ / 2;
+                    boolean inArea = new Planner(this).inArea(ox + e[0], oz + e[1], ox + e[2], oz + e[3]);
+                    sender.sendMessage("CHECK " + d.id + " gold=" + gold + " sky=" + sky + " area=" + (s.score < 0 ? "manual" : inArea) + " at " + s.goldX + " " + s.goldY + " " + s.goldZ);
+                }
+                sender.sendMessage("CHECK invalid_states=" + invalidStates);
+            }
+            case "reload" -> {
+                reloadConfig();
+                loadDefinitions();
+                sender.sendMessage(ChatColor.GREEN + "Config und Strukturen neu geladen.");
+            }
+            default -> sender.sendMessage(ChatColor.GRAY + "/astructure list | status | plan | build [id|all] [force] | place <id> [x z] | relocate <id> | tp <id> | check [id] | reload");
+        }
+        return true;
+    }
+
+    @Override
+    public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        List<String> out = new ArrayList<>();
+        if (args.length == 1) {
+            for (String s : List.of("list", "status", "plan", "build", "place", "relocate", "tp", "check", "reload"))
+                if (s.startsWith(args[0].toLowerCase(Locale.ROOT))) out.add(s);
+        } else if (args.length == 2 && !args[0].equalsIgnoreCase("list")) {
+            for (String id : defs.keySet()) if (id.startsWith(args[1])) out.add(id);
+            if (args[0].equalsIgnoreCase("build")) out.add("all");
+        }
+        return out;
+    }
+}

@@ -1,0 +1,32 @@
+# =====================================================================
+#  WELTGROESSE UND BEREICH, IN DEM DIE STRUKTUREN ENTSTEHEN
+#  Alle Groessen sind Kantenlaengen eines Quadrats um das Weltzentrum.
+#  Beispiel: world_size 4000 = die Welt geht von -2000 bis +2000.
+# =====================================================================
+world:
+  name: world               # Welt, in der gebaut wird
+  center_x: 0               # Mitte der Welt / der World Border
+  center_z: 0
+  world_size: 4000          # Groesse der World Border (Kantenlaenge)
+  min_area: 1000            # Strukturen entstehen erst AUSSERHALB dieses Quadrats (1000 = ab 500 Bloecke vom Zentrum)
+  max_area: 3500            # ... und liegen komplett INNERHALB dieses Quadrats (3500 = bis 1750 Bloecke vom Zentrum)
+  min_distance: 350         # Mindestabstand zwischen zwei Strukturen (Mitte zu Mitte)
+
+generation:
+  auto: true                # beim Start: Standorte nach Biom waehlen und alle noch nicht gebauten Strukturen bauen
+  ms_per_tick: 25           # wie viele Millisekunden pro Tick gebaut werden darf (kleiner = weniger Lag, dauert laenger)
+  search_tries: 5000        # Versuche bei der Standortsuche je Struktur
+  announce_to_ops: true     # Ops bekommen eine Nachricht, wenn eine Struktur fertig ist
+
+# Einzelne Strukturen ein-/ausschalten
+structures:
+  frost_scythe:      { enabled: true }   # Frostfeste (Bergfestung, Schnee/Eis)
+  dragons_crossbow:  { enabled: true }   # Drachenvulkan
+  poseidons_trident: { enabled: true }   # Versunkene Akropolis (Meer)
+  shadow_blade:                          # Verschlungene Stadt (Uralte Stadt unter der Erde)
+    enabled: true
+    warden_shriekers: true               # true = Sculk-Kreischer koennen den Waechter rufen
+  blood_moon_katana: { enabled: true }   # Kirschbluetenschrein
+  thunder_hammer:    { enabled: true }   # Gewitterkammer
+  chronos_zepter:    { enabled: true }   # Observatorium der Zeit (Wueste)
+  bergspalter:       { enabled: true }   # Gespaltener Berg (Zwergenschmiede)

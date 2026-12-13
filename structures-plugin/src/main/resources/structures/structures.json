@@ -1,0 +1,306 @@
+{
+ "frost_scythe": {
+  "id": "frost_scythe",
+  "name": "Frostfeste",
+  "anchor": "surface",
+  "ground": 12,
+  "blend": 0,
+  "biomes": [
+   "snowy_slopes",
+   "frozen_peaks",
+   "jagged_peaks",
+   "ice_spikes",
+   "snowy_plains",
+   "grove",
+   "snowy_taiga"
+  ],
+  "weapon": "Frostsense",
+  "size": [
+   180,
+   172,
+   180
+  ],
+  "pieces": [
+   {
+    "file": "frost_scythe.sgz",
+    "dx": 0,
+    "dz": 0
+   }
+  ]
+ },
+ "dragons_crossbow": {
+  "id": "dragons_crossbow",
+  "name": "Drachenvulkan",
+  "anchor": "surface",
+  "ground": 10,
+  "blend": 0,
+  "biomes": [
+   "badlands",
+   "eroded_badlands",
+   "wooded_badlands",
+   "savanna",
+   "savanna_plateau",
+   "windswept_savanna",
+   "stony_shore",
+   "windswept_gravelly_hills",
+   "plains"
+  ],
+  "weapon": "Dragons Crossbow",
+  "size": [
+   176,
+   136,
+   176
+  ],
+  "pieces": [
+   {
+    "file": "dragons_crossbow.sgz",
+    "dx": 0,
+    "dz": 0
+   }
+  ]
+ },
+ "poseidons_trident": {
+  "id": "poseidons_trident",
+  "name": "Versunkene Akropolis",
+  "anchor": "sea",
+  "ground": 44,
+  "blend": 0,
+  "sea_level_layer": 45,
+  "biomes": [
+   "warm_ocean",
+   "lukewarm_ocean",
+   "deep_lukewarm_ocean",
+   "ocean",
+   "deep_ocean",
+   "cold_ocean",
+   "deep_cold_ocean"
+  ],
+  "weapon": "Poseidons Dreizack",
+  "size": [
+   160,
+   104,
+   160
+  ],
+  "pieces": [
+   {
+    "file": "poseidons_trident.sgz",
+    "dx": 0,
+    "dz": 0
+   }
+  ]
+ },
+ "shadow_blade": {
+  "id": "shadow_blade",
+  "name": "Verschlungene Stadt",
+  "anchor": "absolute",
+  "y": -58,
+  "blend": 0,
+  "biomes": [
+   "dark_forest",
+   "old_growth_spruce_taiga",
+   "old_growth_pine_taiga",
+   "taiga",
+   "forest",
+   "plains",
+   "birch_forest",
+   "meadow",
+   "savanna",
+   "snowy_plains",
+   "swamp",
+   "flower_forest"
+  ],
+  "weapon": "Shadow Blade",
+  "sinkhole": {
+   "x": 85,
+   "z": 99,
+   "r": 11,
+   "from_y": -11
+  },
+  "size": [
+   170,
+   48,
+   170
+  ],
+  "pieces": [
+   {
+    "file": "shadow_blade.sgz",
+    "dx": 0,
+    "dz": 0
+   },
+   {
+    "dx": 16,
+    "dz": 16,
+    "anchor": "surface",
+    "ground": 4,
+    "blend": 0,
+    "shaft": {
+     "x": 15,
+     "z": 15,
+     "r": 6,
+     "to_y": -11,
+     "step": 0.39269908169872414
+    },
+    "file": "shadow_blade_tower.sgz"
+   },
+   {
+    "dx": 124,
+    "dz": 16,
+    "anchor": "surface",
+    "ground": 4,
+    "blend": 0,
+    "shaft": {
+     "x": 15,
+     "z": 15,
+     "r": 6,
+     "to_y": -11,
+     "step": 0.39269908169872414
+    },
+    "file": "shadow_blade_tower.sgz"
+   },
+   {
+    "dx": 16,
+    "dz": 124,
+    "anchor": "surface",
+    "ground": 4,
+    "blend": 0,
+    "shaft": {
+     "x": 15,
+     "z": 15,
+     "r": 6,
+     "to_y": -11,
+     "step": 0.39269908169872414
+    },
+    "file": "shadow_blade_tower.sgz"
+   },
+   {
+    "dx": 124,
+    "dz": 124,
+    "anchor": "surface",
+    "ground": 4,
+    "blend": 0,
+    "shaft": {
+     "x": 15,
+     "z": 15,
+     "r": 6,
+     "to_y": -11,
+     "step": 0.39269908169872414
+    },
+    "file": "shadow_blade_tower.sgz"
+   }
+  ]
+ },
+ "blood_moon_katana": {
+  "id": "blood_moon_katana",
+  "name": "Kirschbluetenschrein",
+  "anchor": "surface",
+  "ground": 6,
+  "blend": 14,
+  "biomes": [
+   "cherry_grove",
+   "meadow",
+   "flower_forest",
+   "birch_forest",
+   "forest",
+   "plains"
+  ],
+  "weapon": "Blood Moon Katana",
+  "size": [
+   116,
+   70,
+   116
+  ],
+  "pieces": [
+   {
+    "file": "blood_moon_katana.sgz",
+    "dx": 0,
+    "dz": 0
+   }
+  ]
+ },
+ "thunder_hammer": {
+  "id": "thunder_hammer",
+  "name": "Gewitterkammer",
+  "anchor": "surface",
+  "ground": 4,
+  "blend": 10,
+  "biomes": [
+   "plains",
+   "sunflower_plains",
+   "meadow",
+   "savanna",
+   "windswept_hills",
+   "forest",
+   "taiga",
+   "snowy_plains"
+  ],
+  "weapon": "Donnerhammer",
+  "size": [
+   50,
+   44,
+   50
+  ],
+  "pieces": [
+   {
+    "file": "thunder_hammer.sgz",
+    "dx": 0,
+    "dz": 0
+   }
+  ]
+ },
+ "chronos_zepter": {
+  "id": "chronos_zepter",
+  "name": "Observatorium der Zeit",
+  "anchor": "surface",
+  "ground": 8,
+  "blend": 12,
+  "biomes": [
+   "desert",
+   "badlands",
+   "savanna",
+   "eroded_badlands"
+  ],
+  "weapon": "Chronos Zepter",
+  "size": [
+   118,
+   72,
+   118
+  ],
+  "pieces": [
+   {
+    "file": "chronos_zepter.sgz",
+    "dx": 0,
+    "dz": 0
+   }
+  ]
+ },
+ "bergspalter": {
+  "id": "bergspalter",
+  "name": "Gespaltener Berg",
+  "anchor": "surface",
+  "ground": 10,
+  "blend": 0,
+  "biomes": [
+   "windswept_hills",
+   "windswept_gravelly_hills",
+   "windswept_forest",
+   "stony_peaks",
+   "meadow",
+   "grove",
+   "taiga",
+   "old_growth_pine_taiga"
+  ],
+  "weapon": "Bergspalter",
+  "size": [
+   156,
+   116,
+   156
+  ],
+  "pieces": [
+   {
+    "file": "bergspalter.sgz",
+    "dx": 0,
+    "dz": 0
+   }
+  ]
+ }
+}

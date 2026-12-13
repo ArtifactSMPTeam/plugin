@@ -25,3 +25,6 @@ test/ci/server/
 test/ci/node_modules/
 test/ci/results.txt
 test/ci/package-lock.json
+tools/structures/gen/render
+structures-plugin/target/
+__pycache__/

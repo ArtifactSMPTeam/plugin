@@ -1,0 +1,410 @@
+"""Voxel-Bibliothek fuer die ArtifactSMP-Strukturen.
+
+Ein Volumen speichert Paletten-Indizes (uint16). Index 0 = structure_void (Gelaende bleibt),
+Index 1 = Luft (wird freigeraeumt). Export als .sgz (gzip):
+  b"ASTR1", int32 W,H,L, int32 N, N x (uint16 len + utf8), dann W*H*L uint16 (Index x + z*W + y*W*L).
+"""
+import gzip
+import math
+import os
+import struct
+import subprocess
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+VOID, AIR = 0, 1
+
+# Bloecke, die nicht vorkommen duerfen (wertvoll / Loot)
+FORBIDDEN = ("diamond", "netherite", "beacon", "emerald_block", "chest", "spawner", "iron_block", "ancient_debris",
+             "trial_spawner", "vault", "shulker_box", "enchanting_table", "lapis_block", "raw_gold", "gold_ore")
+GRAVITY = {"sand": "sandstone", "red_sand": "red_sandstone", "gravel": "cobblestone", "suspicious_sand": "sandstone",
+           "suspicious_gravel": "cobblestone", "anvil": "stone_bricks"}
+
+
+def mc(name):
+    return name if ":" in name else "minecraft:" + name
+
+
+class Vol:
+    def __init__(self, W, H, L, seed=1):
+        self.W, self.H, self.L = W, H, L
+        self.a = np.zeros((W, H, L), np.uint16)
+        self.pal = [mc("structure_void"), mc("air")]
+        self.idx = {p: i for i, p in enumerate(self.pal)}
+        self.rng = np.random.default_rng(seed)
+        self.X, self.Y, self.Z = np.ogrid[0:W, 0:H, 0:L]
+
+    # ---------------------------------------------------------------- Paletten
+    def b(self, name):
+        name = mc(name)
+        if name not in self.idx:
+            self.idx[name] = len(self.pal)
+            self.pal.append(name)
+        return self.idx[name]
+
+    def pick(self, spec, shape):
+        """spec: 'stone' | [('stone',3),('cobblestone',1)] -> Index-Array"""
+        if isinstance(spec, str):
+            return np.full(shape, self.b(spec), np.uint16)
+        names = [s[0] for s in spec]
+        w = np.array([s[1] for s in spec], float)
+        ids = np.array([self.b(n) for n in names], np.uint16)
+        return ids[self.rng.choice(len(names), size=shape, p=w / w.sum())]
+
+    def fill(self, mask, spec, only=None):
+        """mask: bool-Array (broadcastbar). only: None | 'solid' | 'empty' | 'void'"""
+        m = np.broadcast_to(mask, self.a.shape)
+        if only == "solid":
+            m = m & (self.a > AIR)
+        elif only == "empty":
+            m = m & (self.a <= AIR)
+        elif only == "void":
+            m = m & (self.a == VOID)
+        n = int(m.sum())
+        if n:
+            self.a[m] = self.pick(spec, n)
+
+    def box(self, x0, y0, z0, x1, y1, z1, spec):
+        x0, x1 = sorted((x0, x1)); y0, y1 = sorted((y0, y1)); z0, z1 = sorted((z0, z1))
+        x0, y0, z0 = max(x0, 0), max(y0, 0), max(z0, 0)
+        x1, y1, z1 = min(x1, self.W - 1), min(y1, self.H - 1), min(z1, self.L - 1)
+        if x1 < x0 or y1 < y0 or z1 < z0:
+            return
+        shp = (x1 - x0 + 1, y1 - y0 + 1, z1 - z0 + 1)
+        self.a[x0:x1 + 1, y0:y1 + 1, z0:z1 + 1] = self.pick(spec, shp)
+
+    def set(self, x, y, z, name):
+        x, y, z = int(round(x)), int(round(y)), int(round(z))
+        if 0 <= x < self.W and 0 <= y < self.H and 0 <= z < self.L:
+            self.a[x, y, z] = self.b(name)
+
+    def get(self, x, y, z):
+        x, y, z = int(round(x)), int(round(y)), int(round(z))
+        if 0 <= x < self.W and 0 <= y < self.H and 0 <= z < self.L:
+            return self.pal[self.a[x, y, z]]
+        return None
+
+    def is_solid(self, x, y, z):
+        return 0 <= x < self.W and 0 <= y < self.H and 0 <= z < self.L and self.a[x, y, z] > AIR
+
+    # ---------------------------------------------------------------- Formen (Masken)
+    def dist2(self, cx, cz):
+        return np.sqrt((self.X - cx) ** 2.0 + (self.Z - cz) ** 2.0)
+
+    def cyl(self, cx, cz, r, y0, y1, r_in=None):
+        d = self.dist2(cx, cz)
+        m = (d <= r + 0.35) & (self.Y >= y0) & (self.Y <= y1)
+        if r_in is not None:
+            m = m & (d > r_in + 0.35)
+        return m
+
+    def sphere(self, cx, cy, cz, r, sy=1.0):
+        return ((self.X - cx) ** 2 + ((self.Y - cy) / sy) ** 2 + (self.Z - cz) ** 2) <= r * r
+
+    def ybetween(self, y0, y1):
+        return (self.Y >= y0) & (self.Y <= y1)
+
+    def rect(self, x0, z0, x1, z1):
+        return (self.X >= min(x0, x1)) & (self.X <= max(x0, x1)) & (self.Z >= min(z0, z1)) & (self.Z <= max(z0, z1))
+
+    def line(self, p0, p1, r, spec):
+        p0, p1 = np.array(p0, float), np.array(p1, float)
+        n = int(np.linalg.norm(p1 - p0) * 2) + 1
+        for t in np.linspace(0, 1, n):
+            c = p0 + (p1 - p0) * t
+            if r <= 0.5:
+                self.set(*c, spec if isinstance(spec, str) else spec[0][0])
+            else:
+                ri = int(math.ceil(r))
+                for dx in range(-ri, ri + 1):
+                    for dy in range(-ri, ri + 1):
+                        for dz in range(-ri, ri + 1):
+                            if dx * dx + dy * dy + dz * dz <= r * r:
+                                self.set(c[0] + dx, c[1] + dy, c[2] + dz, spec if isinstance(spec, str) else
+                                         spec[self.rng.integers(len(spec))][0])
+
+    # ---------------------------------------------------------------- Noise
+    def noise2(self, scale, seed, octaves=3):
+        rng = np.random.default_rng(seed)
+        out = np.zeros((self.W, self.L))
+        amp, tot = 1.0, 0.0
+        for o in range(octaves):
+            s = scale / (2 ** o)
+            gw, gl = int(self.W / s) + 3, int(self.L / s) + 3
+            g = rng.random((gw, gl))
+            xs = np.arange(self.W) / s
+            zs = np.arange(self.L) / s
+            x0 = np.floor(xs).astype(int); z0 = np.floor(zs).astype(int)
+            fx = xs - x0; fz = zs - z0
+            fx = fx * fx * (3 - 2 * fx); fz = fz * fz * (3 - 2 * fz)
+            a = g[x0][:, z0]; b_ = g[x0 + 1][:, z0]; c = g[x0][:, z0 + 1]; d = g[x0 + 1][:, z0 + 1]
+            fxx = fx[:, None]; fzz = fz[None, :]
+            v = a * (1 - fxx) * (1 - fzz) + b_ * fxx * (1 - fzz) + c * (1 - fxx) * fzz + d * fxx * fzz
+            out += v * amp; tot += amp; amp *= 0.5
+        return out / tot
+
+    def noise3(self, scale, seed):
+        rng = np.random.default_rng(seed)
+        s = scale
+        g = rng.random((int(self.W / s) + 3, int(self.H / s) + 3, int(self.L / s) + 3)).astype(np.float32)
+        def ax(n):
+            v = np.arange(n) / s; i = np.floor(v).astype(int); f = v - i; return i, (f * f * (3 - 2 * f)).astype(np.float32)
+        xi, fx = ax(self.W); yi, fy = ax(self.H); zi, fz = ax(self.L)
+        out = np.zeros((self.W, self.H, self.L), np.float32)
+        for dx in (0, 1):
+            wx = (fx if dx else 1 - fx)[:, None, None]
+            for dy in (0, 1):
+                wy = (fy if dy else 1 - fy)[None, :, None]
+                for dz in (0, 1):
+                    wz = (fz if dz else 1 - fz)[None, None, :]
+                    out += g[np.ix_(xi + dx, yi + dy, zi + dz)] * wx * wy * wz
+        return out
+
+    # ---------------------------------------------------------------- Bau-Helfer
+    def texture(self, mask, layers, seed=0, scale=6, jitter=0.18, by="y", y0=None, y1=None):
+        """Gradient (z.B. dunkel unten -> hell oben) mit Noise-Clustern. layers: Liste von Bloecken in Reihenfolge."""
+        m = np.broadcast_to(mask, self.a.shape) & (self.a > AIR)
+        if not m.any():
+            return
+        idx = np.nonzero(m)
+        if by == "y":
+            ys = idx[1].astype(float)
+            lo = ys.min() if y0 is None else y0; hi = ys.max() if y1 is None else y1
+            t = (ys - lo) / max(1.0, hi - lo)
+        else:
+            t = np.zeros(len(idx[0]))
+        n = self.noise3(scale, seed)[idx]
+        t = np.clip(t + (n - 0.5) * 2 * jitter * 2 + self.rng.normal(0, jitter * 0.4, len(t)), 0, 0.9999)
+        ids = np.array([self.b(l) for l in layers], np.uint16)
+        self.a[idx] = ids[(t * len(layers)).astype(int)]
+
+    def ruin(self, cx, cy, cz, r, seed=0, sy=1.0, rubble=0.35, rubble_spec=None, floor_y=None):
+        """Bricht ein unregelmaessiges Loch (Kugel + Noise) und schuettet Truemmer darunter auf."""
+        rr = int(r * 1.6) + 2
+        x0, x1 = max(0, int(cx - rr)), min(self.W, int(cx + rr) + 1)
+        y0, y1 = max(0, int(cy - rr * sy)), min(self.H, int(cy + rr * sy) + 1)
+        z0, z1 = max(0, int(cz - rr)), min(self.L, int(cz + rr) + 1)
+        if x1 <= x0 or y1 <= y0 or z1 <= z0:
+            return
+        sub = self.a[x0:x1, y0:y1, z0:z1]
+        X, Y, Z = np.ogrid[x0:x1, y0:y1, z0:z1]
+        rng = np.random.default_rng(seed)
+        d = np.sqrt((X - cx) ** 2 + ((Y - cy) / sy) ** 2 + (Z - cz) ** 2)
+        noise = rng.random(sub.shape) * 0.45 * r + np.sin(X * 0.7 + seed) * 0.12 * r + np.cos(Z * 0.6 + seed) * 0.12 * r
+        hole = (d + noise * 0.6 < r) & (sub > AIR)
+        removed = sub[hole].copy()
+        sub[hole] = AIR
+        if rubble > 0 and len(removed):
+            cnt = int(len(removed) * rubble)
+            spec = rubble_spec
+            for i in range(cnt):
+                ang = rng.random() * 2 * math.pi; rad = rng.random() ** 0.5 * r * 1.3
+                x = int(cx + math.cos(ang) * rad); z = int(cz + math.sin(ang) * rad)
+                if not (0 <= x < self.W and 0 <= z < self.L):
+                    continue
+                y = int(cy if floor_y is None else min(cy, floor_y + 30))
+                y = min(y, self.H - 1)
+                while y > 0 and self.a[x, y - 1, z] <= AIR:
+                    y -= 1
+                if y <= 0 or self.a[x, y, z] > AIR:
+                    continue
+                if floor_y is not None and y < floor_y:
+                    continue
+                self.a[x, y, z] = self.b(spec[rng.integers(len(spec))]) if spec else removed[rng.integers(len(removed))]
+
+    def scatter(self, mask, name, chance, seed=0, need_below_solid=True, need_air=True):
+        m = np.broadcast_to(mask, self.a.shape).copy()
+        if need_air:
+            m &= self.a <= AIR
+        if need_below_solid:
+            below = np.zeros_like(m)
+            below[:, 1:, :] = self.a[:, :-1, :] > AIR
+            m &= below
+        r = np.random.default_rng(seed).random(self.a.shape) < chance
+        m &= r
+        self.a[m] = self.b(name)
+
+    def surface_cover(self, mask2d, name, chance=1.0, seed=0, top_only_of=None):
+        """Legt auf jede oberste feste Flaeche (Spalte) einen Block (z.B. Schnee) - nur wenn darueber Luft/Void."""
+        solid = self.a > AIR
+        top = np.where(solid.any(axis=1), self.H - 1 - np.argmax(solid[:, ::-1, :], axis=1), -1)
+        r = np.random.default_rng(seed).random((self.W, self.L))
+        xs, zs = np.nonzero(mask2d & (top >= 0) & (top < self.H - 1) & (r < chance))
+        for x, z in zip(xs, zs):
+            y = top[x, z]
+            if top_only_of and not any(t in self.pal[self.a[x, y, z]] for t in top_only_of):
+                continue
+            self.a[x, y + 1, z] = self.b(name)
+
+    def heights(self):
+        solid = self.a > AIR
+        return np.where(solid.any(axis=1), self.H - 1 - np.argmax(solid[:, ::-1, :], axis=1), -1)
+
+    # ---------------------------------------------------------------- Pruefen + Export
+    def finalize(self):
+        # Schwerkraftbloecke ohne Halt ersetzen
+        for i, p in enumerate(self.pal):
+            short = p.split(":")[1].split("[")[0]
+            if short in GRAVITY or short.endswith("concrete_powder"):
+                m = self.a == i
+                below = np.ones_like(m)
+                below[:, 1:, :] = self.a[:, :-1, :] > AIR
+                bad = m & ~below
+                bad[:, 0, :] = False
+                if bad.any():
+                    self.a[bad] = self.b(GRAVITY.get(short, "stone"))
+            for f in FORBIDDEN:
+                if f in short and (self.a == i).any():
+                    raise ValueError(f"verbotener Block: {p}")
+        gold = int((self.a == self.idx.get("minecraft:gold_block", -1)).sum()) if "minecraft:gold_block" in self.idx else 0
+        return gold
+
+    def save(self, path, require_gold=True):
+        gold = self.finalize()
+        if require_gold and gold != 1:
+            raise ValueError(f"{path}: {gold} Goldbloecke (genau 1 erwartet)")
+        # unbenutzte Palette entfernen
+        used = np.unique(self.a)
+        remap = np.zeros(len(self.pal), np.uint16)
+        pal = []
+        for u in [0, 1] + [int(u) for u in used if u > 1]:
+            remap[u] = len(pal); pal.append(self.pal[u])
+        data = remap[self.a].transpose(1, 2, 0).astype("<u2").tobytes()
+        out = bytearray(b"ASTR1")
+        out += struct.pack(">iiii", self.W, self.H, self.L, len(pal))
+        for p in pal:
+            e = p.encode(); out += struct.pack(">H", len(e)) + e
+        out += data
+        with gzip.open(path, "wb", compresslevel=9) as f:
+            f.write(bytes(out))
+        if require_gold:
+            g = np.argwhere(self.a == self.idx["minecraft:gold_block"])[0]
+            above = self.a[g[0], g[1] + 1:, g[2]]
+            if (above > AIR).any():
+                raise ValueError(f"{path}: ueber dem Goldblock ist kein freier Himmel")
+        return os.path.getsize(path), len(pal)
+
+    # ---------------------------------------------------------------- Vorschau
+    def render(self, path, size=900, az=45, el=35, clip=None, water_below=None, scale=None):
+        cols = np.zeros((256, 3), np.uint8)
+        lut = np.zeros(len(self.pal), np.uint8)
+        for i, p in enumerate(self.pal):
+            if i <= AIR:
+                continue
+            ci = min(254, i)
+            cols[ci] = color_of(p)
+            lut[i] = ci
+        v = lut[self.a]
+        if water_below is not None:
+            w = (self.a <= AIR) & (self.Y < water_below)
+            v[np.broadcast_to(w, v.shape)] = 255
+        tmp = path + ".bin"
+        with open(tmp, "wb") as f:
+            f.write(struct.pack("<iiii", self.W, self.H, self.L, 256))
+            f.write(cols.tobytes())
+            f.write(v.transpose(1, 2, 0).tobytes())
+        exe = os.path.join(HERE, "render")
+        if not os.path.exists(exe) or os.path.getmtime(exe) < os.path.getmtime(exe + ".c"):
+            subprocess.run(["gcc", "-O3", "-march=native", "-ffast-math", "-o", exe, exe + ".c", "-lm"], check=True)
+        diag = math.sqrt(self.W ** 2 + self.H ** 2 + self.L ** 2)
+        s = scale or diag * 1.02 / size
+        args = [exe, tmp, path + ".ppm", str(size), str(int(size * 0.8)), str(s), str(az), str(el)]
+        if clip:
+            args += [str(clip[0]), str(clip[1])]
+        subprocess.run(args, check=True)
+        from PIL import Image
+        Image.open(path + ".ppm").save(path)
+        os.remove(path + ".ppm"); os.remove(tmp)
+
+
+COLORS = {
+    "stone_bricks": (122, 121, 122), "mossy_stone_bricks": (105, 118, 92), "cracked_stone_bricks": (112, 110, 110),
+    "stone": (125, 125, 125), "cobblestone": (115, 115, 115), "andesite": (136, 136, 137), "tuff": (108, 109, 102),
+    "deepslate": (80, 80, 82), "cobbled_deepslate": (77, 77, 80), "deepslate_bricks": (70, 70, 71),
+    "deepslate_tiles": (54, 54, 55), "polished_deepslate": (72, 72, 73), "snow_block": (249, 254, 254),
+    "snow": (249, 254, 254), "packed_ice": (141, 180, 250), "blue_ice": (116, 167, 253), "ice": (145, 183, 253),
+    "calcite": (223, 224, 220), "diorite": (188, 188, 188), "polished_diorite": (192, 193, 194),
+    "quartz": (235, 229, 222), "sandstone": (216, 203, 155), "cut_sandstone": (217, 206, 159),
+    "smooth_sandstone": (223, 214, 170), "chiseled_sandstone": (216, 203, 155), "sand": (219, 207, 163),
+    "red_sandstone": (186, 99, 29), "red_sand": (190, 102, 33), "terracotta": (152, 94, 67),
+    "basalt": (81, 81, 86), "blackstone": (42, 36, 41), "polished_blackstone": (53, 48, 56),
+    "magma_block": (142, 63, 31), "lava": (230, 110, 20), "obsidian": (15, 10, 24), "crying_obsidian": (40, 10, 70),
+    "bone_block": (229, 225, 207), "prismarine": (99, 156, 151), "dark_prismarine": (51, 91, 75),
+    "prismarine_bricks": (99, 171, 158), "sea_lantern": (172, 199, 190), "sculk": (12, 29, 36),
+    "sculk_catalyst": (20, 60, 70), "sculk_sensor": (10, 70, 85), "sculk_shrieker": (190, 190, 160),
+    "reinforced_deepslate": (80, 82, 78), "soul_lantern": (80, 200, 220), "lantern": (250, 200, 100),
+    "soul": (70, 190, 200), "cherry_leaves": (229, 172, 194), "cherry_log": (54, 33, 44), "cherry_planks": (226, 178, 172),
+    "cherry_wood": (54, 33, 44), "dark_oak": (66, 43, 20), "spruce": (100, 70, 40), "crimson": (101, 48, 70),
+    "mangrove": (117, 54, 48), "red_terracotta": (143, 61, 46), "white_concrete": (207, 213, 214),
+    "grass_block": (95, 150, 60), "dirt": (134, 96, 67), "moss": (89, 109, 45), "water": (40, 90, 170),
+    "copper": (192, 107, 79), "exposed_copper": (161, 125, 103), "weathered_copper": (108, 153, 110),
+    "oxidized_copper": (82, 162, 132), "tuff_bricks": (98, 102, 92), "polished_tuff": (97, 104, 99),
+    "chiseled_tuff": (90, 95, 88), "lightning_rod": (200, 110, 80), "gold_block": (246, 208, 61),
+    "glass": (190, 220, 235), "end_rod": (240, 240, 230), "froglight": (245, 230, 220), "glowstone": (250, 210, 140),
+    "shroomlight": (240, 146, 70), "amethyst": (133, 97, 191), "mud_bricks": (137, 104, 79),
+    "packed_mud": (142, 106, 79), "oak": (162, 130, 78), "birch": (192, 175, 121), "bamboo": (193, 173, 80),
+    "smooth_stone": (158, 158, 158), "polished_andesite": (132, 134, 133), "granite": (149, 103, 85),
+    "dripstone": (134, 107, 92), "iron_bars": (140, 140, 140), "cobweb": (220, 220, 220), "lily_pad": (32, 128, 48),
+    "pink_petals": (240, 170, 200), "azalea": (95, 120, 50), "candle": (230, 220, 180), "brick": (150, 97, 83),
+    "nether_brick": (44, 21, 26), "gilded_blackstone": (56, 43, 38), "resin": (210, 100, 30), "pale": (220, 220, 210),
+    "chiseled_stone_bricks": (119, 118, 119), "purpur": (169, 125, 169), "barrel": (110, 80, 50),
+    "smithing": (60, 60, 70), "blast_furnace": (100, 100, 100), "furnace": (110, 110, 110), "campfire": (240, 140, 50),
+    "white_wool": (233, 236, 236), "red_wool": (160, 39, 34), "cyan": (21, 119, 136), "light_blue": (58, 175, 217),
+    "lapis": (30, 67, 140), "glow_lichen": (112, 131, 121), "mud": (60, 57, 60), "light_gray": (142, 142, 135),
+    "gray": (62, 68, 71), "black": (20, 21, 25), "red": (142, 32, 32), "orange": (224, 97, 0), "yellow": (240, 175, 21),
+    "purple": (100, 31, 156), "blue": (44, 46, 143), "brown": (96, 59, 31), "green": (73, 91, 36), "lime": (94, 168, 24),
+    "gravel": (131, 127, 126), "coarse_dirt": (119, 85, 59), "smooth_basalt": (72, 72, 78), "hay": (166, 136, 38),
+    "light_blue_glazed": (95, 165, 209), "coral": (200, 90, 140), "tube_coral": (49, 87, 207), "quartz_pillar": (235, 230, 222),
+    "sea_pickle": (100, 110, 50), "pink": (213, 101, 142), "magenta": (169, 48, 159), "white": (233, 236, 236),
+}
+
+
+def color_of(name):
+    n = name.split(":")[1].split("[")[0]
+    if n in COLORS:
+        return COLORS[n]
+    best = None
+    for k, c in COLORS.items():
+        if k in n and (best is None or len(k) > len(best[0])):
+            best = (k, c)
+    return best[1] if best else (180, 120, 200)
+
+
+# --------------------------------------------------------------------------- Stufen/Treppen-Helfer
+def stair(block, facing, half="bottom", shape="straight"):
+    return f"{block}_stairs[facing={facing},half={half},shape={shape},waterlogged=false]"
+
+
+def slab(block, typ="bottom"):
+    return f"{block}_slab[type={typ},waterlogged=false]"
+
+
+def facing_out(dx, dz):
+    """Richtung nach aussen fuer Treppen an einer Kante."""
+    if abs(dx) >= abs(dz):
+        return "east" if dx > 0 else "west"
+    return "south" if dz > 0 else "north"
+
+
+def opp(f):
+    return {"north": "south", "south": "north", "east": "west", "west": "east"}[f]
+
+
+def underpin(v, y_from, spec, region=None, max_depth=200):
+    """Fuellt unter schwebenden Bauteilen (ab y_from) bis zum naechsten festen Block auf (Fundamente)."""
+    solid = v.a > AIR
+    for x in range(v.W):
+        for z in range(v.L):
+            if region is not None and not region[x, z]:
+                continue
+            col = v.a[x, :, z]
+            ys = np.nonzero(col[y_from:] > AIR)[0]
+            if not len(ys):
+                continue
+            y = y_from + ys[0]
+            k = y - 1; n = 0
+            while k >= 0 and col[k] == VOID and n < max_depth:
+                k -= 1; n += 1
+            if n and (k < 0 or col[k] > AIR):
+                v.a[x, k + 1:y, z] = v.pick(spec, y - k - 1) if not isinstance(spec, str) else v.b(spec)

@@ -1,0 +1,218 @@
+"""Der Gespaltene Berg (Bergspalter): ein Felsmassiv, das von einer riesigen Axt in zwei Haelften gespalten wurde.
+In der Schlucht liegt eine Zwergenschmiede: Fassaden und Hallen in den Felswaenden, Steinbruecken, Lavarinnen,
+Ambosse und Hochoefen. Der Goldblock liegt auf dem Schmiedeplatz am Grund der Schlucht unter freiem Himmel."""
+import math
+
+import numpy as np
+
+from lib import Vol, AIR, VOID, stair, slab, underpin
+
+META = dict(id="bergspalter", name="Gespaltener Berg", anchor="surface", ground=10, blend=0,
+            biomes=["windswept_hills", "windswept_gravelly_hills", "windswept_forest", "stony_peaks", "meadow", "grove", "taiga", "old_growth_pine_taiga"],
+            weapon="Bergspalter")
+
+DWARF = [("deepslate_bricks", 4), ("polished_deepslate", 2), ("deepslate_tiles", 2), ("cracked_deepslate_bricks", 1)]
+
+
+def build():
+    W = L = 156; H = 116; g = 10
+    v = Vol(W, H, L, seed=81)
+    C = W // 2
+    rng = np.random.default_rng(23)
+    xs = np.arange(W)[:, None]; zs = np.arange(L)[None, :]
+    n1 = v.noise2(24, 1, 4); n2 = v.noise2(8, 2, 2)
+    d = np.sqrt(((xs - C) / 1.15) ** 2 + (zs - C) ** 2) + (n1 - 0.5) * 22
+    hm = g + 92 * np.clip(1 - d / 74, 0, 1) ** 1.25 + (n2 - 0.5) * 6
+    # zwei Gipfel links/rechts der Spalte
+    hm += 14 * np.exp(-(((xs - C + 18) ** 2 + (zs - C + 20) ** 2) / 300.0)) + 12 * np.exp(-(((xs - C - 22) ** 2 + (zs - C - 22 + 40) ** 2) / 300.0))
+    foot = hm > g + 4.5
+    hi = np.round(hm).astype(int)
+    v.fill((v.Y <= hi[:, None, :]) & foot[:, None, :], "stone")
+    nn = v.noise3(9, 4)
+    rock = v.a == v.b("stone")
+    seq = np.array([v.b(b) for b in ["deepslate", "stone", "andesite", "stone", "granite", "stone", "tuff", "stone", "andesite", "diorite"]], np.uint16)
+    li = ((v.Y + nn * 12) / 6).astype(int) % len(seq)
+    v.a[rock] = np.broadcast_to(seq[li], v.a.shape)[rock]
+    # Oberflaeche: Gras unten, Geroell, Schnee oben
+    gx, gz = np.gradient(hm); slope = np.hypot(gx, gz)
+    for x in range(W):
+        for z in range(L):
+            if not foot[x, z]:
+                continue
+            y = hi[x, z]
+            if y > g + 78:
+                v.a[x, y, z] = v.b("snow_block")
+            elif slope[x, z] < 1.0 and y < g + 45:
+                v.a[x, y, z] = v.b("grass_block[snowy=false]")
+                if y - 1 >= 0:
+                    v.a[x, y - 1, z] = v.b("dirt")
+            elif n2[x, z] > 0.7:
+                v.a[x, y, z] = v.b("gravel")
+            elif n2[x, z] < 0.25:
+                v.a[x, y, z] = v.b("cobblestone")
+
+    # ------------------------------------------------------------------ Die Spalte (West-Ost)
+    FL = g + 1        # Boden der Schlucht
+    wig = np.sin(np.arange(W) * 0.05) * 4 + (v.noise2(20, 9, 2)[:, 0] - 0.5) * 6
+    n3 = v.noise3(5, 11)
+    for x in range(W):
+        cz = C + wig[x]
+        for y in range(FL, H):
+            hw = 6 + (y - FL) * 0.13 + (n3[x, min(y, H - 1), int(cz)] - 0.5) * 4
+            z0, z1 = int(cz - hw), int(cz + hw)
+            z0, z1 = max(0, z0), min(L - 1, z1)
+            seg = v.a[x, y, z0:z1 + 1]
+            seg[seg > AIR] = AIR
+    # Schluchtboden: Pflaster
+    for x in range(W):
+        cz = C + wig[x]
+        for z in range(int(cz - 7), int(cz + 8)):
+            if 0 <= z < L and foot[x, z] and hi[x, z] > FL:
+                v.a[x, FL - 1, z] = v.b(["polished_andesite", "stone_bricks", "cobblestone", "andesite"][int(rng.integers(4))])
+
+    # ------------------------------------------------------------------ Schmiedeplatz mit Goldblock
+    GX = C
+    GZ = int(round(C + wig[GX]))
+    v.box(GX - 6, FL - 1, GZ - 5, GX + 6, FL - 1, GZ + 5, "polished_blackstone_bricks")
+    v.box(GX - 2, FL, GZ - 2, GX + 2, FL, GZ + 2, "chiseled_polished_blackstone")
+    v.box(GX - 1, FL + 1, GZ - 1, GX + 1, FL + 1, GZ + 1, "polished_blackstone")
+    v.set(GX, FL + 1, GZ, "gold_block")
+    v.box(GX - 2, FL + 1, GZ - 2, GX + 2, H - 1, GZ + 2, "air") if False else None
+    v.set(GX, FL + 1, GZ, "gold_block")
+    # Lavarinnen (eingefasst) vor den Hallen
+    for x in list(range(GX - 22, GX - 8)) + list(range(GX + 9, GX + 23)):
+        cz = int(round(C + wig[x]))
+        v.set(x, FL - 1, cz, "lava")
+        v.set(x, FL - 2, cz, "magma_block")
+        v.set(x, FL - 1, cz - 1, "polished_blackstone_bricks"); v.set(x, FL - 1, cz + 1, "polished_blackstone_bricks")
+    for x in (GX - 23, GX - 8, GX + 8, GX + 23):
+        v.set(x, FL - 1, int(round(C + wig[x])), "polished_blackstone_bricks")
+    # Schmiede-Einrichtung um den Platz
+    for (dx, dz, b) in ((-5, -4, "anvil[facing=east]"), (5, -4, "chipped_anvil[facing=west]"), (-5, 4, "smithing_table"),
+                        (5, 4, "grindstone[face=floor,facing=north]"), (-6, 0, "blast_furnace[facing=east,lit=true]"),
+                        (6, 0, "blast_furnace[facing=west,lit=true]"), (-6, 1, "furnace[facing=east,lit=true]"),
+                        (6, -1, "furnace[facing=west,lit=true]")):
+        v.set(GX + dx, FL, GZ + dz, b)
+    for (dx, dz) in ((-6, -5), (6, -5), (-6, 5), (6, 5)):
+        v.box(GX + dx, FL, GZ + dz, GX + dx, FL + 3, GZ + dz, "polished_blackstone_wall[east=none,north=none,south=none,west=none,up=true,waterlogged=false]")
+        v.set(GX + dx, FL + 4, GZ + dz, "lantern[hanging=false,waterlogged=false]")
+
+    # ------------------------------------------------------------------ Zwergenhallen in beiden Felswaenden
+    def facade(x, side):
+        cz = C + wig[x]
+        # Waende finden: erste feste Spalte von der Mitte nach aussen auf Bodenhoehe
+        z = int(cz)
+        while 0 < z < L - 1 and v.a[x, FL + 2, z] <= AIR:
+            z += side
+        wz = z
+        # Halle in den Fels
+        depth = 22
+        za, zb = (wz, wz + side * depth)
+        z0, z1 = sorted((za, zb))
+        v.box(x - 5, FL - 1, z0, x + 5, FL + 9, z1, DWARF)
+        v.box(x - 4, FL, z0, x + 4, FL + 7, z1 - (1 if side > 0 else 0) if side > 0 else z1, "air")
+        if side < 0:
+            v.box(x - 4, FL, z0 + 1, x + 4, FL + 7, z1, "air")
+        v.box(x - 4, FL - 1, z0, x + 4, FL - 1, z1, "polished_deepslate")
+        v.box(x - 1, FL - 1, z0, x + 1, FL - 1, z1, "deepslate_tiles")
+        for zz in range(z0 + 3, z1 - 1, 5):
+            for xx in (x - 3, x + 3):
+                v.box(xx, FL, zz, xx, FL + 7, zz, "polished_deepslate")
+                v.set(xx + (1 if xx < x else -1), FL + 6, zz, "lantern[hanging=true,waterlogged=false]") if False else None
+            v.set(x, FL + 7, zz, "lantern[hanging=true,waterlogged=false]")
+        # Tische + Faesser im Inneren
+        far = z1 - 3 if side > 0 else z0 + 3
+        v.box(x - 2, FL, far, x + 2, FL, far, "spruce_slab[type=top,waterlogged=false]")
+        v.set(x - 3, FL, far, "barrel[facing=up,open=false]"); v.set(x + 3, FL, far, "barrel[facing=up,open=false]")
+        v.set(x, FL + 1, far, "candle[candles=3,lit=true,waterlogged=false]")
+        # Fassade: Pfeiler, Tor, Giebel
+        fz = wz - side * 1
+        v.box(x - 7, FL - 1, fz, x + 7, FL + 14, fz, DWARF)
+        v.box(x - 3, FL, fz, x + 3, FL + 7, fz, "air")
+        for i in range(4):
+            v.box(x - 3 + i, FL + 8 + i, fz, x + 3 - i, FL + 8 + i, fz, "air") if i < 3 else None
+        for xx in (x - 6, x - 5, x + 5, x + 6):
+            v.box(xx, FL - 1, fz - side, xx, FL + 13, fz - side, "polished_deepslate" if xx in (x - 6, x + 6) else "deepslate_tiles")
+        v.box(x - 7, FL + 15, fz, x + 7, FL + 15, fz, "polished_blackstone_bricks")
+        for i in range(6):
+            v.box(x - 6 + i, FL + 16 + i, fz, x + 6 - i, FL + 16 + i, fz, "polished_blackstone_bricks" if i < 5 else "chiseled_polished_blackstone")
+        v.set(x, FL + 12, fz - side, "lantern[hanging=false,waterlogged=false]") if False else None
+        for xx in (x - 4, x + 4):
+            v.set(xx, FL + 8, fz - side, "soul_lantern[hanging=false,waterlogged=false]")
+        # Waechterstatuen
+        for xx in (x - 9, x + 9):
+            v.box(xx - 1, FL, fz - side * 2, xx + 1, FL, fz - side * 2, "polished_andesite")
+            v.box(xx, FL + 1, fz - side * 2, xx, FL + 3, fz - side * 2, "stone_bricks")
+            v.box(xx - 1, FL + 4, fz - side * 2, xx + 1, FL + 5, fz - side * 2, "stone_bricks")
+            v.set(xx, FL + 6, fz - side * 2, "chiseled_stone_bricks")
+            v.box(xx + (1 if xx > x else -1), FL + 2, fz - side * 3, xx + (1 if xx > x else -1), FL + 8, fz - side * 3, "stone_brick_wall[east=none,north=none,south=none,west=none,up=true,waterlogged=false]")
+            v.set(xx + (1 if xx > x else -1), FL + 9, fz - side * 3, "polished_deepslate")
+        return wz
+    for (x, side) in ((C - 34, -1), (C - 34, 1), (C + 34, -1), (C + 34, 1), (C - 58, 1), (C + 58, -1)):
+        if 12 <= x < W - 12:
+            facade(x, side)
+
+    # ------------------------------------------------------------------ Steinbruecken ueber die Schlucht (nicht ueber dem Goldblock)
+    for (x, y) in ((C - 20, FL + 22), (C + 18, FL + 34), (C - 46, FL + 40), (C + 44, FL + 16)):
+        cz = C + wig[x]
+        for z in range(int(cz - 30), int(cz + 31)):
+            if not (0 <= z < L):
+                continue
+            arch = int(4 * (1 - ((z - cz) / 18.0) ** 2)) if abs(z - cz) < 18 else 0
+            for xx in range(x - 2, x + 3):
+                if v.a[xx, y, z] <= AIR:
+                    v.set(xx, y, z, "stone_bricks" if abs(xx - x) < 2 else "polished_andesite")
+                for k in range(1, arch + 1):
+                    if v.a[xx, y - k, z] <= AIR and abs(z - cz) > 3 + k:
+                        v.set(xx, y - k, z, "stone_bricks")
+            for xx in (x - 2, x + 2):
+                if v.a[xx, y + 1, z] <= AIR:
+                    v.set(xx, y + 1, z, "stone_brick_wall[east=none,north=none,south=none,west=none,up=true,waterlogged=false]")
+        v.ruin(x, y, cz + (6 if x % 2 else -5), 2.5, seed=x, rubble=0.2, floor_y=FL)
+
+    # ------------------------------------------------------------------ Die riesige Axt, die den Berg gespalten hat (Ostende)
+    AX = C + 60
+    acz = C + wig[AX]
+    top = int(max(hi[AX, int(acz) - 12], hi[AX, int(acz) + 12]))
+    # Axtkopf steckt mit der Schneide in der Spalte (Klinge in der x-y-Ebene, 3 dick)
+    bz = int(round(acz))
+    for i in range(24):                     # i: Hoehe ueber der Schneide
+        yy = top - 14 + i
+        # Klingenbreite (entlang x) waechst nach oben, oben schmaler Hals zum Stiel
+        half = 13 - i * 0.25 if i < 16 else 9 - (i - 16) * 1.1
+        for xx in range(int(AX - half), int(AX + half) + 1):
+            for zz in range(bz - 1, bz + 2):
+                edge = i < 2
+                b = "smooth_stone" if edge else ("polished_andesite" if abs(xx - AX) > half - 1.5 or zz != bz else "polished_deepslate")
+                v.set(xx, yy, zz, b)
+    # Stiel steigt vom Kopf schraeg nach Westen
+    hx, hy, hz = AX + 2, top + 9, bz
+    v.line((hx, hy, hz), (hx - 40, hy + 26, hz), 1.3, "stripped_dark_oak_log[axis=y]")
+    v.line((hx - 2, hy + 1, hz), (hx + 2, hy - 1, hz), 2.0, "polished_blackstone_bricks")
+    v.line((hx - 39, hy + 25, hz), (hx - 42, hy + 27, hz), 1.8, "polished_blackstone_bricks")
+    for k in range(3):   # Lederumwicklung
+        t = 0.55 + k * 0.08
+        v.line((hx - 40 * t, hy + 26 * t, hz), (hx - 40 * (t + 0.03), hy + 26 * (t + 0.03), hz), 1.6, "brown_wool")
+    # Risse/Truemmer am Spaltrand
+    for k in range(30):
+        x = int(rng.integers(10, W - 10))
+        cz = C + wig[x] + rng.choice([-1, 1]) * (9 + rng.random() * 4)
+        y = FL
+        zi = int(cz)
+        if 0 <= zi < L and v.a[x, y, zi] <= AIR:
+            for hh in range(int(rng.integers(1, 3))):
+                v.set(x, y + hh, zi, ["cobblestone", "andesite", "stone", "mossy_cobblestone"][int(rng.integers(4))])
+    # Eingaenge der Schlucht frei (West/Ost) - Bodenrampe aus der Schlucht nach draussen ist durch die Spalte gegeben
+    # Baeume auf den unteren Hangflaechen (Fichten)
+    for k in range(40):
+        x, z = int(rng.integers(6, W - 6)), int(rng.integers(6, L - 6))
+        if foot[x, z] and abs(z - (C + wig[x])) > 26 and v.a[x, hi[x, z], z] == v.b("grass_block[snowy=false]"):
+            y = hi[x, z] + 1
+            hh = int(rng.integers(6, 11))
+            v.box(x, y, z, x, y + hh, z, "spruce_log[axis=y]")
+            for i in range(hh - 1):
+                r = 2.6 * (1 - i / hh) + 0.4
+                if i % 2 == 0 or i > hh - 4:
+                    v.fill(v.cyl(x, z, r, y + 2 + i, y + 2 + i) & (v.a <= AIR), "spruce_leaves[distance=1,persistent=true,waterlogged=false]")
+            v.set(x, y + hh + 1, z, "spruce_leaves[distance=1,persistent=true,waterlogged=false]")
+    return v, dict(META, gold=(GX, FL + 1, GZ))
