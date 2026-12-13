@@ -439,7 +439,7 @@ async function main () {
     ok('Biom-Regel: Zeus-Tempel wird ohne Mesa nicht geplant', a.chatLog.some(m => /Heiligtum des Zeus: kein passendes Biom/.test(m)), a.chatLog.filter(m => /Zeus/.test(m)).join(' | '))
     ok('Strukturen: alle Bloecke/Zustaende erkannt', lines.some(m => m.startsWith('CHECK invalid_states=0 ')), lines.find(m => m.includes('invalid')) || '')
     // Bot schaut selbst nach: Goldblock beim Kirschbluetenschrein + Gewitterkammer
-    for (const id of ['blood_moon_katana', 'thunder_hammer', 'shadow_blade']) {
+    for (const id of ['blood_moon_katana', 'chronos_zepter', 'shadow_blade']) {
       const l = lines.find(m => m.startsWith('CHECK ' + id + ' ')) || ''
       const mm = l.match(/at (-?\d+) (-?\d+) (-?\d+)/)
       if (!mm) { ok(`Bot sieht Goldblock (${id})`, false, 'keine Koordinaten'); continue }
