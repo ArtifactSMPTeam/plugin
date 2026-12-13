@@ -139,6 +139,9 @@ def build():
     v.box(C - 3, gy, gz - 1, C + 3, gy + 6, gz + 1, "air")              # Torgang frei (kein Magma/Fels)
     v.box(C - 3, gy - 1, gz - 1, C + 3, gy - 1, gz + 1, "polished_blackstone_bricks")
     GATE = (C, gy, gz)
+    # rund um Tor und Treppenbruecke keine Magma-Adern im Fels (sah aus wie Bloecke im Torgang)
+    sub = v.a[C - 7:C + 8, LAKE - 2:gy + 12, C + IR:gz + 3]
+    sub[sub == v.b("magma_block")] = v.b("blackstone")
 
     # ------------------------------------------------------------------ Pfad, der sich um den Vulkan nach oben windet
     hgt = v.heights()
