@@ -198,6 +198,9 @@ async function main () {
       await sleep(2500)
       attacker.setQuickBarSlot(0)
       const before = v.health
+      let minHealth = before
+      const onHealth = () => { minHealth = Math.min(minHealth, v.health) }   // tiefster Wert (danach heilt Saettigung schnell nach)
+      v.on('health', onHealth)
       con(`tp ${attacker.username} 31 -52 30`)
       await sleep(300)
       const victim = attacker.players.TestBot3 && attacker.players.TestBot3.entity
@@ -215,8 +218,9 @@ async function main () {
         attacker.on('physicsTick', onTick)
       })
       await sleep(1500)
-      console.log(`[Mace-Test] ${label}: hit=${hit} victim=${!!victim} hand=${attacker.heldItem && attacker.heldItem.name} pos=${attacker.entity.position} healthVorher=${before} nachher=${v.health}`)
-      const dealt = before - v.health
+      v.removeListener('health', onHealth)
+      console.log(`[Mace-Test] ${label}: hit=${hit} victim=${!!victim} hand=${attacker.heldItem && attacker.heldItem.name} pos=${attacker.entity.position} healthVorher=${before} tiefster=${minHealth} jetzt=${v.health}`)
+      const dealt = before - minHealth
       const log = fs.readFileSync(process.env.SERVER_LOG, 'utf8').split('\n').filter(l => l.includes('[Mace-Debug]') && l.includes(attacker.username))
       const last = log[log.length - 1] || ''
       const m = /Fall ([\d.]+)/.exec(last)
