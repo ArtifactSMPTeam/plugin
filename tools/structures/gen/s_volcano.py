@@ -131,6 +131,7 @@ def build():
     turns = 1.6
     steps = 900
     prev = None
+    path_air = set(); lamp_pts = []
     for i in range(steps):
         t = i / steps
         aa = math.pi / 2 + 2 * math.pi * turns * t
@@ -150,8 +151,20 @@ def build():
             if abs(w) >= 1.9 and i % 3 == 0:
                 if v.a[xi, yi, zi] <= AIR:
                     v.set(xi, yi, zi, "blackstone_wall[east=none,north=none,south=none,west=none,up=true,waterlogged=false]")
+        for w in np.arange(-2, 2.01, 0.5):
+            xi, zi = int(round(x + math.cos(aa) * w)), int(round(z + math.sin(aa) * w))
+            for yy in range(int(round(y)), int(round(y)) + 4):
+                path_air.add((xi, yy, zi))
         if i % 40 == 0:
-            v.set(x + math.cos(aa) * 2, round(y) + 1, z + math.sin(aa) * 2, "lantern[hanging=false,waterlogged=false]")
+            lamp_pts.append((x + math.cos(aa) * 2, int(round(y)), z + math.sin(aa) * 2))
+    # Laternen erst nach dem ganzen Pfad setzen: jede steht auf einem eigenen Pfosten auf festem Boden
+    for (lx, ly, lz) in lamp_pts:
+        xi, zi = int(round(lx)), int(round(lz))
+        if not (0 <= xi < W and 0 <= zi < L) or v.a[xi, ly - 1, zi] <= AIR:
+            continue
+        v.set(xi, ly, zi, "blackstone_wall[east=none,north=none,south=none,west=none,up=true,waterlogged=false]")
+        v.set(xi, ly + 1, zi, "lantern[hanging=false,waterlogged=false]")
+        path_air.discard((xi, ly, zi)); path_air.discard((xi, ly + 1, zi))
     path_region = np.zeros((W, L), bool)
     rr2 = np.sqrt((np.arange(W)[:, None] - C) ** 2 + (np.arange(L)[None, :] - C) ** 2)
     path_region[(rr2 > 22) & (rr2 < 80)] = True
@@ -190,4 +203,9 @@ def build():
     # Schwanz-Ende
     tx, tz = pts[0]
     rubble_pile(v, tx, tz, 4, ["bone_block[axis=y]", "basalt[axis=y]", "blackstone"], seed=3, max_h=2)
+    # Pfad freihalten: keine Knochen auf Weg und Treppen
+    bone = v.b("bone_block[axis=y]")
+    for (x, y, z) in path_air:
+        if 0 <= x < W and 0 <= y < H and 0 <= z < L and v.a[x, y, z] == bone:
+            v.a[x, y, z] = AIR
     return v, dict(META, gold=(C, LAKE + 2, C))

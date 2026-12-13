@@ -8,8 +8,9 @@ import math
 import numpy as np
 
 from lib import Vol, AIR, VOID, stair, slab
+from town import house, stall, olive, fountain, well, town_wall, POT_LOOT
 
-META = dict(id="thunder_hammer", name="Heiligtum des Zeus", anchor="surface", ground=4, blend=12,
+META = dict(id="thunder_hammer", name="Heiligtum des Zeus", anchor="surface", ground=4, blend=14,
             biomes=["badlands", "eroded_badlands", "wooded_badlands"], min_biome_score=0.5,
             weapon="Donnerhammer")
 
@@ -33,7 +34,7 @@ def bolt(v, pts, r=1.0):
         v.line(a, b, r, BOLT)
 
 
-def build():
+def sanctuary():
     W = L = 50; H = 52; g = 4
     v = Vol(W, H, L, seed=63)
     v.rod = "diorite_wall"
@@ -140,28 +141,54 @@ def build():
         for x in (22, 28):
             v.set(x, F, z, "chiseled_quartz_block")
             v.set(x, F + 1, z, "campfire[facing=north,lit=true,signal_fire=false,waterlogged=false]")
-    # Thron + sitzende Statue (ca. 11 hoch)
+    # Thron + sitzende Zeus-Statue (Marmor, Blick nach Sueden): Bart, Lorbeer-/Goldkranz, erhobener Arm mit Blitz,
+    # Zepter in der linken Hand - ohne "Comic-Augen"
     sx, sz = 25, CZ0 + 3
-    v.box(sx - 3, F, sz - 2, sx + 3, F + 1, sz + 2, "polished_blackstone_bricks")
-    v.box(sx - 3, F + 2, sz - 2, sx + 3, F + 8, sz - 2, "polished_blackstone")
-    v.box(sx - 3, F + 2, sz - 1, sx - 3, F + 4, sz + 1, "polished_blackstone")
-    v.box(sx + 3, F + 2, sz - 1, sx + 3, F + 4, sz + 1, "polished_blackstone")
-    v.box(sx - 2, F + 2, sz - 1, sx + 2, F + 3, sz + 1, "smooth_quartz")
-    v.box(sx - 2, F + 2, sz + 2, sx - 1, F + 3, sz + 2, "smooth_quartz")
-    v.box(sx + 1, F + 2, sz + 2, sx + 2, F + 3, sz + 2, "smooth_quartz")
-    v.box(sx - 2, F + 4, sz - 1, sx + 2, F + 8, sz, "smooth_quartz")
-    v.box(sx - 1, F + 4, sz + 1, sx + 1, F + 6, sz + 1, "white_wool")
-    v.box(sx - 1, F + 9, sz - 1, sx + 1, F + 10, sz + 1, "smooth_quartz")
-    v.box(sx - 1, F + 8, sz + 1, sx + 1, F + 8, sz + 1, "white_wool")
-    v.set(sx, F + 7, sz + 1, "white_wool")
-    v.box(sx - 1, F + 11, sz - 1, sx + 1, F + 11, sz + 1, "white_wool")
-    v.set(sx - 1, F + 10, sz + 1, "black_concrete"); v.set(sx + 1, F + 10, sz + 1, "black_concrete")
-    v.box(sx + 3, F + 7, sz - 1, sx + 4, F + 8, sz - 1, "smooth_quartz")
-    v.box(sx + 4, F + 9, sz - 1, sx + 4, F + 10, sz - 1, "smooth_quartz")
-    bolt(v, [(sx + 4, F + 8, sz), (sx + 5, F + 10, sz), (sx + 4, F + 10, sz), (sx + 5, F + 12, sz)], 0.5)
-    v.box(sx - 4, F + 5, sz, sx - 3, F + 5, sz + 1, "smooth_quartz")
-    v.box(sx - 4, F + 2, sz + 2, sx - 4, F + 10, sz + 2, "polished_blackstone_wall[east=none,north=none,south=none,west=none,up=true,waterlogged=false]")
-    v.set(sx - 4, F + 11, sz + 2, "ochre_froglight[axis=y]")
+    M = "smooth_quartz"
+    v.box(sx - 3, F, sz - 2, sx + 3, F + 1, sz + 4, "polished_blackstone_bricks")            # Sockel
+    v.box(sx - 3, F, sz + 4, sx + 3, F, sz + 4, stair("polished_blackstone_brick", "south"))
+    v.box(sx - 3, F + 2, sz - 2, sx + 3, F + 10, sz - 2, "polished_blackstone")              # Rueckenlehne
+    v.box(sx - 2, F + 11, sz - 2, sx + 2, F + 11, sz - 2, "chiseled_polished_blackstone")
+    v.set(sx, F + 12, sz - 2, "chiseled_polished_blackstone")
+    for xx in (sx - 3, sx + 3):                                                              # Armlehnen
+        v.box(xx, F + 2, sz - 1, xx, F + 4, sz + 1, "polished_blackstone")
+        v.set(xx, F + 5, sz + 1, "polished_blackstone_slab[type=bottom,waterlogged=false]")
+    # Beine: Unterschenkel + Fuesse, darueber das Gewand (Oberschenkel)
+    for lx in ((sx - 2, sx - 1), (sx + 1, sx + 2)):
+        v.box(lx[0], F + 2, sz + 3, lx[1], F + 3, sz + 3, M)
+        v.box(lx[0], F + 2, sz + 4, lx[1], F + 2, sz + 4, stair("quartz", "north"))
+    v.box(sx - 2, F + 2, sz - 1, sx + 2, F + 3, sz + 2, "white_wool")
+    v.box(sx - 2, F + 4, sz - 1, sx + 2, F + 4, sz + 3, "white_wool")
+    v.box(sx - 2, F + 4, sz + 3, sx + 2, F + 4, sz + 3, "calcite")                           # Knie
+    # Oberkoerper, Brust, Schultern
+    v.box(sx - 2, F + 5, sz - 1, sx + 2, F + 9, sz, M)
+    v.box(sx - 2, F + 7, sz + 1, sx + 2, F + 8, sz + 1, M)
+    v.box(sx - 3, F + 9, sz - 1, sx + 3, F + 9, sz, M)
+    for i in range(5):                                                                       # Gewandschaerpe
+        v.set(sx + 2 - i, F + 9 - i, sz + 1 if F + 9 - i >= F + 7 else sz + 1, "white_wool") if F + 9 - i != F + 9 else None
+    v.box(sx - 2, F + 5, sz + 1, sx + 2, F + 6, sz + 1, "white_wool")
+    # Kopf mit Haar, Bart und Kranz
+    v.box(sx - 1, F + 10, sz - 1, sx + 1, F + 12, sz + 1, M)
+    v.box(sx - 1, F + 10, sz - 1, sx + 1, F + 13, sz - 1, "white_wool")                     # Haar hinten
+    v.box(sx - 1, F + 13, sz - 1, sx + 1, F + 13, sz + 1, "white_wool")
+    v.box(sx - 1, F + 10, sz + 2, sx + 1, F + 10, sz + 2, "white_wool")                     # Bart
+    v.set(sx, F + 9, sz + 2, "white_wool"); v.set(sx, F + 9, sz + 1, "white_wool")
+    v.set(sx - 1, F + 9, sz + 1, "white_wool"); v.set(sx + 1, F + 9, sz + 1, "white_wool")
+    v.set(sx, F + 11, sz + 2, "smooth_quartz_slab[type=top,waterlogged=false]")             # Nase
+    v.set(sx - 1, F + 11, sz + 2, "quartz_stairs[facing=south,half=top,shape=straight,waterlogged=false]")
+    v.set(sx + 1, F + 11, sz + 2, "quartz_stairs[facing=south,half=top,shape=straight,waterlogged=false]")
+    for (cx_, cz_) in ((sx - 2, sz), (sx + 2, sz), (sx - 1, sz + 2), (sx + 1, sz + 2), (sx, sz + 2), (sx - 2, sz - 1), (sx + 2, sz - 1)):
+        v.set(cx_, F + 12, cz_, "yellow_terracotta")                                         # Goldkranz
+    # rechter Arm erhoben mit Blitz
+    v.box(sx + 3, F + 7, sz, sx + 3, F + 9, sz, M)
+    v.box(sx + 3, F + 10, sz + 1, sx + 3, F + 12, sz + 1, M)
+    v.set(sx + 3, F + 13, sz + 1, "calcite")
+    bolt(v, [(sx + 3, F + 13, sz + 1), (sx + 4, F + 15, sz + 2), (sx + 2, F + 16, sz + 2), (sx + 3, F + 18, sz + 3)], 0.5)
+    # linker Arm auf der Lehne, Hand am Zepter
+    v.box(sx - 3, F + 6, sz, sx - 3, F + 8, sz, M)
+    v.box(sx - 3, F + 6, sz + 1, sx - 3, F + 6, sz + 2, M)
+    v.box(sx - 4, F + 2, sz + 2, sx - 4, F + 12, sz + 2, "polished_blackstone_wall[east=none,north=none,south=none,west=none,up=true,waterlogged=false]")
+    v.set(sx - 4, F + 13, sz + 2, "ochre_froglight[axis=y]")
     for z in range(CZ0 + 2, CZ1 - 1, 3):
         for x in (CX0 + 1, CX1 - 1):
             v.set(x, F + 7, z, "chiseled_quartz_block")
@@ -176,7 +203,7 @@ def build():
     v.box(ax - 3, G, az - 3, ax + 3, G, az - 3, stair("quartz", "south")); v.box(ax - 3, G, az + 3, ax + 3, G, az + 3, stair("quartz", "north"))
     for (dx, dz) in ((-2, -1), (2, -1), (-2, 1), (2, 1)):
         v.set(ax + dx, G + 2, az + dz, "cyan_terracotta")
-    v.set(ax, G + 3, az, "gold_block")
+    v.set(ax, G + 2, az, "gold_block")          # buendig in der Altarplatte
     # Dreifuesse (Bronze) mit Feuer
     for dx in (-7, 7):
         x = ax + dx
@@ -233,11 +260,11 @@ def build():
     RUBBLE = ["smooth_quartz", "quartz_bricks", "calcite", "diorite", "chiseled_quartz_block", "brick_slab[type=bottom,waterlogged=false]", "bricks"]
     # grosse Dachluecken, eingestuerzter Giebel hinten, Loch in der Cella-Wand
     v.ruin(19, R0 + 3, Z1 - 6, 7.5, seed=21, rubble=0.35, rubble_spec=RUBBLE, floor_y=F)
-    v.ruin(26, R0 + 5, 17, 5.5, seed=22, rubble=0.3, rubble_spec=RUBBLE, floor_y=F)
+    v.ruin(26, R0 + 5, 22, 5.0, seed=22, rubble=0.3, rubble_spec=RUBBLE, floor_y=F)
     v.ruin(X1 - 1, R0 + 1, Z0 + 1, 6, seed=23, rubble=0.3, rubble_spec=RUBBLE, floor_y=F)
     v.ruin(X0 + 2, R0 + 3, Z0 + 4, 4, seed=24, rubble=0.3, rubble_spec=RUBBLE, floor_y=F)
     v.ruin(CX0, F + 6, 19, 4.5, seed=25, rubble=0.4, rubble_spec=RUBBLE, floor_y=F)
-    v.ruin(CX1, F + 9, 13, 3.5, seed=26, rubble=0.4, rubble_spec=RUBBLE, floor_y=F)
+    v.ruin(CX1, F + 9, 23, 3.5, seed=26, rubble=0.4, rubble_spec=RUBBLE, floor_y=F)
     # weitere Saeulen umgestuerzt: Stumpf bleibt, Trommeln liegen daneben im Sand
     for (x, z, cut, dx, dz, ln) in ((16, 15, F + 3, -1, 0, 7), (16, 21, F + 5, -1, 0, 6), (19, 30, F + 2, 0, 1, 6), (34, 24, F + 4, 1, 0, 5), (28, 6, F + 7, 0, -1, 4)):
         v.box(x, cut, z, x, E - 1, z, "air")
@@ -254,9 +281,6 @@ def build():
                 v.set(px, y, pz, f"quartz_pillar[axis={axis}]")
     # Ecke des Gebaelks ueber den gestuerzten Saeulen abgebrochen
     v.ruin(X0, E + 1, 18, 4, seed=27, rubble=0.4, rubble_spec=RUBBLE, floor_y=G)
-    # Statue beschaedigt: Zepter-Arm abgebrochen
-    v.box(sx - 4, F + 5, sz, sx - 4, F + 11, sz + 2, "air")
-    v.set(sx - 5, F, sz + 3, "polished_blackstone_wall[east=none,north=none,south=none,west=none,up=true,waterlogged=false]")
     # fehlende Stufen im Unterbau
     for k in range(26):
         x, z = int(rng.integers(X0 - 2, X1 + 3)), int(rng.integers(Z0 - 2, Z1 + 3))
@@ -293,5 +317,136 @@ def build():
         if v.a[x, y - 1, z] <= AIR:
             v.set(x, y - 1, z, "smooth_quartz")
         CH.append([x, y, z, "artifactsmp:thunder_hammer"])
-    assert v.get(ax, G + 3, az).endswith("gold_block")
-    return v, dict(META, gold=(ax, G + 3, az), loot=CH)
+    for z in range(SZ0 + 2, SZ1, 6):                    # Toepfe der Stoa mit Beute wie in den Trial Chambers
+        CH.append([SX1 - 1, G + 2, z, POT_LOOT])
+    assert v.get(ax, G + 2, az).endswith("gold_block")
+    return v, (ax, G + 2, az), CH
+
+
+# ====================================================================== die verlassene Stadt um das Heiligtum
+def build():
+    sv, (gx0, gy, gz0), sloot = sanctuary()
+    W = L = 104; H = 52; G = 4
+    v = Vol(W, H, L, seed=64)
+    v.rod = "diorite_wall"
+    v.allow.add("chest")
+    rng = np.random.default_rng(99)
+    pw = np.array([w for _, w in PAVE], float); pw /= pw.sum()
+    # Gelaende wie im Heiligtum
+    v.box(0, 0, 0, W - 1, G - 2, L - 1, [("terracotta", 3), ("red_sandstone", 2), ("orange_terracotta", 1)])
+    v.box(0, G - 1, 0, W - 1, G - 1, L - 1, [("red_sand", 5), ("coarse_dirt", 1), ("terracotta", 1)])
+    v.box(0, G, 0, W - 1, H - 1, L - 1, "air")
+    # Heiligtum oben in der Mitte einsetzen
+    OX, OZ = 27, 2
+    lut = np.array([v.b(p) if i > 1 else i for i, p in enumerate(sv.pal)], np.uint16)
+    sub = lut[sv.a]
+    keep = sv.a != VOID
+    region = v.a[OX:OX + sv.W, :sv.H, OZ:OZ + sv.L]
+    region[keep] = sub[keep]
+    loot = [[x + OX, y, z + OZ, t] for (x, y, z, t) in sloot]
+    gold = (gx0 + OX, gy, gz0 + OZ)
+    occ = np.zeros((W, L), bool)
+    occ[OX:OX + sv.W, OZ:OZ + sv.L] = True
+
+    def pave(x0, z0, x1, z1, spec=None):
+        for x in range(max(0, x0), min(W, x1 + 1)):
+            for z in range(max(0, z0), min(L, z1 + 1)):
+                if rng.random() < 0.9:
+                    v.set(x, G - 1, z, spec or PAVE[int(rng.choice(len(PAVE), p=pw))][0])
+
+    # ------------------------------------------------------------------ Strassen: Hauptstrasse Sued-Tor -> Heiligtum, Querstrasse
+    MX = OX + 25
+    pave(MX - 3, OZ + 48, MX + 3, L - 2, "polished_diorite")
+    pave(MX - 3, OZ + 48, MX - 3, L - 2, "smooth_quartz"); pave(MX + 3, OZ + 48, MX + 3, L - 2, "smooth_quartz")
+    pave(2, 63, W - 3, 66)                                   # Querstrasse
+    pave(2, 6, 6, 63); pave(W - 7, 6, W - 3, 63)             # Seitengassen
+    # ------------------------------------------------------------------ Agora (Marktplatz) suedlich des Heiligtums
+    AX0, AX1, AZ0, AZ1 = MX - 15, MX + 15, 70, 92
+    pave(AX0, AZ0, AX1, AZ1)
+    fountain(v, MX, (AZ0 + AZ1) // 2, G)
+    cols = ["red", "blue", "cyan", "orange", "yellow", "lime"]
+    k = 0
+    for x in range(AX0 + 2, AX1 - 2, 6):
+        if abs(x + 1 - MX) <= 4:
+            continue
+        stall(v, x, AZ0 + 1, G, cols[k % 6], "spruce", rng, loot, pots=1, face="south"); k += 1
+        stall(v, x, AZ1 - 3, G, cols[(k + 2) % 6], "spruce", rng, loot, pots=1 if k % 2 else 0, face="north"); k += 1
+    for (x, z) in ((AX0 + 1, (AZ0 + AZ1) // 2), (AX1 - 1, (AZ0 + AZ1) // 2)):
+        column(v, x, z, G, 7); v.set(x, G + 7, z, "lantern[hanging=false,waterlogged=false]")
+    for z in range(AZ0 + 6, AZ1 - 5, 4):                     # Baenke
+        for x in (MX - 8, MX + 8):
+            v.set(x, G, z, stair("smooth_quartz", "east" if x < MX else "west"))
+    occ[AX0:AX1 + 1, AZ0:AZ1 + 1] = True
+    occ[MX - 3:MX + 4, OZ + 48:L] = True
+    occ[:, 63:67] = True
+    # ------------------------------------------------------------------ Theater (Nordosten): Halbrund, Sitzreihen steigen nach Norden an
+    TX, TZ = W - 14, 34
+    for i in range(7):
+        r0, r1 = 5 + i * 1.3, 6.3 + i * 1.3
+        for x in range(TX - 13, TX + 14):
+            for z in range(TZ - 13, TZ + 1):
+                d = math.hypot(x - TX, z - TZ)
+                if r0 <= d < r1 and 0 <= x < W:
+                    v.box(x, G, z, x, G + i, z, "cut_red_sandstone" if i % 2 else "smooth_red_sandstone")
+                    back = "north" if abs(x - TX) <= abs(z - TZ) else ("west" if x < TX else "east")
+                    v.set(x, G + i + 1, z, stair("smooth_red_sandstone", back))
+    for i in range(8):                                        # Aufgang (Mittelgang)
+        v.box(TX, G, TZ - 5 - i, TX, G + i, TZ - 5 - i, "smooth_red_sandstone")
+        v.set(TX, G + i + 1, TZ - 5 - i, stair("smooth_red_sandstone", "north"))
+        v.box(TX, G + i + 2, TZ - 5 - i, TX, G + 12, TZ - 5 - i, "air")
+    v.box(TX - 6, G - 1, TZ, TX + 6, G - 1, TZ + 4, "polished_diorite")              # Orchestra/Buehne
+    v.box(TX - 6, G, TZ + 5, TX + 6, G + 4, TZ + 5, "white_terracotta")               # Buehnenwand (Skene)
+    for x in range(TX - 5, TX + 6, 2):
+        v.box(x, G, TZ + 4, x, G + 4, TZ + 4, "quartz_pillar[axis=y]")
+    v.box(TX - 1, G, TZ + 5, TX + 1, G + 2, TZ + 5, "air")
+    v.ruin(TX + 10, G + 6, TZ - 8, 4, seed=5, rubble=0.3, floor_y=G)
+    occ[TX - 14:TX + 14, TZ - 14:TZ + 6] = True
+    # ------------------------------------------------------------------ Haeuser (begehbar, eingerichtet, teils verfallen)
+    plots = [
+        # x0, z0, w, d, Tuer, Stockwerke, Art, Truhe, Toepfe
+        (2, 8, 9, 9, "east", 2, "home", True, 1), (2, 20, 9, 8, "east", 1, "pottery", False, 0), (2, 31, 10, 9, "east", 1, "home", False, 2),
+        (2, 43, 9, 8, "east", 2, "home", False, 1), (14, 8, 9, 10, "west", 1, "smith", False, 1), (14, 22, 9, 9, "west", 1, "home", False, 1),
+        (14, 35, 10, 9, "west", 2, "scholar", True, 1), (14, 49, 10, 9, "south", 1, "home", False, 2),
+        (2, 69, 10, 9, "east", 1, "home", False, 1), (2, 81, 9, 9, "east", 2, "home", False, 1), (14, 70, 9, 8, "north", 1, "granary", False, 2),
+        (14, 82, 9, 10, "north", 1, "home", True, 1), (2, 93, 12, 8, "north", 1, "pottery", False, 0),
+        (W - 26, 69, 10, 9, "north", 1, "home", False, 1), (W - 13, 69, 10, 9, "west", 2, "home", False, 1),
+        (W - 26, 81, 9, 10, "north", 1, "smith", False, 1), (W - 13, 82, 10, 9, "west", 1, "home", False, 2),
+        (W - 26, 94, 11, 8, "north", 1, "granary", False, 1), (W - 13, 94, 10, 8, "west", 1, "home", False, 1),
+        (W - 12, 47, 9, 10, "west", 1, "home", False, 1), (W - 25, 49, 10, 9, "south", 2, "home", False, 1),
+    ]
+    for i, (x0, z0, w, d, door, fl, kind, chest, pots) in enumerate(plots):
+        if occ[x0:x0 + w, z0:z0 + d].any():
+            continue
+        house(v, x0, z0, w, d, G, "greek", door, rng, floors=fl, chest_pool="thunder_hammer" if chest else None, loot=loot,
+              pots=pots + (2 if kind == "pottery" else 0), ruin=(i % 3 == 1), kind=kind)
+        occ[x0 - 1:x0 + w + 1, z0 - 1:z0 + d + 1] = True
+    # Brunnen, Oelbaeume, Statuen-Sockel
+    well(v, 25, 75, G, block="cut_red_sandstone")
+    occ[22:29, 72:79] = True
+    for k in range(40):
+        x, z = int(rng.integers(3, W - 3)), int(rng.integers(3, L - 3))
+        if not occ[x - 2:x + 3, z - 2:z + 3].any():
+            olive(v, x, z, G, rng)
+            occ[x - 2:x + 3, z - 2:z + 3] = True
+    for (x, z) in ((MX - 5, 60), (MX + 5, 60)):
+        v.box(x - 1, G, z - 1, x + 1, G, z + 1, "smooth_quartz")
+        column(v, x, z, G + 1, 5, broken_at=G + 3 if x > MX else None)
+    # ------------------------------------------------------------------ Stadtmauer mit Suedtor (verfallen)
+    town_wall(v, [(0, 0), (W - 1, 0), (W - 1, L - 1), (0, L - 1), (0, 0)], G, 5,
+              [("cut_red_sandstone", 3), ("red_sandstone", 2), ("smooth_red_sandstone", 1)], rng, gaps=[(MX, L - 1, 3), (0, 64, 2), (W - 1, 64, 2)])
+    for sx_ in (MX - 4, MX + 4):
+        v.box(sx_ - 1, G, L - 2, sx_ + 1, G + 7, L - 1, "cut_red_sandstone")
+        v.box(sx_ - 1, G + 8, L - 2, sx_ + 1, G + 8, L - 1, "chiseled_red_sandstone")
+    # Verfall: Sand auf den Strassen, tote Bueschel, Spinnweben in den Haeusern
+    for k in range(500):
+        x, z = int(rng.integers(1, W - 1)), int(rng.integers(1, L - 1))
+        if occ[x, z] and not (OX <= x < OX + sv.W and OZ <= z < OZ + sv.L) and v.a[x, G, z] <= AIR and v.a[x, G - 1, z] > AIR \
+                and "water" not in v.pal[v.a[x, G - 1, z]] and rng.random() < 0.3:
+            v.set(x, G, z, "red_sand") if rng.random() < 0.15 else None
+    v.scatter((v.Y == G) & ((v.X < OX) | (v.X >= OX + sv.W) | (v.Z >= OZ + sv.L)), "dead_bush", 0.006, seed=12)
+    # Schlitzfueller nur im alten Heiligtum, nie in den Gassen/Haeusern der Stadt
+    v.keep_open = np.zeros(v.a.shape, bool)
+    v.keep_open[:, G:, :] = True
+    v.keep_open[OX:OX + sv.W, :, OZ:OZ + sv.L] = False
+    assert v.get(*gold).endswith("gold_block")
+    return v, dict(META, gold=gold, loot=loot)

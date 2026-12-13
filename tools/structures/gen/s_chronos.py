@@ -4,9 +4,11 @@ zerbrochenen Sanduhr-Statue."""
 import math
 
 import numpy as np
+from scipy.ndimage import binary_dilation
 
 from lib import Vol, AIR, VOID, stair, slab, underpin
 from parts import gothic_window
+from town import house, stall, palm, well, town_wall, POT_LOOT
 
 META = dict(id="chronos_zepter", name="Observatorium der Zeit", anchor="surface", ground=8, blend=12,
             biomes=["desert"], min_biome_score=0.6,
@@ -25,7 +27,7 @@ def ring(v, cx, cy, cz, r, normal, spec):
         v.set(*p, spec if isinstance(spec, str) else spec[int(t * 10) % len(spec)][0])
 
 
-def build():
+def observatory():
     W = L = 118; H = 72; g = 8
     v = Vol(W, H, L, seed=71)
     v.rod = "sandstone_wall"
@@ -319,7 +321,6 @@ def build():
 
     # ------------------------------------------------------------------ Duenen (verschuetten Teile der Anlage)
     dune = v.noise2(14, 8, 3)
-    from scipy.ndimage import binary_dilation
     built = (v.a[:, G:, :] > AIR).any(axis=1)
     protect = binary_dilation(built, iterations=3)
     protect[C - 4:C + 5, C + PR:] = True                       # Prozessionsweg frei
@@ -344,4 +345,137 @@ def build():
         if v.a[x, y - 1, z] <= AIR:
             v.set(x, y - 1, z, "cut_sandstone")
         loot.append([x, y, z, "artifactsmp:chronos_zepter"])
-    return v, dict(META, gold=(C, PY + 2, C), loot=loot)
+    for (x, z) in ((AX0 + 1, C - 7), (AX0 + 1, C + 7), (HX0 + 1, C - 3)):     # Toepfe mit Beute (wie Trial Chambers)
+        if v.a[x, G, z] <= AIR:
+            v.set(x, G, z, "decorated_pot[cracked=false,facing=east,waterlogged=false]")
+            loot.append([x, G, z, POT_LOOT])
+    return v, (C, PY + 2, C), loot
+
+
+# ====================================================================== das verlassene Wuestendorf um das Observatorium
+def build():
+    ov, (gx0, gy, gz0), oloot = observatory()
+    W = L = 176; H = 72; G = 8
+    v = Vol(W, H, L, seed=72)
+    v.rod = "sandstone_wall"
+    v.allow.add("chest")
+    rng = np.random.default_rng(171)
+    C = W // 2
+    xs = np.arange(W)[:, None]; zs = np.arange(L)[None, :]
+    rr = np.sqrt((xs - C) ** 2 + (zs - C) ** 2)
+    n = v.noise2(18, 6, 3)
+    area = rr < 84 + (n - 0.5) * 8
+    v.fill(np.broadcast_to(area[:, None, :], v.a.shape) & (v.Y < G), [("sandstone", 3), ("sand", 2)])
+    v.fill(np.broadcast_to(area[:, None, :], v.a.shape) & (v.Y >= G), "air")
+    for x in range(W):
+        for z in range(L):
+            if area[x, z]:
+                v.a[x, G - 1, z] = v.b("sand")
+    # Observatorium in die Mitte setzen
+    OX = OZ = C - ov.W // 2
+    lut = np.array([v.b(p) if i > 1 else i for i, p in enumerate(ov.pal)], np.uint16)
+    keep = ov.a != VOID
+    region = v.a[OX:OX + ov.W, :ov.H, OZ:OZ + ov.L]
+    region[keep] = lut[ov.a][keep]
+    loot = [[x + OX, y, z + OZ, t] for (x, y, z, t) in oloot]
+    gold = (gx0 + OX, gy, gz0 + OZ)
+    from scipy.ndimage import binary_dilation
+    nonsand = (v.a[:, G:, :] > AIR) & (v.a[:, G:, :] != v.b("sand")) & (v.a[:, G:, :] != v.b("dead_bush"))
+    occ = binary_dilation(nonsand.any(axis=1), iterations=3) | (rr < 31)
+    occ[C - 5:C + 6, C:] = True                                                  # Prozessionsweg
+    # ------------------------------------------------------------------ Ringstrasse + Ausfallstrassen
+    for x in range(W):
+        for z in range(L):
+            if 58 <= rr[x, z] <= 61.5 and area[x, z] and rng.random() < 0.85:
+                v.a[x, G - 1, z] = v.b(["smooth_sandstone", "cut_sandstone", "sandstone"][int(rng.integers(3))])
+    for (dx, dz) in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        for s_ in range(50, 86):
+            for w_ in range(-2, 3):
+                x, z = C + dx * s_ + dz * w_, C + dz * s_ + dx * w_
+                if 0 <= x < W and 0 <= z < L and area[x, z] and rng.random() < 0.85:
+                    v.a[x, G - 1, z] = v.b("smooth_sandstone" if abs(w_) < 2 else "cut_sandstone")
+                    occ[x, z] = True
+    occ |= (rr >= 57.5) & (rr <= 62)
+    # ------------------------------------------------------------------ Haeuser im Ring (Tuer zur Ringstrasse)
+    kinds = ["home", "home", "pottery", "home", "granary", "home", "scholar", "home", "smith", "home", "home", "pottery",
+             "home", "granary", "home", "home", "scholar", "home", "home", "home", "home", "home"]
+    chests_left = 3
+    placed = 0
+    nplaced = {}
+    for (rad, cnt, smin, smax) in ((68.5, 40, 7, 10), (78, 46, 7, 10), (45, 26, 8, 12)):
+      for i in range(cnt):
+        ang = 2 * math.pi * (i + 0.5) / cnt + (rng.random() - 0.5) * 0.05
+        if True:
+            w, d = int(rng.integers(smin, smax)), int(rng.integers(smin, smax))
+            cx, cz = C + math.cos(ang) * rad, C + math.sin(ang) * rad
+            x0, z0 = int(cx - w / 2), int(cz - d / 2)
+            if x0 < 2 or z0 < 2 or x0 + w > W - 3 or z0 + d > L - 3:
+                continue
+            if occ[max(0, x0 - 1):x0 + w + 1, max(0, z0 - 1):z0 + d + 1].any() or not area[x0 - 1:x0 + w + 1, z0 - 1:z0 + d + 1].all():
+                continue
+            vx, vz = C - cx, C - cz
+            door = ("west" if vx < 0 else "east") if abs(vx) > abs(vz) else ("north" if vz < 0 else "south")
+            kind = kinds[placed % len(kinds)]
+            chest = None
+            if chests_left > 0 and kind in ("home", "scholar") and placed % 5 == 2:
+                chest = "chronos_zepter"; chests_left -= 1
+            fl = 2 if placed % 4 == 1 else 1
+            sb = v.b("sand")
+            blk = v.a[x0 - 2:x0 + w + 2, G:, z0 - 2:z0 + d + 2]
+            blk[blk == sb] = AIR                                   # Duenensand rund ums Haus wegraeumen
+            house(v, x0, z0, w, d, G, "desert", door, rng, floors=fl, chest_pool=chest, loot=loot,
+                  pots=(1 if placed % 2 else 0) + (2 if kind == "pottery" else 0), ruin=(placed % 3 == 0), kind=kind)
+            # Sand weht durch die Tuer herein
+            occ[x0 - 2:x0 + w + 2, z0 - 2:z0 + d + 2] = True
+            placed += 1
+            nplaced[rad] = nplaced.get(rad, 0) + 1
+    print('  Haeuser:', nplaced)
+    # ------------------------------------------------------------------ Marktplatz an der Ausfallstrasse West + Brunnen
+    mx, mz = C - 70, C
+    for (sx_, sz_) in ((mx - 3, mz - 9), (mx + 3, mz - 9), (mx - 3, mz + 7), (mx + 3, mz + 7)):
+        if not occ[sx_ - 1:sx_ + 4, sz_ - 1:sz_ + 4].any():
+            stall(v, sx_, sz_, G, ["orange", "red", "yellow", "cyan"][int(rng.integers(4))], "jungle", rng, loot, pots=1)
+            occ[sx_ - 1:sx_ + 4, sz_ - 1:sz_ + 4] = True
+    for (wx, wz) in ((C + 64, C + 30), (C - 30, C - 64)):
+        if not occ[wx - 3:wx + 4, wz - 3:wz + 4].any():
+            well(v, wx, wz, G)
+            occ[wx - 3:wx + 4, wz - 3:wz + 4] = True
+    # Palmen und vertrocknete Felder
+    for k in range(70):
+        x, z = int(rng.integers(6, W - 6)), int(rng.integers(6, L - 6))
+        if area[x, z] and rr[x, z] > 57 and not occ[x - 3:x + 4, z - 3:z + 4].any():
+            if k % 3:
+                palm(v, x, z, G, rng)
+                occ[x - 2:x + 3, z - 2:z + 3] = True
+            else:
+                for fx in range(x - 2, x + 3):
+                    for fz in range(z - 2, z + 2):
+                        v.set(fx, G - 1, fz, "coarse_dirt" if (fx + fz) % 3 else "farmland[moisture=0]")
+                        if rng.random() < 0.3:
+                            v.set(fx, G, fz, "dead_bush") if (fx + fz) % 3 else None
+                occ[x - 3:x + 4, z - 3:z + 3] = True
+    # ------------------------------------------------------------------ Lehmziegel-Mauer am Dorfrand mit 4 Toren
+    pts = []
+    for k in range(73):
+        a = 2 * math.pi * k / 72
+        pts.append((C + math.cos(a) * 84, C + math.sin(a) * 84))
+    town_wall(v, pts, G, 4, [("mud_bricks", 4), ("packed_mud", 1)], rng,
+              gaps=[(C + 84, C, 3), (C - 84, C, 3), (C, C + 84, 3), (C, C - 84, 3)], crenel="mud_brick_slab[type=bottom,waterlogged=false]")
+    # Sanddünen zwischen den Haeusern (nicht in Haeusern/Strassen)
+    built = (v.a[:, G:, :] > AIR).any(axis=1)
+    protect = binary_dilation(built, iterations=2) | occ | (rr < 58)
+    dune = v.noise2(14, 18, 3)
+    for x in range(W):
+        for z in range(L):
+            if area[x, z] and not protect[x, z]:
+                hh = int(max(0, (dune[x, z] - 0.5) * 10))
+                for y in range(G, G + hh):
+                    if v.a[x, y, z] <= AIR:
+                        v.a[x, y, z] = v.b("sand")
+    v.scatter(np.broadcast_to(area[:, None, :], v.a.shape) & (v.Y >= G) & (v.Y < G + 4) & (rr[:, None, :] > 57), "dead_bush", 0.003, seed=14)
+    v.keep_open = np.zeros(v.a.shape, bool)
+    v.keep_open[:, G:, :] = np.broadcast_to((rr > 31)[:, None, :], (W, H - G, L))
+    sub = v.keep_open[OX:OX + ov.W, :, OZ:OZ + ov.L]
+    sub |= getattr(ov, "keep_open", np.zeros(ov.a.shape, bool))
+    assert v.get(*gold).endswith("gold_block")
+    return v, dict(META, gold=gold, loot=loot)

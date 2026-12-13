@@ -169,7 +169,7 @@ def build():
             facade(x, side)
 
     # ------------------------------------------------------------------ Steinbruecken ueber die Schlucht (nicht ueber dem Goldblock)
-    for (x, y) in ((C - 20, FL + 22), (C + 18, FL + 34), (C - 46, FL + 40), (C + 44, FL + 16)):
+    for (x, y) in ((C - 20, FL + 22), (C + 18, FL + 38), (C - 46, FL + 40)):
         cz = C + wig[x]
         def anchored(sg):
             for d in range(4, 22):
@@ -198,11 +198,12 @@ def build():
     AX = C + 52
     acz = C + wig[AX]
     top = int(max(hi[AX, int(acz) - 12], hi[AX, int(acz) + 12]))
-    # Axtkopf (Bartaxt): Klinge in der x-y-Ebene, Schneide steckt schraeg in der Spalte, Stiel steigt flach nach Westen
+    # Axtkopf (Bartaxt): Klinge in der x-y-Ebene, steckt schraeg (45 Grad) tief im Schluchtboden - wie in einen
+    # Hackklotz geschlagen; nur Nacken, Auge und die obere Klingenhaelfte schauen heraus, der Stiel ragt schraeg hoch
     bz = int(round(acz))
-    ex, ey = AX + 4.0, top + 15.0                   # Auge (Stielloch) - Klinge steckt nur mit der Schneide im Spalt
-    d = np.array([-0.87, 0.5])                      # Stielrichtung
-    bdir = np.array([-0.5, -0.87])                  # Klingenrichtung (nach unten in den Fels)
+    ex, ey = AX + 0.0, FL + 11.0                    # Auge (Stielloch)
+    d = np.array([-0.71, 0.71])                     # Stielrichtung (nach Westen hoch)
+    bdir = np.array([-0.71, -0.71])                 # Klingenrichtung (schraeg in den Boden)
     Lb = 21.0
     for xx in range(int(ex - 30), int(ex + 12)):
         for yy in range(int(ey - 26), int(ey + 10)):
@@ -242,21 +243,31 @@ def build():
         v.fill(v.sphere(ex, ey, zz, 2.2, 1.0) & (v.Z == zz), "polished_blackstone_bricks")
     # Stiel steigt flach nach Westen, mit Knauf und Lederwicklung
     hx, hy, hz = ex, ey, bz
-    end = (hx + d[0] * 46, hy + d[1] * 46, hz)
+    HL = 30
+    end = (hx + d[0] * HL, hy + d[1] * HL, hz)
     v.line((hx, hy, hz), end, 1.3, "stripped_dark_oak_log[axis=y]")
     v.line(end, (end[0] + d[0] * 2.5, end[1] + d[1] * 2.5, hz), 1.9, "polished_blackstone_bricks")
     for k in range(4):
         t = 0.62 + k * 0.07
-        p0 = (hx + d[0] * 46 * t, hy + d[1] * 46 * t, hz)
-        p1 = (hx + d[0] * 46 * (t + 0.025), hy + d[1] * 46 * (t + 0.025), hz)
+        p0 = (hx + d[0] * HL * t, hy + d[1] * HL * t, hz)
+        p1 = (hx + d[0] * HL * (t + 0.025), hy + d[1] * HL * (t + 0.025), hz)
         v.line(p0, p1, 1.6, "brown_wool")
-    # Risse im Fels rund um die Einschlagstelle
-    tip = np.array([ex, ey]) + bdir * Lb
-    for k in range(9):
-        a = rng.random() * 2 * math.pi
-        p = (tip[0], tip[1], bz)
-        q = (tip[0] + math.cos(a) * 12, tip[1] + math.sin(a) * 6, bz + rng.integers(-6, 7))
-        v.line(p, q, 0.5, "cobbled_deepslate")
+    # Einschlagstelle: aufgebrochener Boden, Risse und Brocken rund um die Klinge
+    for xx in range(int(ex - 24), int(ex + 6)):
+        for zz in range(bz - 6, bz + 7):
+            if not (0 <= xx < W and 0 <= zz < L):
+                continue
+            ys = FL - 1
+            inblade = v.a[xx, ys, zz] > AIR and ("deepslate" in v.pal[v.a[xx, ys, zz]] or "andesite" in v.pal[v.a[xx, ys, zz]]
+                                                 or "smooth_stone" in v.pal[v.a[xx, ys, zz]] or "blackstone" in v.pal[v.a[xx, ys, zz]]) and abs(zz - bz) <= 2
+            if inblade or v.a[xx, ys, zz] <= AIR:
+                continue
+            dd = abs(zz - bz)
+            r = rng.random()
+            if dd <= 4 and r < 0.75:
+                v.a[xx, ys, zz] = v.b(["cobbled_deepslate", "gravel", "cracked_stone_bricks", "tuff"][int(rng.integers(4))])
+                if dd >= 3 and r < 0.25 and v.a[xx, FL, zz] <= AIR:
+                    v.set(xx, FL, zz, "cobbled_deepslate")
     # Risse/Truemmer am Spaltrand
     for k in range(30):
         x = int(rng.integers(10, W - 10))

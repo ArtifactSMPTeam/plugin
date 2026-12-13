@@ -250,7 +250,7 @@ class Vol:
         lang an einer Wand entlang ziehen (z.B. Luecken zwischen Fassade und Fels). Fenster/Tueren bleiben (zu kurz)."""
         thin = ("leaves", "fence", "_wall", "pane", "lantern", "torch", "rod", "carpet", "candle", "petals", "bamboo", "grass",
                 "bush", "cobweb", "bars", "button", "ladder", "campfire", "pot", "pickle", "lily", "snow[", "slab", "stairs", "fire",
-                "sensor", "shrieker", "bell", "anvil", "chest", "barrel", "glass", "trapdoor", "door", "lichen", "vine", "water", "lava")
+                "sensor", "shrieker", "vein", "bell", "anvil", "chest", "barrel", "glass", "trapdoor", "door", "lichen", "vine", "water", "lava")
         mass_ids = np.array([i > AIR and not any(t in p for t in thin) for i, p in enumerate(self.pal)])
         mass = mass_ids[self.a]
         keep = getattr(self, "keep_open", None)          # Zellen, die bewusst frei bleiben (Treppenschaechte usw.)
@@ -323,6 +323,44 @@ class Vol:
         cnt = int(m.sum())
         self.a[m] = AIR
         return cnt
+
+    def fix_lanterns(self, max_chain=8):
+        """Keine schwebenden Laternen: stehende brauchen festen Block darunter, haengende einen darueber (sonst Kette
+        nach oben bis zur Decke). Was nirgends Halt findet, wird umgedreht oder entfernt."""
+        nonsolid = ("lantern", "torch", "carpet", "cobweb", "vine", "bush", "grass", "fern", "petals", "candle", "button",
+                    "ladder", "sapling", "flower", "water", "lava", "fire", "rail", "pressure_plate", "sign", "banner", "vein")
+        solid = np.array([i > AIR and not any(t in p for t in nonsolid) for i, p in enumerate(self.pal)])
+        fixed = 0
+        for i, p in list(enumerate(self.pal)):
+            if "lantern" not in p or "sea_lantern" in p:
+                continue
+            base = p.split("[")[0]
+            for (x, y, z) in np.argwhere(self.a == i):
+                hang = "hanging=true" in p
+                below = solid[self.a[x, y - 1, z]] if y > 0 else False
+                above = solid[self.a[x, y + 1, z]] if y + 1 < self.H else False
+                if (hang and above) or (not hang and below):
+                    continue
+                fixed += 1
+                if hang and below:
+                    self.a[x, y, z] = self.b(base + "[hanging=false,waterlogged=false]"); continue
+                if not hang and above:
+                    self.a[x, y, z] = self.b(base + "[hanging=true,waterlogged=false]"); continue
+                top = None
+                for k in range(1, max_chain + 1):
+                    yy = y + k
+                    if yy >= self.H:
+                        break
+                    if solid[self.a[x, yy, z]]:
+                        top = yy; break
+                    if self.a[x, yy, z] > AIR:
+                        break
+                if top is not None:
+                    self.a[x, y + 1:top, z] = self.b("chain[axis=y,waterlogged=false]")
+                    self.a[x, y, z] = self.b(base + "[hanging=true,waterlogged=false]")
+                else:
+                    self.a[x, y, z] = AIR
+        return fixed
 
     def cleanup_plants(self):
         """Pflanzen/Kerzen/Laternen o.ae. ohne passenden Halt darunter entfernen (keine schwebenden Graeser)."""

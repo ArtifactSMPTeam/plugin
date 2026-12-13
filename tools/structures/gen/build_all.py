@@ -35,6 +35,8 @@ def main():
         gl = meta.get("ground", 0) if meta.get("anchor") != "absolute" else 6
         f = v.remove_floating(gl)
         p = v.cleanup_plants()
+        lt = v.fix_lanterns()
+        print(f"  {lt} Laternen ohne Halt korrigiert")
         print(f"  {f} lose Bloecke entfernt, {p} Pflanzen ohne Halt entfernt")
         extra = meta.pop("extra_pieces", [])
         size, npal = v.save(os.path.join(OUT, meta["id"] + ".sgz"))
@@ -45,6 +47,7 @@ def main():
             if name in saved:
                 continue
             saved.add(name)
+            pv.fix_lanterns()
             pv.save(os.path.join(OUT, name + ".sgz"), require_gold=False)
             if prev:
                 pv.render(os.path.join(prev, name + ".png"), size=500)

@@ -70,13 +70,20 @@ def build():
     v.fill(v.cyl(C, C, 16.6, TOPC, TOPC + 1, r_in=13.4), "smooth_quartz")
     v.fill(v.cyl(C, C, 16.9, TOPC + 2, TOPC + 2, r_in=13.2), "prismarine_bricks")
     v.fill(v.cyl(C, C, 16.9, TOPC + 3, TOPC + 3, r_in=14.5), "dark_prismarine")
-    # Kuppel mit grossem Auge
-    for i in range(10):
-        rr = 16 * math.cos(i / 10 * math.pi / 2)
-        v.fill(v.cyl(C, C, rr, TOPC + 3 + i, TOPC + 3 + i, r_in=max(5.5, rr - 1.6)), [("prismarine_bricks", 3), ("dark_prismarine", 1), ("prismarine", 2)])
+    # Kuppel mit grossem Auge: geschlossene, gleichmaessige Schale (keine Loecher, nicht massiv), Rippen aus
+    # dunklem Prismarin, oben ein sauberes rundes Auge ueber dem Goldblock
+    DH = 10.0
+    X, Y, Z = v.X, v.Y, v.Z
+    dd = np.sqrt((X - C) ** 2 + (Z - C) ** 2 + ((Y - (TOPC + 3)) * (16.0 / DH)) ** 2)
+    shell = (Y >= TOPC + 3) & (dd <= 16.4) & (dd >= 14.2)
+    shell &= np.sqrt((X - C) ** 2 + (Z - C) ** 2) > 6.3
+    ang = np.arctan2(Z - C, X - C)
+    rib = (np.abs(((ang / (2 * math.pi) * 16) % 1.0) - 0.5) > 0.42)
+    v.fill(shell & ~rib, [("prismarine_bricks", 4), ("prismarine", 1)])
+    v.fill(shell & rib, "dark_prismarine")
+    ring = (Y >= TOPC + 3) & (np.sqrt((X - C) ** 2 + (Z - C) ** 2) <= 7.4) & (np.sqrt((X - C) ** 2 + (Z - C) ** 2) > 6.3) & (dd <= 16.4) & (dd >= 13.6)
+    v.fill(ring, "dark_prismarine")
     v.fill(v.cyl(C, C, 6.3, TOPC + 3, H - 1), "air")
-    v.ruin(C + 10, TOPC + 6, C - 10, 6, seed=4, rubble=0.3, floor_y=S + 5)
-    v.ruin(C + 13, TOPC + 2, C - 6, 3, seed=5, rubble=0.3, floor_y=S + 5)
     # Altarpodest mit Goldblock
     v.fill(v.cyl(C, C, 3.4, S + 5, S + 5), "dark_prismarine")
     v.fill(v.cyl(C, C, 2.3, S + 6, S + 6), "prismarine_bricks")

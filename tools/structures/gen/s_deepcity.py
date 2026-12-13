@@ -468,12 +468,14 @@ def build():
 
     # ------------------------------------------------------------------ Atmosphaere: Sculk, Sensoren, Kreischer, Kerzen, Tropfsaeulen
     ROAD3 = np.broadcast_to(road[:, None, :], v.a.shape)
-    v.fill(CAVE3 & (v.Y == F) & (v.noise3(7, 12) > 0.62) & (v.a > AIR) & ~ROAD3, "sculk", only="solid")
-    walls = (v.a > AIR) & (v.noise3(5, 13) > 0.74) & np.isin(v.a, [v.b(b[0]) for b in DEEP])
+    v.fill(CAVE3 & (v.Y == F) & (v.noise3(7, 12) > 0.47) & (v.a > AIR) & ~ROAD3, "sculk", only="solid")
+    v.fill(CAVE3 & (v.Y == F) & (v.noise3(6, 14) > 0.66) & (v.a > AIR) & ROAD3, "sculk", only="solid")      # Sculk frisst sich auch in die Strassen
+    walls = (v.a > AIR) & (v.noise3(5, 13) > 0.66) & np.isin(v.a, [v.b(b[0]) for b in DEEP])
     v.a[walls] = v.b("sculk")
     free_floor = CAVE3 & (v.Y == F + 1) & ~ROAD3
-    v.scatter(free_floor, "sculk_sensor[sculk_sensor_phase=inactive,power=0,waterlogged=false]", 0.0018, seed=5)
-    v.scatter(free_floor, "sculk_shrieker[can_summon=true,shrieking=false,waterlogged=false]", 0.0007, seed=6)
+    v.scatter(free_floor, "sculk_sensor[sculk_sensor_phase=inactive,power=0,waterlogged=false]", 0.0045, seed=5)
+    v.scatter(free_floor, "sculk_shrieker[can_summon=true,shrieking=false,waterlogged=false]", 0.0024, seed=6)
+    v.scatter(free_floor, "sculk_vein[down=true,east=false,north=false,south=false,up=false,west=false,waterlogged=false]", 0.02, seed=11)
     v.scatter(free_floor, "soul_campfire[lit=true,signal_fire=false,waterlogged=false,facing=north]", 0.0008, seed=7)
     v.scatter(free_floor, "candle[candles=3,lit=true,waterlogged=false]", 0.003, seed=8)
     for k in range(26):
