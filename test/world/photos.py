@@ -210,15 +210,15 @@ for i, sid in enumerate(ORDER, 1):
     if sid == "thunder_hammer":
         tp((cx, gy + 14, cz + S * 0.55), (cx, gy, cz + 5))
         shot(tag + "_e_stadt", 25)
-        tp((gx + 3, gy + 13, gz + 4), (gx, gy + 12, gz - 30))
+        tp((gx + 0.5, gy + 8, gz - 19), (gx + 0.5, gy + 10, gz - 31))
         shot(tag + "_f_statue", 25)
     if sid == "chronos_zepter":
         tp((gx + 12, gy + 5, gz + 9), (gx + 32, gy + 4, gz))
         shot(tag + "_d_tempel_nah", 25)
-        tp((gx - 50, gy + 12, gz + 50), (gx - 68, gy - 2, gz + 68))
+        tp((gx - 40, gy + 10, gz - 40), (gx - 25, gy - 2, gz - 72))
         shot(tag + "_e_dorf", 25)
     if sid == "bergspalter":
-        tp((cx + 20, gy + 22, gz + 1), (cx + 50, gy + 4, gz))
+        tp((cx + 40, gy + 28, gz + 8), (cx + 46, gy + 6, gz - 2))
         shot(tag + "_d_axt", 25)
     if sid == "poseidons_trident":
         tp((gx + 24, gy + 38, gz + 24), (gx, gy + 18, gz))

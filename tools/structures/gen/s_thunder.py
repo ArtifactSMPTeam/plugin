@@ -141,54 +141,6 @@ def sanctuary():
         for x in (22, 28):
             v.set(x, F, z, "chiseled_quartz_block")
             v.set(x, F + 1, z, "campfire[facing=north,lit=true,signal_fire=false,waterlogged=false]")
-    # Thron + sitzende Zeus-Statue (Marmor, Blick nach Sueden): Bart, Lorbeer-/Goldkranz, erhobener Arm mit Blitz,
-    # Zepter in der linken Hand - ohne "Comic-Augen"
-    sx, sz = 25, CZ0 + 3
-    M = "smooth_quartz"
-    v.box(sx - 3, F, sz - 2, sx + 3, F + 1, sz + 4, "polished_blackstone_bricks")            # Sockel
-    v.box(sx - 3, F, sz + 4, sx + 3, F, sz + 4, stair("polished_blackstone_brick", "south"))
-    v.box(sx - 3, F + 2, sz - 2, sx + 3, F + 10, sz - 2, "polished_blackstone")              # Rueckenlehne
-    v.box(sx - 2, F + 11, sz - 2, sx + 2, F + 11, sz - 2, "chiseled_polished_blackstone")
-    v.set(sx, F + 12, sz - 2, "chiseled_polished_blackstone")
-    for xx in (sx - 3, sx + 3):                                                              # Armlehnen
-        v.box(xx, F + 2, sz - 1, xx, F + 4, sz + 1, "polished_blackstone")
-        v.set(xx, F + 5, sz + 1, "polished_blackstone_slab[type=bottom,waterlogged=false]")
-    # Beine: Unterschenkel + Fuesse, darueber das Gewand (Oberschenkel)
-    for lx in ((sx - 2, sx - 1), (sx + 1, sx + 2)):
-        v.box(lx[0], F + 2, sz + 3, lx[1], F + 3, sz + 3, M)
-        v.box(lx[0], F + 2, sz + 4, lx[1], F + 2, sz + 4, stair("quartz", "north"))
-    v.box(sx - 2, F + 2, sz - 1, sx + 2, F + 3, sz + 2, "white_wool")
-    v.box(sx - 2, F + 4, sz - 1, sx + 2, F + 4, sz + 3, "white_wool")
-    v.box(sx - 2, F + 4, sz + 3, sx + 2, F + 4, sz + 3, "calcite")                           # Knie
-    # Oberkoerper, Brust, Schultern
-    v.box(sx - 2, F + 5, sz - 1, sx + 2, F + 9, sz, M)
-    v.box(sx - 2, F + 7, sz + 1, sx + 2, F + 8, sz + 1, M)
-    v.box(sx - 3, F + 9, sz - 1, sx + 3, F + 9, sz, M)
-    for i in range(5):                                                                       # Gewandschaerpe
-        v.set(sx + 2 - i, F + 9 - i, sz + 1 if F + 9 - i >= F + 7 else sz + 1, "white_wool") if F + 9 - i != F + 9 else None
-    v.box(sx - 2, F + 5, sz + 1, sx + 2, F + 6, sz + 1, "white_wool")
-    # Kopf mit Haar, Bart und Kranz
-    v.box(sx - 1, F + 10, sz - 1, sx + 1, F + 12, sz + 1, M)
-    v.box(sx - 1, F + 10, sz - 1, sx + 1, F + 13, sz - 1, "white_wool")                     # Haar hinten
-    v.box(sx - 1, F + 13, sz - 1, sx + 1, F + 13, sz + 1, "white_wool")
-    v.box(sx - 1, F + 10, sz + 2, sx + 1, F + 10, sz + 2, "white_wool")                     # Bart
-    v.set(sx, F + 9, sz + 2, "white_wool"); v.set(sx, F + 9, sz + 1, "white_wool")
-    v.set(sx - 1, F + 9, sz + 1, "white_wool"); v.set(sx + 1, F + 9, sz + 1, "white_wool")
-    v.set(sx, F + 11, sz + 2, "smooth_quartz_slab[type=top,waterlogged=false]")             # Nase
-    v.set(sx - 1, F + 11, sz + 2, "quartz_stairs[facing=south,half=top,shape=straight,waterlogged=false]")
-    v.set(sx + 1, F + 11, sz + 2, "quartz_stairs[facing=south,half=top,shape=straight,waterlogged=false]")
-    for (cx_, cz_) in ((sx - 2, sz), (sx + 2, sz), (sx - 1, sz + 2), (sx + 1, sz + 2), (sx, sz + 2), (sx - 2, sz - 1), (sx + 2, sz - 1)):
-        v.set(cx_, F + 12, cz_, "yellow_terracotta")                                         # Goldkranz
-    # rechter Arm erhoben mit Blitz
-    v.box(sx + 3, F + 7, sz, sx + 3, F + 9, sz, M)
-    v.box(sx + 3, F + 10, sz + 1, sx + 3, F + 12, sz + 1, M)
-    v.set(sx + 3, F + 13, sz + 1, "calcite")
-    bolt(v, [(sx + 3, F + 13, sz + 1), (sx + 4, F + 15, sz + 2), (sx + 2, F + 16, sz + 2), (sx + 3, F + 18, sz + 3)], 0.5)
-    # linker Arm auf der Lehne, Hand am Zepter
-    v.box(sx - 3, F + 6, sz, sx - 3, F + 8, sz, M)
-    v.box(sx - 3, F + 6, sz + 1, sx - 3, F + 6, sz + 2, M)
-    v.box(sx - 4, F + 2, sz + 2, sx - 4, F + 12, sz + 2, "polished_blackstone_wall[east=none,north=none,south=none,west=none,up=true,waterlogged=false]")
-    v.set(sx - 4, F + 13, sz + 2, "ochre_froglight[axis=y]")
     for z in range(CZ0 + 2, CZ1 - 1, 3):
         for x in (CX0 + 1, CX1 - 1):
             v.set(x, F + 7, z, "chiseled_quartz_block")
@@ -305,6 +257,55 @@ def sanctuary():
             v.set(x, y + 1, z, "red_sand")
             if rng.random() < 0.3 and v.a[x, y + 2, z] <= AIR:
                 v.set(x, y + 2, z, "red_sand")
+    # Thron + sitzende Zeus-Statue (Marmor, Blick nach Sueden): Bart, Lorbeer-/Goldkranz, erhobener Arm mit Blitz,
+    # Zepter in der linken Hand - ohne "Comic-Augen"
+    sx, sz = 25, CZ0 + 3
+    v.box(sx - 3, F, sz - 2, sx + 3, F + 13, sz + 4, "air")      # Statue zuletzt: kein Verwitterungs-Fleck, kein Schutt
+    M = "smooth_quartz"
+    v.box(sx - 3, F, sz - 2, sx + 3, F + 1, sz + 4, "polished_blackstone_bricks")            # Sockel
+    v.box(sx - 3, F, sz + 4, sx + 3, F, sz + 4, stair("polished_blackstone_brick", "south"))
+    v.box(sx - 3, F + 2, sz - 2, sx + 3, F + 10, sz - 2, "polished_blackstone")              # Rueckenlehne
+    v.box(sx - 2, F + 11, sz - 2, sx + 2, F + 11, sz - 2, "chiseled_polished_blackstone")
+    v.set(sx, F + 12, sz - 2, "chiseled_polished_blackstone")
+    for xx in (sx - 3, sx + 3):                                                              # Armlehnen
+        v.box(xx, F + 2, sz - 1, xx, F + 4, sz + 1, "polished_blackstone")
+        v.set(xx, F + 5, sz + 1, "polished_blackstone_slab[type=bottom,waterlogged=false]")
+    # Beine: Unterschenkel + Fuesse, darueber das Gewand (Oberschenkel)
+    for lx in ((sx - 2, sx - 1), (sx + 1, sx + 2)):
+        v.box(lx[0], F + 2, sz + 3, lx[1], F + 3, sz + 3, M)
+        v.box(lx[0], F + 2, sz + 4, lx[1], F + 2, sz + 4, stair("quartz", "north"))
+    v.box(sx - 2, F + 2, sz - 1, sx + 2, F + 3, sz + 2, "white_wool")
+    v.box(sx - 2, F + 4, sz - 1, sx + 2, F + 4, sz + 3, "white_wool")
+    v.box(sx - 2, F + 4, sz + 3, sx + 2, F + 4, sz + 3, "calcite")                           # Knie
+    # Oberkoerper, Brust, Schultern
+    v.box(sx - 2, F + 5, sz - 1, sx + 2, F + 9, sz, M)
+    v.box(sx - 2, F + 7, sz + 1, sx + 2, F + 8, sz + 1, M)
+    v.box(sx - 3, F + 9, sz - 1, sx + 3, F + 9, sz, M)
+    for i in range(5):                                                                       # Gewandschaerpe
+        v.set(sx + 2 - i, F + 9 - i, sz + 1 if F + 9 - i >= F + 7 else sz + 1, "white_wool") if F + 9 - i != F + 9 else None
+    v.box(sx - 2, F + 5, sz + 1, sx + 2, F + 6, sz + 1, "white_wool")
+    # Kopf mit Haar, Bart und Kranz
+    v.box(sx - 1, F + 10, sz - 1, sx + 1, F + 12, sz + 1, M)
+    v.box(sx - 1, F + 10, sz - 1, sx + 1, F + 13, sz - 1, "white_wool")                     # Haar hinten
+    v.box(sx - 1, F + 13, sz - 1, sx + 1, F + 13, sz + 1, "white_wool")
+    v.box(sx - 1, F + 10, sz + 2, sx + 1, F + 10, sz + 2, "white_wool")                     # Bart
+    v.set(sx, F + 9, sz + 2, "white_wool"); v.set(sx, F + 9, sz + 1, "white_wool")
+    v.set(sx - 1, F + 9, sz + 1, "white_wool"); v.set(sx + 1, F + 9, sz + 1, "white_wool")
+    v.set(sx, F + 11, sz + 2, "smooth_quartz_slab[type=top,waterlogged=false]")             # Nase
+    v.set(sx - 1, F + 11, sz + 2, "quartz_stairs[facing=south,half=top,shape=straight,waterlogged=false]")
+    v.set(sx + 1, F + 11, sz + 2, "quartz_stairs[facing=south,half=top,shape=straight,waterlogged=false]")
+    for (cx_, cz_) in ((sx - 2, sz), (sx + 2, sz), (sx - 1, sz + 2), (sx + 1, sz + 2), (sx, sz + 2), (sx - 2, sz - 1), (sx + 2, sz - 1)):
+        v.set(cx_, F + 12, cz_, "yellow_terracotta")                                         # Goldkranz
+    # rechter Arm erhoben mit Blitz
+    v.box(sx + 3, F + 7, sz, sx + 3, F + 9, sz, M)
+    v.box(sx + 3, F + 10, sz + 1, sx + 3, F + 12, sz + 1, M)
+    v.set(sx + 3, F + 13, sz + 1, "calcite")
+    bolt(v, [(sx + 3, F + 13, sz + 1), (sx + 4, F + 15, sz + 2), (sx + 2, F + 16, sz + 2), (sx + 3, F + 18, sz + 3)], 0.5)
+    # linker Arm auf der Lehne, Hand am Zepter
+    v.box(sx - 3, F + 6, sz, sx - 3, F + 8, sz, M)
+    v.box(sx - 3, F + 6, sz + 1, sx - 3, F + 6, sz + 2, M)
+    v.box(sx - 4, F + 2, sz + 2, sx - 4, F + 12, sz + 2, "polished_blackstone_wall[east=none,north=none,south=none,west=none,up=true,waterlogged=false]")
+    v.set(sx - 4, F + 13, sz + 2, "ochre_froglight[axis=y]")
     for (x, y, z) in ((CX0 + 1, E - 1, CZ0 + 1), (CX1 - 1, E - 1, CZ0 + 1), (CX0 + 1, E - 2, CZ1 - 1), (CX1 - 1, E - 3, CZ1 - 1), (17, E - 1, 7), (33, E - 1, 29)):
         if v.a[x, y, z] <= AIR:
             v.set(x, y, z, "cobweb")
