@@ -41,6 +41,7 @@ final class BuildJob {
     boolean goldFound;
     final Random rnd;
     final int minY, maxY;
+    int lootX, lootY, lootZ;
 
     BuildJob(StructuresPlugin plugin, StructureDef def, Site site, World world) {
         this.plugin = plugin; this.def = def; this.site = site; this.world = world;
@@ -122,6 +123,7 @@ final class BuildJob {
                 default -> y0 = surfaceY(s, px, pz) + 1 - p.ground;
             }
             if (!"absolute".equals(p.anchor)) y0 = Math.max(minY, Math.min(y0, maxY - s.h + 1));   // nicht ueber die Bauhoehe hinaus
+            if (p.shaft != null) y0 = Math.max(y0, StructureDef.num(p.shaft.get("to_y"), minY) + 1);   // Turmspitze nie in die Stadt darunter
             totalEstimate += (long) s.w * s.h * s.l / 3;
             final int fy0 = y0;
             if (!"absolute".equals(p.anchor) && p.blend > 0) tasks.add(blendTask(s, px, fy0, pz, p.ground, p.blend));
@@ -131,11 +133,12 @@ final class BuildJob {
             if (p.shaft != null) tasks.add(shaftTask(p, px, fy0, pz));
             if (first) {
                 site.lootY0 = fy0;
-                if (!def.loot.isEmpty()) tasks.add(lootTask(px, fy0, pz));
+                lootX = px; lootY = fy0; lootZ = pz;
             }
             first = false;
         }
         if (def.sinkhole != null) tasks.add(sinkholeTask());
+        if (!def.loot.isEmpty()) tasks.add(lootTask(lootX, lootY, lootZ));      // ganz am Ende, damit nichts die Truhen ueberschreibt
         tasks.add(skyTask());
     }
 
