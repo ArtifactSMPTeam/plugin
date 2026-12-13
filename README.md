@@ -1,16 +1,24 @@
 # ArtifactSMP-plugin
 
-Plugin für Purpur/Paper 1.21.4+: Fähigkeiten, Tooltips und Resourcepack für die ArtifactSMP-Waffen.
+Plugin für Purpur/Paper 1.21.4+ (getestet mit Purpur 26.2): Fähigkeiten, Tooltips und Resourcepack für die ArtifactSMP-Waffen,
+Altäre und die acht Strukturen für die Waffenaltäre – alles in **einem** Plugin (ab Version 2.0.0).
 Zusammenarbeit: siehe [COWORK.md](COWORK.md).
 
 ## Installation (Server)
-1. Neuestes [Release](../../releases/latest) laden. Jedes Release enthaelt immer beide Plugins: `ArtifactSMP-plugin-*.jar` (Waffen/Altare) und `ArtifactSMP-Structures-*.jar` (Strukturen) sowie `resourcepack.zip`.
+1. Neuestes [Release](../../releases/latest) laden: `ArtifactSMP-plugin-*.jar` (Waffen, Altäre und Strukturen) und `resourcepack.zip`.
+   Eine alte `ArtifactSMP-Structures-*.jar` aus `plugins/` löschen – Standorte und Config werden automatisch übernommen.
 2. `ArtifactSMP-plugin-*.jar` nach `plugins/`, Server einmal starten.
    Es entsteht `plugins/ArtifactSMP-plugin/` mit `config.yml` und einer Config pro Waffe.
 3. `resourcepack.zip` in `plugins/ArtifactSMP-plugin/` legen.
 4. In `config.yml` bei `resourcepack.public_address` die öffentliche IP/Domain eintragen
    und den Port (Standard `8163`, TCP) freigeben. Alternativ `mode: url` mit eigenem Link.
 5. `/artifact load` – ab jetzt bekommt jeder Spieler das Pack beim Beitritt.
+
+## Strukturen
+Acht große Strukturen (eine pro Waffe, je mit Goldblock für den Altar). Sie werden **nie automatisch** gebaut:
+entweder von Hand mit `/astructure place <id> [x z]` oder alle zusammen mit `/astructure place auto`.
+Einstellungen (Weltgröße, Bereich, Beutepools, Schutzradius): `plugins/ArtifactSMP-plugin/structures/config.yml`.
+Quellen der Bauten: `tools/structures/gen` (Python), Ergebnis in `src/main/resources/structures/`.
 
 ## Befehle
 | Befehl | Recht |
@@ -26,6 +34,9 @@ Zusammenarbeit: siehe [COWORK.md](COWORK.md).
 | `/language <en\|de>` (Alias `/sprache`) – Sprache der Waffen-Texte | – |
 | `/trust <spieler>` – Trust-Anfrage (der andere nimmt per Klick an), `/trust list` | – |
 | `/untrust <spieler>` – Trust sofort für beide beenden | – |
+| `/astructure place <id> [x z]` – Struktur an der eigenen Position (oder x z) bauen | `artifactsmp.structures.admin` (OP) |
+| `/astructure place auto` – alle noch nicht gebauten Strukturen bekommen automatisch einen Platz im passenden Biom und werden gebaut | `artifactsmp.structures.admin` |
+| `/astructure list\|status\|tp <id>\|remove <id>\|relocate <id>\|check\|reload` – Strukturen verwalten; `remove` stellt das natürliche Gelände wieder her | `artifactsmp.structures.admin` |
 | `/artifact load` – Configs, Waffen, Altäre und Resourcepack ohne Neustart neu laden (spielt auch neue Plugin-Jars ein) | `artifactsmp.admin` |
 
 Alle Waffen-Texte gibt es auf Englisch und Deutsch. Beim ersten Beitritt wird jeder Spieler

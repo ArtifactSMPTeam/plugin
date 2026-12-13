@@ -92,7 +92,7 @@ for seed in cands:
     for d in ("world", "world_nether", "world_the_end"):
         subprocess.run(["rm", "-rf", os.path.join(SRV, d)])
     try:
-        os.remove(os.path.join(SRV, "plugins", "ArtifactSMP-Structures", "sites.yml"))
+        os.remove(os.path.join(SRV, "plugins", "ArtifactSMP-plugin", "structures", "sites.yml"))
     except FileNotFoundError:
         pass
     start_server(seed)
@@ -132,7 +132,7 @@ for c in re.findall(r"CHECK .*", log_text()[n0:]):
     say(c)
 
 import yaml  # noqa: E402  (pyyaml)
-sites = yaml.safe_load(open(os.path.join(SRV, "plugins", "ArtifactSMP-Structures", "sites.yml")))["sites"]
+sites = yaml.safe_load(open(os.path.join(SRV, "plugins", "ArtifactSMP-plugin", "structures", "sites.yml")))["sites"]
 manifest = json.load(open(MANIFEST))
 
 # ---------------------------------------------------------------------- 2) Client starten

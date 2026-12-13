@@ -26,6 +26,7 @@ public final class ArtifactSMP extends JavaPlugin {
     private Languages languages;
     private MaceManager maces;
     private CombatManager combat;
+    private de.artifactsmp.structures.StructuresPlugin structures;
 
     @Override
     public void onEnable() {
@@ -90,6 +91,13 @@ public final class ArtifactSMP extends JavaPlugin {
         // Datapack-Neuladen (z. B. durch andere Plugins) loescht Plugin-Rezepte -> regelmaessig pruefen
         getServer().getScheduler().runTaskTimer(this, () -> ingredients.ensureRecipes(), 100L, 200L);
         altars = new AltarManager(this);
+        // Strukturen (frueher eigenes Plugin ArtifactSMP-Structures) - werden nur per /astructure gebaut
+        try {
+            structures = new de.artifactsmp.structures.StructuresPlugin(this);
+            structures.enable();
+        } catch (Throwable t) {
+            getLogger().log(java.util.logging.Level.SEVERE, "Strukturen konnten nicht gestartet werden", t);
+        }
         getServer().getPluginManager().registerEvents(altars, this);
         altars.load();
         RecipeMenu recipeMenu = new RecipeMenu(this);
@@ -150,6 +158,7 @@ public final class ArtifactSMP extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (structures != null) structures.disable();
         if (altars != null) altars.shutdown();
         if (cooldownBars != null) cooldownBars.hideAll();
         if (nametags != null) nametags.shutdown();

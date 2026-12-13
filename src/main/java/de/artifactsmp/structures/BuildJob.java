@@ -64,7 +64,7 @@ final class BuildJob {
                 pending.incrementAndGet();
                 chunks.add(new long[]{cx, cz});
                 world.getChunkAtAsync(cx, cz, true).whenComplete((Chunk ch, Throwable t) -> {
-                    if (ch != null) ch.addPluginChunkTicket(plugin);
+                    if (ch != null) ch.addPluginChunkTicket(plugin.host());
                     if (t != null) error = "Chunk konnte nicht geladen werden: " + t;
                     pending.decrementAndGet();
                 });
@@ -106,7 +106,7 @@ final class BuildJob {
     }
 
     private void release() {
-        for (long[] c : chunks) world.removePluginChunkTicket((int) c[0], (int) c[1], plugin);
+        for (long[] c : chunks) world.removePluginChunkTicket((int) c[0], (int) c[1], plugin.host());
     }
 
     // ------------------------------------------------------------------ Planung

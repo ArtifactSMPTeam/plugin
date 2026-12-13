@@ -1,5 +1,5 @@
 """Baut alle Strukturen: python3 build_all.py [id ...] [--preview DIR]
-Schreibt structures-plugin/src/main/resources/structures/<id>.sgz und structures.json."""
+Schreibt src/main/resources/structures/<id>.sgz und structures.json."""
 import importlib
 import json
 import os
@@ -8,7 +8,7 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
-OUT = os.path.join(ROOT, "structures-plugin", "src", "main", "resources", "structures")
+OUT = os.path.join(ROOT, "src", "main", "resources", "structures")
 MODULES = ["s_frost", "s_volcano", "s_sea", "s_deepcity", "s_sakura", "s_thunder", "s_chronos", "s_rift"]
 
 

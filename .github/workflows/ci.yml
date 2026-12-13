@@ -46,10 +46,7 @@ jobs:
           # bis zu 3 Versuche, falls ein Maven-Repository kurz nicht erreichbar ist
           for i in 1 2 3; do
             mvn -B -ntp package -Dbuild.number=b${{ github.run_number }} \
-              -Dmaven.wagon.http.retryHandler.count=3 -Dmaven.wagon.httpconnectionManager.ttlSeconds=25 && \
-            mvn -B -ntp -f structures-plugin/pom.xml package -Dbuild.number=b${{ github.run_number }} \
-              -Dmaven.wagon.http.retryHandler.count=3 -Dmaven.wagon.httpconnectionManager.ttlSeconds=25 && \
-            cp structures-plugin/target/ArtifactSMP-Structures-*.jar target/ && exit 0
+              -Dmaven.wagon.http.retryHandler.count=3 -Dmaven.wagon.httpconnectionManager.ttlSeconds=25 && exit 0
             echo "Build-Versuch $i fehlgeschlagen, neuer Versuch in 20 s"; sleep 20
           done
           exit 1
@@ -83,7 +80,6 @@ jobs:
           name: ArtifactSMP-${{ steps.ver.outputs.version }}
           path: |
             target/ArtifactSMP-plugin-*.jar
-            target/ArtifactSMP-Structures-*.jar
             target/resourcepack.zip
 
   # Echter Test im Spiel: Paper-Server + Test-Bots (siehe test/ci). Ohne bestandenen Test kein Release.
@@ -110,7 +106,7 @@ jobs:
           BOT_VERSION: '26.1'
         run: |
           cd test/ci && npm install --silent --no-audit --no-fund && cd ../..
-          STRUCT_JAR=$(ls dist/ArtifactSMP-Structures-*.jar) test/ci/run.sh dist/ArtifactSMP-plugin-*.jar dist/resourcepack.zip
+          test/ci/run.sh dist/ArtifactSMP-plugin-*.jar dist/resourcepack.zip
       - name: Testergebnis
         if: always()
         run: |
@@ -137,25 +133,21 @@ jobs:
           path: dist
 
       - name: Release-Text
-        id: notes
         run: |
-          SJ=$(basename $(ls dist/ArtifactSMP-Structures-*.jar))
-          SV=${SJ#ArtifactSMP-Structures-}; SV=${SV%.jar}
-          echo "structures=$SV" >> "$GITHUB_OUTPUT"
           BASE="https://github.com/${GITHUB_REPOSITORY}/releases/download/${{ needs.build.outputs.tag }}"
+          PJ=$(basename $(ls dist/ArtifactSMP-plugin-*.jar))
           {
             echo "### Downloads"
             echo "| Datei | Inhalt |"
             echo "|---|---|"
-            echo "| [$(basename $(ls dist/ArtifactSMP-plugin-*.jar))]($BASE/$(basename $(ls dist/ArtifactSMP-plugin-*.jar))) | Waffen- und Altar-Plugin |"
-            echo "| [$SJ]($BASE/$SJ) | Strukturen-Plugin (Version $SV) |"
+            echo "| [$PJ]($BASE/$PJ) | ArtifactSMP: Waffen, Altaere und Strukturen (ein Plugin) |"
             echo "| [resourcepack.zip]($BASE/resourcepack.zip) | Ressourcenpaket |"
             echo
             echo "Automatischer Build von \`${GITHUB_SHA::7}\`."
             echo
-            echo "**Installation:** \`ArtifactSMP-plugin-*.jar\` nach \`plugins/\`, \`resourcepack.zip\` nach \`plugins/ArtifactSMP-plugin/\`, dann \`/load\`."
+            echo "**Installation:** \`$PJ\` nach \`plugins/\`, \`resourcepack.zip\` nach \`plugins/ArtifactSMP-plugin/\`, Server neu starten (oder \`/artifact load\`)."
             echo
-            echo "**Strukturen (optional, eigenes Plugin):** \`ArtifactSMP-Structures-*.jar\` nach \`plugins/\` und Server neu starten. Bereich in \`plugins/ArtifactSMP-Structures/config.yml\` einstellen."
+            echo "**Strukturen:** sind im Plugin enthalten und werden nur per Befehl gebaut: \`/astructure place <id> [x z]\` oder alle automatisch mit \`/astructure place auto\`. Einstellungen: \`plugins/ArtifactSMP-plugin/structures/config.yml\`. Eine alte \`ArtifactSMP-Structures-*.jar\` bitte aus \`plugins/\` loeschen (Standorte/Config werden automatisch uebernommen)."
             echo
             echo "resourcepack.zip SHA-1: \`$(sha1sum dist/resourcepack.zip | cut -d' ' -f1)\`"
           } > notes.md
@@ -163,12 +155,11 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.build.outputs.tag }}
-          name: ArtifactSMP ${{ needs.build.outputs.version }} + Strukturen ${{ steps.notes.outputs.structures }}
+          name: ArtifactSMP ${{ needs.build.outputs.version }}
           target_commitish: ${{ github.sha }}
           body_path: notes.md
           generate_release_notes: true
           make_latest: true
           files: |
             dist/ArtifactSMP-plugin-*.jar
-            dist/ArtifactSMP-Structures-*.jar
             dist/resourcepack.zip

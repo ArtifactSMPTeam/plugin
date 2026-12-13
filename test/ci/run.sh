@@ -3,7 +3,6 @@
 # Aufruf: tests/ingame/run.sh <plugin.jar> <resourcepack.zip>
 set -euo pipefail
 JAR=$(readlink -f "$1"); PACK=$(readlink -f "$2")
-STRUCT_JAR=${STRUCT_JAR:+$(readlink -f "$STRUCT_JAR")}
 MC=${MC_VERSION:-26.2}            # wie auf dem echten Server (Purpur 26.2)
 HERE=$(cd "$(dirname "$0")" && pwd)
 SRV=$HERE/server
@@ -48,12 +47,9 @@ else
 fi
 
 cp "$JAR" plugins/
-# Strukturen-Plugin (separates Jar), automatisches Bauen im Test aus -> der Test startet es selbst
-if [ -n "${STRUCT_JAR:-}" ]; then
-  cp "$STRUCT_JAR" plugins/
-  mkdir -p plugins/ArtifactSMP-Structures
-  printf 'generation:\n  auto: false\n  ms_per_tick: 30\n' > plugins/ArtifactSMP-Structures/config.yml
-fi
+# Strukturen (im Plugin enthalten): schneller bauen im Test
+mkdir -p plugins/ArtifactSMP-plugin/structures
+printf 'generation:\n  ms_per_tick: 30\n' > plugins/ArtifactSMP-plugin/structures/config.yml
 cp "$PACK" plugins/ArtifactSMP-plugin/resourcepack.zip
 cat > plugins/ArtifactSMP-plugin/config.yml <<'YML'
 resourcepack:
@@ -105,7 +101,7 @@ echo "stop" >&3
 sleep 8; kill $SERVER_PID 2>/dev/null || true
 
 echo "==== Strukturen-Warnungen ===="
-grep -E "nicht erkannt|ArtifactSMP-Structures.*(WARN|SEVERE)|WARN.*ArtifactSMP-Structures" "$SRV/server.log" | head -20 || true
+grep -E "nicht erkannt|ArtifactSMP-Structures.*(WARN|SEVERE)|(WARN|ERROR).*ArtifactSMP-Structures" "$SRV/server.log" | head -20 || true
 echo "==== Server-Fehler (Plugin) ===="
 if grep -nE "ERROR|Exception|SEVERE" "$SRV/server.log" | grep -iE "artifact|de\.artifactsmp" | grep -v "Disconnected\|lost connection" ; then
   echo "FAIL Fehler in der Server-Konsole" | tee -a results.txt

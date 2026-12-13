@@ -9,7 +9,9 @@ on:
   push:
     branches: [main]
     paths:
-      - "structures-plugin/**"
+      - "src/main/java/de/artifactsmp/structures/**"
+      - "src/main/resources/structures/**"
+      - "src/main/resources/structures-config.yml"
       - "test/world/**"
 
 permissions:
@@ -34,14 +36,14 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb xdotool imagemagick mesa-utils libgl1-mesa-dri mesa-vulkan-drivers libegl1 libgles2 x11-utils > /dev/null
           pip install -q portablemc pyyaml
-      - name: Strukturen-Plugin bauen
+      - name: Plugin bauen
         run: |
-          for i in 1 2 3; do mvn -B -ntp -q -f structures-plugin/pom.xml package -Dbuild.number=w${{ github.run_number }} && break; sleep 20; done
-          ls structures-plugin/target/*.jar
+          for i in 1 2 3; do mvn -B -ntp -q package -Dbuild.number=w${{ github.run_number }} && break; sleep 20; done
+          ls target/*.jar
       - name: Welt erzeugen, Strukturen bauen, Client fotografiert
         env:
           SEED: ${{ github.event.inputs.seed || '380490239244' }}
-        run: test/world/run.sh structures-plugin/target/ArtifactSMP-Structures-*.jar
+        run: test/world/run.sh target/ArtifactSMP-plugin-*.jar
       - name: Bilder auf Branch world-test-bilder
         if: always()
         run: |

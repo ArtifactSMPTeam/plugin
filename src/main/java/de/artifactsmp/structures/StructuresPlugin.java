@@ -11,6 +11,7 @@ import org.bukkit.command.TabExecutor;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.plugin.Plugin;
 
 import java.io.File;
 import java.io.InputStream;
@@ -24,7 +25,78 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-public final class StructuresPlugin extends JavaPlugin implements TabExecutor {
+/**
+ * Strukturen-Teil von ArtifactSMP (frueher ein eigenes Plugin). Wird vom Haupt-Plugin gestartet; eigene Config und
+ * Daten liegen in plugins/ArtifactSMP-plugin/structures/. Strukturen werden nur von Hand gebaut
+ * (/astructure place <id> [x z]) oder alle zusammen mit /astructure place auto.
+ */
+public final class StructuresPlugin implements TabExecutor {
+    final JavaPlugin host;
+    private final java.util.logging.Logger log;
+    private final File dataFolder;
+    private YamlConfiguration config;
+
+    public StructuresPlugin(JavaPlugin host) {
+        this.host = host;
+        this.dataFolder = new File(host.getDataFolder(), "structures");
+        this.log = new java.util.logging.Logger("ArtifactSMP-Structures", null) {
+            @Override
+            public void log(java.util.logging.LogRecord r) {
+                r.setMessage("[ArtifactSMP-Structures] " + r.getMessage());
+                host.getLogger().log(r);
+            }
+        };
+        this.log.setParent(host.getLogger());
+        this.log.setUseParentHandlers(false);
+    }
+
+    Plugin host() { return host; }
+
+    public java.util.logging.Logger getLogger() { return log; }
+
+    File getDataFolder() { return dataFolder; }
+
+    InputStream getResource(String name) { return host.getResource(name); }
+
+    public YamlConfiguration getConfig() {
+        if (config == null) reloadConfig();
+        return config;
+    }
+
+    void reloadConfig() {
+        File f = new File(dataFolder, "config.yml");
+        config = YamlConfiguration.loadConfiguration(f);
+        try (InputStream in = host.getResource("structures-config.yml")) {
+            if (in != null) config.setDefaults(YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8)));
+        } catch (java.io.IOException ignored) {
+        }
+    }
+
+    private void saveDefaultConfig() {
+        dataFolder.mkdirs();
+        // Uebernahme aus dem frueheren eigenen Plugin (plugins/ArtifactSMP-Structures)
+        File old = new File(host.getDataFolder().getParentFile(), "ArtifactSMP-Structures");
+        for (String n : new String[]{"config.yml", "sites.yml"}) {
+            File src = new File(old, n), dst = new File(dataFolder, n);
+            if (src.isFile() && !dst.exists()) {
+                try {
+                    java.nio.file.Files.copy(src.toPath(), dst.toPath());
+                    log.info(n + " aus plugins/ArtifactSMP-Structures uebernommen.");
+                } catch (java.io.IOException e) {
+                    log.warning(n + " konnte nicht uebernommen werden: " + e.getMessage());
+                }
+            }
+        }
+        File f = new File(dataFolder, "config.yml");
+        if (!f.exists()) {
+            try (InputStream in = host.getResource("structures-config.yml")) {
+                if (in != null) java.nio.file.Files.copy(in, f.toPath());
+            } catch (java.io.IOException e) {
+                log.warning("Strukturen-Config konnte nicht angelegt werden: " + e.getMessage());
+            }
+        }
+        reloadConfig();
+    }
     private final Map<String, StructureDef> defs = new LinkedHashMap<>();
     private Map<String, Site> sites = new LinkedHashMap<>();
     private final Deque<BuildJob> queue = new ArrayDeque<>();
@@ -39,31 +111,47 @@ public final class StructuresPlugin extends JavaPlugin implements TabExecutor {
 
     java.util.Collection<Site> sites() { return sites.values(); }
 
-    @Override
-    public void onEnable() {
+    public void enable() {
         saveDefaultConfig();
         sitesFile = new File(getDataFolder(), "sites.yml");
         sites = Site.load(sitesFile);
         loadDefinitions();
         loot = new LootPools(this);
-        getServer().getPluginManager().registerEvents(new GoldProtection(this), this);
-        var cmd = getCommand("astructure");
+        host.getServer().getPluginManager().registerEvents(new GoldProtection(this), host);
+        var cmd = host.getCommand("astructure");
         if (cmd != null) { cmd.setExecutor(this); cmd.setTabCompleter(this); }
-        Bukkit.getScheduler().runTaskTimer(this, this::tickBuilder, 40L, 1L);
-        // nach dem Laden der Welten: Standorte waehlen und (falls gewuenscht) bauen
-        Bukkit.getScheduler().runTaskLater(this, () -> {
+        Bukkit.getScheduler().runTaskTimer(host, this::tickBuilder, 40L, 1L);
+        // nach dem Laden der Welten: nur Bereich pruefen - gebaut wird ausschliesslich per Befehl
+        Bukkit.getScheduler().runTaskLater(host, () -> {
+            Plugin legacy = Bukkit.getPluginManager().getPlugin("ArtifactSMP-Structures");
+            if (legacy != null) {
+                log.severe("Das alte Plugin ArtifactSMP-Structures ist noch installiert - die Strukturen sind jetzt in ArtifactSMP enthalten. "
+                        + "Es wird deaktiviert; bitte die Datei aus plugins/ loeschen.");
+                Bukkit.getPluginManager().disablePlugin(legacy);
+                var c = host.getCommand("astructure");
+                if (c != null) { c.setExecutor(this); c.setTabCompleter(this); }
+            }
             World w = world();
             if (w == null) { getLogger().severe("Welt '" + getConfig().getString("world.name") + "' nicht gefunden."); return; }
             checkBorder(w);
-            if (getConfig().getBoolean("generation.auto", true)) {
-                planAll(w, null);
-                queueAll(null);
-            }
+            long open = defs.keySet().stream().filter(id -> enabled(id) && (!sites.containsKey(id) || !sites.get(id).built)).count();
+            if (open > 0) getLogger().info(open + " Strukturen noch nicht gebaut. Bauen: /astructure place <id> [x z] oder alle automatisch: /astructure place auto");
+            queueUnfinished();
         }, 100L);
     }
 
-    @Override
-    public void onDisable() {
+    /** Strukturen, deren Bau beim letzten Stopp unterbrochen wurde (geplant per Befehl, aber nicht fertig), weiterbauen. */
+    private void queueUnfinished() {
+        for (Site s : sites.values()) {
+            if (s.built || !s.started || !defs.containsKey(s.id) || !enabled(s.id) || isQueued(s.id)) continue;
+            World w = Bukkit.getWorld(s.world);
+            if (w == null) continue;
+            enqueue(defs.get(s.id), s, w);
+            getLogger().info(defs.get(s.id).name + " wurde beim letzten Stopp nicht fertig und wird weitergebaut.");
+        }
+    }
+
+    public void disable() {
         if (current != null && current.phase != BuildJob.Phase.DONE)
             getLogger().warning(current.def.name + " war noch im Bau und wird beim naechsten Start neu gebaut.");
         saveSites();
@@ -157,9 +245,15 @@ public final class StructuresPlugin extends JavaPlugin implements TabExecutor {
             if (isQueued(s.id)) continue;
             World w = Bukkit.getWorld(s.world);
             if (w == null) continue;
-            queue.add(new BuildJob(this, defs.get(s.id), s, w));
+            enqueue(defs.get(s.id), s, w);
             msg(who, ChatColor.GRAY + defs.get(s.id).name + " wird gebaut ...");
         }
+    }
+
+    private void enqueue(StructureDef d, Site s, World w) {
+        s.started = true;
+        saveSites();
+        queue.add(new BuildJob(this, d, s, w));
     }
 
     private boolean isQueued(String id) {
@@ -240,7 +334,14 @@ public final class StructuresPlugin extends JavaPlugin implements TabExecutor {
                 queueAll(sender);
             }
             case "place" -> {
-                if (args.length < 2 || !defs.containsKey(args[1])) { sender.sendMessage(ChatColor.RED + "/astructure place <id> [x z]  (IDs: " + String.join(", ", defs.keySet()) + ")"); return true; }
+                if (args.length >= 2 && args[1].equalsIgnoreCase("auto")) {
+                    if (w == null) { sender.sendMessage(ChatColor.RED + "Welt nicht gefunden (world.name in structures/config.yml)."); return true; }
+                    sender.sendMessage(ChatColor.YELLOW + "Alle noch nicht gebauten Strukturen bekommen einen Platz im passenden Biom und werden gebaut ...");
+                    planAll(w, sender);
+                    queueAll(sender);
+                    return true;
+                }
+                if (args.length < 2 || !defs.containsKey(args[1])) { sender.sendMessage(ChatColor.RED + "/astructure place <id> [x z]  oder  /astructure place auto  (IDs: " + String.join(", ", defs.keySet()) + ")"); return true; }
                 int x, z; World pw = w;
                 if (args.length >= 4) { x = Integer.parseInt(args[2]); z = Integer.parseInt(args[3]); }
                 else if (sender instanceof Player p) { x = p.getLocation().getBlockX(); z = p.getLocation().getBlockZ(); pw = p.getWorld(); }
@@ -249,7 +350,7 @@ public final class StructuresPlugin extends JavaPlugin implements TabExecutor {
                 s.world = pw.getName(); s.x = x; s.z = z; s.score = -1;
                 sites.put(args[1], s);
                 saveSites();
-                queue.add(new BuildJob(this, defs.get(args[1]), s, pw));
+                enqueue(defs.get(args[1]), s, pw);
                 sender.sendMessage(ChatColor.YELLOW + defs.get(args[1]).name + " wird bei " + x + ", " + z + " gebaut.");
             }
             case "remove", "relocate" -> {
@@ -274,7 +375,7 @@ public final class StructuresPlugin extends JavaPlugin implements TabExecutor {
                         ns.world = sw.getName(); ns.x = c.x; ns.z = c.z; ns.score = c.score;
                         sites.put(d.id, ns);
                         saveSites();
-                        queue.add(new BuildJob(this, d, ns, sw));
+                        enqueue(d, ns, sw);
                         msg(sender, ChatColor.YELLOW + d.name + " wird neu gebaut bei " + c.x + ", " + c.z + ".");
                     }
                 };
@@ -347,6 +448,7 @@ public final class StructuresPlugin extends JavaPlugin implements TabExecutor {
         } else if (args.length == 2 && !args[0].equalsIgnoreCase("list")) {
             for (String id : defs.keySet()) if (id.startsWith(args[1])) out.add(id);
             if (args[0].equalsIgnoreCase("build")) out.add("all");
+            if (args[0].equalsIgnoreCase("place") && "auto".startsWith(args[1].toLowerCase(Locale.ROOT))) out.add(0, "auto");
         }
         return out;
     }

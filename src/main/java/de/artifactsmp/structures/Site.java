@@ -14,6 +14,7 @@ final class Site {
     String world;
     int x, z;
     boolean built;
+    boolean started;     // per Befehl zum Bauen in die Warteschlange gestellt (wird nach Neustart fortgesetzt)
     int goldX, goldY, goldZ;
     boolean hasGold;
     double score;
@@ -37,6 +38,7 @@ final class Site {
             site.world = c.getString("world", "world");
             site.x = c.getInt("x"); site.z = c.getInt("z");
             site.built = c.getBoolean("built");
+            site.started = c.getBoolean("started", false);
             site.score = c.getDouble("biome_score");
             site.builtAt = c.getLong("built_at");
             site.lootY0 = c.getInt("y0");
@@ -59,6 +61,7 @@ final class Site {
             y.set(p + "x", s.x);
             y.set(p + "z", s.z);
             y.set(p + "built", s.built);
+            if (s.started && !s.built) y.set(p + "started", true);
             y.set(p + "biome_score", Math.round(s.score * 100) / 100.0);
             if (s.builtAt > 0) y.set(p + "built_at", s.builtAt);
             y.set(p + "y0", s.lootY0);

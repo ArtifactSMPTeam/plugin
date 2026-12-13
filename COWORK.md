@@ -26,4 +26,4 @@ Wer etwas umbaut, das viele Dateien anfasst (Paketstruktur, Umbenennungen, Build
 ## Sprache
 Texte, die Spieler sehen, gibt es auf Englisch und Deutsch: Waffen-Texte in den Waffen-Configs
 (`en:` / `de:`), Meldungen in `Messages.java`. Neue Texte bitte in beiden Sprachen anlegen.
-- Jedes Release muss das Strukturen-Jar (`ArtifactSMP-Structures-*.jar`) enthalten; der Release-Name nennt die Strukturen-Version.
+- Die Strukturen sind seit 2.0.0 Teil des Haupt-Plugins (Paket `de.artifactsmp.structures`); es gibt nur noch eine Jar pro Release.

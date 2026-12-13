@@ -1,3 +1,4 @@
+# Strukturen-Einstellungen von ArtifactSMP (Datei: plugins/ArtifactSMP-plugin/structures/config.yml)
 # =====================================================================
 #  WELTGROESSE UND BEREICH, IN DEM DIE STRUKTUREN ENTSTEHEN
 #  Alle Groessen sind Kantenlaengen eines Quadrats um das Weltzentrum.
@@ -14,7 +15,8 @@ world:
   min_distance: 350         # Mindestabstand zwischen zwei Strukturen (Mitte zu Mitte)
 
 generation:
-  auto: true                # beim Start: Standorte nach Biom waehlen und alle noch nicht gebauten Strukturen bauen
+  # Strukturen werden NICHT automatisch gebaut. Platzieren von Hand: /astructure place <id> [x z]
+  # oder alle automatisch (Standort nach Biom): /astructure place auto
   ms_per_tick: 25           # wie viele Millisekunden pro Tick gebaut werden darf (kleiner = weniger Lag, dauert laenger)
   search_tries: 40000       # Versuche bei der Standortsuche je Struktur
   strict_biomes: true       # true = Struktur entsteht NUR im passenden Biom (sonst gar nicht); false = notfalls bester Platz

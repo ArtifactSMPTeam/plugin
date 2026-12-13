@@ -2,7 +2,7 @@ name: ArtifactSMP-plugin
 version: '${project.version}-${build.number}'
 main: de.artifactsmp.ArtifactSMP
 api-version: '1.21'
-description: Faehigkeiten, Tooltips und Resourcepack fuer die ArtifactSMP-Waffen
+description: ArtifactSMP - Waffen, Faehigkeiten, Altaere, Resourcepack und die Strukturen fuer die Waffenaltaere
 commands:
   artifact:
     description: Alle Admin-Befehle (waffe, item, altar, load)
@@ -20,6 +20,11 @@ commands:
   trust:
     description: Trust another player - you can't hurt each other with weapon abilities
     usage: /trust <player> | accept <player> | deny <player> | list
+  astructure:
+    description: Strukturen verwalten (bauen nur per Befehl - place <id> [x z] oder place auto)
+    usage: /astructure list|status|place <id> [x z]|place auto|plan|build|remove|relocate|tp|check|reload
+    aliases: [artstructure, strukturen]
+    permission: artifactsmp.structures.admin
   untrust:
     description: Remove a trust (for both players)
     usage: /untrust <player>
@@ -30,3 +35,9 @@ permissions:
   artifactsmp.use:
     description: Waffenfaehigkeiten benutzen
     default: true
+  artifactsmp.structures.admin:
+    description: Strukturen planen, bauen und verwalten
+    default: op
+  artifactsmp.structures.bypass:
+    description: Darf im Schutzradius um den Goldblock bauen/abbauen
+    default: false

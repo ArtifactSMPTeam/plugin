@@ -81,7 +81,7 @@ final class RestoreJob {
                     pending.decrementAndGet();
                 });
                 world.getChunkAtAsync(c[0], c[1], true).whenComplete((Chunk ch, Throwable t) -> {
-                    if (ch != null) { ch.addPluginChunkTicket(plugin); snapDstPending = ch.getChunkSnapshot(false, false, false); }
+                    if (ch != null) { ch.addPluginChunkTicket(plugin.host()); snapDstPending = ch.getChunkSnapshot(false, false, false); }
                     pending.decrementAndGet();
                 });
                 return false;
@@ -111,7 +111,7 @@ final class RestoreJob {
                     }
                 }
             }
-            world.removePluginChunkTicket(c[0], c[1], plugin);
+            world.removePluginChunkTicket(c[0], c[1], plugin.host());
             snapSrc = null; snapDst = null; column = 0; chunkIdx++; requested = false;
         }
         return false;

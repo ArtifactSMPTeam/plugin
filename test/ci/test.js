@@ -331,7 +331,7 @@ async function main () {
 
   // ---------------------------------------------------------------- Strukturen-Plugin: planen, alle 8 bauen, Goldblock + Himmel pruefen
   const plugDir = require('path').join(__dirname, 'server', 'plugins')
-  if (fs.readdirSync(plugDir).some(f => f.startsWith('ArtifactSMP-Structures'))) {
+  if (true) {   // Strukturen sind Teil von ArtifactSMP
     await cmd(a, 'gamemode creative', 800)
     a.chatLog.length = 0
     // Flache Testwelt hat nur Ebene -> Strukturen von Hand platzieren (bauen wird getestet), Biom-Regeln separat
@@ -435,7 +435,8 @@ async function main () {
       }
     }
     a.chatLog.length = 0
-    await cmd(a, 'astructure plan', 8000)
+    await cmd(a, 'astructure place auto', 8000)
+    ok('place auto: antwortet', a.chatLog.some(m => /Alle noch nicht gebauten Strukturen/.test(m)), a.chatLog.slice(0, 2).join(' | '))
     ok('Biom-Regel: Zeus-Tempel wird ohne Mesa nicht geplant', a.chatLog.some(m => /Heiligtum des Zeus: kein passendes Biom/.test(m)), a.chatLog.filter(m => /Zeus/.test(m)).join(' | '))
     ok('Strukturen: alle Bloecke/Zustaende erkannt', lines.some(m => m.startsWith('CHECK invalid_states=0 ')), lines.find(m => m.includes('invalid')) || '')
     // Bot schaut selbst nach: Goldblock beim Kirschbluetenschrein + Gewitterkammer
