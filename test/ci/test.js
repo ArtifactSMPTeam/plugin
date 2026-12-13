@@ -307,7 +307,9 @@ async function main () {
     await cmd(a, 'gamemode creative', 800)
     await cmd(a, 'tp TestBot 200 -60 200 0 0', 4000)
     a.chatLog.length = 0
-    await cmd(a, '/schem load Frost-Eisschloss', 2500)
+    await cmd(a, '/schem list', 2000)
+    console.log('WE list: ' + a.chatLog.slice(-4).join(' | '))
+    await cmd(a, '/schem load Frost-Eisschloss.schem', 2500)
     await cmd(a, '/paste', 5000)
     await cmd(a, 'tp TestBot 200 -40 230 180 20', 4000)
     let good = 0, bad = []

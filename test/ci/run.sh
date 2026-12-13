@@ -41,7 +41,7 @@ WE=$(curl -fsSL "https://api.modrinth.com/v2/project/worldedit/version?loaders=%
   | python3 -c "import sys,json; v=json.load(sys.stdin); print(v[0]['files'][0]['url'] if v else '')" || true)
 if [ -n "$WE" ]; then
   curl -fsSL -o plugins/WorldEdit.jar "$WE" && echo "WorldEdit: $WE"
-  mkdir -p plugins/WorldEdit/schematics && cp "$HERE/../../structures/"*.schem plugins/WorldEdit/schematics/ 2>/dev/null || true
+  mkdir -p plugins/WorldEdit/schematics && cp -v "$HERE/../../structures/"*.schem plugins/WorldEdit/schematics/; ls -la plugins/WorldEdit/schematics
 else
   echo "WorldEdit fuer $MC nicht gefunden - Schematic-Test wird uebersprungen"
 fi
