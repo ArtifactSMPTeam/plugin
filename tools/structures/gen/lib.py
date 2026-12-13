@@ -356,7 +356,7 @@ class Vol:
                     if self.a[x, yy, z] > AIR:
                         break
                 if top is not None:
-                    self.a[x, y + 1:top, z] = self.b("chain[axis=y,waterlogged=false]")
+                    self.a[x, y + 1:top, z] = self.b("iron_chain[axis=y,waterlogged=false]")
                     self.a[x, y, z] = self.b(base + "[hanging=true,waterlogged=false]")
                 else:
                     self.a[x, y, z] = AIR

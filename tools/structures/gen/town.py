@@ -264,7 +264,7 @@ def well(v, cx, cz, G, block="cut_sandstone", depth=7):
     for (px, pz) in ((cx - 2, cz - 2), (cx + 2, cz - 2), (cx - 2, cz + 2), (cx + 2, cz + 2)):
         v.box(px, G + 1, pz, px, G + 3, pz, "jungle_fence" if "sand" in block else "spruce_fence")
     v.box(cx - 2, G + 4, cz - 2, cx + 2, G + 4, cz + 2, slab("smooth_sandstone" if "sand" in block else "spruce", "bottom"))
-    v.set(cx, G + 3, cz, "chain[axis=y,waterlogged=false]")
+    v.set(cx, G + 3, cz, "iron_chain[axis=y,waterlogged=false]")
     v.set(cx, G + 2, cz, "lantern[hanging=true,waterlogged=false]")
 
 
