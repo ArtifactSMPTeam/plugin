@@ -185,12 +185,14 @@ async function main () {
   const curve = (f, d) => 9 + (f <= 3 ? 4 * f : f <= 8 ? 12 + 2 * (f - 3) : 22 + (f - 8)) + d * 0.5 * f
   const after = raw => raw * (1 - Math.min(20, Math.max(4, 20 - raw / 4)) / 25) * 0.36
   if (process.env.CONSOLE) {
+    // Superflach-Welt: Schleime spawnen und stoeren die Messungen (Unverwundbarkeits-Zeit, Tod)
+    con('gamerule doMobSpawning false'); con('gamerule spawn_mobs false'); con('kill @e[type=slime]')
     const v = await join('TestBot3')
     const smashTest = async (attacker, label, maceItem, hearts, density) => {
       con(`gamemode survival ${attacker.username}`); con('gamemode survival TestBot3')
       con(`clear ${attacker.username}`); con(`give ${attacker.username} ${maceItem}`)
       con(`effect give ${attacker.username} resistance 30 4 true`)
-      con('effect clear TestBot3'); con('tp TestBot3 30 -60 30')
+      con('kill @e[type=slime]'); con('effect clear TestBot3'); con('tp TestBot3 30 -60 30')
       for (const [slot, it] of [['head', 'diamond_helmet'], ['chest', 'diamond_chestplate'], ['legs', 'diamond_leggings'], ['feet', 'diamond_boots']]) {
         con(`item replace entity TestBot3 armor.${slot} with ${it}[enchantments={protection:4}]`)
       }
@@ -256,6 +258,7 @@ async function main () {
     const zl = lg.split('\n').filter(l => l.includes('[Zeitlupe-Debug]') && l.includes('TestBot3'))
     ok('Zeitstopp: Rueckstoss in der Zeitlupe nur waagerecht', zl.length > 0, zl.length ? zl[zl.length - 1].replace(/^.*\[Zeitlupe-Debug\] /, '') : 'kein Rueckstoss-Ereignis in der Zeitlupe gesehen')
     // ---------------------------------------------------------------- Shadow Blade: Markierung
+    con('kill @e[type=slime]')
     const shadowLog = () => fs.readFileSync(process.env.SERVER_LOG, 'utf8').split('\n').filter(l => l.includes('[Shadow-Debug]'))
     con('effect clear TestBot3'); con('effect give TestBot3 instant_health 1 10'); con('gamemode survival TestBot3')
     con('tp TestBot3 30 -60 30'); con('tp TestBot 30 -60 36 180 0'); con('tp TestBot2 31 -60 30')

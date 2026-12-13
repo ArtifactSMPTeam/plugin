@@ -52,6 +52,7 @@ view-distance=4
 simulation-distance=4
 generate-structures=false
 spawn-monsters=false
+spawn-npcs=false
 spawn-animals=false
 max-players=10
 enable-command-block=true
