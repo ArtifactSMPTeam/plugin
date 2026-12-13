@@ -7,7 +7,7 @@ import numpy as np
 from lib import Vol, AIR, VOID, stair, slab, underpin
 from parts import round_tower, rubble_pile
 
-META = dict(id="dragons_crossbow", name="Drachenvulkan", anchor="surface", ground=10, blend=0,
+META = dict(id="dragons_crossbow", name="Drachenvulkan", anchor="surface", ground=10, blend=12,
             biomes=["mushroom_fields"], min_biome_score=0.2,
             weapon="Dragons Crossbow")
 
@@ -152,7 +152,10 @@ def build():
                     v.set(xi, yi, zi, "blackstone_wall[east=none,north=none,south=none,west=none,up=true,waterlogged=false]")
         if i % 40 == 0:
             v.set(x + math.cos(aa) * 2, round(y) + 1, z + math.sin(aa) * 2, "lantern[hanging=false,waterlogged=false]")
-    underpin(v, g, "blackstone")
+    path_region = np.zeros((W, L), bool)
+    rr2 = np.sqrt((np.arange(W)[:, None] - C) ** 2 + (np.arange(L)[None, :] - C) ** 2)
+    path_region[(rr2 > 22) & (rr2 < 80)] = True
+    underpin(v, g, "blackstone", region=path_region, max_depth=6)      # nur kurze Stuetzen unter dem Pfad
 
     # ------------------------------------------------------------------ Drachenskelett am Osthang
     hgt = v.heights()

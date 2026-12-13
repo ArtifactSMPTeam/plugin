@@ -120,6 +120,7 @@ def pagoda(v, cx, cz, y, tiers=5, base=15):
 def build():
     W = L = 116; H = 70; g = 6
     v = Vol(W, H, L, seed=51)
+    v.rod = "polished_blackstone_wall"
     C = W // 2
     rng = np.random.default_rng(13)
     G = g        # Bodenschicht (Gras)

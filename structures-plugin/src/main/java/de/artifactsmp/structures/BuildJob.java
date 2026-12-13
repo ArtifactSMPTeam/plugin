@@ -127,7 +127,7 @@ final class BuildJob {
             totalEstimate += (long) s.w * s.h * s.l / 3;
             final int fy0 = y0;
             if (!"absolute".equals(p.anchor) && p.blend > 0) tasks.add(blendTask(s, px, fy0, pz, p.ground, p.blend));
-            if (!"absolute".equals(p.anchor)) tasks.add(foundationTask(s, px, fy0, pz));
+            if (!"absolute".equals(p.anchor)) tasks.add(foundationTask(s, px, fy0, pz, p.ground));
             if ("surface".equals(p.anchor)) tasks.add(clearPlantsTask(s, px, fy0, pz, p.ground));
             tasks.add(placeTask(s, px, fy0, pz, "sea".equals(p.anchor) ? p.ground : Integer.MIN_VALUE));
             if (p.shaft != null) tasks.add(shaftTask(p, px, fy0, pz));
@@ -286,7 +286,7 @@ final class BuildJob {
     }
 
     // ------------------------------------------------------------------ Fundamente bis zum Boden
-    private Task foundationTask(Schem s, int px, int y0, int pz) {
+    private Task foundationTask(Schem s, int px, int y0, int pz, int ground) {
         return new Task() {
             int c = 0;
 
@@ -296,7 +296,7 @@ final class BuildJob {
                     int x = c % s.w, z = c / s.w;
                     int ly = -1;
                     for (int y = 0; y < s.h; y++) if (s.at(x, y, z) != Schem.VOID) { ly = y; break; }
-                    if (ly < 0) continue;
+                    if (ly < 0 || ly > ground) continue;      // Ueberhang (Dreizack, Bruecke, Dach ...) -> keine Stuetze bis zum Boden
                     int idx = s.at(x, ly, z);
                     if (idx == Schem.AIR || !s.solid[idx]) continue;
                     BlockData bd = s.palette[idx];
@@ -436,8 +436,13 @@ final class BuildJob {
                 if (!(o instanceof List<?> l) || l.size() < 4) continue;
                 int x = px + ((Number) l.get(0)).intValue(), y = y0 + ((Number) l.get(1)).intValue(), z = pz + ((Number) l.get(2)).intValue();
                 String key = String.valueOf(l.get(3));
-                org.bukkit.loot.LootTable table = org.bukkit.Bukkit.getLootTable(org.bukkit.NamespacedKey.fromString(key));
                 org.bukkit.block.BlockState st = world.getBlockAt(x, y, z).getState();
+                if (key.startsWith("artifactsmp:") && st instanceof org.bukkit.block.Container cont) {
+                    plugin.loot().fill(cont.getInventory(), key.substring("artifactsmp:".length()), rnd);
+                    ok++;
+                    continue;
+                }
+                org.bukkit.loot.LootTable table = org.bukkit.Bukkit.getLootTable(org.bukkit.NamespacedKey.fromString(key));
                 if (table != null && st instanceof org.bukkit.loot.Lootable lt) {
                     lt.setLootTable(table, rnd.nextLong());
                     st.update(true, false);

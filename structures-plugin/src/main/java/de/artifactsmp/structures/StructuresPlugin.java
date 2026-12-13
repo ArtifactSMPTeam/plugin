@@ -31,6 +31,11 @@ public final class StructuresPlugin extends JavaPlugin implements TabExecutor {
     private BuildJob current;
     private int invalidStates;
     private File sitesFile;
+    private LootPools loot;
+
+    LootPools loot() { return loot; }
+
+    java.util.Collection<Site> sites() { return sites.values(); }
 
     @Override
     public void onEnable() {
@@ -38,6 +43,8 @@ public final class StructuresPlugin extends JavaPlugin implements TabExecutor {
         sitesFile = new File(getDataFolder(), "sites.yml");
         sites = Site.load(sitesFile);
         loadDefinitions();
+        loot = new LootPools(this);
+        getServer().getPluginManager().registerEvents(new GoldProtection(this), this);
         var cmd = getCommand("astructure");
         if (cmd != null) { cmd.setExecutor(this); cmd.setTabCompleter(this); }
         Bukkit.getScheduler().runTaskTimer(this, this::tickBuilder, 40L, 1L);
@@ -125,14 +132,15 @@ public final class StructuresPlugin extends JavaPlugin implements TabExecutor {
             StructureDef d = defs.get(id);
             Planner.Choice c = planner.choose(w, d, sites.values());
             if (c == null) {
-                msg(who, ChatColor.RED + d.name + ": kein passendes Biom (" + String.join(", ", d.biomes) + ") im erlaubten Bereich gefunden - wird nicht gebaut."
-                        + " (Bereich in der config vergroessern, oder von Hand: /astructure place " + d.id + " <x> <z>)");
+                msg(who, ChatColor.RED + d.name + ": kein passendes Biom (" + String.join(", ", d.biomes) + ") gefunden - weder im Bereich noch bis zur World Border. Wird nicht gebaut."
+                        + " (Von Hand: /astructure place " + d.id + " <x> <z>)");
                 continue;
             }
             Site s = new Site(id);
             s.world = w.getName(); s.x = c.x; s.z = c.z; s.score = c.score;
             sites.put(id, s);
-            msg(who, ChatColor.GRAY + d.name + " geplant bei " + c.x + ", " + c.z + " (Biom-Treffer " + Math.round(c.score * 100) + "%)");
+            msg(who, ChatColor.GRAY + d.name + " geplant bei " + c.x + ", " + c.z + " (Biom-Treffer " + Math.round(c.score * 100) + "%"
+                    + (c.note == null ? "" : ", " + c.note) + ")");
         }
         saveSites();
     }
@@ -187,6 +195,10 @@ public final class StructuresPlugin extends JavaPlugin implements TabExecutor {
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!sender.hasPermission("artifactsmp.structures.admin")) { sender.sendMessage(ChatColor.RED + "Keine Berechtigung."); return true; }
         String sub = args.length == 0 ? "list" : args[0].toLowerCase(Locale.ROOT);
+        if (args.length > 1) {
+            String want = args[1].toLowerCase(Locale.ROOT).replace("-", "_");
+            for (String id : defs.keySet()) if (id.equalsIgnoreCase(want) || id.replace("_", "").equalsIgnoreCase(want.replace("_", ""))) args[1] = id;
+        }
         World w = world();
         switch (sub) {
             case "list" -> {
@@ -215,7 +227,7 @@ public final class StructuresPlugin extends JavaPlugin implements TabExecutor {
                 queueAll(sender);
             }
             case "place" -> {
-                if (args.length < 2 || !defs.containsKey(args[1])) { sender.sendMessage(ChatColor.RED + "/astructure place <id> [x z]"); return true; }
+                if (args.length < 2 || !defs.containsKey(args[1])) { sender.sendMessage(ChatColor.RED + "/astructure place <id> [x z]  (IDs: " + String.join(", ", defs.keySet()) + ")"); return true; }
                 int x, z; World pw = w;
                 if (args.length >= 4) { x = Integer.parseInt(args[2]); z = Integer.parseInt(args[3]); }
                 else if (sender instanceof Player p) { x = p.getLocation().getBlockX(); z = p.getLocation().getBlockZ(); pw = p.getWorld(); }
@@ -234,7 +246,9 @@ public final class StructuresPlugin extends JavaPlugin implements TabExecutor {
                 sender.sendMessage(ChatColor.YELLOW + "Standort vergessen (bereits gebaute Bloecke bleiben stehen). Neu planen mit /astructure plan.");
             }
             case "tp" -> {
-                if (!(sender instanceof Player p) || args.length < 2 || !sites.containsKey(args[1])) { sender.sendMessage(ChatColor.RED + "/astructure tp <id>"); return true; }
+                if (!(sender instanceof Player p) || args.length < 2) { sender.sendMessage(ChatColor.RED + "/astructure tp <id>  (IDs: " + String.join(", ", defs.keySet()) + ")"); return true; }
+                if (!defs.containsKey(args[1])) { sender.sendMessage(ChatColor.RED + "Unbekannte ID '" + args[1] + "'. IDs: " + String.join(", ", defs.keySet())); return true; }
+                if (!sites.containsKey(args[1])) { sender.sendMessage(ChatColor.RED + defs.get(args[1]).name + " ist (noch) nicht geplant - siehe /astructure plan (Konsole sagt, welches Biom fehlt)."); return true; }
                 Site s = sites.get(args[1]);
                 World sw = Bukkit.getWorld(s.world);
                 if (s.hasGold) p.teleport(new Location(sw, s.goldX + 0.5, s.goldY + 1, s.goldZ + 2.5));
@@ -259,15 +273,17 @@ public final class StructuresPlugin extends JavaPlugin implements TabExecutor {
                         if (!(o instanceof List<?> l) || l.size() < 4) continue;
                         int lx = ox + ((Number) l.get(0)).intValue(), ly = j0(s, d) + ((Number) l.get(1)).intValue(), lz = oz + ((Number) l.get(2)).intValue();
                         org.bukkit.block.BlockState st = sw.getBlockAt(lx, ly, lz).getState();
-                        if (st instanceof org.bukkit.loot.Lootable lt && lt.getLootTable() != null) {
+                        boolean filled = st instanceof org.bukkit.loot.Lootable lt && lt.getLootTable() != null;
+                        if (!filled && st instanceof org.bukkit.block.Container cont) filled = !cont.getInventory().isEmpty();
+                        if (filled) {
                             lootOk++;
-                            if (firstLoot.isEmpty() && String.valueOf(l.get(3)).endsWith("ancient_city")) firstLoot = " chest " + lx + " " + ly + " " + lz;
+                            if (firstLoot.isEmpty()) firstLoot = " chest " + lx + " " + ly + " " + lz;
                         }
                     }
                     sender.sendMessage("CHECK " + d.id + " gold=" + gold + " sky=" + sky + " area=" + (s.score < 0 ? "manual" : inArea)
                             + " loot=" + lootOk + "/" + d.loot.size() + firstLoot + " at " + s.goldX + " " + s.goldY + " " + s.goldZ);
                 }
-                sender.sendMessage("CHECK invalid_states=" + invalidStates);
+                sender.sendMessage("CHECK invalid_states=" + invalidStates + " protection_radius=" + getConfig().getInt("protection.radius", 5));
             }
             case "reload" -> {
                 reloadConfig();

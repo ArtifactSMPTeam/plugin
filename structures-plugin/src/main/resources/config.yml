@@ -17,6 +17,12 @@ generation:
   ms_per_tick: 25           # wie viele Millisekunden pro Tick gebaut werden darf (kleiner = weniger Lag, dauert laenger)
   search_tries: 40000       # Versuche bei der Standortsuche je Struktur
   strict_biomes: true       # true = Struktur entsteht NUR im passenden Biom (sonst gar nicht); false = notfalls bester Platz
+  search_beyond_area: true  # findet sich das Biom nicht im Bereich: weiter suchen bis zur World Border (ausserhalb min_area)
+
+# Schutz um den Goldblock (Altarplatz): in diesem Radius kann niemand Bloecke abbauen/setzen/sprengen/fluten.
+# Ausnahme: Spieler mit der Berechtigung artifactsmp.structures.bypass (Ops haben sie NICHT automatisch).
+protection:
+  radius: 5
   announce_to_ops: true     # Ops bekommen eine Nachricht, wenn eine Struktur fertig ist
 
 # Einzelne Strukturen ein-/ausschalten
@@ -26,8 +32,42 @@ structures:
   poseidons_trident: { enabled: true }   # Versunkene Akropolis - nur Ozean
   shadow_blade:                          # Verschlungene Stadt (Uralte Stadt unter der Erde)
     enabled: true
-    warden_shriekers: true               # true = Sculk-Kreischer koennen den Waechter rufen (27 Beutetruhen wie in einer echten Uralten Stadt)
+    warden_shriekers: true               # true = Sculk-Kreischer koennen den Waechter rufen. Nur im Tiefen Dunkel, mit Abstand zu echten Uralten Staedten
   blood_moon_katana: { enabled: true }   # Kirschbluetenschrein - nur Kirschhain
   thunder_hammer:    { enabled: true }   # Heiligtum des Zeus - nur Mesa (Badlands)
   chronos_zepter:    { enabled: true }   # Observatorium der Zeit - nur Wueste
-  bergspalter:       { enabled: true }   # Gespaltener Berg (Zwergenschmiede) - nur Taiga
+  bergspalter:       { enabled: true }   # Gespaltener Berg (Zwergenschmiede) - nur Taiga, 10 Truhen mit eigenem Beutepool (unten)
+
+# Eigene Beutepools (Truhen bekommen beim Bauen zufaellig rolls_min..rolls_max Ziehungen).
+# Eintrag: item, min, max (Anzahl), weight (Gewicht), enchant_levels (0 = keine Verzauberung), treasure (Schatz-Verzauberungen erlaubt)
+loot_pools:
+  bergspalter:          # Zwergenschmiede im Gespaltenen Berg
+    rolls_min: 4
+    rolls_max: 9
+    entries:
+      - { item: coal,                weight: 18, min: 4, max: 16 }
+      - { item: iron_ingot,          weight: 20, min: 2, max: 8 }
+      - { item: raw_iron,            weight: 14, min: 3, max: 9 }
+      - { item: copper_ingot,        weight: 12, min: 3, max: 10 }
+      - { item: gold_ingot,          weight: 12, min: 1, max: 5 }
+      - { item: raw_gold,            weight: 8,  min: 2, max: 6 }
+      - { item: iron_nugget,         weight: 10, min: 6, max: 20 }
+      - { item: gold_nugget,         weight: 8,  min: 6, max: 18 }
+      - { item: torch,               weight: 10, min: 4, max: 12 }
+      - { item: bread,               weight: 8,  min: 2, max: 6 }
+      - { item: cooked_mutton,       weight: 6,  min: 2, max: 5 }
+      - { item: redstone,            weight: 8,  min: 4, max: 12 }
+      - { item: lapis_lazuli,        weight: 6,  min: 3, max: 9 }
+      - { item: flint_and_steel,     weight: 4,  min: 1, max: 1 }
+      - { item: experience_bottle,   weight: 5,  min: 1, max: 4 }
+      - { item: emerald,             weight: 4,  min: 1, max: 3 }
+      - { item: iron_pickaxe,        weight: 5,  min: 1, max: 1, enchant_levels: 25 }
+      - { item: iron_axe,            weight: 4,  min: 1, max: 1, enchant_levels: 20 }
+      - { item: book,                weight: 3,  min: 1, max: 1, enchant_levels: 30, treasure: true }
+      - { item: diamond,             weight: 3,  min: 1, max: 2 }
+      - { item: golden_apple,        weight: 3,  min: 1, max: 1 }
+      - { item: name_tag,            weight: 2,  min: 1, max: 1 }
+      - { item: netherite_scrap,     weight: 2,  min: 1, max: 1 }
+      - { item: diamond_pickaxe,     weight: 1,  min: 1, max: 1, enchant_levels: 30 }
+      - { item: diamond_axe,         weight: 1,  min: 1, max: 1, enchant_levels: 30 }
+      - { item: netherite_upgrade_smithing_template, weight: 1, min: 1, max: 1 }

@@ -29,6 +29,9 @@ def main():
             continue
         t = time.time()
         v, meta = m.build()
+        if getattr(v, "fill_slits", True):
+            n = v.close_slits()
+            print(f"  {n} Spaltbloecke gefuellt")
         extra = meta.pop("extra_pieces", [])
         size, npal = v.save(os.path.join(OUT, meta["id"] + ".sgz"))
         pieces = [dict(file=meta["id"] + ".sgz", dx=0, dz=0)]

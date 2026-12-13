@@ -36,6 +36,7 @@ def bolt(v, pts, r=1.0):
 def build():
     W = L = 50; H = 52; g = 4
     v = Vol(W, H, L, seed=63)
+    v.rod = "diorite_wall"
     rng = np.random.default_rng(12)
     G = g
     pw = np.array([w for _, w in PAVE], float); pw /= pw.sum()

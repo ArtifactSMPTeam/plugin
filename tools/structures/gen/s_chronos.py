@@ -28,6 +28,7 @@ def ring(v, cx, cy, cz, r, normal, spec):
 def build():
     W = L = 118; H = 72; g = 8
     v = Vol(W, H, L, seed=71)
+    v.rod = "sandstone_wall"
     C = W // 2
     rng = np.random.default_rng(17)
     G = g

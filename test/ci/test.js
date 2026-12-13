@@ -360,6 +360,33 @@ async function main () {
     const sb = lines.find(m => m.startsWith('CHECK shadow_blade ')) || ''
     const lm = sb.match(/loot=(\d+)\/(\d+)/)
     ok('Uralte Stadt: alle Beutetruhen mit Vanilla-Beutetabelle', !!lm && lm[1] === lm[2] && Number(lm[2]) >= 20, sb)
+    const bs = lines.find(m => m.startsWith('CHECK bergspalter ')) || ''
+    const bm = bs.match(/loot=(\d+)\/(\d+)/)
+    ok('Gespaltener Berg: alle Truhen mit eigenem Beutepool gefuellt', !!bm && bm[1] === bm[2] && Number(bm[2]) >= 6, bs)
+    // Schutz um den Goldblock: Bot (Op, aber ohne bypass) darf nichts abbauen/setzen
+    {
+      const l = lines.find(m => m.startsWith('CHECK thunder_hammer ')) || ''
+      const mm = l.match(/at (-?\d+) (-?\d+) (-?\d+)/)
+      if (mm) {
+        const V3 = require('vec3')
+        const [gx, gy, gz] = [Number(mm[1]), Number(mm[2]), Number(mm[3])]
+        await cmd(a, 'gamemode creative', 600)
+        await cmd(a, `tp TestBot ${gx + 2.5} ${gy + 1} ${gz + 0.5}`, 4000)
+        const target = a.blockAt(new V3(gx, gy, gz))
+        try { await a.dig(target, true) } catch (e) { console.log('dig: ' + e.message) }
+        await sleep(1500)
+        const after = a.blockAt(new V3(gx, gy, gz))
+        ok('Schutz: Goldblock laesst sich nicht abbauen', after && after.name === 'gold_block', after && after.name)
+        await cmd(a, 'give TestBot cobblestone 4', 800)
+        try {
+          await a.equip(a.inventory.items().find(i => i.name === 'cobblestone'), 'hand')
+          await a.placeBlock(a.blockAt(new V3(gx, gy, gz)), new V3(0, 1, 0))
+        } catch (e) { console.log('place: ' + e.message) }
+        await sleep(1500)
+        const above = a.blockAt(new V3(gx, gy + 1, gz))
+        ok('Schutz: auf dem Goldblock laesst sich nichts setzen', above && above.name.endsWith('air'), above && above.name)
+      } else ok('Schutz: Goldblock laesst sich nicht abbauen', false, 'keine Koordinaten')
+    }
     // Bot oeffnet eine Beutetruhe und schaut, ob Beute drin ist
     const cm = sb.match(/chest (-?\d+) (-?\d+) (-?\d+)/)
     if (cm) {

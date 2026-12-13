@@ -7,7 +7,7 @@ import numpy as np
 from lib import Vol, AIR, stair, slab, underpin
 from parts import tube, round_tower, square_tower, wall_seg, gable_roof, gothic_window, table, chairs_along, rubble_pile
 
-META = dict(id="frost_scythe", name="Frostfeste", anchor="surface", ground=12, blend=0,
+META = dict(id="frost_scythe", name="Frostfeste", anchor="surface", ground=12, blend=14,
             biomes=["snowy_taiga:1.0", "snowy_plains:0.85", "ice_spikes:0.85", "snowy_slopes:0.8", "grove:0.8", "frozen_peaks:0.75",
                     "jagged_peaks:0.75", "snowy_beach:0.6", "frozen_river:0.5"], min_biome_score=0.5,
             weapon="Frostsense")
@@ -170,6 +170,9 @@ def build():
     v.set(TX, F + 1, TZ, "gold_block")
     for (dx, dz) in ((4, 0), (-4, 0), (0, 4), (0, -4)):
         v.set(TX + dx, F, TZ + dz, "soul_campfire[lit=true,signal_fire=false,waterlogged=false,facing=north]")
+    # Fundamente unter Mauern/Tuermen bis auf den Fels
+    underpin(v, P - 6, [("stone_bricks", 3), ("cobbled_deepslate", 2), ("andesite", 1)], region=(e < 1.5))
+
     # umgestuerzter Turmschaft: liegt in drei Stuecken den Hang hinab nach Suedwesten
     S = np.array([TX - 6.0, F + 9.0, TZ + 6.0])
     ex, ez = 22, 172
@@ -177,9 +180,6 @@ def build():
     tube(v, S, E - S, float(np.linalg.norm(E - S)), TR, [("stone_bricks", 5), ("cracked_stone_bricks", 3), ("tuff_bricks", 2), ("andesite", 1)],
          thick=2.2, gaps=((11, 14), (27, 31)), seed=5, decay=0.2)
     rubble_pile(v, TX + 8, TZ - 8, 6, ["cobblestone", "cracked_stone_bricks", "stone_bricks", "andesite", "snow_block"], seed=9)
-
-    # Fundamente unter Mauern/Tuermen bis auf den Fels
-    underpin(v, P - 6, [("stone_bricks", 3), ("cobbled_deepslate", 2), ("andesite", 1)], region=(e < 1.5))
 
     # ------------------------------------------------------------------ Weg nach unten (Treppe vom Tor nach Sueden)
     for i in range(0, 44):
@@ -190,13 +190,18 @@ def build():
         for x in range(PX - 2, PX + 3):
             v.box(x, max(0, y - 30), z, x, y - 1, z, "stone_bricks" if abs(x - PX) == 2 else "cobblestone")
             v.a[x, y, z] = v.b(stair("stone_brick", "north")) if abs(x - PX) < 2 else v.b("stone_bricks")
-            v.box(x, y + 1, z, x, y + 5, z, "air")
+            v.box(x, y + 1, z, x, H - 1, z, "air")          # offener Einschnitt statt Tunnel
         if i % 6 == 0:
             for x in (PX - 3, PX + 3):
                 v.box(x, max(0, y - 30), z, x, y + 1, z, "stone_bricks")
                 v.set(x, y + 2, z, "soul_lantern[hanging=false]")
         if y <= g:
             break
+    # unten flach bis zum Rand weiterfuehren (das Plugin gleicht das Gelaende dort an)
+    for zz in range(z + 1, L):
+        for x in range(PX - 2, PX + 3):
+            v.set(x, g, zz, "cobblestone" if abs(x - PX) < 2 else "stone_bricks")
+            v.box(x, g + 1, zz, x, H - 1, zz, "air")
     v.box(PX - 2, F, Z1 + 1, PX + 2, F + 6, Z1 + 4, "air")
     v.box(PX - 2, P, Z1 + 1, PX + 2, P, Z1 + 4, "stone_bricks")
 

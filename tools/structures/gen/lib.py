@@ -35,6 +35,8 @@ class Vol:
         self.rng = np.random.default_rng(seed)
         self.X, self.Y, self.Z = np.ogrid[0:W, 0:H, 0:L]
         self.allow = set()      # ausdruecklich erlaubte Bloecke (z.B. Beutetruhen in der Uralten Stadt)
+        self.rod = "stone_brick_wall"   # Blitzableiter werden durch diese Mauer ersetzt
+        self.fill_slits = True
 
     # ---------------------------------------------------------------- Paletten
     def b(self, name):
@@ -243,7 +245,64 @@ class Vol:
         return np.where(solid.any(axis=1), self.H - 1 - np.argmax(solid[:, ::-1, :], axis=1), -1)
 
     # ---------------------------------------------------------------- Pruefen + Export
+    def close_slits(self, max_w=2, min_run=4):
+        """Fuellt schmale Luftspalten (1-2 Bloecke) zwischen massiven Bloecken, die sich mindestens min_run Bloecke
+        lang an einer Wand entlang ziehen (z.B. Luecken zwischen Fassade und Fels). Fenster/Tueren bleiben (zu kurz)."""
+        thin = ("leaves", "fence", "_wall", "pane", "lantern", "torch", "rod", "carpet", "candle", "petals", "bamboo", "grass",
+                "bush", "cobweb", "bars", "button", "ladder", "campfire", "pot", "pickle", "lily", "snow[", "slab", "stairs", "fire",
+                "sensor", "shrieker", "bell", "anvil", "chest", "barrel", "glass", "trapdoor", "door", "lichen", "vine", "water", "lava")
+        mass_ids = np.array([i > AIR and not any(t in p for t in thin) for i, p in enumerate(self.pal)])
+        mass = mass_ids[self.a]
+        empty = self.a <= AIR
+        total = 0
+        for axis, run_axis in ((0, 2), (2, 0)):
+            for w in range(1, max_w + 1):
+                lo = np.zeros_like(mass); hi = np.zeros_like(mass)
+                # Zelle ist leer, w-1 Nachbarn in +axis leer, davor/dahinter massiv
+                ok = empty.copy()
+                sl = [slice(None)] * 3
+                def sh(arr, k):
+                    out = np.zeros_like(arr)
+                    src = [slice(None)] * 3; dst = [slice(None)] * 3
+                    if k > 0:
+                        src[axis] = slice(0, -k); dst[axis] = slice(k, None)
+                    else:
+                        src[axis] = slice(-k, None); dst[axis] = slice(0, k)
+                    out[tuple(dst)] = arr[tuple(src)]
+                    return out
+                for k in range(1, w):
+                    ok &= sh(empty, -k)
+                ok &= sh(mass, 1) & sh(mass, -w)
+                # Lauflaenge entlang run_axis
+                cnt = np.zeros(ok.shape, np.int16)
+                k5 = np.ones(min_run, np.int16)
+                from numpy.lib.stride_tricks import sliding_window_view
+                pad = [(0, 0)] * 3; pad[run_axis] = (min_run - 1, min_run - 1)
+                okp = np.pad(ok, pad)
+                win = sliding_window_view(okp, min_run, axis=run_axis).all(axis=-1)
+                # Zelle liegt in irgendeinem vollen Fenster
+                full = np.zeros_like(ok)
+                for off in range(min_run):
+                    sl2 = [slice(None)] * 3
+                    sl2[run_axis] = slice(off, off + ok.shape[run_axis])
+                    full |= win[tuple(sl2)]
+                full &= ok
+                if not full.any():
+                    continue
+                idx = np.nonzero(full)
+                src = list(idx); src[axis] = np.clip(idx[axis] - 1, 0, ok.shape[axis] - 1)
+                for k in range(w):
+                    cells = list(idx); cells[axis] = np.clip(idx[axis] + k, 0, ok.shape[axis] - 1)
+                    self.a[tuple(cells)] = self.a[tuple(src)]
+                total += len(idx[0]) * w
+                mass = mass_ids[self.a]; empty = self.a <= AIR
+        return total
+
     def finalize(self):
+        rods = [i for i, p in enumerate(self.pal) if "lightning_rod" in p]
+        if rods:
+            wall = mc(self.rod) + "[east=none,north=none,south=none,west=none,up=true,waterlogged=false]"
+            self.a[np.isin(self.a, rods)] = self.b(wall)
         # Schwerkraftbloecke ohne Halt ersetzen
         for i, p in enumerate(self.pal):
             short = p.split(":")[1].split("[")[0]

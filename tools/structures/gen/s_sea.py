@@ -34,6 +34,7 @@ def column(v, x, z, y0, y1, broken=False, seed=0):
 def build():
     W = L = 160; H = 104
     v = Vol(W, H, L, seed=31)
+    v.rod = "prismarine_wall"
     C = W // 2
     rng = np.random.default_rng(3)
     # ------------------------------------------------------------------ Tempelinsel

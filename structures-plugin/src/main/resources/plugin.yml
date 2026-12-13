@@ -14,3 +14,6 @@ permissions:
   artifactsmp.structures.admin:
     description: Strukturen planen, bauen und verwalten
     default: op
+  artifactsmp.structures.bypass:
+    description: Darf im Schutzradius um den Goldblock bauen/abbauen
+    default: false

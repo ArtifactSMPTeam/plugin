@@ -7,7 +7,7 @@ import numpy as np
 
 from lib import Vol, AIR, VOID, stair, slab, underpin
 
-META = dict(id="bergspalter", name="Gespaltener Berg", anchor="surface", ground=10, blend=0,
+META = dict(id="bergspalter", name="Gespaltener Berg", anchor="surface", ground=10, blend=12,
             biomes=["taiga", "old_growth_pine_taiga", "old_growth_spruce_taiga"], min_biome_score=0.5,
             weapon="Bergspalter")
 
@@ -105,6 +105,20 @@ def build():
         while 0 < z < L - 1 and v.a[x, FL + 2, z] <= AIR:
             z += side
         wz = z
+        fz0 = wz - side
+        # Felsen hinter der Fassade schliessen: keine Luftluecken zwischen Fassade und Schluchtwand
+        for xx in range(x - 8, x + 9):
+            for yy in range(FL - 1, FL + 24):
+                zz = fz0 + side
+                n = 0
+                while 0 <= zz < L and n < 14 and v.a[xx, yy, zz] <= AIR:
+                    zz += side; n += 1
+                if not (0 <= zz < L) or n >= 14 or n == 0:
+                    continue          # kein Fels in der Naehe -> nichts auffuellen
+                zz = fz0 + side
+                for _ in range(n):
+                    v.a[xx, yy, zz] = v.b(["stone", "andesite", "stone", "cobblestone", "tuff"][(xx * 7 + yy * 3 + zz) % 5])
+                    zz += side
         # Halle in den Fels
         depth = 22
         za, zb = (wz, wz + side * depth)
@@ -123,7 +137,9 @@ def build():
         # Tische + Faesser im Inneren
         far = z1 - 3 if side > 0 else z0 + 3
         v.box(x - 2, FL, far, x + 2, FL, far, "spruce_slab[type=top,waterlogged=false]")
-        v.set(x - 3, FL, far, "barrel[facing=up,open=false]"); v.set(x + 3, FL, far, "barrel[facing=up,open=false]")
+        v.set(x - 3, FL, far, "chest[facing=%s,type=single,waterlogged=false]" % ("north" if side > 0 else "south"))
+        v.set(x + 3, FL, far, "barrel[facing=up,open=false]")
+        v.set(x + 3, FL, far - side * 6, "chest[facing=west,type=single,waterlogged=false]")
         v.set(x, FL + 1, far, "candle[candles=3,lit=true,waterlogged=false]")
         # Fassade: Pfeiler, Tor, Giebel
         fz = wz - side * 1
@@ -148,13 +164,21 @@ def build():
             v.box(xx + (1 if xx > x else -1), FL + 2, fz - side * 3, xx + (1 if xx > x else -1), FL + 8, fz - side * 3, "stone_brick_wall[east=none,north=none,south=none,west=none,up=true,waterlogged=false]")
             v.set(xx + (1 if xx > x else -1), FL + 9, fz - side * 3, "polished_deepslate")
         return wz
-    for (x, side) in ((C - 34, -1), (C - 34, 1), (C + 34, -1), (C + 34, 1), (C - 58, 1), (C + 58, -1)):
+    for (x, side) in ((C - 34, -1), (C - 34, 1), (C + 34, -1), (C + 34, 1)):
         if 12 <= x < W - 12:
             facade(x, side)
 
     # ------------------------------------------------------------------ Steinbruecken ueber die Schlucht (nicht ueber dem Goldblock)
     for (x, y) in ((C - 20, FL + 22), (C + 18, FL + 34), (C - 46, FL + 40), (C + 44, FL + 16)):
         cz = C + wig[x]
+        def anchored(sg):
+            for d in range(4, 22):
+                zz = int(cz + sg * d)
+                if 0 <= zz < L and all(v.is_solid(xx, y, zz) for xx in (x - 2, x + 2)):
+                    return True
+            return False
+        if not (anchored(1) and anchored(-1)):
+            continue          # wuerde frei in der Luft haengen -> weglassen
         for z in range(int(cz - 30), int(cz + 31)):
             if not (0 <= z < L):
                 continue
@@ -171,28 +195,68 @@ def build():
         v.ruin(x, y, cz + (6 if x % 2 else -5), 2.5, seed=x, rubble=0.2, floor_y=FL)
 
     # ------------------------------------------------------------------ Die riesige Axt, die den Berg gespalten hat (Ostende)
-    AX = C + 60
+    AX = C + 52
     acz = C + wig[AX]
     top = int(max(hi[AX, int(acz) - 12], hi[AX, int(acz) + 12]))
-    # Axtkopf steckt mit der Schneide in der Spalte (Klinge in der x-y-Ebene, 3 dick)
+    # Axtkopf (Bartaxt): Klinge in der x-y-Ebene, Schneide steckt schraeg in der Spalte, Stiel steigt flach nach Westen
     bz = int(round(acz))
-    for i in range(24):                     # i: Hoehe ueber der Schneide
-        yy = top - 14 + i
-        # Klingenbreite (entlang x) waechst nach oben, oben schmaler Hals zum Stiel
-        half = 13 - i * 0.25 if i < 16 else 9 - (i - 16) * 1.1
-        for xx in range(int(AX - half), int(AX + half) + 1):
-            for zz in range(bz - 1, bz + 2):
-                edge = i < 2
-                b = "smooth_stone" if edge else ("polished_andesite" if abs(xx - AX) > half - 1.5 or zz != bz else "polished_deepslate")
-                v.set(xx, yy, zz, b)
-    # Stiel steigt vom Kopf schraeg nach Westen
-    hx, hy, hz = AX + 2, top + 9, bz
-    v.line((hx, hy, hz), (hx - 40, hy + 26, hz), 1.3, "stripped_dark_oak_log[axis=y]")
-    v.line((hx - 2, hy + 1, hz), (hx + 2, hy - 1, hz), 2.0, "polished_blackstone_bricks")
-    v.line((hx - 39, hy + 25, hz), (hx - 42, hy + 27, hz), 1.8, "polished_blackstone_bricks")
-    for k in range(3):   # Lederumwicklung
-        t = 0.55 + k * 0.08
-        v.line((hx - 40 * t, hy + 26 * t, hz), (hx - 40 * (t + 0.03), hy + 26 * (t + 0.03), hz), 1.6, "brown_wool")
+    ex, ey = AX + 4.0, top + 15.0                   # Auge (Stielloch) - Klinge steckt nur mit der Schneide im Spalt
+    d = np.array([-0.87, 0.5])                      # Stielrichtung
+    bdir = np.array([-0.5, -0.87])                  # Klingenrichtung (nach unten in den Fels)
+    Lb = 21.0
+    for xx in range(int(ex - 30), int(ex + 12)):
+        for yy in range(int(ey - 26), int(ey + 10)):
+            rel = np.array([xx - ex, yy - ey])
+            sb, tb = rel @ bdir, rel @ d
+            if -5.5 <= sb < 0:                      # Nacken (Hammerruecken) hinter dem Auge
+                if abs(tb) <= 2.6:
+                    for zz in range(bz - 2, bz + 3):
+                        v.set(xx, yy, zz, "polished_blackstone_bricks" if abs(tb) > 1.6 or abs(zz - bz) == 2 else "polished_deepslate")
+                continue
+            if sb < 0:
+                continue
+            u = min(1.0, sb / Lb)
+            wp = 2.2 + 7.0 * u ** 1.5                # Richtung Stiel
+            wm = 2.2 + 12.0 * u ** 1.9               # Bart nach unten/hinten
+            if not (-wm <= tb <= wp):
+                continue
+            tn = tb / (wp if tb >= 0 else wm)
+            send = Lb + 2.8 * (1 - tn * tn)         # gewoelbte Schneide
+            if sb > send:
+                continue
+            edge = sb > send - 1.7
+            border = (tb > wp - 1.3) or (tb < -wm + 1.3)
+            collar = 4.0 < sb < 5.2
+            if edge:
+                blk, th = "smooth_stone", 0
+            elif collar:
+                blk, th = "polished_blackstone_bricks", 2
+            elif border:
+                blk, th = "polished_andesite", 1
+            else:
+                blk, th = "polished_deepslate", 1 if sb < Lb - 5 else 0
+            for zz in range(bz - th, bz + th + 1):
+                v.set(xx, yy, zz, blk)
+    # Auge mit Manschette
+    for zz in range(bz - 2, bz + 3):
+        v.fill(v.sphere(ex, ey, zz, 2.2, 1.0) & (v.Z == zz), "polished_blackstone_bricks")
+    # Stiel steigt flach nach Westen, mit Knauf und Lederwicklung
+    hx, hy, hz = ex, ey, bz
+    end = (hx + d[0] * 46, hy + d[1] * 46, hz)
+    v.line((hx, hy, hz), end, 1.3, "stripped_dark_oak_log[axis=y]")
+    v.line(end, (end[0] + d[0] * 2.5, end[1] + d[1] * 2.5, hz), 1.9, "polished_blackstone_bricks")
+    for k in range(4):
+        t = 0.62 + k * 0.07
+        p0 = (hx + d[0] * 46 * t, hy + d[1] * 46 * t, hz)
+        p1 = (hx + d[0] * 46 * (t + 0.025), hy + d[1] * 46 * (t + 0.025), hz)
+        v.line(p0, p1, 1.6, "brown_wool")
+    # Risse im Fels rund um die Einschlagstelle
+    tip = np.array([ex, ey]) + bdir * Lb
+    for k in range(9):
+        a = rng.random() * 2 * math.pi
+        p = (tip[0], tip[1], bz)
+        q = (tip[0] + math.cos(a) * 12, tip[1] + math.sin(a) * 6, bz + rng.integers(-6, 7))
+        v.line(p, q, 0.5, "cobbled_deepslate")
     # Risse/Truemmer am Spaltrand
     for k in range(30):
         x = int(rng.integers(10, W - 10))
@@ -215,4 +279,13 @@ def build():
                 if i % 2 == 0 or i > hh - 4:
                     v.fill(v.cyl(x, z, r, y + 2 + i, y + 2 + i) & (v.a <= AIR), "spruce_leaves[distance=1,persistent=true,waterlogged=false]")
             v.set(x, y + hh + 1, z, "spruce_leaves[distance=1,persistent=true,waterlogged=false]")
-    return v, dict(META, gold=(GX, FL + 1, GZ))
+    for (dx, dz) in ((-7, -3), (7, 3)):
+        v.set(GX + dx, FL, GZ + dz, "chest[facing=%s,type=single,waterlogged=false]" % ("east" if dx < 0 else "west"))
+    v.allow.add("chest")
+    v.rod = "polished_blackstone_wall"
+    loot = []
+    for i, p in enumerate(v.pal):
+        if p.startswith("minecraft:chest["):
+            for (x, y, z) in np.argwhere(v.a == i):
+                loot.append([int(x), int(y), int(z), "artifactsmp:bergspalter"])
+    return v, dict(META, gold=(GX, FL + 1, GZ), loot=loot)
