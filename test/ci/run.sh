@@ -65,7 +65,8 @@ json.dump([{"uuid": off("TestBot"), "name": "TestBot", "level": 4, "bypassesPlay
 PY
 
 mkfifo console.in
-tail -f console.in | java -Xmx2G -jar paper.jar --nogui > server.log 2>&1 &
+# Server liest Konsolen-Befehle direkt aus der FIFO; fd 3 haelt sie offen (sonst EOF)
+java -Xmx2G -jar paper.jar --nogui < console.in > server.log 2>&1 &
 SERVER_PID=$!
 exec 3> console.in
 for i in $(seq 1 180); do
