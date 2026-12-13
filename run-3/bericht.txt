@@ -1,0 +1,46 @@
+Seed 20261213: 10/8 Biome gefunden (fehlt: Kirschbluetenschrein, Observatorium der Zeit, Heiligtum des Zeus)
+Seed 335402709399: 8/8 Biome gefunden (fehlt: Observatorium der Zeit, Frostfeste, Drachenvulkan, Heiligtum des Zeus)
+Benutzter Seed: 335402709399
+Strukturen fertig nach 34 s
+[ArtifactSMP-Structures] Kirschbluetenschrein geplant bei -1664, 654 (Biom-Treffer 44%)
+[ArtifactSMP-Structures] Versunkene Akropolis geplant bei -1326, 1012 (Biom-Treffer 100%)
+[ArtifactSMP-Structures] Observatorium der Zeit: kein passendes Biom (desert) im erlaubten Bereich gefunden - wird nicht gebaut. (Bereich in der config vergroessern, oder von Hand: /astructure place chronos_zepter <x> <z>)
+[ArtifactSMP-Structures] Frostfeste: kein passendes Biom (snowy_taiga:1.0, snowy_plains:0.85, ice_spikes:0.85, snowy_slopes:0.8, grove:0.8, frozen_peaks:0.75, jagged_peaks:0.75, snowy_beach:0.6, frozen_river:0.5) im erlaubten Bereich gefunden - wird nicht gebaut. (Bereich in der config vergroessern, oder von Hand: /astructure place frost_scythe <x> <z>)
+[ArtifactSMP-Structures] Drachenvulkan: kein passendes Biom (mushroom_fields) im erlaubten Bereich gefunden - wird nicht gebaut. (Bereich in der config vergroessern, oder von Hand: /astructure place dragons_crossbow <x> <z>)
+[ArtifactSMP-Structures] Gespaltener Berg geplant bei 1089, -649 (Biom-Treffer 92%)
+[ArtifactSMP-Structures] Heiligtum des Zeus: kein passendes Biom (badlands, eroded_badlands, wooded_badlands) im erlaubten Bereich gefunden - wird nicht gebaut. (Bereich in der config vergroessern, oder von Hand: /astructure place thunder_hammer <x> <z>)
+[ArtifactSMP-Structures] Verschlungene Stadt geplant bei -1175, -855 (Biom-Treffer 100%)
+[ArtifactSMP-Structures] Strukturbereich: von 500 bis 1750 Bloecke vom Zentrum (0, 0), Weltgroesse laut Config 4000, World Border im Spiel 4000.
+[ArtifactSMP-Structures] Kirschbluetenschrein (Blood Moon Katana) fertig gebaut. Goldblock fuer den Altar: -1664 87 656
+[ArtifactSMP-Structures] Versunkene Akropolis (Poseidons Dreizack) fertig gebaut. Goldblock fuer den Altar: -1326 68 1012
+[ArtifactSMP-Structures] Gespaltener Berg (Bergspalter) fertig gebaut. Goldblock fuer den Altar: 1089 67 -651
+[ArtifactSMP-Structures] Verschlungene Stadt: 27 Beutetruhen gefuellt.
+[ArtifactSMP-Structures] Verschlungene Stadt (Shadow Blade) fertig gebaut. Goldblock fuer den Altar: -1175 -50 -841
+CHECK frost_scythe nicht gebaut
+CHECK dragons_crossbow nicht gebaut
+CHECK poseidons_trident gold=true sky=true area=true loot=0/0 at -1326 68 1012
+CHECK shadow_blade gold=true sky=true area=true loot=27/27 chest -1241 -49 -878 at -1175 -50 -841
+CHECK blood_moon_katana gold=true sky=true area=true loot=0/0 at -1664 87 656
+CHECK thunder_hammer nicht gebaut
+CHECK chronos_zepter nicht gebaut
+CHECK bergspalter gold=true sky=true area=true loot=0/0 at 1089 67 -651
+CHECK invalid_states=0
+Client ist beigetreten
+Bild: 00_beigetreten.png (525 KB)
+frost_scythe: kein Standort/Goldblock
+dragons_crossbow: kein Standort/Goldblock
+Bild: 03_poseidons_trident_a_uebersicht.png (1151 KB)
+Bild: 03_poseidons_trident_b_andere_seite.png (1194 KB)
+Bild: 03_poseidons_trident_c_altarplatz.png (1816 KB)
+Bild: 04_shadow_blade_a_oberflaeche.png (1484 KB)
+Bild: 04_shadow_blade_b_stadt.png (1836 KB)
+Bild: 04_shadow_blade_c_portal.png (1880 KB)
+Bild: 05_blood_moon_katana_a_uebersicht.png (1854 KB)
+Bild: 05_blood_moon_katana_b_andere_seite.png (1705 KB)
+Bild: 05_blood_moon_katana_c_altarplatz.png (1987 KB)
+thunder_hammer: kein Standort/Goldblock
+chronos_zepter: kein Standort/Goldblock
+Bild: 08_bergspalter_a_uebersicht.png (1272 KB)
+Bild: 08_bergspalter_b_andere_seite.png (1441 KB)
+Bild: 08_bergspalter_c_altarplatz.png (1949 KB)
+fertig
