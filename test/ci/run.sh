@@ -3,6 +3,7 @@
 # Aufruf: tests/ingame/run.sh <plugin.jar> <resourcepack.zip>
 set -euo pipefail
 JAR=$(readlink -f "$1"); PACK=$(readlink -f "$2")
+STRUCT_JAR=${STRUCT_JAR:+$(readlink -f "$STRUCT_JAR")}
 MC=${MC_VERSION:-26.2}            # wie auf dem echten Server (Purpur 26.2)
 HERE=$(cd "$(dirname "$0")" && pwd)
 SRV=$HERE/server
@@ -49,7 +50,7 @@ fi
 cp "$JAR" plugins/
 # Strukturen-Plugin (separates Jar), automatisches Bauen im Test aus -> der Test startet es selbst
 if [ -n "${STRUCT_JAR:-}" ]; then
-  cp "$(readlink -f "$STRUCT_JAR")" plugins/
+  cp "$STRUCT_JAR" plugins/
   mkdir -p plugins/ArtifactSMP-Structures
   printf 'generation:\n  auto: false\n  ms_per_tick: 30\n' > plugins/ArtifactSMP-Structures/config.yml
 fi
