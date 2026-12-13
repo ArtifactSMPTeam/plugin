@@ -74,6 +74,21 @@ public final class MaceManager implements Listener {
     }
 
     /** Vanilla-Mace = Mace, der keine ArtifactSMP-Waffe ist (also nicht der Donnerhammer). */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onHitMonitor(EntityDamageByEntityEvent e) {
+        if (!plugin.getConfig().getBoolean("debug.mace", true)) return;
+        if (!(e.getDamager() instanceof Player p) || !(e.getEntity() instanceof Player v)) return;
+        if (!vanillaMace(p.getInventory().getItemInMainHand())) return;
+        StringBuilder sb = new StringBuilder();
+        for (EntityDamageEvent.DamageModifier m : EntityDamageEvent.DamageModifier.values()) {
+            if (e.isApplicable(m)) sb.append(m.name()).append('=').append(String.format(java.util.Locale.ROOT, "%.2f", e.getDamage(m))).append(' ');
+        }
+        plugin.getLogger().info(String.format(java.util.Locale.ROOT, "[Mace-Debug] Ende: %s -> %s: final %.2f | %s| Ruestung %.1f Haerte %.1f",
+                p.getName(), v.getName(), e.getFinalDamage(), sb,
+                v.getAttribute(org.bukkit.attribute.Attribute.ARMOR) == null ? 0 : v.getAttribute(org.bukkit.attribute.Attribute.ARMOR).getValue(),
+                v.getAttribute(org.bukkit.attribute.Attribute.ARMOR_TOUGHNESS) == null ? 0 : v.getAttribute(org.bukkit.attribute.Attribute.ARMOR_TOUGHNESS).getValue()));
+    }
+
     /** Vanilla-Form des Smash-Schadens (Grundschaden mit Krit + Fallbonus + Dichte), nur fuer das Verhaeltnis. */
     static double smashCurve(double fall, int density) {
         double bonus = fall <= 3 ? 4 * fall : fall <= 8 ? 12 + 2 * (fall - 3) : 22 + (fall - 8);
