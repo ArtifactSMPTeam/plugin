@@ -111,6 +111,26 @@ def build():
     v.line((FC, FY, fz + 2), (FC + 3.5, FY + 2.5, fz + 2), 0.5, "polished_blackstone")
     v.line((FC, FY, fz + 2), (FC - 1, FY + 5, fz + 2), 0.5, "polished_blackstone")
     v.set(FC, FY, fz + 2, "waxed_cut_copper")
+    for xs_, fac in ((TX0 - 1, "west"), (TX0 + TS, "east")):
+        sx = -1 if fac == "west" else 1
+        for z in range(TZ0 + TS // 2 - FR - 1, TZ0 + TS // 2 + FR + 2):
+            for y in range(FY - FR - 1, FY + FR + 2):
+                d = math.hypot(z - (TZ0 + TS // 2), y - FY)
+                if d <= FR + 1.3:
+                    v.set(xs_, y, z, "chiseled_sandstone" if d > FR + 0.2 else "smooth_quartz")
+        for k in range(12):
+            a = 2 * math.pi * k / 12
+            v.set(xs_ + sx, FY + math.sin(a) * (FR - 0.6), TZ0 + TS // 2 + math.cos(a) * (FR - 0.6),
+                  f"polished_blackstone_button[face=wall,facing={fac},powered=false]")
+        zc = TZ0 + TS // 2
+        v.line((xs_ + sx, FY, zc), (xs_ + sx, FY + 4, zc + 2), 0.5, "polished_blackstone")
+        v.line((xs_ + sx, FY, zc), (xs_ + sx, FY - 1, zc - 3), 0.5, "polished_blackstone")
+    for y in range(G + 3, G + 26, 9):                               # Lichtschlitze
+        for zz in (TZ0 + 4, TZ0 + TS - 5):
+            v.box(TX0, y, zz, TX0, y + 2, zz, "air"); v.box(TX0 + TS - 1, y, zz, TX0 + TS - 1, y + 2, zz, "air")
+    for (cx_, cz_, dx, dz) in ((TX0, TZ0, -1, -1), (TX0 + TS - 1, TZ0, 1, -1), (TX0, TZ0 + TS - 1, -1, 1), (TX0 + TS - 1, TZ0 + TS - 1, 1, 1)):
+        v.box(cx_ + dx, G - 1, cz_, cx_ + dx, G + 34, cz_, "chiseled_sandstone")
+        v.box(cx_, G - 1, cz_ + dz, cx_, G + 34, cz_ + dz, "chiseled_sandstone")
     # obere Haelfte eingestuerzt, Truemmer im Sand
     v.ruin(TX0 + 4, G + TH - 2, TZ0 + 4, 9, seed=3, rubble=0.0)
     v.ruin(TX0 + 12, G + TH - 6, TZ0 + 10, 6, seed=4, rubble=0.0)
@@ -123,56 +143,164 @@ def build():
         if y < G + 3 and math.hypot(x - C, z - C) > PR + 4:
             v.set(x, y, z, ["cut_sandstone", "sandstone", "chiseled_sandstone", "smooth_sandstone"][int(rng.integers(4))])
 
-    # ------------------------------------------------------------------ Tempel der Stunden (Osten): begehbare Halle, Dachterrasse
-    TX0, TX1, TZ0, TZ1 = C + 30, C + 52, C - 11, C + 11
-    v.box(TX0, G - 1, TZ0, TX1, G - 1, TZ1, "smooth_sandstone")
-    v.box(TX0, G, TZ0, TX1, G + 9, TZ1, SAND)
-    v.box(TX0 + 1, G, TZ0 + 1, TX1 - 1, G + 8, TZ1 - 1, "air")
-    v.box(TX0 + 1, G - 1, TZ0 + 1, TX1 - 1, G - 1, TZ1 - 1, "cut_sandstone")
-    for x in range(TX0 + 2, TX1 - 1):
-        for z in range(TZ0 + 2, TZ1 - 1):
-            if (x + z) % 4 == 0:
-                v.set(x, G - 1, z, "chiseled_sandstone")
-    v.box(TX0 + 2, G - 1, C - 1, TX1 - 2, G - 1, C + 1, "blue_terracotta")
-    # Pfeilerreihen innen
-    for x in range(TX0 + 4, TX1 - 2, 4):
-        for z in (TZ0 + 4, TZ1 - 4):
-            v.box(x, G, z, x, G + 8, z, "cut_sandstone")
-            v.set(x, G, z, "chiseled_sandstone"); v.set(x, G + 8, z, "chiseled_sandstone")
-    # Eingang (Westen, zur Sonnenuhr), Fenster
-    v.box(TX0, G, C - 2, TX0, G + 5, C + 2, "air")
-    v.box(TX0, G + 6, C - 2, TX0, G + 6, C + 2, "chiseled_sandstone")
-    for z in range(TZ0 + 3, TZ1 - 2, 4):
-        v.box(TX1, G + 3, z, TX1, G + 5, z, "air")
-    for x in range(TX0 + 3, TX1 - 2, 4):
-        v.box(x, G + 3, TZ0, x, G + 5, TZ0, "air"); v.box(x, G + 3, TZ1, x, G + 5, TZ1, "air")
-    # 12 Stunden-Sockel mit Kerzen um einen Altar mit Sanduhr
-    ax, az = TX1 - 6, C
-    v.box(ax - 1, G, az - 1, ax + 1, G, az + 1, "chiseled_sandstone")
-    v.set(ax, G + 1, az, "waxed_copper_bulb[lit=true,powered=false]")
+    # ------------------------------------------------------------------ Tempel der Stunden (Osten), aegyptisch:
+    # Pylon-Tor mit begehbaren Tuermen -> Saeulenhof -> Saeulenhalle -> Allerheiligstes mit Sanduhr und 12 Stunden-Kerzen
+    TX0, TX1, TZ0, TZ1 = C + 29, C + 52, C - 12, C + 12
+    v.box(TX0, G - 1, TZ0 - 1, TX1, G - 1, TZ1 + 1, "smooth_sandstone")
+    # Pylon (zwei geboeschte Tuerme, hohl, innen Leiter aufs Dach)
+    PX0, PX1, PH = TX0, TX0 + 4, 15
+    for (z0, z1, outer) in ((TZ0 - 1, C - 3, -1), (C + 3, TZ1 + 1, 1)):
+        for h in range(PH):
+            ins = h // 5
+            xa = PX0 + ins
+            za, zb = (z0 + ins, z1) if outer < 0 else (z0, z1 - ins)
+            v.box(xa, G + h, za, PX1, G + h, zb, SAND)
+            if h < PH - 1:
+                v.box(xa + 1, G + h, za + 1, PX1 - 1, G + h, zb - 1, "air")
+        for z in range(z0 + 1, z1, 2):          # Zinnen
+            zz = z
+            if (outer < 0 and z >= z0 + 2) or (outer > 0 and z <= z1 - 2):
+                v.set(PX1, G + PH, zz, "cut_sandstone")
+        lz = C - 6 if outer < 0 else C + 6
+        for y in range(G, G + PH):
+            v.set(PX1 - 1, y, lz, "ladder[facing=west,waterlogged=false]")
+        dz = lz + (-2 if outer < 0 else 2)
+        v.box(PX1, G, dz, PX1, G + 1, dz, "air")                    # Tuer zum Hof
+        v.set(PX1 - 1, G, dz, "air"); v.set(PX1 - 1, G + 1, dz, "air")
+        # Reliefband auf der Westseite
+        for h in range(2, PH - 2, 3):
+            xa = PX0 + h // 5
+            for z in range(z0 + 2 + h // 5, z1 - 1):
+                if (z + h) % 3 == 0:
+                    v.set(xa, G + h, z, "chiseled_sandstone")
+    # Tor mit Sturz und gefluegelter Sonnenscheibe
+    v.box(PX0 + 1, G, C - 2, PX1, G + 7, C + 2, "air")
+    v.box(PX0 + 1, G + 8, C - 2, PX1, G + 10, C + 2, SAND)
+    v.box(PX0 + 1, G + 8, C - 2, PX0 + 1, G + 10, C + 2, "cut_sandstone")
+    for z in range(C - 6, C + 7):
+        w = abs(z - C)
+        if w <= 1:
+            v.set(PX0 + (1 if w == 0 else 1), G + 9, z, "orange_terracotta")
+        else:
+            xa = PX0 + 1 if w <= 2 else PX0 + 9 // 5
+            v.set(xa, G + 9, z, "blue_terracotta" if w % 2 else "yellow_terracotta")
+    v.set(PX0 + 1, G + 10, C, "orange_terracotta"); v.set(PX0 + 1, G + 8, C, "orange_terracotta")
+    # Saeulenhof (offen), Saeulengaenge an Nord- und Suedseite
+    HX0, HX1 = PX1 + 1, PX1 + 6
+    for zz in (TZ0, TZ1):
+        v.box(HX0, G, zz, HX1, G + 6, zz, SAND)
+    v.box(HX0, G - 1, TZ0 + 1, HX1, G - 1, TZ1 - 1, "cut_sandstone")
+    v.box(HX0, G - 1, C - 1, HX1, G - 1, C + 1, "blue_terracotta")
+    for zz, zc in ((TZ0, TZ0 + 3), (TZ1, TZ1 - 3)):
+        for x in (HX0 + 1, HX0 + 4):
+            v.box(x, G, zc, x, G + 5, zc, "cut_sandstone")
+            v.set(x, G, zc, "chiseled_sandstone"); v.set(x, G + 4, zc, "orange_terracotta"); v.set(x, G + 5, zc, "chiseled_sandstone")
+        za, zb = sorted((zz, zc))
+        v.box(HX0, G + 6, za, HX1, G + 6, zb, "smooth_sandstone")
+    for zc in (C - 6, C + 6):                   # zwei kleine Obelisken
+        v.box(HX0 + 2, G, zc, HX0 + 3, G, zc + 1, "chiseled_sandstone")
+        v.box(HX0 + 2, G + 1, zc, HX0 + 2, G + 7, zc, "smooth_sandstone")
+        v.set(HX0 + 2, G + 8, zc, "sandstone_wall")
+    # Saeulenhalle
+    AX0, AX1 = HX1 + 1, TX1
+    v.box(AX0, G, TZ0, AX1, G + 10, TZ1, SAND)
+    v.box(AX0 + 1, G, TZ0 + 1, AX1 - 1, G + 10, TZ1 - 1, "air")
+    v.box(AX0, G + 11, TZ0, AX1, G + 11, TZ1, "smooth_sandstone")
+    v.box(AX0 + 1, G - 1, TZ0 + 1, AX1 - 1, G - 1, TZ1 - 1, "cut_sandstone")
+    v.box(AX0 + 1, G - 1, C - 1, AX1 - 1, G - 1, C + 1, "blue_terracotta")
+    for x in range(AX0, AX1 + 1, 2):
+        v.set(x, G + 12, TZ0, "cut_sandstone"); v.set(x, G + 12, TZ1, "cut_sandstone")
+    for z in range(TZ0, TZ1 + 1, 2):
+        v.set(AX0, G + 12, z, "cut_sandstone"); v.set(AX1, G + 12, z, "cut_sandstone")
+    v.box(AX0, G, C - 2, AX0, G + 6, C + 2, "air")                  # Eingang
+    v.box(AX0, G + 7, C - 2, AX0, G + 7, C + 2, "chiseled_sandstone")
+    for x in range(AX0 + 3, AX1 - 1, 4):                            # Lichtschlitze
+        v.box(x, G + 7, TZ0, x, G + 9, TZ0, "air"); v.box(x, G + 7, TZ1, x, G + 9, TZ1, "air")
+    for cx0 in (AX0 + 2, AX0 + 5):
+        for cz0 in (C - 9, C - 5, C + 4, C + 8):
+            v.box(cx0, G, cz0, cx0 + 1, G + 10, cz0 + 1, "cut_sandstone")
+            v.box(cx0, G, cz0, cx0 + 1, G, cz0 + 1, "chiseled_sandstone")
+            v.box(cx0, G + 7, cz0, cx0 + 1, G + 7, cz0 + 1, "orange_terracotta")
+            v.box(cx0, G + 8, cz0, cx0 + 1, G + 8, cz0 + 1, "blue_terracotta")
+            v.box(cx0, G + 10, cz0, cx0 + 1, G + 10, cz0 + 1, "chiseled_sandstone")
+    for x in (AX0 + 3, AX0 + 6):                                    # Oberlichter ueber dem Mittelgang
+        v.box(x, G + 11, C - 1, x, G + 11, C + 1, "air")
+    # Allerheiligstes: Podest, Sanduhr, 12 Stunden-Kerzen
+    SX0 = AX1 - 3
+    v.box(SX0, G, C - 3, AX1 - 1, G, C + 3, "chiseled_sandstone")
+    v.box(SX0, G, C - 3, SX0, G, C + 3, stair("sandstone", "west"))
+    hx = AX1 - 2
+    for i in range(6):
+        r = 0.6 + abs(i - 2.5) * 0.55
+        v.fill(v.cyl(hx, C, r, G + 1 + i, G + 1 + i, r_in=r - 1.0), "yellow_stained_glass")
+        if i < 2:
+            v.fill(v.cyl(hx, C, r - 1.0, G + 1 + i, G + 1 + i), "sand")
+    v.box(hx - 1, G + 7, C - 1, hx + 1, G + 7, C + 1, "chiseled_sandstone")
+    v.set(hx, G + 8, C, "waxed_copper_bulb[lit=true,powered=false]")
     for k in range(12):
-        a = 2 * math.pi * k / 12
-        x, z = int(round(ax + math.cos(a) * 4.5)), int(round(az + math.sin(a) * 4.5))
-        if TX0 + 1 < x < TX1 - 1 and TZ0 + 1 < z < TZ1 - 1:
+        a = math.pi / 2 + math.pi * k / 11
+        x, z = int(round(hx + math.cos(a) * 5.5)), int(round(C + math.sin(a) * 5.5))
+        if v.a[x, G, z] <= AIR and v.a[x, G + 1, z] <= AIR:
             v.set(x, G, z, "cut_sandstone")
             v.set(x, G + 1, z, "candle[candles=%d,lit=true,waterlogged=false]" % (1 + k % 4))
-    for z in range(TZ0 + 2, TZ1 - 1, 5):
-        v.set(TX0 + 1, G + 6, z, "lantern[hanging=false,waterlogged=false]")
-        v.set(TX0 + 1, G + 5, z, "chiseled_sandstone")
-    # Dach mit Treppe (Nordostecke innen) und Zinnen
-    v.box(TX0, G + 9, TZ0, TX1, G + 9, TZ1, "smooth_sandstone")
-    for x in range(TX0, TX1 + 1, 2):
-        v.set(x, G + 10, TZ0, "cut_sandstone"); v.set(x, G + 10, TZ1, "cut_sandstone")
-    for z in range(TZ0, TZ1 + 1, 2):
-        v.set(TX0, G + 10, z, "cut_sandstone"); v.set(TX1, G + 10, z, "cut_sandstone")
-    for i in range(9):
-        v.set(TX1 - 2 - i, G + i, TZ0 + 1, stair("sandstone", "west"))
-        v.box(TX1 - 2 - i, G + i + 1, TZ0 + 1, TX1 - 2 - i, G + 9, TZ0 + 1, "air")
-    v.box(TX1 - 10, G + 9, TZ0 + 1, TX1 - 2, G + 9, TZ0 + 1, "air")
-    v.set(TX1 - 10, G + 9, TZ0 + 1, stair("sandstone", "west"))
-    # teilweise eingestuerzt und versandet (Suedostecke)
-    v.ruin(TX1 - 2, G + 9, TZ1 - 2, 4.5, seed=31, rubble=0.3, floor_y=G)
-    TEMPLE_CHESTS = [(TX0 + 2, G, TZ0 + 2, "south"), (TX1 - 2, G, C + 3, "west")]
+    for z in (TZ0 + 2, TZ1 - 2):
+        for x in (AX0 + 4, AX1 - 4):
+            v.set(x, G + 9, z, "chiseled_sandstone")
+    # Treppe aufs Hallendach (Nordwand)
+    for i in range(11):
+        x = AX0 + 1 + i
+        v.set(x, G + i, TZ0 + 1, stair("sandstone", "east"))
+        v.box(x, G + i + 1, TZ0 + 1, x, G + 11, TZ0 + 1, "air")
+    v.keep_open = np.zeros(v.a.shape, bool)
+    v.keep_open[AX0 + 1:AX1, G:G + 13, TZ0 + 1] = True
+    v.keep_open[PX0:PX1 + 1, G:G + PH + 1, TZ0 - 1:TZ1 + 2] = True
+    # Dachterrasse: Fernrohr der Sternwarte auf einem Dreibein
+    tx, tz = AX0 + 6, C + 5
+    for (dx, dz) in ((-1, -1), (1, -1), (0, 1)):
+        v.set(tx + dx, G + 12, tz + dz, "dark_oak_fence")
+    v.set(tx, G + 12, tz, "dark_oak_fence"); v.set(tx, G + 13, tz, "dark_oak_fence")
+    v.line((tx - 2, G + 13, tz + 2), (tx + 3, G + 17, tz - 3), 0.5, "waxed_weathered_cut_copper")
+    v.set(tx + 3, G + 17, tz - 3, "waxed_copper_bulb[lit=true,powered=false]")
+    # bemalte Friesbaender und ueberhaengendes Gesims (aegyptische Hohlkehle)
+    for x in range(AX0, AX1 + 1):
+        for z in (TZ0, TZ1):
+            if v.a[x, G + 9, z] > AIR:
+                v.set(x, G + 9, z, "blue_terracotta" if x % 3 else "orange_terracotta")
+        v.set(x, G + 11, TZ0 - 1, stair("smooth_sandstone", "south", "top"))
+        v.set(x, G + 11, TZ1 + 1, stair("smooth_sandstone", "north", "top"))
+    for z in range(TZ0, TZ1 + 1):
+        if v.a[AX1, G + 9, z] > AIR:
+            v.set(AX1, G + 9, z, "blue_terracotta" if z % 3 else "orange_terracotta")
+        v.set(AX1 + 1, G + 11, z, stair("smooth_sandstone", "west", "top"))
+    for (z0, z1, outer) in ((TZ0 - 1, C - 3, -1), (C + 3, TZ1 + 1, 1)):
+        h = PH - 2; ins = h // 5
+        for z in range(z0 + ins, z1 + 1 - (ins if outer > 0 else 0)):
+            if v.a[PX0 + ins, G + h, z] > AIR:
+                v.set(PX0 + ins, G + h, z, "blue_terracotta" if z % 3 else "orange_terracotta")
+    for x in range(HX0, HX1 + 1):
+        for z in (TZ0, TZ1):
+            if v.a[x, G + 5, z] > AIR:
+                v.set(x, G + 5, z, "blue_terracotta" if x % 3 else "orange_terracotta")
+    # teilweise eingestuerzt (Suedostecke), versandet
+    v.ruin(AX1 - 1, G + 11, TZ1 - 1, 4.5, seed=31, rubble=0.3, floor_y=G)
+    v.ruin(PX0, G + PH, TZ1 + 1, 3.5, seed=32, rubble=0.0)
+    TEMPLE_CHESTS = [(HX0, G, TZ0 + 1, "south"), (AX1 - 1, G, TZ0 + 3, "west")]
+
+    # ------------------------------------------------------------------ Prozessionsweg (Sueden) mit Saeulenpaaren
+    for z in range(C + PR + 4, C + 52):
+        for x in range(C - 2, C + 3):
+            if v.a[x, G - 1, z] > AIR:
+                v.set(x, G - 1, z, "smooth_sandstone" if abs(x - C) < 2 else "cut_sandstone")
+    for i, z in enumerate(range(C + PR + 7, C + 50, 5)):
+        for x in (C - 4, C + 4):
+            hh = [6, 3, 5, 2, 6, 4][(i * 2 + (x > C)) % 6]
+            v.box(x, G - 1, z, x, G + hh - 1, z, "cut_sandstone")
+            v.set(x, G - 1, z, "chiseled_sandstone")
+            if hh == 6:
+                v.set(x, G + 3, z, "orange_terracotta"); v.set(x, G + 5, z, "chiseled_sandstone")
+    v.box(C + 6, G, C + 36, C + 10, G, C + 36, "cut_sandstone")             # umgestuerzte Saeule
+    v.set(C + 6, G, C + 36, "chiseled_sandstone")
+
     # Statue: Waechter mit Sanduhr (zerbrochen) im Westen
     SX, SZ = C - 38, C + 2
     v.box(SX - 4, G - 1, SZ - 4, SX + 4, G + 1, SZ + 4, SAND)
@@ -191,9 +319,13 @@ def build():
 
     # ------------------------------------------------------------------ Duenen (verschuetten Teile der Anlage)
     dune = v.noise2(14, 8, 3)
+    from scipy.ndimage import binary_dilation
+    built = (v.a[:, G:, :] > AIR).any(axis=1)
+    protect = binary_dilation(built, iterations=3)
+    protect[C - 4:C + 5, C + PR:] = True                       # Prozessionsweg frei
     for x in range(W):
         for z in range(L):
-            if not area[x, z]:
+            if not area[x, z] or protect[x, z]:
                 continue
             dd = rr[x, z]
             hh = int(max(0, (dune[x, z] - 0.45) * 14) * np.clip((dd - PR - 6) / 10, 0, 1) * np.clip((55 - dd) / 8, 0, 1))

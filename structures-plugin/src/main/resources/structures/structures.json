@@ -630,15 +630,15 @@
   "weapon": "Chronos Zepter",
   "loot": [
    [
-    91,
+    93,
     8,
-    50,
+    48,
     "artifactsmp:chronos_zepter"
    ],
    [
-    109,
+    110,
     8,
-    62,
+    50,
     "artifactsmp:chronos_zepter"
    ],
    [

@@ -135,9 +135,25 @@ def build():
     for z in (cz - 3, cz + 3):
         v.set(HX1 - 5, F + 1, z, "soul_campfire[lit=true,signal_fire=false,waterlogged=false,facing=north]")
     # Dach (teilweise eingestuerzt)
-    top = gable_roof(v, HX0, HZ0, HX1, HZ1, F + 18, "deepslate_tile", axis="x", overhang=1)
-    v.ruin(70, F + 22, 104, 6, seed=3, rubble=0.25, floor_y=F)
-    v.ruin(88, F + 25, 116, 4, seed=4, rubble=0.25, floor_y=F)
+    # kein geschlossenes Dach mehr: nur noch der offene Dachstuhl (Sparren, Zugbalken, First) und Reste der
+    # Eindeckung an den Traufen
+    za, zb = HZ0 - 1, HZ1 + 1
+    n = (zb - za) // 2
+    rng_r = np.random.default_rng(5)
+    for x in range(HX0 - 1, HX1 + 2):
+        for i in range(n):
+            keep_tile = i <= 2 and rng_r.random() < (0.85 if x < HX0 + 14 else 0.35)
+            truss = (x - HX0) % 5 == 2 or x in (HX0, HX1)
+            for zz, f in ((za + i, "south"), (zb - i, "north")):
+                if truss:
+                    v.set(x, F + 18 + i, zz, stair("dark_oak", f))
+                elif keep_tile:
+                    v.set(x, F + 18 + i, zz, stair("deepslate_tile", f))
+        if (x - HX0) % 5 == 2:
+            v.box(x, F + 18, HZ0 + 1, x, F + 18, HZ1 - 1, "stripped_dark_oak_log[axis=z]")      # Zugbalken
+            v.box(x, F + 19, (HZ0 + HZ1) // 2, x, F + 17 + n, (HZ0 + HZ1) // 2, "dark_oak_fence")  # Haengesaeule
+    v.box(HX0, F + 18 + n - 1, (HZ0 + HZ1) // 2, HX1, F + 18 + n - 1, (HZ0 + HZ1) // 2, "stripped_dark_oak_log[axis=x]")
+    v.box(HX0 + 2, F + 18 + n - 1, (HZ0 + HZ1) // 2, HX0 + 10, F + 18 + n - 1, (HZ0 + HZ1) // 2, "air")   # First gebrochen
     # Eingang zur Halle
     v.box(78, F, HZ1 - 1, 80, F + 5, HZ1 + 1, "air")
 

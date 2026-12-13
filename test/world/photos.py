@@ -207,6 +207,12 @@ for i, sid in enumerate(ORDER, 1):
     if sid == "thunder_hammer":
         tp((gx - 14, gy + 6, gz - 2), (cx, gy + 8, cz - 8))
         shot(tag + "_d_tempel_nah", 25)
+    if sid == "chronos_zepter":
+        tp((gx + 12, gy + 5, gz + 9), (gx + 32, gy + 4, gz))
+        shot(tag + "_d_tempel_nah", 25)
+    if sid == "frost_scythe":
+        tp((cx - 36, gy + 32, cz + 43), (cx - 11, gy + 12, cz + 18))
+        shot(tag + "_d_halle", 25)
 
 client.kill(); xvfb.kill()
 stop_server()

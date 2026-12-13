@@ -218,9 +218,17 @@ def build():
     ex, ez = 16, 45
     v.box(ex, G, ez, ex, G + 6, ez, "quartz_pillar[axis=y]")
     v.set(ex, G + 7, ez, "chiseled_quartz_block")
-    v.box(ex - 2, G + 9, ez, ex + 2, G + 9, ez, "polished_blackstone")
-    v.box(ex - 1, G + 8, ez, ex + 1, G + 10, ez, "polished_blackstone")
-    v.set(ex, G + 11, ez, "polished_blackstone"); v.set(ex, G + 11, ez + 1, "yellow_concrete")
+    # Adler des Zeus mit ausgebreiteten, erhobenen Schwingen (Blick nach Sueden zum Altar)
+    v.box(ex, G + 8, ez, ex, G + 10, ez, "polished_blackstone")
+    v.set(ex, G + 8, ez - 1, stair("polished_blackstone", "south", "top"))         # Schwanz
+    v.set(ex, G + 11, ez, "polished_blackstone"); v.set(ex, G + 11, ez + 1, "yellow_terracotta")   # Kopf + Schnabel
+    v.set(ex, G + 12, ez, "white_concrete")
+    for s in (-1, 1):
+        for d in range(1, 5):
+            y = G + 9 + (d + 1) // 2
+            v.set(ex + s * d, y, ez, "blackstone" if d < 4 else "polished_blackstone_slab[type=bottom,waterlogged=false]")
+            if d <= 3:
+                v.set(ex + s * d, y - 1, ez, "polished_blackstone_slab[type=top,waterlogged=false]")
     # ------------------------------------------------------------------ Verfall: Jahrhunderte spaeter
     RUBBLE = ["smooth_quartz", "quartz_bricks", "calcite", "diorite", "chiseled_quartz_block", "brick_slab[type=bottom,waterlogged=false]", "bricks"]
     # grosse Dachluecken, eingestuerzter Giebel hinten, Loch in der Cella-Wand

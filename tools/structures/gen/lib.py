@@ -253,7 +253,10 @@ class Vol:
                 "sensor", "shrieker", "bell", "anvil", "chest", "barrel", "glass", "trapdoor", "door", "lichen", "vine", "water", "lava")
         mass_ids = np.array([i > AIR and not any(t in p for t in thin) for i, p in enumerate(self.pal)])
         mass = mass_ids[self.a]
+        keep = getattr(self, "keep_open", None)          # Zellen, die bewusst frei bleiben (Treppenschaechte usw.)
         empty = self.a <= AIR
+        if keep is not None:
+            empty &= ~keep
         total = 0
         for axis, run_axis in ((0, 2), (2, 0)):
             for w in range(1, max_w + 1):
@@ -296,6 +299,8 @@ class Vol:
                     self.a[tuple(cells)] = self.a[tuple(src)]
                 total += len(idx[0]) * w
                 mass = mass_ids[self.a]; empty = self.a <= AIR
+                if keep is not None:
+                    empty &= ~keep
         return total
 
     def remove_floating(self, ground, min_keep=300):
