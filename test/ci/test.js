@@ -221,7 +221,7 @@ async function main () {
       v.removeListener('health', onHealth)
       console.log(`[Mace-Test] ${label}: hit=${hit} victim=${!!victim} hand=${attacker.heldItem && attacker.heldItem.name} pos=${attacker.entity.position} healthVorher=${before} tiefster=${minHealth} jetzt=${v.health}`)
       const dealt = before - minHealth
-      const log = fs.readFileSync(process.env.SERVER_LOG, 'utf8').split('\n').filter(l => l.includes('[Mace-Debug]') && l.includes(attacker.username))
+      const log = fs.readFileSync(process.env.SERVER_LOG, 'utf8').split('\n').filter(l => l.includes('[Mace-Debug]') && l.includes(attacker.username) && l.includes(' Fall '))
       const last = log[log.length - 1] || ''
       const m = /Fall ([\d.]+)/.exec(last)
       const fall = m ? parseFloat(m[1]) : NaN
