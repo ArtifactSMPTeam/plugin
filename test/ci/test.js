@@ -409,7 +409,7 @@ async function main () {
     a.chatLog.length = 0
     await cmd(a, 'astructure plan', 8000)
     ok('Biom-Regel: Zeus-Tempel wird ohne Mesa nicht geplant', a.chatLog.some(m => /Heiligtum des Zeus: kein passendes Biom/.test(m)), a.chatLog.filter(m => /Zeus/.test(m)).join(' | '))
-    ok('Strukturen: alle Bloecke/Zustaende erkannt', lines.some(m => m === 'CHECK invalid_states=0'), lines.find(m => m.includes('invalid')) || '')
+    ok('Strukturen: alle Bloecke/Zustaende erkannt', lines.some(m => m.startsWith('CHECK invalid_states=0 ')), lines.find(m => m.includes('invalid')) || '')
     // Bot schaut selbst nach: Goldblock beim Kirschbluetenschrein + Gewitterkammer
     for (const id of ['blood_moon_katana', 'thunder_hammer', 'shadow_blade']) {
       const l = lines.find(m => m.startsWith('CHECK ' + id + ' ')) || ''
