@@ -317,14 +317,16 @@ async function main () {
     await cmd(a, 'tp TestBot 200 -30 230 180 20', 4000)
     let good = 0, bad = []
     const o = pastePos
+    let skipped = 0
     for (const [dx, dy, dz, b] of probes) {
+      if (o.y + dy < -64) { skipped++; continue }   // unter dem Weltboden des Testwelt
       const bl = a.blockAt(new (require('vec3'))(o.x + dx, o.y + dy, o.z + dz))
       const name = bl ? bl.name : '?'
       if (name === b || (b === 'air' && (name === 'air' || name === 'cave_air'))) good++
       else bad.push(`${dx},${dy},${dz}: ${name} statt ${b}`)
     }
     ok('Eisschloss: Schematic laesst sich laden und einfuegen', a.chatLog.some(m => /loaded|geladen|pasted|eingef/i.test(m)), a.chatLog.slice(-3).join(' | '))
-    ok('Eisschloss: Bloecke stimmen', good >= probes.length - 2, `${good}/${probes.length} stimmen` + (bad.length ? '; z.B. ' + bad.slice(0, 3).join('; ') : ''))
+    ok('Eisschloss: Bloecke stimmen', good >= probes.length - skipped - 2 && good > 150, `${good}/${probes.length - skipped} stimmen (Paste bei ${o})` + (bad.length ? '; z.B. ' + bad.slice(0, 3).join('; ') : ''))
   }
 
   await cmd(a, 'artifact altar remove all')
