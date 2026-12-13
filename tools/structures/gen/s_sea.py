@@ -109,7 +109,7 @@ def build():
                 if k == 1 and 44 < i < 52:     # eingestuerzter Abschnitt
                     continue
                 v.box(x, 0, z, x, S, z, BASE if abs(w) < 2 else "dark_prismarine")
-                v.set(x, S + 1, z, "smooth_quartz" if abs(w) < 2 else "prismarine_brick_wall[east=none,north=none,south=none,west=none,up=true,waterlogged=false]")
+                v.set(x, S + 1, z, "smooth_quartz" if abs(w) < 2 else "prismarine_wall[east=none,north=none,south=none,west=none,up=true,waterlogged=false]")
             if i % 6 == 0:   # Boegen unter dem Damm
                 x = C + dx * i; z = C + dz * i
                 for w in range(-1, 2):
@@ -131,8 +131,8 @@ def build():
     RA = 39
     v.fill(v.cyl(C, C, RA + 1.2, 0, S + 9, r_in=RA - 1.2), BASE)
     v.fill(v.cyl(C, C, RA + 1.6, S + 9, S + 10, r_in=RA - 1.6), "smooth_quartz")
-    v.fill(v.cyl(C, C, RA + 1.6, S + 11, S + 11, r_in=RA + 0.4), "prismarine_brick_wall[east=none,north=none,south=none,west=none,up=true,waterlogged=false]")
-    v.fill(v.cyl(C, C, RA - 0.4, S + 11, S + 11, r_in=RA - 1.6), "prismarine_brick_wall[east=none,north=none,south=none,west=none,up=true,waterlogged=false]")
+    v.fill(v.cyl(C, C, RA + 1.6, S + 11, S + 11, r_in=RA + 0.4), "prismarine_wall[east=none,north=none,south=none,west=none,up=true,waterlogged=false]")
+    v.fill(v.cyl(C, C, RA - 0.4, S + 11, S + 11, r_in=RA - 1.6), "prismarine_wall[east=none,north=none,south=none,west=none,up=true,waterlogged=false]")
     for k in range(36):     # Boegen
         a0 = 2 * math.pi * (k + 0.5) / 36
         for t in np.linspace(-0.055, 0.055, 9):
