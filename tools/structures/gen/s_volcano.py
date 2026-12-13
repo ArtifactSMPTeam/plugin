@@ -65,6 +65,8 @@ def build():
             xi, zi = int(x), int(z)
             if not (1 <= xi < W - 1 and 1 <= zi < L - 1) or not foot[xi, zi]:
                 break
+            if abs(xi - C) <= 6 and zi > C:          # nicht ueber Treppenbruecke/Tor
+                continue
             wdt = 1.6 - s / 120
             for dx in (-1, 0, 1):
                 for dz in (-1, 0, 1):
