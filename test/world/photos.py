@@ -231,7 +231,7 @@ for i, sid in enumerate(ORDER, 1):
         shot(tag + "_g_teich", 25)
     if sid == "dragons_crossbow":
         ca, sa = math.cos(1.3 * math.pi), math.sin(1.3 * math.pi)
-        tp((cx + ca * 100, gy - 70, cz + sa * 100), (cx + ca * 80, gy - 84, cz + sa * 80))
+        tp((cx + ca * 92, gy - 72, cz + sa * 92), (cx + ca * 70, gy - 84, cz + sa * 70))
         shot(tag + "_d_eingang_unten", 25)
         tp((gx + 0.5, gy + 22, gz + 36), (gx + 0.5, gy + 8, gz + 22))
         shot(tag + "_e_tor", 25)

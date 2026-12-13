@@ -143,7 +143,7 @@ def build():
     # Der Weg endet genau vor dem Tor (Sueden, Winkel pi/2) und beginnt unten am Fuss mit einem Eingangsplatz
     turns = 1.6
     steps = 1400
-    R0, REND = 80.0, float(gz - C + 3)
+    R0, REND = 68.0, float(gz - C + 3)
     aa0 = math.pi / 2 - 2 * math.pi * turns
     sx0, sz0 = int(round(C + math.cos(aa0) * R0)), int(round(C + math.sin(aa0) * R0))
     y0 = int(hgt[sx0, sz0]) + 1
@@ -151,14 +151,17 @@ def build():
     ex, ez = math.cos(aa0), math.sin(aa0)
     for u in np.arange(-3, 3.01, 0.5):
         for w in np.arange(-3.5, 3.51, 0.5):
-            px = C + ex * (R0 + 2 + u) - ez * w; pz = C + ez * (R0 + 2 + u) + ex * w
+            px = C + ex * (R0 + 1 + u) - ez * w; pz = C + ez * (R0 + 1 + u) + ex * w
             xi, zi = int(round(px)), int(round(pz))
             if 0 <= xi < W and 0 <= zi < L:
-                v.box(xi, max(0, y0 - 4), zi, xi, y0 - 2, zi, "blackstone")
+                if hgt[xi, zi] >= y0 - 4:
+                    v.box(xi, max(0, int(hgt[xi, zi])), zi, xi, y0 - 2, zi, "blackstone")
+                else:
+                    continue
                 v.set(xi, y0 - 1, zi, "polished_blackstone_bricks" if abs(w) > 2.6 or abs(u) > 2.6 else "blackstone")
                 v.box(xi, y0, zi, xi, y0 + 5, zi, "air")
     for sgn in (-1, 1):
-        px, pz = int(round(C + ex * (R0 + 2) - ez * 4 * sgn)), int(round(C + ez * (R0 + 2) + ex * 4 * sgn))
+        px, pz = int(round(C + ex * (R0 + 3) - ez * 4 * sgn)), int(round(C + ez * (R0 + 3) + ex * 4 * sgn))
         v.box(px, y0 - 1, pz, px, y0 + 6, pz, "polished_blackstone_bricks")
         v.set(px, y0 + 7, pz, "chiseled_polished_blackstone")
         v.set(px, y0 + 8, pz, "campfire[lit=true,signal_fire=false,waterlogged=false,facing=north]")
