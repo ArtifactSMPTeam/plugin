@@ -185,6 +185,9 @@ public final class ShadowBladeHandler extends BaseHandler implements org.bukkit.
     @org.bukkit.event.EventHandler(priority = org.bukkit.event.EventPriority.HIGH, ignoreCancelled = true)
     public void onMarkedDamaged(org.bukkit.event.entity.EntityDamageEvent e) {
         if (!(e.getEntity() instanceof Player v) || !isMarked(v.getUniqueId())) return;
+        // /kill und Void: riesiger Schaden - mal 1,1 wuerde ueberlaufen (unendlich) und der Spieler stirbt nicht
+        if (e.getCause() == org.bukkit.event.entity.EntityDamageEvent.DamageCause.KILL
+                || e.getCause() == org.bukkit.event.entity.EntityDamageEvent.DamageCause.VOID || e.getDamage() > 1.0e6) return;
         double bonus = num("schattenschritt", "marked_damage_taken", 0.10);
         if (bonus > 0) {
             double before = e.getDamage();
