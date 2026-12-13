@@ -184,7 +184,7 @@ def build():
         else:
             xa = PX0 + 1 if w <= 2 else PX0 + 9 // 5
             v.set(xa, G + 9, z, "blue_terracotta" if w % 2 else "yellow_terracotta")
-    v.set(PX0 + 1, G + 10, C, "orange_terracotta"); v.set(PX0 + 1, G + 8, C, "orange_terracotta")
+    v.box(PX0 + 1, G + 8, C - 1, PX0 + 1, G + 10, C + 1, "orange_terracotta")          # Sonnenscheibe
     # Saeulenhof (offen), Saeulengaenge an Nord- und Suedseite
     HX0, HX1 = PX1 + 1, PX1 + 6
     for zz in (TZ0, TZ1):
