@@ -428,9 +428,9 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
         });
     }
 
-    /** Strahl fuer Spieler in der Naehe (beam.hide_radius, Standard 16 Bloecke) ausblenden, fuer alle anderen zeigen. */
+    /** Strahl fuer Spieler in der Naehe (beam.hide_radius, Standard 24 Bloecke) ausblenden, fuer alle anderen zeigen. */
     private void updateBeams() {
-        double r = cfg.getDouble("beam.hide_radius", 16.0);
+        double r = cfg.getDouble("beam.hide_radius", 24.0);
         for (Altar a : altars.values()) {
             if (a.beam == null || !a.beam.isValid()) continue;
             Location g = a.hitbox == null ? a.beam.getLocation() : a.hitbox.getLocation();

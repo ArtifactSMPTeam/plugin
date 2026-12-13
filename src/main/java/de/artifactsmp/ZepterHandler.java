@@ -242,7 +242,7 @@ public final class ZepterHandler extends BaseHandler {
         if (!enabled("deja_vu") || !(e instanceof EntityDamageByEntityEvent)) return;
         if (Math.random() >= num("deja_vu", "chance", 0.05)) return;
         e.setCancelled(true);
-        // gut sichtbar machen: Titel, Uhr-Ring, Rueckspul-Partikel, Klang fuer beide Seiten
+        // gut sichtbar machen (ohne Titel-Popup): Uhr-Ring, Rueckspul-Partikel, Klang fuer beide Seiten
         org.bukkit.Location c = p.getLocation().add(0, 1, 0);
         Fx.particle("REVERSE_PORTAL", c, 80, 0.4, 0.8, 0.4, 0.08);
         Fx.particle("END_ROD", c, 25, 0.3, 0.6, 0.3, 0.06);
@@ -255,9 +255,6 @@ public final class ZepterHandler extends BaseHandler {
         Fx.sound(p.getLocation(), Sound.BLOCK_BEACON_DEACTIVATE, 0.9f, 1.8f);
         Fx.sound(p.getLocation(), Sound.ITEM_TRIDENT_RETURN, 1f, 0.6f);
         p.sendActionBar(Component.text(msg(p, "dejavu"), C));
-        p.showTitle(net.kyori.adventure.title.Title.title(Component.text("Déjà-vu", C).decorate(net.kyori.adventure.text.format.TextDecoration.BOLD),
-                Component.text(msg(p, "dejavu_sub"), net.kyori.adventure.text.format.NamedTextColor.GRAY),
-                net.kyori.adventure.title.Title.Times.times(java.time.Duration.ofMillis(100), java.time.Duration.ofMillis(900), java.time.Duration.ofMillis(300))));
         if (((EntityDamageByEntityEvent) e).getDamager() instanceof Player att) {
             att.sendActionBar(Component.text(msg(att, "dejavu_attacker", p.getName()), C));
             att.playSound(att.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 0.6f);

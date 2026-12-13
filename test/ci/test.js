@@ -120,9 +120,12 @@ async function main () {
   ok('Shadow-Altar: feste Hitbox (Shulker) da', count(a, pos, 6, 'shulker') === 1)
 
   // Leuchtstrahl: aus der Ferne sichtbar, innerhalb von 16 Bloecken ausgeblendet
-  await cmd(a, 'tp TestBot 48 -60 8', 3000)
+  await cmd(a, 'tp TestBot 56 -60 8', 3000)
   const far = count(a, pos, 6, 'item_display')
-  ok('Leuchtstrahl aus 40 Bloecken sichtbar', far === expectDisplays + 1, `${far} Anzeige-Entities (erwartet ${expectDisplays + 1})`)
+  ok('Leuchtstrahl aus 48 Bloecken sichtbar', far === expectDisplays + 1, `${far} Anzeige-Entities (erwartet ${expectDisplays + 1})`)
+  await cmd(a, 'tp TestBot 28 -60 8', 3000)
+  const mid = count(a, pos, 6, 'item_display')
+  ok('Leuchtstrahl in 20 Bloecken noch ausgeblendet (Grenze 24)', mid === expectDisplays, `${mid}`)
   await cmd(a, 'tp TestBot 8.5 -60 8.5', 3000)
   const nearCount = count(a, pos, 6, 'item_display')
   ok('Leuchtstrahl in der Naehe ausgeblendet', nearCount === expectDisplays, `${nearCount}`)
