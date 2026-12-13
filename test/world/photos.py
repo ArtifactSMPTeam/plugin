@@ -220,7 +220,24 @@ for i, sid in enumerate(ORDER, 1):
     if sid == "bergspalter":
         tp((cx + 40, gy + 28, gz + 8), (cx + 46, gy + 6, gz - 2))
         shot(tag + "_d_axt", 25)
+    if sid == "blood_moon_katana":
+        tp((gx + 7, gy + 5, gz - 7), (gx, gy + 2, gz - 18))
+        shot(tag + "_d_pagode_treppe", 25)
+        tp((gx + 0.5, gy + 3, gz - 23), (gx + 0.5, gy + 2, gz - 34))
+        shot(tag + "_e_pagode_innen", 25)
+        tp((gx + 21.5, gy + 2, gz + 22), (gx + 21.5, gy + 1, gz + 28))
+        shot(tag + "_f_teehaus_innen", 25)
+        tp((gx - 12, gy + 10, gz - 6), (gx - 24, gy - 2, gz + 4))
+        shot(tag + "_g_teich", 25)
+    if sid == "dragons_crossbow":
+        ca, sa = math.cos(1.3 * math.pi), math.sin(1.3 * math.pi)
+        tp((cx + ca * 100, gy - 70, cz + sa * 100), (cx + ca * 80, gy - 84, cz + sa * 80))
+        shot(tag + "_d_eingang_unten", 25)
+        tp((gx + 0.5, gy + 22, gz + 36), (gx + 0.5, gy + 8, gz + 22))
+        shot(tag + "_e_tor", 25)
     if sid == "poseidons_trident":
+        tp((gx + 28, gy + 12, gz + 10), (gx + 40, gy - 2, gz))
+        shot(tag + "_e_damm", 25)
         tp((gx + 24, gy + 38, gz + 24), (gx, gy + 18, gz))
         shot(tag + "_d_kuppel", 25)
     if sid == "frost_scythe":

@@ -86,43 +86,91 @@ CHESTS = []
 
 
 def pagoda(v, cx, cz, y, tiers=5, base=15):
+    """Fuenfstoeckige Pagode. Jedes Stockwerk ist ein einziger hoher Raum (keine Zwischenboeden/Kriechraeume),
+    symmetrische Fenster zwischen den roten Pfeilern, Mittelpfeiler mit Leiter durch alle Stockwerke,
+    eingerichtete Raeume mit Laternen."""
     s = base
     ybase = y
+    tiers_info = []
     for t in range(tiers):
         hh = 6 if t == 0 else 5
-        x0, z0, x1, z1 = cx - s // 2, cz - s // 2, cx + s // 2, cz + s // 2
+        rows = 3 if t == 0 else 2
+        half = s // 2
+        x0, z0, x1, z1 = cx - half, cz - half, cx + half, cz + half
+        top = y + hh + rows - 1 + (1 if t == tiers - 1 else 0)   # Decke = Boden des naechsten Stockwerks / Dachschicht
         v.box(x0, y, z0, x1, y + hh - 1, z1, PLASTER)
-        v.box(x0 + 1, y, z0 + 1, x1 - 1, y + hh - 1, z1 - 1, "air")
-        v.box(x0, y - 1, z0, x1, y - 1, z1, "spruce_planks")
+        v.box(x0 + 1, y, z0 + 1, x1 - 1, top - 1, z1 - 1, "air")
+        # Boden: Tatami-Muster
+        for x in range(x0, x1 + 1):
+            for z in range(z0, z1 + 1):
+                edge = x in (x0, x1) or z in (z0, z1)
+                v.set(x, y - 1, z, "dark_oak_planks" if edge else ("bamboo_mosaic" if ((x - cx) // 2 + (z - cz) // 2) % 2 == 0 else "bamboo_planks"))
         for (px, pz) in ((x0, z0), (x1, z0), (x0, z1), (x1, z1), (cx, z0), (cx, z1), (x0, cz), (x1, cz)):
             v.box(px, y, pz, px, y + hh - 1, pz, RED)
         v.box(x0, y + hh - 1, z0, x1, y + hh - 1, z1, "dark_oak_planks")
-        v.box(x0 + 1, y + hh - 1, z0 + 1, x1 - 1, y + hh - 1, z1 - 1, "spruce_planks")
-        # Fenster (Holzgitter) + Tuer im Sueden
-        for (wx, wz) in ((cx - 3, z0), (cx + 3, z0), (cx - 3, z1), (cx + 3, z1)):
-            if x0 < wx < x1:
-                v.box(wx, y + 2, wz, wx, y + 3, wz, "white_stained_glass")
-        for (wx, wz) in ((x0, cz - 3), (x0, cz + 3), (x1, cz - 3), (x1, cz + 3)):
-            if z0 < wz < z1:
-                v.box(wx, y + 2, wz, wx, y + 3, wz, "white_stained_glass")
+        v.box(x0 + 1, y + hh - 1, z0 + 1, x1 - 1, y + hh - 1, z1 - 1, "air")
+        # symmetrische Fenster: mittig zwischen Mittelpfeiler und Eckpfeiler
+        if half % 2 == 0:
+            offs = [half // 2] if half < 6 else [half // 2 - 1, half // 2, half // 2 + 1]
+        else:
+            offs = [half // 2, half // 2 + 1]
+        wy0, wy1 = y + 2, y + (4 if t == 0 else 3)
+        for sgn in (-1, 1):
+            for o in offs:
+                for (wx, wz) in ((cx + sgn * o, z0), (cx + sgn * o, z1), (x0, cz + sgn * o), (x1, cz + sgn * o)):
+                    if not (t == 0 and wz == z1 and abs(wx - cx) <= 1):
+                        v.box(wx, wy0, wz, wx, wy1, wz, "white_stained_glass")
         if t == 0:
             v.box(cx - 1, y, z1, cx + 1, y + 3, z1, "air")
-        # Umgang (Balkon) ab dem 2. Stock
-        if t > 0:
+            v.box(cx - 1, y + 4, z1, cx + 1, y + 4, z1, "dark_oak_planks")
+        if t > 0:      # Umgang (Balkon)
             v.box(x0 - 1, y - 1, z0 - 1, x1 + 1, y - 1, z1 + 1, "dark_oak_planks")
-        square_roof(v, x0, z0, x1, z1, y + hh, rows=3 if t == 0 else 2)
-        v.set(cx + 2, y + hh - 2, cz - 2, "lantern[hanging=true,waterlogged=false]")
-        if t == 0:
-            CHESTS.append((x0 + 1, y, z0 + 1, "south"))
-        if t == tiers - 1:
-            CHESTS.append((cx + 1, y, cz - 1, "west"))
-        y += hh + (3 if t == 0 else 2)
+        square_roof(v, x0, z0, x1, z1, y + hh, rows=rows)
+        # vier symmetrische Haengelaternen pro Stockwerk
+        d = max(2, half - 2)
+        for (lx, lz) in ((cx - d, cz - d), (cx + d, cz - d), (cx - d, cz + d), (cx + d, cz + d)):
+            v.set(lx, top - 1, lz, "lantern[hanging=true,waterlogged=false]")
+        tiers_info.append((t, x0, z0, x1, z1, y, top))
+        y += hh + rows
         s -= 2
+    y_roof = y - 1 + 1        # oberste volle Dachschicht liegt bei y (letztes square_roof: y + rows)
     # Mittelpfeiler (Shinbashira) durch alle Stockwerke, Leiter an seiner Suedseite -> jedes Stockwerk erreichbar
-    v.box(cx, ybase - 1, cz, cx, y - 2, cz, "stripped_dark_oak_log[axis=y]")
-    v.box(cx, ybase, cz + 1, cx, y - 3, cz + 1, "ladder[facing=south,waterlogged=false]")
-    # Sorin (Spitze)
-    v.box(cx, y, cz, cx, y + 6, cz, "polished_blackstone_wall[east=none,north=none,south=none,west=none,up=true,waterlogged=false]")
+    last_top = tiers_info[-1][6]
+    v.box(cx, ybase - 1, cz, cx, last_top - 1, cz, "stripped_dark_oak_log[axis=y]")
+    v.box(cx, ybase, cz + 1, cx, tiers_info[-1][5] + 1, cz + 1, "ladder[facing=south,waterlogged=false]")
+    # Einrichtung je Stockwerk (spiegelsymmetrisch zur Nord-Sued-Achse)
+    for (t, x0, z0, x1, z1, yb, top) in tiers_info:
+        if t == 0:      # Schreinhalle: Altar an der Nordwand, Laeufer von der Tuer, Kerzen
+            v.box(cx - 2, yb, z0 + 1, cx + 2, yb, z0 + 1, "polished_blackstone_bricks")
+            v.box(cx - 1, yb + 1, z0 + 1, cx + 1, yb + 1, z0 + 1, "red_wool")
+            for dx in (-2, 2):
+                v.set(cx + dx, yb + 1, z0 + 1, "candle[candles=3,lit=true,waterlogged=false]")
+            for z in range(cz + 2, z1):
+                v.set(cx, yb, z, "red_carpet")
+            for dx in (-1, 1):
+                v.set(cx + dx, yb, z0 + 2, "decorated_pot[cracked=false,facing=south,waterlogged=false]")
+            CHESTS.append((x0 + 1, yb, z0 + 1, "south"))
+            v.set(x1 - 1, yb, z0 + 1, "barrel[facing=up,open=false]")
+        elif t == 1:    # Bibliothek
+            for x in (x0 + 1, x1 - 1):
+                for z in list(range(z0 + 1, z0 + 3)) + list(range(z1 - 2, z1)):
+                    v.box(x, yb, z, x, yb + 2, z, "bookshelf")
+            v.set(cx - 2, yb, z0 + 1, "lectern[facing=south,has_book=false,powered=false]")
+            v.set(cx + 2, yb, z0 + 1, "lectern[facing=south,has_book=false,powered=false]")
+        elif t == 2:    # Teezimmer: niedriger Tisch, Sitzkissen
+            for dx in (-3, 3):
+                v.set(cx + dx, yb, cz, "spruce_slab[type=bottom,waterlogged=false]")
+                v.set(cx + dx, yb, cz - 1, "red_carpet"); v.set(cx + dx, yb, cz + 1, "red_carpet")
+                v.set(cx + dx, yb + 1, cz, "flower_pot")
+        elif t == 3:    # Ruheraum
+            for dx in (-2, 2):
+                v.set(cx + dx, yb, z0 + 1, "potted_cherry_sapling")
+                v.set(cx + dx, yb, z1 - 1, "candle[candles=2,lit=true,waterlogged=false]")
+        else:           # Schatzkammer ganz oben
+            CHESTS.append((cx + 1, yb, cz - 1, "west"))
+            v.set(cx - 1, yb, cz - 1, "chest[facing=east,type=single,waterlogged=false]") if False else None
+    # Sorin (Spitze) auf der geschlossenen obersten Dachschicht
+    v.box(cx, y + 1, cz, cx, y + 6, cz, "polished_blackstone_wall[east=none,north=none,south=none,west=none,up=true,waterlogged=false]")
     for k in (2, 4):
         v.set(cx, y + k, cz, "polished_blackstone_bricks")
     v.set(cx, y + 7, cz, "lightning_rod")
@@ -148,9 +196,9 @@ def build():
     # Mauer (weisser Putz, Ziegeldach) als Rechteck 84x84 mit Toren N/S/O/W
     X0, X1, Z0, Z1 = C - 40, C + 40, C - 40, C + 40
     for (a0, b0, a1, b1) in ((X0, Z0, X1, Z0), (X0, Z1, X1, Z1), (X0, Z0, X0, Z1), (X1, Z0, X1, Z1)):
-        v.box(a0, G - 1, b0, a1, G + 3, b1, PLASTER)
-        v.box(a0, G - 1, b0, a1, G - 1, b1, "stone_bricks")
-        v.box(a0, G, b0, a1, G, b1, "cobblestone")
+        v.box(a0, G - 1, b0, a1, G + 3, b1, [(PLASTER, 6), ("calcite", 1)])
+        v.box(a0, G - 1, b0, a1, G - 1, b1, [("stone_bricks", 4), ("mossy_stone_bricks", 2), ("cracked_stone_bricks", 1)])
+        v.box(a0, G, b0, a1, G, b1, [("cobblestone", 3), ("mossy_cobblestone", 2), ("stone", 1)])
         v.box(a0, G + 4, b0, a1, G + 4, b1, ROOF + "s")
         if b0 == b1:
             v.box(a0, G + 4, b0 - 1, a1, G + 4, b0 - 1, stair(ROOF, "south"))
@@ -173,14 +221,26 @@ def build():
         v.box(px, G, pz, px, G + 6, pz, RED)
     square_roof(v, C - 5, Z1 - 2, C + 5, Z1 + 2, G + 7, rows=2)
 
-    # Torii-Weg vom Suedtor nach Norden
-    for z in range(Z1 + 12, Z0 + 30, -1):
-        for x in range(C - 2, C + 3):
-            v.set(x, G - 1, z, ["stone_bricks", "mossy_stone_bricks", "cobblestone", "andesite"][int(rng.integers(4))] if abs(x - C) < 2 else "gravel")
-    for k, z in enumerate((Z1 + 9, Z1 - 8, Z1 - 15, Z1 - 22)):
+    PZ = Z0 + 14
+    PATH = [("stone_bricks", 4), ("mossy_stone_bricks", 3), ("cracked_stone_bricks", 2), ("cobblestone", 2), ("andesite", 1), ("tuff_bricks", 1)]
+    pw = np.array([w for _, w in PATH], float); pw /= pw.sum()
+
+    def path(x0, z0, x1, z1, edge=True):
+        for x in range(min(x0, x1), max(x0, x1) + 1):
+            for z in range(min(z0, z1), max(z0, z1) + 1):
+                if 0 <= x < W and 0 <= z < L:
+                    v.set(x, G - 1, z, PATH[int(rng.choice(len(PATH), p=pw))][0])
+        if edge:      # Kiesrand
+            for x in range(min(x0, x1) - 1, max(x0, x1) + 2):
+                for z in range(min(z0, z1) - 1, max(z0, z1) + 2):
+                    if 0 <= x < W and 0 <= z < L and "grass" in v.pal[v.a[x, G - 1, z]]:
+                        v.set(x, G - 1, z, "gravel" if (x + z) % 3 else "coarse_dirt")
+    # Torii-Weg vom Suedtor bis zur Treppe der Pagode (durchgehend)
+    path(C - 2, Z1 + 12, C + 2, PZ + 12)
+    for k, z in enumerate((Z1 + 9, Z1 - 8, Z1 - 16, Z1 - 24)):
         torii(v, C, z, G, w=9 if k else 11, h=9 if k else 11)
-    for z in range(Z1 - 4, Z1 - 30, -6):
-        stone_lantern(v, C - 5, z, G); stone_lantern(v, C + 5, z, G)
+    for z in (Z1 - 4, Z1 - 12, Z1 - 20, Z1 - 28):      # Laternen zwischen den Torii, genau gespiegelt
+        stone_lantern(v, C - 4, z, G); stone_lantern(v, C + 4, z, G)
 
     # Innenhof mit Altarpodest + Goldblock
     AZ = C + 2
@@ -191,32 +251,65 @@ def build():
     v.box(C - 1, G + 1, AZ - 1, C + 1, G + 1, AZ + 1, "polished_blackstone")
     v.set(C, G + 1, AZ, "gold_block")
     for (dx, dz) in ((-6, -4), (6, -4), (-6, 4), (6, 4)):
-        stone_lantern(v, C + dx, AZ + dz, G + 1)
+        stone_lantern(v, C + dx, AZ + dz, G)
     # Glocken-/Weihrauchbecken
-    v.set(C, G + 1, AZ + 7, "campfire[lit=true,signal_fire=false,waterlogged=false,facing=north]")
-    v.box(C - 1, G, AZ + 7, C - 1, G, AZ + 7, "stone_bricks")
+    for dx in (-4, 4):
+        v.set(C + dx, G, AZ + 7, "stone_bricks")
+        v.set(C + dx, G + 1, AZ + 7, "campfire[lit=true,signal_fire=false,waterlogged=false,facing=north]")
 
     # Pagode im Norden
-    PZ = Z0 + 14
-    v.box(C - 10, G - 1, PZ - 10, C + 10, G, PZ + 10, "stone_bricks")
-    v.box(C - 11, G - 1, PZ - 11, C + 11, G - 1, PZ + 11, "stone_bricks")
-    for i in range(3):
-        v.box(C - 2, G - 1 + i, PZ + 12 - i, C + 2, G - 1 + i, PZ + 12 - i, stair("stone_brick", "north"))
+    v.box(C - 11, G - 1, PZ - 11, C + 11, G - 1, PZ + 11, [("stone_bricks", 4), ("mossy_stone_bricks", 1), ("cracked_stone_bricks", 1)])
+    v.box(C - 10, G, PZ - 10, C + 10, G, PZ + 10, [("stone_bricks", 5), ("mossy_stone_bricks", 1), ("chiseled_stone_bricks", 1)])
+    v.box(C - 10, G, PZ + 10, C + 10, G, PZ + 10, stair("stone_brick", "north"))          # umlaufende Kante als Stufe vorne
+    v.box(C - 2, G, PZ + 11, C + 2, G, PZ + 11, stair("stone_brick", "north"))            # eine Stufe hoch, 5 breit
+    for dx in (-9, 9):
+        stone_lantern(v, C + dx, PZ + 9, G + 1)
     pagoda(v, C, PZ, G + 1, tiers=5, base=15)
 
-    # Koi-Teich im Westen mit roter Bogenbruecke
+    # Koi-Teich im Westen mit roter Bogenbruecke: tiefer in der Mitte, Seegras, Seerosen, Tropfblatt, Steine, Schilf
     TX, TZ = C - 22, C + 4
-    pond = (np.sqrt(((xs - TX) / 13.0) ** 2 + ((zs - TZ) / 9.0) ** 2) + (n - 0.5) * 0.3) < 1
+    q = np.sqrt(((xs - TX) / 13.0) ** 2 + ((zs - TZ) / 9.0) ** 2) + (n - 0.5) * 0.3
+    pond = q < 1
     edge = (np.sqrt(((xs - TX) / 14.5) ** 2 + ((zs - TZ) / 10.5) ** 2) + (n - 0.5) * 0.3) < 1
     for x, z in zip(*np.nonzero(edge & ~pond)):
-        v.a[x, G - 1, z] = v.b(["mossy_cobblestone", "stone", "andesite", "moss_block"][int(rng.integers(4))])
+        v.a[x, G - 1, z] = v.b(["mossy_cobblestone", "stone", "andesite", "moss_block", "mossy_cobblestone"][int(rng.integers(5))])
     for x, z in zip(*np.nonzero(pond)):
-        v.a[x, G - 4:G - 1, z] = v.b("water")
-        v.a[x, G - 5, z] = v.b("clay") if rng.random() < 0.5 else v.b("mud")
-        v.a[x, G - 1, z] = v.b("water")
-        if rng.random() < 0.06:
+        depth = 1 + int(round((1 - q[x, z]) * 4))          # 1 am Rand .. 5 in der Mitte
+        v.a[x, G - 1 - depth:G, z] = v.b("water")
+        v.a[x, G - 2 - depth, z] = v.b(["clay", "mud", "gravel", "sand"][int(rng.integers(4))])
+        bot = G - 1 - depth
+        r = rng.random()
+        if depth >= 3 and r < 0.35:
+            v.a[x, bot, z] = v.b("seagrass")
+        elif depth >= 4 and r < 0.45:
+            v.a[x, bot, z] = v.b("tall_seagrass[half=lower]"); v.a[x, bot + 1, z] = v.b("tall_seagrass[half=upper]")
+        elif depth >= 2 and r < 0.5:
+            v.a[x, bot, z] = v.b("sea_pickle[pickles=%d,waterlogged=true]" % int(rng.integers(1, 5)))
+        if rng.random() < 0.12 and depth <= 3:
             v.a[x, G, z] = v.b("lily_pad")
-    for x in range(TX - 3, TX + 4):    # Bruecke (Nord-Sued)
+    # Felsen und Tropfblaetter im Wasser, Schilf (Zuckerrohr) am Ufer
+    for (dx, dz) in ((-8, -3), (7, 4), (-3, 6), (9, -4)):
+        x, z = TX + dx, TZ + dz
+        if pond[x, z]:
+            v.box(x, G - 3, z, x, G, z, ["mossy_cobblestone", "stone"][int(rng.integers(2))])
+            v.set(x + 1, G - 2, z, "mossy_cobblestone"); v.set(x + 1, G - 1, z, "moss_block")
+            v.set(x + 1, G, z, "moss_carpet")
+    for k in range(9):
+        a_ = rng.random() * 2 * math.pi
+        x, z = int(TX + math.cos(a_) * 7), int(TZ + math.sin(a_) * 4.5)
+        if pond[x, z] and v.a[x, G, z] <= AIR:
+            v.box(x, G - 2, z, x, G - 1, z, "big_dripleaf_stem[facing=north,waterlogged=true]")
+            v.set(x, G, z, "big_dripleaf[facing=north,tilt=none,waterlogged=false]")
+            v.set(x, G - 3, z, "clay")
+    for x, z in zip(*np.nonzero(edge & ~pond)):
+        nb = any(pond[x + dx, z + dz] for (dx, dz) in ((1, 0), (-1, 0), (0, 1), (0, -1)) if 0 <= x + dx < W and 0 <= z + dz < L)
+        if nb and rng.random() < 0.18:
+            v.set(x, G - 1, z, "grass_block[snowy=false]")
+            for i in range(int(rng.integers(2, 4))):
+                v.set(x, G + i, z, "sugar_cane[age=0]")
+        elif rng.random() < 0.1:
+            v.set(x, G, z, ["fern", "azalea", "short_grass"][int(rng.integers(3))])
+    for (dx, dz) in ((0, -11), (0, 11)):            # Steinlaternen an den Brueckenkoepfen
         pass
     for i, z in enumerate(range(TZ - 11, TZ + 12)):
         arc = int(round(3 * math.sin(math.pi * i / 22)))
@@ -234,19 +327,49 @@ def build():
     square_roof(v, BX - 3, BZ - 3, BX + 3, BZ + 3, G + 6, rows=2)
     v.box(BX, G + 4, BZ, BX, G + 5, BZ, "spruce_fence[waterlogged=false]")
     v.set(BX, G + 3, BZ, "bell[attachment=ceiling,facing=north,powered=false]")
-    # Wohnhaus/Teehaus im Suedosten
+    # Wohnhaus/Teehaus im Suedosten: symmetrisches Fachwerk, Tuer mittig, eingerichtet
     HX0, HZ0 = C + 14, C + 20
-    v.box(HX0, G, HZ0, HX0 + 14, G + 4, HZ0 + 10, PLASTER)
-    v.box(HX0 + 1, G, HZ0 + 1, HX0 + 13, G + 4, HZ0 + 9, "air")
-    v.box(HX0 + 1, G - 1, HZ0 + 1, HX0 + 13, G - 1, HZ0 + 9, "bamboo_planks")
-    for x in range(HX0, HX0 + 15, 3):
-        v.box(x, G, HZ0, x, G + 4, HZ0, "dark_oak_log[axis=y]"); v.box(x, G, HZ0 + 10, x, G + 4, HZ0 + 10, "dark_oak_log[axis=y]")
-    v.box(HX0 + 6, G, HZ0, HX0 + 8, G + 2, HZ0, "air")
-    square_roof(v, HX0, HZ0, HX0 + 14, HZ0 + 10, G + 5, rows=2)
-    v.box(HX0 + 4, G, HZ0 + 4, HX0 + 10, G, HZ0 + 6, "red_carpet")
-    v.box(HX0 + 6, G, HZ0 + 5, HX0 + 8, G, HZ0 + 5, "spruce_slab[type=bottom,waterlogged=false]")
-    v.set(HX0 + 7, G + 1, HZ0 + 5, "flower_pot")
-    v.set(HX0 + 7, G + 3, HZ0 + 5, "lantern[hanging=true,waterlogged=false]")
+    HW, HD = 15, 11                     # x: 0..14 (Mitte 7), z: 0..10 (Mitte 5)
+    HX1, HZ1 = HX0 + HW - 1, HZ0 + HD - 1
+    hm = HX0 + 7
+    v.box(HX0 - 1, G - 1, HZ0 - 1, HX1 + 1, G - 1, HZ1 + 1, [("stone_bricks", 3), ("mossy_stone_bricks", 1)])   # Sockel
+    v.box(HX0, G, HZ0, HX1, G + 4, HZ1, PLASTER)
+    v.box(HX0 + 1, G, HZ0 + 1, HX1 - 1, G + 4, HZ1 - 1, "air")
+    for x in range(HX0 + 1, HX1):
+        for z in range(HZ0 + 1, HZ1):
+            v.set(x, G - 1, z, "bamboo_mosaic" if ((x - hm) // 2 + (z - HZ0) // 2) % 2 == 0 else "bamboo_planks")
+    for dx in (0, 3, 5, 9, 11, 14):          # Pfosten symmetrisch zur Mitte (7)
+        for zz in (HZ0, HZ1):
+            v.box(HX0 + dx, G, zz, HX0 + dx, G + 4, zz, "dark_oak_log[axis=y]")
+    for dz in (0, 5, 10):
+        for xx in (HX0, HX1):
+            v.box(xx, G, HZ0 + dz, xx, G + 4, HZ0 + dz, "dark_oak_log[axis=y]")
+    v.box(HX0, G + 4, HZ0, HX1, G + 4, HZ0, "dark_oak_log[axis=x]"); v.box(HX0, G + 4, HZ1, HX1, G + 4, HZ1, "dark_oak_log[axis=x]")
+    v.box(HX0, G + 4, HZ0, HX0, G + 4, HZ1, "dark_oak_log[axis=z]"); v.box(HX1, G + 4, HZ0, HX1, G + 4, HZ1, "dark_oak_log[axis=z]")
+    v.box(hm - 1, G, HZ0, hm + 1, G + 2, HZ0, "air")                     # Tuer (Nord, mittig)
+    v.box(hm - 1, G, HZ0 - 1, hm + 1, G - 1, HZ0 - 1, stair("stone_brick", "south")) if False else None
+    for dx in (1, 2, 12, 13):                                           # Fenster, gespiegelt
+        for zz in (HZ0, HZ1):
+            v.box(HX0 + dx, G + 2, zz, HX0 + dx, G + 3, zz, "white_stained_glass")
+    for dz in (2, 3, 7, 8):
+        for xx in (HX0, HX1):
+            v.box(xx, G + 2, HZ0 + dz, xx, G + 3, HZ0 + dz, "white_stained_glass")
+    square_roof(v, HX0, HZ0, HX1, HZ1, G + 5, rows=2)
+    # Einrichtung: Mitteltisch mit Sitzkissen, Schlafmatten, Schraenke - spiegelsymmetrisch
+    v.box(hm - 1, G, HZ0 + 4, hm + 1, G, HZ0 + 6, "red_carpet")
+    v.set(hm, G, HZ0 + 5, "spruce_slab[type=bottom,waterlogged=false]")
+    v.set(hm, G + 1, HZ0 + 5, "flower_pot") if False else None
+    for dx in (-5, 5):
+        v.box(hm + dx - 1, G, HZ1 - 3, hm + dx + 1, G, HZ1 - 1, "white_carpet")          # Futon
+        v.set(hm + dx, G, HZ0 + 1, "barrel[facing=up,open=false]")
+    for (lx, lz) in ((hm - 4, HZ0 + 3), (hm + 4, HZ0 + 3), (hm - 4, HZ1 - 3), (hm + 4, HZ1 - 3)):
+        v.set(lx, G + 4, lz, "lantern[hanging=true,waterlogged=false]")
+    CHESTS.append((hm - 6, G, HZ0 + 1, "south"))
+    v.set(hm + 6, G, HZ0 + 1, "decorated_pot[cracked=false,facing=south,waterlogged=false]")
+    # Wege: Hof -> Bruecke (Westen), Hof -> Glockenpavillon (Osten), Glockenweg -> Teehaus
+    path(C - 21, C - 9, C - 3, C - 7)
+    path(C + 9, C + 5, C + 19, C + 7)
+    path(hm - 1, C + 8, hm + 1, HZ0 - 1)
     # Kirschbaeume (innen wenige, aussen ein ganzer Hain)
     hgt_ok = lambda x, z: v.a[x, G, z] <= AIR and v.a[x, G - 1, z] > AIR and "grass" in v.pal[v.a[x, G - 1, z]]
     trees = 0
@@ -275,7 +398,6 @@ def build():
                 v.set(x, G + i, z, "bamboo[age=1,leaves=%s,stage=0]" % ("large" if i > hh - 3 else "none"))
     # Trittsteine/Blueten im Hof
     v.scatter(np.broadcast_to(area[:, None, :], v.a.shape) & (v.Y == G), "pink_petals[facing=north,flower_amount=2]", 0.05, seed=3)
-    CHESTS.append((HX0 + 2, G, HZ0 + 2, "south"))
     v.allow.add("chest")
     loot = []
     for (x, y, z, f) in CHESTS:

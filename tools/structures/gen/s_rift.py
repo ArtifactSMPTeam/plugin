@@ -107,7 +107,7 @@ def build():
         wz = z
         fz0 = wz - side
         # Felsen hinter der Fassade schliessen: keine Luftluecken zwischen Fassade und Schluchtwand
-        for xx in range(x - 8, x + 9):
+        for xx in range(x - 7, x + 8):
             for yy in range(FL - 1, FL + 24):
                 zz = fz0 + side
                 n = 0
@@ -129,17 +129,19 @@ def build():
             v.box(x - 4, FL, z0 + 1, x + 4, FL + 7, z1, "air")
         v.box(x - 4, FL - 1, z0, x + 4, FL - 1, z1, "polished_deepslate")
         v.box(x - 1, FL - 1, z0, x + 1, FL - 1, z1, "deepslate_tiles")
-        for zz in range(z0 + 3, z1 - 1, 5):
+        # Pfeilerpaare im Abstand 4, 9, 14 vom Eingang; Tisch hinten bei 19; Truhen an den Seitenwaenden bei 17
+        hz = lambda dd: wz + side * dd
+        for dd in (4, 9, 14):
+            zz = hz(dd)
             for xx in (x - 3, x + 3):
                 v.box(xx, FL, zz, xx, FL + 7, zz, "polished_deepslate")
-                v.set(xx + (1 if xx < x else -1), FL + 6, zz, "lantern[hanging=true,waterlogged=false]") if False else None
             v.set(x, FL + 7, zz, "lantern[hanging=true,waterlogged=false]")
-        # Tische + Faesser im Inneren
-        far = z1 - 3 if side > 0 else z0 + 3
+        far = hz(19)
         v.box(x - 2, FL, far, x + 2, FL, far, "spruce_slab[type=top,waterlogged=false]")
-        v.set(x - 3, FL, far, "chest[facing=%s,type=single,waterlogged=false]" % ("north" if side > 0 else "south"))
-        v.set(x + 3, FL, far, "barrel[facing=up,open=false]")
-        v.set(x + 3, FL, far - side * 6, "chest[facing=west,type=single,waterlogged=false]")
+        v.set(x - 4, FL, hz(17), "chest[facing=east,type=single,waterlogged=false]")
+        v.set(x + 4, FL, hz(17), "chest[facing=west,type=single,waterlogged=false]")
+        v.set(x - 4, FL, far, "barrel[facing=up,open=false]")
+        v.set(x + 4, FL, far, "barrel[facing=up,open=false]")
         v.set(x, FL + 1, far, "candle[candles=3,lit=true,waterlogged=false]")
         # Fassade: Pfeiler, Tor, Giebel
         fz = wz - side * 1

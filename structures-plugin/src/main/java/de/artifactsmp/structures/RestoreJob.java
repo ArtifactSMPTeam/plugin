@@ -91,8 +91,20 @@ final class RestoreJob {
             for (; column < 256; column++) {
                 if (System.nanoTime() > deadline) return false;
                 int x = column & 15, z = column >> 4;
+                // Luft direkt unter Wasser gibt es in natuerlicher Welt nicht (Wasser wuerde hineinfliessen) - falls die
+                // Hilfswelt dort Luft liefert (z.B. andere Hoehlen-/Aquifer-Daten), wird sie mit Wasser gefuellt
+                boolean[] waterAbove = new boolean[maxY - minY + 1];
+                boolean wa = false;
+                for (int y = maxY - 1; y >= minY; y--) {
+                    BlockData b = snapSrc.getBlockData(x, y, z);
+                    org.bukkit.Material mt = b.getMaterial();
+                    if (mt == org.bukkit.Material.WATER) wa = true;
+                    else if (!mt.isAir()) wa = false;
+                    waterAbove[y - minY] = wa && mt.isAir();
+                }
                 for (int y = minY; y < maxY; y++) {
                     BlockData want = snapSrc.getBlockData(x, y, z);
+                    if (waterAbove[y - minY] && y < world.getSeaLevel()) want = org.bukkit.Material.WATER.createBlockData();
                     if (!want.equals(snapDst.getBlockData(x, y, z))) {
                         world.getBlockAt((c[0] << 4) + x, y, (c[1] << 4) + z).setBlockData(want, false);
                         changed++;

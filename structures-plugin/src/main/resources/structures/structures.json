@@ -129,6 +129,7 @@
  "shadow_blade": {
   "id": "shadow_blade",
   "name": "Verschlungene Stadt",
+  "no_light": true,
   "anchor": "absolute",
   "y": -58,
   "blend": 0,
@@ -552,9 +553,9 @@
     "artifactsmp:blood_moon_katana"
    ],
    [
-    74,
+    73,
     6,
-    80,
+    79,
     "artifactsmp:blood_moon_katana"
    ]
   ],
@@ -1204,27 +1205,45 @@
   "weapon": "Bergspalter",
   "loot": [
    [
-    41,
+    40,
     11,
-    53,
+    55,
     "artifactsmp:bergspalter"
    ],
    [
-    109,
+    40,
     11,
-    49,
+    104,
     "artifactsmp:bergspalter"
    ],
    [
-    47,
+    71,
     11,
-    59,
+    73,
     "artifactsmp:bergspalter"
    ],
    [
-    47,
+    108,
+    11,
+    51,
+    "artifactsmp:bergspalter"
+   ],
+   [
+    108,
     11,
     100,
+    "artifactsmp:bergspalter"
+   ],
+   [
+    48,
+    11,
+    55,
+    "artifactsmp:bergspalter"
+   ],
+   [
+    48,
+    11,
+    104,
     "artifactsmp:bergspalter"
    ],
    [
@@ -1234,33 +1253,15 @@
     "artifactsmp:bergspalter"
    ],
    [
-    115,
+    116,
     11,
-    55,
+    51,
     "artifactsmp:bergspalter"
    ],
    [
-    115,
+    116,
     11,
-    96,
-    "artifactsmp:bergspalter"
-   ],
-   [
-    41,
-    11,
-    106,
-    "artifactsmp:bergspalter"
-   ],
-   [
-    109,
-    11,
-    102,
-    "artifactsmp:bergspalter"
-   ],
-   [
-    71,
-    11,
-    73,
+    100,
     "artifactsmp:bergspalter"
    ]
   ],

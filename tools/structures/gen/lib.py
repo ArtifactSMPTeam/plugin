@@ -324,6 +324,241 @@ class Vol:
         self.a[m] = AIR
         return cnt
 
+    # ------------------------------------------------------------------ Blockklassen fuer die Nachbearbeitung
+    NONFULL = ("slab", "stairs", "_wall", "fence", "pane", "_bars", "lantern", "torch", "carpet", "door", "button",
+               "pressure_plate", "ladder", "rail", "sign", "banner", "candle", "petals", "flower", "grass", "fern", "bush",
+               "sapling", "vine", "lichen", "chain", "rod", "pot", "chest", "campfire", "bell", "anvil", "grindstone",
+               "lectern", "cobweb", "water", "lava", "light[", "bed[", "cauldron", "composter", "brewing", "skull", "head",
+               "dripleaf", "pickle", "coral_fan", "kelp", "seagrass", "cluster", "bud", "pointed", "vein", "sensor",
+               "shrieker", "snow[", "scaffold", "bamboo[", "lily", "mushroom[", "azalea[", "flowering_azalea[", "cactus",
+               "sugar_cane", "fire", "end_rod", "hopper", "stonecutter", "enchanting", "frame", "heavy_core", "conduit",
+               "decorated_pot", "pumpkin_stem", "air")
+    SEETHROUGH = ("glass", "leaves", "ice", "barrier", "honey_block", "slime_block", "spawner")
+
+    def _flags(self):
+        n = len(self.pal)
+        full = np.zeros(n, bool); opaque = np.zeros(n, bool)
+        wall = np.zeros(n, bool); fence = np.zeros(n, bool); pane = np.zeros(n, bool); gate = np.zeros(n, bool)
+        for i, p in enumerate(self.pal):
+            if i <= AIR:
+                continue
+            base = p.split("[")[0]
+            nf = any(t in p for t in self.NONFULL)
+            full[i] = not nf
+            opaque[i] = full[i] and not any(t in base for t in self.SEETHROUGH) and "tinted" not in base or ("tinted_glass" in base)
+            wall[i] = base.endswith("_wall")
+            fence[i] = base.endswith("_fence")
+            pane[i] = base.endswith("_pane") or base.endswith("_bars")
+            gate[i] = base.endswith("_fence_gate")
+        return full, opaque, wall, fence, pane, gate
+
+    def replace_rods(self):
+        rods = [i for i, p in enumerate(self.pal) if "lightning_rod" in p]
+        if rods:
+            wall = mc(self.rod) + "[east=none,north=none,south=none,west=none,up=true,waterlogged=false]"
+            self.a[np.isin(self.a, rods)] = self.b(wall)
+
+    def connect_blocks(self):
+        """Mauern, Zaeune, Scheiben und Gitter verbinden sich wie im Spiel (der Bau setzt Bloecke ohne Physik, sonst
+        stehen nur einzelne Pfosten da)."""
+        full, opaque, wall, fence, pane, gate = self._flags()
+        fam = {}
+        for i, p in enumerate(self.pal):
+            if fence[i]:
+                fam[i] = "nether" if "nether" in p else "wood"
+        kinds = np.where(wall, 1, np.where(fence, 2, np.where(pane, 3, 0)))
+        pos = np.argwhere(kinds[self.a] > 0)
+        changed = 0
+        dirs = (("north", 0, -1), ("south", 0, 1), ("west", -1, 0), ("east", 1, 0))
+        cache = {}
+        for (x, y, z) in pos:
+            i = int(self.a[x, y, z]); k = kinds[i]
+            p = self.pal[i]; base = p.split("[")[0]
+            wl = "waterlogged=true" in p
+            con = {}
+            if len(full) < len(self.pal):
+                full, opaque, wall, fence, pane, gate = self._flags()
+                for ii, pp in enumerate(self.pal):
+                    if fence[ii]:
+                        fam[ii] = "nether" if "nether" in pp else "wood"
+            for (nm, dx, dz) in dirs:
+                xx, zz = x + dx, z + dz
+                if not (0 <= xx < self.W and 0 <= zz < self.L):
+                    con[nm] = False; continue
+                j = int(self.a[xx, y, zz])
+                if k == 1:
+                    c = wall[j] or full[j] or pane[j] or gate[j]
+                elif k == 2:
+                    c = (fence[j] and fam.get(j) == fam.get(i)) or full[j] or gate[j]
+                else:
+                    c = pane[j] or full[j] or wall[j]
+                con[nm] = bool(c)
+            if k == 1:
+                above = int(self.a[x, y + 1, z]) if y + 1 < self.H else 0
+                if above >= len(full):
+                    full, opaque, wall, fence, pane, gate = self._flags()
+                straight = (con["north"] and con["south"] and not con["east"] and not con["west"]) or \
+                           (con["east"] and con["west"] and not con["north"] and not con["south"])
+                up = (not straight) or above > AIR
+                tall = full[above] or wall[above]
+                st = lambda c: ("tall" if tall else "low") if c else "none"
+                name = f"{base}[east={st(con['east'])},north={st(con['north'])},south={st(con['south'])},up={'true' if up else 'false'},waterlogged={'true' if wl else 'false'},west={st(con['west'])}]"
+            else:
+                tf = lambda c: "true" if c else "false"
+                name = f"{base}[east={tf(con['east'])},north={tf(con['north'])},south={tf(con['south'])},waterlogged={'true' if wl else 'false'},west={tf(con['west'])}]"
+            if name != p:
+                self.a[x, y, z] = self.b(name); changed += 1
+        return changed
+
+    def remove_unsupported(self):
+        """Entfernt duenne Deko-Bloecke ohne Halt (Mauern/Zaeune/Teppiche/Kerzen/Toepfe ... ueber Luft)."""
+        full, opaque, wall, fence, pane, gate = self._flags()
+        need = np.zeros(len(self.pal), bool)
+        for i, p in enumerate(self.pal):
+            base = p.split("[")[0]
+            if wall[i] or fence[i] or any(t in base for t in ("carpet", "candle", "flower_pot", "potted_", "decorated_pot",
+                                                                "campfire", "pressure_plate", "rail", "pickle", "anvil", "lectern",
+                                                                "cauldron", "brewing", "_bed", "chest", "barrel", "bell", "grindstone[face=floor")):
+                need[i] = True
+        total = 0
+        for _ in range(12):
+            m = need[self.a]
+            below = np.zeros_like(m); below[:, 1:, :] = self.a[:, :-1, :] > AIR
+            # Wasser traegt nichts
+            wat = np.array(["water" in p and "waterlogged" not in p for p in self.pal])
+            below[:, 1:, :] &= ~wat[self.a[:, :-1, :]]
+            above = np.zeros_like(m); above[:, :-1, :] = full[self.a[:, 1:, :]] | ((wall | fence)[self.a[:, 1:, :]])
+            hang = (wall | fence)[self.a] & above            # an der Decke haengende Zaunpfosten/Mauern
+            # waagerecht an etwas Festem verbundene Zaeune/Mauern (Gelaender an Waenden)
+            side = np.zeros_like(m)
+            for (dx, dz) in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                sh = np.zeros_like(m)
+                xs = slice(max(0, dx), self.W + min(0, dx)); xd = slice(max(0, -dx), self.W + min(0, -dx))
+                zs = slice(max(0, dz), self.L + min(0, dz)); zd = slice(max(0, -dz), self.L + min(0, -dz))
+                sh[xd, :, zd] = full[self.a[xs, :, zs]]
+                side |= sh
+            side &= (wall | fence)[self.a]
+            bad = m & ~below & ~hang & ~side
+            cnt = int(bad.sum())
+            if cnt == 0:
+                break
+            self.a[bad] = AIR
+            total += cnt
+        return total
+
+    def close_pillar_gaps(self, min_run=4):
+        """Ein Pfeiler, der mit 1 Block Luft neben einer Wand steht, wird mit der Wand verbunden."""
+        full, opaque, wall, fence, pane, gate = self._flags()
+        F = full[self.a]
+        E = self.a <= AIR
+        keep = getattr(self, "keep_open", None)
+        if keep is not None:
+            E = E & ~keep
+        total = 0
+        for (ax, bx) in ((0, 2), (2, 0)):
+            def sh(arr, k, axis):
+                out = np.zeros_like(arr)
+                src = [slice(None)] * 3; dst = [slice(None)] * 3
+                if k > 0:
+                    src[axis] = slice(0, -k); dst[axis] = slice(k, None)
+                else:
+                    src[axis] = slice(-k, None); dst[axis] = slice(0, arr.shape[axis] + k)
+                out[tuple(dst)] = arr[tuple(src)]
+                return out
+            for sgn in (1, -1):
+                # Pfeiler auf Seite -sgn, Wand auf Seite +sgn
+                P = sh(F, sgn, ax)                    # Zelle c-sgn ist fest
+                Wl = sh(F, -sgn, ax)                  # Zelle c+sgn ist fest
+                P_iso = sh(E, 2 * sgn, ax) & sh(sh(E, 1, bx), sgn, ax) & sh(sh(E, -1, bx), sgn, ax)
+                cand = E & P & Wl & P_iso & sh(E, 1, bx) & sh(E, -1, bx)
+                # senkrechte Laenge >= min_run
+                run = cand.copy()
+                for k in range(1, min_run):
+                    run_up = np.zeros_like(cand); run_up[:, :-k, :] = cand[:, k:, :]
+                    run &= run_up
+                full_run = run.copy()
+                for k in range(1, min_run):
+                    tmp = np.zeros_like(cand); tmp[:, k:, :] = run[:, :-k, :]
+                    full_run |= tmp
+                full_run &= cand
+                idx = np.nonzero(full_run)
+                if len(idx[0]) == 0:
+                    continue
+                srcx = list(idx); srcx[ax] = idx[ax] - sgn
+                self.a[idx] = self.a[tuple(srcx)]
+                total += len(idx[0])
+                F = full[self.a]; E = self.a <= AIR
+                if keep is not None:
+                    E = E & ~keep
+        return total
+
+    LIGHT_SRC = (("soul_lantern", 10), ("sea_lantern", 15), ("lantern", 15), ("soul_torch", 10), ("redstone_torch", 7),
+                 ("torch", 14), ("soul_campfire[", 10), ("campfire[", 15), ("glowstone", 15), ("shroomlight", 15),
+                 ("froglight", 15), ("jack_o_lantern", 15), ("end_rod", 14), ("lava", 15), ("magma_block", 3),
+                 ("sea_pickle", 9), ("glow_lichen", 7), ("sculk_catalyst", 6), ("crying_obsidian", 10), ("fire", 15),
+                 ("amethyst_cluster", 5), ("copper_bulb", 12), ("beacon", 15), ("conduit", 15), ("enchanting_table", 7))
+
+    def block_light(self):
+        full, opaque, wall, fence, pane, gate = self._flags()
+        emit = np.zeros(len(self.pal), np.int16)
+        for i, p in enumerate(self.pal):
+            if p.startswith("minecraft:light["):
+                lv = int(p.split("level=")[1].split(",")[0].split("]")[0]); emit[i] = lv; continue
+            for (t, lv) in self.LIGHT_SRC:
+                if t in p:
+                    if ("campfire" in t or "copper_bulb" in t) and "lit=false" in p:
+                        break
+                    if t == "sea_pickle":
+                        lv = 0 if "waterlogged=false" in p else 3 + 3 * int(p.split("pickles=")[1][0])
+                    emit[i] = lv; break
+            if "candle" in p and "lit=true" in p and "cake" not in p:
+                emit[i] = 3 * int(p.split("candles=")[1][0]) if "candles=" in p else 3
+        L = emit[self.a].astype(np.int16)
+        T = ~opaque[self.a]
+        for _ in range(15):
+            M = L.copy()
+            M[1:] = np.maximum(M[1:], L[:-1] - 1); M[:-1] = np.maximum(M[:-1], L[1:] - 1)
+            M[:, 1:] = np.maximum(M[:, 1:], L[:, :-1] - 1); M[:, :-1] = np.maximum(M[:, :-1], L[:, 1:] - 1)
+            M[:, :, 1:] = np.maximum(M[:, :, 1:], L[:, :, :-1] - 1); M[:, :, :-1] = np.maximum(M[:, :, :-1], L[:, :, 1:] - 1)
+            M = np.where(T, M, emit[self.a])
+            if (M == L).all():
+                break
+            L = M
+        return L
+
+    def light_everything(self, exclude_cols=(), spacing=9, rounds=10):
+        """Nirgends in der Struktur soll ein Monster spawnen koennen: auf jeder begehbaren Flaeche (Luft ueber
+        festem Block, 2 Bloecke Platz) muss Blocklicht > 0 sein. Wo es dunkel ist, kommen unsichtbare Lichtbloecke hin."""
+        lb = self.b("light[level=15,waterlogged=false]")
+        full, opaque, wall, fence, pane, gate = self._flags()
+        spawn_floor = opaque.copy()
+        for i, p in enumerate(self.pal):
+            if "type=top" in p or ("stairs" in p and "half=top" in p):
+                spawn_floor[i] = True
+            if any(t in p for t in ("magma_block", "bedrock", "barrier")):
+                spawn_floor[i] = False
+        placed = 0
+        for _ in range(rounds):
+            L = self.block_light()
+            A = self.a == AIR
+            S = np.zeros_like(A)
+            S[:, 1:-1, :] = A[:, 1:-1, :] & A[:, 2:, :] & spawn_floor[self.a[:, :-2, :]]
+            S &= L == 0
+            for (cx, cz) in exclude_cols:
+                S[cx, :, cz] = False
+            idx = np.argwhere(S)
+            if len(idx) == 0:
+                break
+            taken = set()
+            for (x, y, z) in idx:
+                key = (x // spacing, y // spacing, z // spacing)
+                if key in taken:
+                    continue
+                taken.add(key)
+                self.a[x, y, z] = lb
+                placed += 1
+        return placed
+
     def fix_lanterns(self, max_chain=8):
         """Keine schwebenden Laternen: stehende brauchen festen Block darunter, haengende einen darueber (sonst Kette
         nach oben bis zur Decke). Was nirgends Halt findet, wird umgedreht oder entfernt."""
@@ -368,10 +603,11 @@ class Vol:
         soils = [i for i, p in enumerate(self.pal) if any(k in p for k in ("grass_block", "dirt", "podzol", "moss_block", "sand", "terracotta", "mud", "bamboo[", "rooted"))]
         removed = 0
         for i, p in enumerate(self.pal):
-            if any(k in p for k in need_soil):
+            base = p.split("[")[0]
+            if any(k in p for k in need_soil) or base in ("minecraft:azalea", "minecraft:flowering_azalea", "minecraft:sugar_cane"):
                 m = self.a == i
                 below = np.zeros_like(m)
-                below[:, 1:, :] = np.isin(self.a[:, :-1, :], soils)
+                below[:, 1:, :] = np.isin(self.a[:, :-1, :], soils + ([i] if "sugar_cane" in p else []))
                 bad = m & ~below
                 removed += int(bad.sum())
                 self.a[bad] = AIR

@@ -15,7 +15,7 @@ H_CITY = 50
 STEP = 2 * math.pi / 16  # Wendeltreppe: Winkel pro Hoehenblock (absolut, damit Stadt + Schacht zusammenpassen)
 TOWER_R = 6
 
-META = dict(id="shadow_blade", name="Verschlungene Stadt", anchor="absolute", y=CITY_Y, blend=0,
+META = dict(id="shadow_blade", name="Verschlungene Stadt", no_light=True, anchor="absolute", y=CITY_Y, blend=0,
             biomes=["deep_dark"], biome_y=CITY_Y + 12, min_biome_score=0.6, avoid_vanilla="ancient_city", avoid_distance=260,
             weapon="Shadow Blade")
 

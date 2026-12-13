@@ -45,12 +45,6 @@ def build():
     v.fill(v.cyl(C, C, 26.4, S + 1, S + 1, r_in=25.5), "dark_prismarine")
     # Treppen ins Wasser (4 Seiten) und zur oberen Terrasse
     for (dx, dz, f) in ((0, 1, "north"), (0, -1, "south"), (1, 0, "west"), (-1, 0, "east")):
-        for i in range(8):
-            for w in range(-3, 4):
-                x = C + dx * (26 + i) + (w if dz else 0); z = C + dz * (26 + i) + (w if dx else 0)
-                y = S + 1 - i
-                v.set(x, y, z, stair("prismarine_brick", f))
-                v.box(x, 0, z, x, y - 1, z, "prismarine_bricks")
         for i in range(3):
             for w in range(-3, 4):
                 x = C + dx * (20 + i) + (w if dz else 0); z = C + dz * (20 + i) + (w if dx else 0)
@@ -98,24 +92,30 @@ def build():
         a = k * math.pi / 2
         x, z = int(C + math.cos(a) * 18), int(C + math.sin(a) * 18)
     # ------------------------------------------------------------------ Saeulenring im Meer
-    for k in range(28):
-        a = 2 * math.pi * k / 28
+    NCOL = 28
+    broken_l = [rng.random() < 0.45 for _ in range(NCOL)]
+    tops = [S + 10 + (k % 3) * 4 for k in range(NCOL)]
+    cpos = []
+    for k in range(NCOL):
+        a = 2 * math.pi * k / NCOL
         x, z = int(round(C + math.cos(a) * 50)), int(round(C + math.sin(a) * 50))
-        top = S + 10 + (k % 3) * 4
-        broken = rng.random() < 0.45
+        cpos.append((x, z))
         v.box(x - 1, 0, z - 1, x + 1, S - 2, z + 1, BASE)
-        cut = column(v, x, z, S - 1, top, broken=broken, seed=100 + k)
-        if not broken and k % 2 == 0:
-            a2 = 2 * math.pi * (k + 1) / 28
-            x2, z2 = int(round(C + math.cos(a2) * 50)), int(round(C + math.sin(a2) * 50))
-            v.line((x, top + 1, z), (x2, top + 1, z2), 0.5, "smooth_quartz")
+        column(v, x, z, S - 1, tops[k], broken=broken_l[k], seed=100 + k)
+    for k in range(0, NCOL, 2):          # Architrav nur auf zwei stehenden Saeulen gleicher Hoehe -> nie ins Nichts
+        k2 = (k + 1) % NCOL
+        if broken_l[k] or broken_l[k2]:
+            continue
+        (x, z), (x2, z2) = cpos[k], cpos[k2]
+        ty = max(tops[k], tops[k2])
+        for kk, (cx_, cz_) in ((k, cpos[k]), (k2, cpos[k2])):
+            v.box(cx_, tops[kk] + 1, cz_, cx_, ty, cz_, "quartz_pillar[axis=y]")
+        v.line((x, ty + 1, z), (x2, ty + 1, z2), 0.5, "smooth_quartz")
     # ------------------------------------------------------------------ Dammwege + Leuchttuerme
     for k, (dx, dz) in enumerate(((1, 0), (0, 1), (-1, 0), (0, -1))):
-        for i in range(34, 63):
+        for i in range(25, 63):
             for w in range(-2, 3):
                 x = C + dx * i + (w if dz else 0); z = C + dz * i + (w if dx else 0)
-                if k == 1 and 44 < i < 52:     # eingestuerzter Abschnitt
-                    continue
                 v.box(x, 0, z, x, S, z, BASE if abs(w) < 2 else "dark_prismarine")
                 v.set(x, S + 1, z, "smooth_quartz" if abs(w) < 2 else "prismarine_wall[east=none,north=none,south=none,west=none,up=true,waterlogged=false]")
             if i % 6 == 0:   # Boegen unter dem Damm
@@ -151,12 +151,37 @@ def build():
                 v.box(x, S - 6, z, x, hgt, z, "air")
     for (a, r) in ((0.9, 7), (2.6, 5), (4.4, 8), (5.6, 4)):
         v.ruin(C + math.cos(a) * RA, S + 8, C + math.sin(a) * RA, r, seed=int(a * 10), rubble=0.0)
-    # Laternen auf dem Ring
+    # Durchgaenge im Arkadenring fuer die vier Dammwege (Torbogen bleibt oben stehen)
+    for (dx, dz) in ((1, 0), (0, 1), (-1, 0), (0, -1)):
+        for i in range(RA - 3, RA + 4):
+            for w in range(-2, 3):
+                x = C + dx * i + (w if dz else 0); z = C + dz * i + (w if dx else 0)
+                v.box(x, S + 2, z, x, S + 7, z, "air")
+                v.set(x, S + 1, z, "smooth_quartz" if abs(w) < 2 else "prismarine_wall[east=none,north=none,south=none,west=none,up=true,waterlogged=false]")
+                v.box(x, 0, z, x, S, z, BASE if abs(w) < 2 else "dark_prismarine")
+    # Treppen vom Damm (Ost/West) auf den Ringweg
+    for dx in (1, -1):
+        x = C + dx * (RA - 4)
+        v.set(x, S + 1, C + 2, "smooth_quartz")                       # Gelaender oeffnen
+        for i in range(9):
+            z = C + 3 + i
+            y = S + 2 + i
+            v.box(x, 0, z, x, y - 1, z, BASE)
+            v.set(x, y, z, stair("prismarine_brick", "south"))
+            v.box(x, y + 1, z, x, y + 4, z, "air")
+        xr = C + dx * RA
+        for z in (C + 12, C + 13):
+            for xx in range(min(x, xr), max(x, xr) + 1):
+                if v.a[xx, S + 10, z] <= AIR:
+                    v.box(xx, 0, z, xx, S + 10, z, BASE)
+                v.set(xx, S + 10, z, "smooth_quartz")
+                v.box(xx, S + 11, z, xx, S + 13, z, "air")
+    # Leuchtsteine buendig im Ringweg (kein Block mitten im Weg)
     for k in range(0, 36, 3):
         a = 2 * math.pi * k / 36
         x, z = C + math.cos(a) * RA, C + math.sin(a) * RA
         if v.get(x, S + 10, z) and v.get(x, S + 10, z).endswith("smooth_quartz"):
-            v.set(x, S + 11, z, "sea_lantern")
+            v.set(x, S + 10, z, "sea_lantern")
     # ------------------------------------------------------------------ Riesiger Dreizack, der schraeg aus dem Meer ragt
     bx, bz = C + 40, C - 38
     tilt = np.array([0.18, 1.0, -0.12]); tilt /= np.linalg.norm(tilt)

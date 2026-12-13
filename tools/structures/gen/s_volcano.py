@@ -100,44 +100,79 @@ def build():
         v.set(x, LAKE + 3 + hh, z, "campfire[lit=true,signal_fire=false,waterlogged=false,facing=north]")
         if k % 2 == 0:
             v.set(x, LAKE + 1 + hh, z, "cracked_polished_blackstone_bricks")
-    # Bruecke zum Kraterrand (Sueden) mit Bogenpfeilern
-    for z in range(C + IR, C + RCRATER + 8):
-        y = LAKE + 1 + max(0, (z - (C + IR)) // 2 - 2)
-        y = min(y, TOP - 1)
+    # Tor auf dem Kraterrand (Sueden) und Treppenbruecke hinab zur Insel
+    gz = C + RCRATER + 5
+    gy = int(hi[C - 3:C + 4, gz].max()) + 1           # Laufhoehe am Tor
+    zs_ = list(range(C + IR - 1, gz + 1))
+    ys_ = {}
+    yy = gy - 1                                         # Oberkante des Weges am Tor
+    for z in reversed(zs_):
+        ys_[z] = yy
+        yy = max(LAKE + 1, yy - 1)
+    for z in zs_:
+        y = ys_[z]
+        rising = ys_.get(z + 1, y) > y
         for x in range(C - 2, C + 3):
             edge = abs(x - C) == 2
-            v.set(x, y, z, "polished_blackstone_bricks" if not edge else "blackstone")
             if edge:
+                v.set(x, y, z, "blackstone")
                 v.set(x, y + 1, z, "blackstone_wall[east=none,north=none,south=none,west=none,up=true,waterlogged=false]")
-            for yy in range(y + (2 if edge else 1), y + 5):
-                if v.a[x, yy, z] > AIR:
-                    v.a[x, yy, z] = AIR
-        if (z - C) % 6 == 0:
+            else:
+                v.set(x, y, z, stair("polished_blackstone_brick", "south") if (ys_.get(z - 1, y - 1) < y and z > zs_[0]) and False else "polished_blackstone_bricks")
+            for yy2 in range(y + (2 if edge else 1), y + 5):
+                if v.a[x, yy2, z] > AIR:
+                    v.a[x, yy2, z] = AIR
+        # Stufen sichtbar machen: Treppenblock auf der Stufenkante
+        if z + 1 in ys_ and ys_[z + 1] > y:
+            for x in range(C - 1, C + 2):
+                v.set(x, y + 1, z, stair("polished_blackstone_brick", "south"))
+        if (z - C) % 5 == 0:
             v.box(C - 2, LAKE - 3, z, C + 2, y - 1, z, "polished_blackstone_bricks")
             v.set(C - 2, y + 2, z, "lantern[hanging=false,waterlogged=false]")
             v.set(C + 2, y + 2, z, "lantern[hanging=false,waterlogged=false]")
-    # Tor am Kraterrand
-    gz = C + RCRATER + 3
-    gy = int(hi[C, gz])
     for sx in (-4, 4):
-        v.box(C + sx - 1, gy - 6, gz - 1, C + sx + 1, gy + 9, gz + 1, "polished_blackstone_bricks")
+        v.box(C + sx - 1, gy - 8, gz - 1, C + sx + 1, gy + 9, gz + 1, "polished_blackstone_bricks")
         v.set(C + sx, gy + 10, gz, "campfire[lit=true,signal_fire=false,waterlogged=false,facing=north]")
     v.box(C - 3, gy + 7, gz - 1, C + 3, gy + 8, gz + 1, "polished_blackstone_bricks")
-    v.box(C - 3, gy + 6, gz, C + 3, gy + 6, gz, "blackstone_wall[east=none,north=none,south=none,west=none,up=true,waterlogged=false]")
+    v.box(C - 3, gy, gz - 1, C + 3, gy + 6, gz + 1, "air")              # Torgang frei (kein Magma/Fels)
+    v.box(C - 3, gy - 1, gz - 1, C + 3, gy - 1, gz + 1, "polished_blackstone_bricks")
+    GATE = (C, gy, gz)
 
     # ------------------------------------------------------------------ Pfad, der sich um den Vulkan nach oben windet
     hgt = v.heights()
-    a = math.pi / 2 + 0.05     # Start im Sueden am Fuss
+    # Der Weg endet genau vor dem Tor (Sueden, Winkel pi/2) und beginnt unten am Fuss mit einem Eingangsplatz
     turns = 1.6
-    steps = 900
+    steps = 1400
+    R0, REND = 80.0, float(gz - C + 3)
+    aa0 = math.pi / 2 - 2 * math.pi * turns
+    sx0, sz0 = int(round(C + math.cos(aa0) * R0)), int(round(C + math.sin(aa0) * R0))
+    y0 = int(hgt[sx0, sz0]) + 1
+    # Eingangsplatz mit zwei Obelisken
+    ex, ez = math.cos(aa0), math.sin(aa0)
+    for u in np.arange(-3, 3.01, 0.5):
+        for w in np.arange(-3.5, 3.51, 0.5):
+            px = C + ex * (R0 + 2 + u) - ez * w; pz = C + ez * (R0 + 2 + u) + ex * w
+            xi, zi = int(round(px)), int(round(pz))
+            if 0 <= xi < W and 0 <= zi < L:
+                v.box(xi, max(0, y0 - 4), zi, xi, y0 - 2, zi, "blackstone")
+                v.set(xi, y0 - 1, zi, "polished_blackstone_bricks" if abs(w) > 2.6 or abs(u) > 2.6 else "blackstone")
+                v.box(xi, y0, zi, xi, y0 + 5, zi, "air")
+    for sgn in (-1, 1):
+        px, pz = int(round(C + ex * (R0 + 2) - ez * 4 * sgn)), int(round(C + ez * (R0 + 2) + ex * 4 * sgn))
+        v.box(px, y0 - 1, pz, px, y0 + 6, pz, "polished_blackstone_bricks")
+        v.set(px, y0 + 7, pz, "chiseled_polished_blackstone")
+        v.set(px, y0 + 8, pz, "campfire[lit=true,signal_fire=false,waterlogged=false,facing=north]")
     prev = None
     path_air = set(); lamp_pts = []
-    for i in range(steps):
+    for i in range(steps + 1):
         t = i / steps
-        aa = math.pi / 2 + 2 * math.pi * turns * t
-        rr = 74 - t * 50
+        aa = math.pi / 2 + 2 * math.pi * turns * (t - 1)
+        y = y0 + t * (gy - y0)
+        # Radius so waehlen, dass der Weg auf/in der Flanke liegt (Kegel umgekehrt), nicht in der Luft
+        hn = min(0.999, max(0.0, (y - 1 - g) / (TOP - g)))
+        dcone = RCRATER + 66.0 * (1 - hn ** (1 / 1.7))
+        rr = min(R0, max(REND, dcone - 2.0))
         x, z = C + math.cos(aa) * rr, C + math.sin(aa) * rr
-        y = g + 1 + t * (gy - g - 1)
         for w in np.arange(-2, 2.01, 0.5):
             px = x + math.cos(aa) * w; pz = z + math.sin(aa) * w
             xi, zi = int(round(px)), int(round(pz))
@@ -155,7 +190,7 @@ def build():
             xi, zi = int(round(x + math.cos(aa) * w)), int(round(z + math.sin(aa) * w))
             for yy in range(int(round(y)), int(round(y)) + 4):
                 path_air.add((xi, yy, zi))
-        if i % 40 == 0:
+        if i % 50 == 0 and 0 < i < steps:
             lamp_pts.append((x + math.cos(aa) * 2, int(round(y)), z + math.sin(aa) * 2))
     # Laternen erst nach dem ganzen Pfad setzen: jede steht auf einem eigenen Pfosten auf festem Boden
     for (lx, ly, lz) in lamp_pts:
@@ -167,7 +202,7 @@ def build():
         path_air.discard((xi, ly, zi)); path_air.discard((xi, ly + 1, zi))
     path_region = np.zeros((W, L), bool)
     rr2 = np.sqrt((np.arange(W)[:, None] - C) ** 2 + (np.arange(L)[None, :] - C) ** 2)
-    path_region[(rr2 > 22) & (rr2 < 80)] = True
+    path_region[(rr2 > 22) & (rr2 < 88)] = True
     underpin(v, g, "blackstone", region=path_region, max_depth=6)      # nur kurze Stuetzen unter dem Pfad
 
     # ------------------------------------------------------------------ Drachenskelett am Osthang
