@@ -141,6 +141,10 @@ final class BuildJob {
             first = false;
         }
         if (def.sinkhole != null) tasks.add(sinkholeTask());
+        if (def.sinkhole != null && def.sinkhole.containsKey("tower_r")) {
+            tasks.add(towerTask());
+            tasks.add(infectTask());
+        }
         if (!def.loot.isEmpty()) tasks.add(lootTask(lootX, lootY, lootZ));      // ganz am Ende, damit nichts die Truhen ueberschreibt
         tasks.add(skyTask());
     }
@@ -479,6 +483,228 @@ final class BuildJob {
                         }
                     }
                 }
+                return true;
+            }
+        };
+    }
+
+    // ------------------------------------------------------------------ Riesenturm in der Mitte der Verschlungenen Stadt
+    // steht auf dem Platz, ragt durch den eingebrochenen Trichter weit ueber die Oberflaeche, oben offen (Licht faellt auf
+    // den Altar). Sculk waechst von unten bis zur Spitze hoch; Tore an den Strassen.
+    private static final Material[] TOWER_MAT = {
+            Material.DEEPSLATE_BRICKS, Material.DEEPSLATE_BRICKS, Material.DEEPSLATE_BRICKS, Material.DEEPSLATE_BRICKS,
+            Material.CRACKED_DEEPSLATE_BRICKS, Material.CRACKED_DEEPSLATE_BRICKS, Material.DEEPSLATE_TILES, Material.DEEPSLATE_TILES,
+            Material.DEEPSLATE_TILES, Material.CRACKED_DEEPSLATE_TILES, Material.POLISHED_DEEPSLATE, Material.COBBLED_DEEPSLATE};
+
+    private static final java.util.EnumSet<Material> NATURAL = java.util.EnumSet.of(
+            Material.GRASS_BLOCK, Material.DIRT, Material.COARSE_DIRT, Material.ROOTED_DIRT, Material.PODZOL, Material.MYCELIUM,
+            Material.MOSS_BLOCK, Material.STONE, Material.DEEPSLATE, Material.COBBLED_DEEPSLATE, Material.TUFF, Material.ANDESITE,
+            Material.DIORITE, Material.GRANITE, Material.GRAVEL, Material.SAND, Material.RED_SAND, Material.SANDSTONE, Material.CLAY,
+            Material.CALCITE, Material.DRIPSTONE_BLOCK, Material.SNOW_BLOCK, Material.MUD, Material.PACKED_MUD, Material.COBBLESTONE,
+            Material.DIRT_PATH, Material.SMOOTH_BASALT, Material.TERRACOTTA, Material.POWDER_SNOW);
+
+    private int towerTop = Integer.MIN_VALUE, towerSurf;
+
+    /** glattes Wertrauschen 0..1 */
+    private static double vnoise(double u, double v, long seed) {
+        int iu = (int) Math.floor(u), iv = (int) Math.floor(v);
+        double fu = u - iu, fv = v - iv;
+        fu = fu * fu * (3 - 2 * fu); fv = fv * fv * (3 - 2 * fv);
+        double a = h01(iu, iv, seed), b = h01(iu + 1, iv, seed), c = h01(iu, iv + 1, seed), d = h01(iu + 1, iv + 1, seed);
+        return (a + (b - a) * fu) * (1 - fv) + (c + (d - c) * fu) * fv;
+    }
+
+    private static double h01(int x, int y, long seed) {
+        long h = seed ^ (x * 0x9E3779B97F4A7C15L) ^ (y * 0xC2B2AE3D27D4EB4FL);
+        h ^= h >>> 31; h *= 0xBF58476D1CE4E5B9L; h ^= h >>> 29; h *= 0x94D049BB133111EBL; h ^= h >>> 32;
+        return (h & 0xFFFFFF) / (double) 0x1000000;
+    }
+
+    private static double fbm(double u, double v, long seed) {
+        return vnoise(u, v, seed) * 0.65 + vnoise(u * 2.3, v * 2.3, seed + 7) * 0.35;
+    }
+
+    private int towerCx() { return originX() + StructureDef.num(def.sinkhole.get("x"), 0); }
+
+    private int towerCz() { return originZ() + StructureDef.num(def.sinkhole.get("z"), 0); }
+
+    /** hoechste Oberflaeche rings um den Trichter, daraus die Turmhoehe */
+    private void towerHeights() {
+        if (towerTop != Integer.MIN_VALUE) return;
+        int cx = towerCx(), cz = towerCz();
+        int fromY = StructureDef.num(def.sinkhole.get("from_y"), 0);
+        int r = StructureDef.num(def.sinkhole.get("r"), 10);
+        int hi = fromY, sum = 0, n = 0;
+        for (int k = 0; k < 32; k++) {
+            double a = k * Math.PI / 16;
+            int rr = r + 9;
+            int y = world.getHighestBlockYAt(cx + (int) Math.round(Math.cos(a) * rr), cz + (int) Math.round(Math.sin(a) * rr), HeightMap.MOTION_BLOCKING_NO_LEAVES);
+            hi = Math.max(hi, y); sum += y; n++;
+        }
+        towerSurf = sum / n;
+        towerTop = Math.min(maxY - 8, hi + StructureDef.num(def.sinkhole.get("tower_above"), 24));
+    }
+
+    private Task towerTask() {
+        Map<?, ?> sh = def.sinkhole;
+        final double rB = StructureDef.dnum(sh.get("tower_r"), 9.5), rT = StructureDef.dnum(sh.get("tower_r_top"), 8.0);
+        final int baseY = StructureDef.num(sh.get("tower_base_y"), 0);
+        final List<Double> doors = new ArrayList<>();
+        if (sh.get("tower_doors") instanceof List<?> l) for (Object o : l) doors.add(Math.toRadians(StructureDef.dnum(o, 0)));
+        final long seed = world.getSeed() ^ 0x5C0F7L;
+        final int R = (int) Math.ceil(rB) + 3;
+        final int side = 2 * R + 1;
+        final int[] broken = new int[16];
+        for (int k = 0; k < 16; k++) broken[k] = rnd.nextDouble() < 0.4 ? 1 + rnd.nextInt(6) : 0;
+        return new Task() {
+            int y = Integer.MIN_VALUE, i = 0;
+
+            public boolean run(long deadline) {
+                towerHeights();
+                int cx = towerCx(), cz = towerCz();
+                if (y == Integer.MIN_VALUE) y = baseY;
+                for (; y <= towerTop + 2; y++, i = 0) {
+                    double hh = (y - baseY) / (double) Math.max(1, towerTop - baseY);
+                    double ro = rB + (rT - rB) * Math.min(1, hh);
+                    if (y < baseY + 4) ro += (baseY + 4 - y) * 0.45;          // breiter Sockel
+                    double ri = ro - 2.0;
+                    int rel = y - baseY;
+                    boolean band = rel > 6 && rel % 18 == 0;
+                    double p = 0.66 - 0.36 * hh;                                // Sculk-Anteil: unten dicht, oben noch Flecken
+                    for (; i < side * side; i++) {
+                        if ((i & 63) == 0 && System.nanoTime() > deadline) return false;
+                        int dx = i % side - R, dz = i / side - R;
+                        double d = Math.sqrt(dx * dx + dz * dz);
+                        double outer = band ? ro + 1.0 : ro;
+                        if (d > outer || d <= ri) continue;
+                        double ang = Math.atan2(dz, dx);
+                        int seg = (int) ((ang + Math.PI) / (2 * Math.PI) * 16) & 15;
+                        int colTop = towerTop + (seg % 2 == 0 ? 2 : 0) - broken[seg];
+                        if (y > colTop) continue;
+                        Block b = world.getBlockAt(cx + dx, y, cz + dz);
+                        // Tore an den Strassen: spitzbogig, 5 breit, 10 hoch
+                        boolean door = false, frame = false;
+                        for (double da : doors) {
+                            double diff = Math.abs(Math.atan2(Math.sin(ang - da), Math.cos(ang - da))) * d;
+                            double w = rel < 6 ? 2.6 : 2.6 - (rel - 6) * 0.65;
+                            if (rel >= 0 && rel <= 10 && diff <= w) door = true;
+                            else if (rel >= 0 && rel <= 11 && diff <= w + 1.2) frame = true;
+                        }
+                        if (door) { if (!b.isEmpty()) { b.setType(Material.AIR, false); placed++; } continue; }
+                        // schmale Fensterschlitze
+                        if (rel > 14 && rel % 14 < 3 && y < towerTop - 3) {
+                            double off = (rel / 14) % 2 == 0 ? 0 : Math.PI / 8;
+                            double m = ((ang + off) % (Math.PI / 4) + Math.PI / 4) % (Math.PI / 4);
+                            if (Math.min(m, Math.PI / 4 - m) * d < 0.55 && d > ri + 0.3) {
+                                if (!b.isEmpty()) b.setType(Material.AIR, false);
+                                continue;
+                            }
+                        }
+                        double u = (ang + Math.PI) * 9.0 / 4.5, v = y / 4.5;
+                        double n = fbm(u, v, seed);
+                        Material mt;
+                        if (frame) mt = rel == 11 || n < 0.3 ? Material.REINFORCED_DEEPSLATE : Material.POLISHED_DEEPSLATE;
+                        else if (n < p) mt = Material.SCULK;
+                        else if (band) mt = d > ro ? Material.POLISHED_DEEPSLATE : Material.CHISELED_DEEPSLATE;
+                        else if (y >= colTop - 1 && seg % 2 == 0) mt = Material.DEEPSLATE_TILES;
+                        else mt = TOWER_MAT[(int) (h01(cx + dx, y * 31 + cz + dz, seed) * TOWER_MAT.length)];
+                        b.setType(mt, false);
+                        placed++;
+                        // Sculk-Adern auf der Aussenseite rund um die Flecken
+                        if (mt != Material.SCULK && !band && d > ro - 1.0 && n < p + 0.12) {
+                            int sx = Math.abs(dx) >= Math.abs(dz) ? Integer.signum(dx) : 0, sz = sx == 0 ? Integer.signum(dz) : 0;
+                            double dn = Math.sqrt((dx + sx) * (dx + sx) + (dz + sz) * (dz + sz));
+                            Block o = world.getBlockAt(cx + dx + sx, y, cz + dz + sz);
+                            if (dn > ro + 0.01 && o.isEmpty()) {
+                                org.bukkit.block.data.MultipleFacing vein = (org.bukkit.block.data.MultipleFacing) Material.SCULK_VEIN.createBlockData();
+                                vein.setFace(sx > 0 ? org.bukkit.block.BlockFace.WEST : sx < 0 ? org.bukkit.block.BlockFace.EAST
+                                        : sz > 0 ? org.bukkit.block.BlockFace.NORTH : org.bukkit.block.BlockFace.SOUTH, true);
+                                o.setBlockData(vein, false);
+                            }
+                        }
+                    }
+                }
+                // Sculk-Katalysatoren auf einigen Zinnen
+                for (int k = 0; k < 16; k += 4) {
+                    double a = (k + 0.5) / 16.0 * 2 * Math.PI - Math.PI;
+                    double rr = rT - 1.0;
+                    int x = cx + (int) Math.round(Math.cos(a) * rr), z = cz + (int) Math.round(Math.sin(a) * rr);
+                    int top = towerTop + (k % 2 == 0 ? 2 : 0) - broken[k];
+                    world.getBlockAt(x, top + 1, z).setType(Material.SCULK_CATALYST, false);
+                }
+                plugin.getLogger().info(def.name + ": Turm in der Mitte bis y=" + towerTop + " gebaut (Oberflaeche ~" + towerSurf + ").");
+                return true;
+            }
+        };
+    }
+
+    /** Sculk breitet sich vom Turm aus: Trichterwaende hoch bis zur Oberflaeche, oben ein unregelmaessiger Ring Sculk. */
+    private Task infectTask() {
+        Map<?, ?> sh = def.sinkhole;
+        final int r = StructureDef.num(sh.get("r"), 10);
+        final int fromY = StructureDef.num(sh.get("from_y"), 0);
+        final int spread = StructureDef.num(sh.get("infect"), 18);
+        final double rTower = StructureDef.dnum(sh.get("tower_r"), 9.5);
+        final long seed = world.getSeed() ^ 0x1AFEC7L;
+        return new Task() {
+            int i = 0, n = -1, RI, side;
+            double rSurf;
+            int count;
+
+            public boolean run(long deadline) {
+                towerHeights();
+                if (n < 0) {
+                    rSurf = r + 2.5 + Math.max(0, towerSurf - fromY) * 0.04;
+                    RI = (int) Math.ceil(rSurf + spread + 4);
+                    side = 2 * RI + 1;
+                    n = side * side;
+                }
+                int cx = towerCx(), cz = towerCz();
+                for (; i < n; i++) {
+                    if ((i & 15) == 0 && System.nanoTime() > deadline) return false;
+                    int dx = i % side - RI, dz = i / side - RI;
+                    double d = Math.sqrt(dx * dx + dz * dz);
+                    if (d <= rTower + 1.5 || d > RI) continue;
+                    int x = cx + dx, z = cz + dz;
+                    double ang = Math.atan2(dz, dx);
+                    int top = world.getHighestBlockYAt(x, z, HeightMap.MOTION_BLOCKING_NO_LEAVES);
+                    // Trichterwand
+                    if (d <= rSurf + 4) {
+                        for (int y = fromY; y <= top; y++) {
+                            Block b = world.getBlockAt(x, y, z);
+                            if (!NATURAL.contains(b.getType())) continue;
+                            if (!(b.getRelative(1, 0, 0).isEmpty() || b.getRelative(-1, 0, 0).isEmpty() || b.getRelative(0, 0, 1).isEmpty()
+                                    || b.getRelative(0, 0, -1).isEmpty() || b.getRelative(0, 1, 0).isEmpty())) continue;
+                            double hh = (y - fromY) / (double) Math.max(1, towerSurf - fromY);
+                            double p = 0.72 - 0.38 * Math.min(1, hh);
+                            if (fbm((ang + Math.PI) * d / 5.0, y / 5.0, seed) < p) { b.setType(Material.SCULK, false); count++; }
+                        }
+                    }
+                    // Oberflaeche rund um den Trichter: Flecken, nach aussen immer weniger
+                    double t = (d - (rSurf - 2)) / (spread + 4);
+                    if (t < 0 || t > 1) continue;
+                    double p = 0.85 * Math.pow(1 - t, 1.4);
+                    Block b = world.getBlockAt(x, top, z);
+                    if (!NATURAL.contains(b.getType())) continue;
+                    double nz = fbm(x / 6.0, z / 6.0, seed + 3) * 0.8 + rnd.nextDouble() * 0.2;
+                    Block above = b.getRelative(0, 1, 0);
+                    if (nz < p) {
+                        b.setType(rnd.nextDouble() < p * 0.012 ? Material.SCULK_CATALYST : Material.SCULK, false);
+                        count++;
+                        Material am = above.getType();
+                        if (!am.isAir() && !am.isSolid() && (Tag.REPLACEABLE.isTagged(am) || Tag.FLOWERS.isTagged(am))) above.setType(Material.AIR, false);
+                        if (above.isEmpty()) {
+                            double q = rnd.nextDouble();
+                            if (q < p * 0.03) above.setType(Material.SCULK_SENSOR, false);
+                            else if (q < p * 0.04) above.setType(Material.SCULK_SHRIEKER, false);
+                        }
+                    } else if (nz < p + 0.1 && (above.isEmpty() || Tag.REPLACEABLE.isTagged(above.getType()))) {
+                        org.bukkit.block.data.MultipleFacing vein = (org.bukkit.block.data.MultipleFacing) Material.SCULK_VEIN.createBlockData();
+                        vein.setFace(org.bukkit.block.BlockFace.DOWN, true);
+                        above.setBlockData(vein, false);
+                    }
+                }
+                plugin.getLogger().info(def.name + ": Sculk um den Trichter verbreitet (" + count + " Bloecke).");
                 return true;
             }
         };

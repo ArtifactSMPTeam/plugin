@@ -1437,7 +1437,22 @@
    "x": 95,
    "z": 95,
    "r": 11,
-   "from_y": -9
+   "from_y": -9,
+   "tower_r": 9.5,
+   "tower_r_top": 8.0,
+   "tower_base_y": -51,
+   "tower_above": 26,
+   "tower_doors": [
+    0,
+    40,
+    90,
+    140,
+    180,
+    215,
+    325,
+    270
+   ],
+   "infect": 20
   },
   "size": [
    190,

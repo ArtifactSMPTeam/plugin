@@ -518,6 +518,9 @@ def build():
     a40 = math.radians(40)
     tour = [[C + 58, F + 1, C + 58], [C + 58, F + 1, C + 50]] + [[int(round(C + math.cos(a40) * s_)), F + 1, int(round(C + math.sin(a40) * s_))] for s_ in range(74, 14, -6)] \
         + [[int(round(GX + math.cos(a40) * 6)), F + 2, int(round(GZ + math.sin(a40) * 6))]]
-    meta = dict(META, gold=(GX, F + 2, GZ), loot=loot, tour=tour, tour_shaft=3, sinkhole=dict(x=GX, z=GZ, r=SH_R, from_y=CITY_Y + H - 1),
+    meta = dict(META, gold=(GX, F + 2, GZ), loot=loot, tour=tour, tour_shaft=3, sinkhole=dict(x=GX, z=GZ, r=SH_R, from_y=CITY_Y + H - 1,
+                                  # Riesenturm in der Mitte (oben offen), von Sculk bis zur Spitze ueberwuchert; Umgebung leicht infiziert
+                                  tower_r=9.5, tower_r_top=8.0, tower_base_y=CITY_Y + F + 1, tower_above=26,
+                                  tower_doors=[a for a in AVENUES] + [270], infect=20),
                 extra_pieces=[("shadow_blade_tower", t, p) for p in v_pieces])
     return v, meta

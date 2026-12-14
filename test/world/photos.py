@@ -86,6 +86,8 @@ def stop_server():
 
 
 import random as _r  # noqa: E402
+ONLY = os.environ.get("ONLY", "").strip()
+ONLY_NAME = json.load(open(MANIFEST))[ONLY]["name"] if ONLY else ""
 cands = [SEED0] + [_r.Random(SEED0 + i).randrange(1, 2 ** 40) for i in range(1, 30)]
 found = None
 for seed in cands:
@@ -111,7 +113,7 @@ for seed in cands:
     planned = len(set(re.findall(r"\] ([^\]:]+?) geplant bei", t)))
     missing = sorted(set(re.findall(r"\] ([^\]:]+?): kein passendes Biom", t)))
     say(f"Seed {seed}: {planned}/8 Biome gefunden" + (f" (fehlt: {', '.join(missing)})" if missing else ""))
-    if planned == 8:
+    if planned == 8 or (ONLY and re.search(re.escape(ONLY_NAME) + r" geplant bei", t)):
         found = seed
         break
     stop_server()
@@ -120,8 +122,8 @@ if not found:
 say(f"Benutzter Seed: {found or seed}")
 t0 = time.time()
 n0 = len(log_text())
-console("astructure build all")
-m = wait_log(r"Alle Strukturen fertig", 40 * 60, n0)
+console(f"astructure build {ONLY}" if ONLY else "astructure build all")
+m = wait_log(re.escape(ONLY_NAME) + r"[^\n]*fertig gebaut" if ONLY else r"Alle Strukturen fertig", 40 * 60, n0)
 say(f"Strukturen fertig nach {int(time.time() - t0)} s" if m else "FEHLER: Strukturen nicht fertig (Timeout)")
 for line in re.findall(r".*ArtifactSMP-Structures\].*(?:geplant bei|fertig gebaut|Strukturbereich|kein passendes|Beutetruhen|WARN|Fehler).*", log_text()):
     say(line.split("]: ", 1)[-1])
@@ -169,6 +171,8 @@ subprocess.run(["xdotool", "key", "F1"], env=env, check=False)
 # ---------------------------------------------------------------------- 3) Fotos
 ORDER = ["frost_scythe", "dragons_crossbow", "poseidons_trident", "shadow_blade", "blood_moon_katana", "thunder_hammer", "chronos_zepter", "bergspalter"]
 for i, sid in enumerate(ORDER, 1):
+    if ONLY and sid != ONLY:
+        continue
     s = sites.get(sid)
     d = manifest.get(sid)
     if not s or not d or "gold" not in s:
@@ -184,6 +188,14 @@ for i, sid in enumerate(ORDER, 1):
         time.sleep(4)
         tp((cx - S * 0.45, 150, cz + S * 0.45), (cx, 70, cz))
         shot(tag + "_a_oberflaeche", 40)
+        tp((cx + 34, 105, cz + 30), (cx, 70, cz))
+        shot(tag + "_a2_turm_oben", 30)
+        tp((gx + 20, gy + 75, gz + 18), (gx, gy + 95, gz))
+        shot(tag + "_a3_turm_trichter", 30)
+        tp((gx + 0.5, gy + 4, gz + 0.5), (gx + 0.5, gy + 60, gz + 3))
+        shot(tag + "_a4_turm_innen", 30)
+        tp((gx + 18, gy + 4, gz + 15), (gx, gy + 8, gz))
+        shot(tag + "_a5_turm_tor", 30)
         tp((gx - 26, gy + 16, gz + 30), (gx, gy, gz - 10))
         shot(tag + "_b_stadt", 40)
         tp((gx, gy + 5, gz + 14), (gx, gy + 8, gz - 30))
