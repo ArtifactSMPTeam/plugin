@@ -182,8 +182,36 @@ if MODE == "render":
                    for dx in (-0.4, 0.4) for dz in (-0.4, 0.4) for dy in (-0.6, 0.3)):
                 cy += 1.0
         cams.append((x, cy, z))
+    # Abstand halten: von nahen festen Bloecken (Felswand, Mauern) seitlich weg- und nach oben druecken.
+    # Im Zuschauermodus darf die Kamera notfalls durch duenne Teile, soll aber nicht in Berge/Waende tauchen.
+    R = 3
+    pushed = []
+    for (x, y, z) in cams:
+        fx = fz = fy = 0.0
+        for dx in range(-R, R + 1):
+            for dz in range(-R, R + 1):
+                for dy in (-1, 0, 1):
+                    dd = math.sqrt(dx * dx + dz * dz + dy * dy)
+                    if dd == 0 or dd > R:
+                        continue
+                    if is_solid(int(round(x + dx)), int(math.floor(y + dy)), int(round(z + dz))):
+                        wgt = (R + 0.5 - dd) / (R + 0.5)
+                        fx -= dx / dd * wgt; fz -= dz / dd * wgt; fy -= dy / dd * wgt
+        m = math.hypot(fx, fz)
+        if m > 1.6:
+            fx, fz = fx / m * 1.6, fz / m * 1.6
+        pushed.append((x + fx * 0.6, y + max(0.0, fy) * 0.4, z + fz * 0.6))
+
+    def smooth(arr, k):
+        arr = np.array(arr, float)
+        g = np.exp(-0.5 * (np.arange(-2 * k, 2 * k + 1) / k) ** 2); g /= g.sum()
+        return np.stack([np.convolve(np.pad(arr[:, j], 2 * k, mode="edge"), g, mode="same")[2 * k:-2 * k] for j in range(3)], 1)
+
+    sm = smooth(pushed, 5)                                     # Ecken rund, keine Ruckler
+    sm[:, 1] = np.maximum(sm[:, 1], smooth(pushed, 12)[:, 1])  # Hoehe noch ruhiger, nie tiefer als geplant
+    cams = [tuple(p) for p in sm]
     L = len(cams)
-    speed = min(26.0, max(5.5, L / 26.0))                       # Bloecke pro Sekunde: Abschnitt etwa 20-30 s
+    speed = min(7.0, max(3.5, L / 40.0))                        # Bloecke pro Sekunde: ruhig, etwa Gehtempo bis leichter Flug
     gold = site["gold"]
     gw = (gold["x"] + 0.5, gold["y"] + 0.5, gold["z"] + 0.5)
     altar_t = (gw[0], gw[1] + 2.4, gw[2])
@@ -218,17 +246,23 @@ if MODE == "render":
             y = ytop + (ybot - ytop) * te
             ang = y * step + 0.9
             seq.append(((tcx, y, tcz), (tcx + math.cos(ang) * 4, y - 2.2, tcz + math.sin(ang) * 4)))
+    base = len(seq)
     for i in range(nF):
         t = i / max(1, nF - 1)
         # sanft anfahren / abbremsen
         sv = (L - 1) * (t * t * (3 - 2 * t) * 0.35 + t * 0.65)
         cam = world(at(sv))
-        ahead = world(at(sv + (16 if SID == "dragons_crossbow" else 9)))
+        ahead = world(at(sv + 14))
         ahead = (ahead[0], ahead[1] - 0.6, ahead[2])
-        w = max(0.0, (t - 0.82) / 0.18)                         # letzte 18 %: Blick wandert zur Waffe
+        w = max(0.0, (t - 0.75) / 0.25)                         # letzte 25 %: Blick wandert zur Waffe
         w = w * w * (3 - 2 * w)
         tgt = tuple(ahead[j] + (altar_t[j] - ahead[j]) * w for j in range(3))
         seq.append((cam, tgt))
+    # Blickziel ueber ~1 s glaetten (keine hektischen Schwenks), Kamera bleibt exakt auf dem Weg
+    if nF > 10:
+        tg = smooth([q[1] for q in seq[base:]], int(FPS * 0.5))
+        tg[-int(FPS * 0.6):] = np.array(seq[-1][1])  # Ende genau auf dem Altar
+        seq[base:] = [(q[0], tuple(t_)) for q, t_ in zip(seq[base:], tg)]
     hold = seq[-1]
     seq += [hold] * (2 * FPS)                                    # 2 Sekunden auf der Waffe
     # Spielzeit synchron: 20 Ticks pro 30 Bilder
@@ -260,7 +294,7 @@ if not wait_log(NAME + r" joined the game", 25 * 60, n0):
     subprocess.run(["import", "-display", ":99", "-window", "root", os.path.join(OUT, f"kein_beitritt_{SID or MODE}.png")])
     say("FEHLER: Client ist nicht beigetreten"); client.kill(); xvfb.kill(); stop_all(1)
 say("Client ist beigetreten (Shader: %s)" % os.environ.get("SHADERS", "0"))
-cmds = [f"op {NAME}", f"gamemode creative {NAME}", f"attribute {NAME} minecraft:gravity base set 0",
+cmds = [f"op {NAME}", f"gamemode spectator {NAME}", "tp @e[type=minecraft:shulker] 0 -250 0",
         "time set 5200", "gamerule doDaylightCycle false", "weather clear 1000000", "gamerule doWeatherCycle false"]
 if SID == "shadow_blade":
     cmds.append(f"effect give {NAME} night_vision infinite 0 true")
