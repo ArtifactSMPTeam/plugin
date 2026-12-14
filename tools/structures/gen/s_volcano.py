@@ -7,7 +7,7 @@ import numpy as np
 from lib import Vol, AIR, VOID, stair, slab, underpin
 from parts import round_tower, rubble_pile
 
-META = dict(id="dragons_crossbow", name="Drachenvulkan", anchor="surface", ground=10, blend=12,
+META = dict(id="dragons_crossbow", name="Dragon Volcano", anchor="surface", ground=10, blend=12,
             biomes=["mushroom_fields"], min_biome_score=0.2,
             weapon="Dragons Crossbow")
 
@@ -200,11 +200,13 @@ def build():
     # Startpunkt: Rampe vom Wegbeginn sanft (halbe Bloecke) hinab bis auf Bodenhoehe, dort ein Platz mit zwei
     # Obelisken und Signalrauch - weicher Uebergang ins normale Gelaende
     path_air0 = set()
+    ramp_pts = []
     hcur = float(y0)
     r = rr0
     while hcur > g + 1:
         r += 1.0; hcur -= 0.5
         fl = int(math.floor(hcur))
+        ramp_pts.append([C + ex * r, fl, C + ez * r])
         half = (hcur - fl) >= 0.5
         for w in np.arange(-2, 2.01, 0.5):
             xi, zi = int(round(C + ex * r - ez * w)), int(round(C + ez * r + ex * w))
@@ -240,6 +242,7 @@ def build():
     v.set(px, yb, pz, "lantern[hanging=false,waterlogged=false]")
     prev = None
     path_air = set(path_air0); lamp_pts = []
+    spiral_pts = []
     for i in range(steps + 1):
         t = i / steps
         aa = math.pi / 2 + 2 * math.pi * turns * (t - 1)
@@ -249,6 +252,8 @@ def build():
         dcone = RCRATER + 66.0 * (1 - hn ** (1 / 1.7))
         rr = min(R0, max(REND, dcone - 2.0))
         x, z = C + math.cos(aa) * rr, C + math.sin(aa) * rr
+        if i % 10 == 0:
+            spiral_pts.append([x, int(round(y)), z])
         for w in np.arange(-2, 2.01, 0.5):
             px = x + math.cos(aa) * w; pz = z + math.sin(aa) * w
             xi, zi = int(round(px)), int(round(pz))
@@ -319,4 +324,6 @@ def build():
     for (x, y, z) in path_air:
         if 0 <= x < W and 0 <= y < H and 0 <= z < L and v.a[x, y, z] == bone:
             v.a[x, y, z] = AIR
-    return v, dict(META, gold=(C, LAKE + 2, C))
+    tour = [[C + ex * rp, yb, C + ez * rp]] + ramp_pts[::-1] + spiral_pts + [
+        [C, gy, gz + 4], [C, gy, gz], [C, gy, zin], [C, gy, zp0 + 1], [C, LAKE + 2, C + IR + 1], [C, LAKE + 3, C + 5]]
+    return v, dict(META, gold=(C, LAKE + 2, C), tour=[[round(a, 1), int(b), round(c, 1)] for a, b, c in tour])

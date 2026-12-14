@@ -7,7 +7,7 @@ import numpy as np
 
 from lib import Vol, AIR, VOID, stair, slab, underpin
 
-META = dict(id="blood_moon_katana", name="Kirschbluetenschrein", anchor="surface", ground=6, blend=14,
+META = dict(id="blood_moon_katana", name="Cherry Blossom Shrine", anchor="surface", ground=6, blend=14,
             biomes=["cherry_grove"], min_biome_score=0.4,
             weapon="Blood Moon Katana")
 
@@ -403,4 +403,5 @@ def build():
     for (x, y, z, f) in CHESTS:
         v.set(x, y, z, f"chest[facing={f},type=single,waterlogged=false]")
         loot.append([x, y, z, "artifactsmp:blood_moon_katana"])
-    return v, dict(META, gold=(C, G + 1, AZ), loot=loot)
+    tour = [[C, G, Z1 + 14], [C, G, AZ + 12], [C, G + 1, AZ + 5]]
+    return v, dict(META, gold=(C, G + 1, AZ), loot=loot, tour=tour)

@@ -10,7 +10,7 @@ import numpy as np
 from lib import Vol, AIR, VOID, stair, slab
 from town import house, stall, olive, fountain, well, town_wall, POT_LOOT
 
-META = dict(id="thunder_hammer", name="Heiligtum des Zeus", anchor="surface", ground=4, blend=14,
+META = dict(id="thunder_hammer", name="Sanctuary of Zeus", anchor="surface", ground=4, blend=14,
             biomes=["badlands", "eroded_badlands", "wooded_badlands"], min_biome_score=0.5,
             weapon="Donnerhammer")
 
@@ -450,4 +450,7 @@ def build():
     v.keep_open[:, G:, :] = True
     v.keep_open[OX:OX + sv.W, :, OZ:OZ + sv.L] = False
     assert v.get(*gold).endswith("gold_block")
-    return v, dict(META, gold=gold, loot=loot)
+    fz = (AZ0 + AZ1) // 2
+    tour = [[MX, G, L - 1], [MX, G, fz + 7], [MX + 5, G, fz + 4], [MX + 5, G, fz - 4], [MX, G, fz - 7], [MX, G, OZ + 50],
+            [MX, G, gold[2] + 5]]
+    return v, dict(META, gold=gold, loot=loot, tour=tour)

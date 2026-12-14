@@ -113,6 +113,7 @@ final class BuildJob {
     private void plan() {
         int ox = originX(), oz = originZ();
         boolean first = true;
+        site.pieceY0.clear();
         for (StructureDef.Piece p : def.pieces) {
             Schem s = p.schem;
             int px = ox + p.dx, pz = oz + p.dz;
@@ -126,6 +127,7 @@ final class BuildJob {
             if (p.shaft != null) y0 = Math.max(y0, StructureDef.num(p.shaft.get("to_y"), minY) + 1);   // Turmspitze nie in die Stadt darunter
             totalEstimate += (long) s.w * s.h * s.l / 3;
             final int fy0 = y0;
+            site.pieceY0.add(fy0);
             if (!"absolute".equals(p.anchor) && p.blend > 0) tasks.add(blendTask(s, px, fy0, pz, p.ground, p.blend));
             if (!"absolute".equals(p.anchor)) tasks.add(foundationTask(s, px, fy0, pz, p.ground));
             if ("surface".equals(p.anchor)) tasks.add(clearPlantsTask(s, px, fy0, pz, p.ground));

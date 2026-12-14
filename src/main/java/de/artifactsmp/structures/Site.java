@@ -20,6 +20,7 @@ final class Site {
     double score;
     long builtAt;
     int lootY0;
+    java.util.List<Integer> pieceY0 = new java.util.ArrayList<>();   // Welt-y jedes Bauteils (fuer Werkzeuge/Rundflug)
 
     Site(String id) {
         this.id = id;
@@ -42,6 +43,7 @@ final class Site {
             site.score = c.getDouble("biome_score");
             site.builtAt = c.getLong("built_at");
             site.lootY0 = c.getInt("y0");
+            site.pieceY0 = new java.util.ArrayList<>(c.getIntegerList("pieces_y0"));
             if (c.isConfigurationSection("gold")) {
                 site.hasGold = true;
                 site.goldX = c.getInt("gold.x"); site.goldY = c.getInt("gold.y"); site.goldZ = c.getInt("gold.z");
@@ -65,6 +67,7 @@ final class Site {
             y.set(p + "biome_score", Math.round(s.score * 100) / 100.0);
             if (s.builtAt > 0) y.set(p + "built_at", s.builtAt);
             y.set(p + "y0", s.lootY0);
+            if (!s.pieceY0.isEmpty()) y.set(p + "pieces_y0", s.pieceY0);
             if (s.hasGold) {
                 y.set(p + "gold.x", s.goldX); y.set(p + "gold.y", s.goldY); y.set(p + "gold.z", s.goldZ);
             }

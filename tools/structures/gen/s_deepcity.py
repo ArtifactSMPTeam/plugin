@@ -15,7 +15,7 @@ H_CITY = 50
 STEP = 2 * math.pi / 16  # Wendeltreppe: Winkel pro Hoehenblock (absolut, damit Stadt + Schacht zusammenpassen)
 TOWER_R = 6
 
-META = dict(id="shadow_blade", name="Verschlungene Stadt", no_light=True, anchor="absolute", y=CITY_Y, blend=0,
+META = dict(id="shadow_blade", name="Engulfed City", no_light=True, anchor="absolute", y=CITY_Y, blend=0,
             biomes=["deep_dark"], biome_y=CITY_Y + 12, min_biome_score=0.6, avoid_vanilla="ancient_city", avoid_distance=260,
             weapon="Shadow Blade")
 
@@ -515,6 +515,9 @@ def build():
                 tbl = "minecraft:chests/ancient_city_ice_box" if ICEBOX is not None and (x, y, z) == ICEBOX else "minecraft:chests/ancient_city"
                 loot.append([int(x), int(y), int(z), tbl])
     print("  Module:", placed, "Truhen:", len(loot))
-    meta = dict(META, gold=(GX, F + 2, GZ), loot=loot, sinkhole=dict(x=GX, z=GZ, r=SH_R, from_y=CITY_Y + H - 1),
+    a40 = math.radians(40)
+    tour = [[C + 58, F + 1, C + 58], [C + 58, F + 1, C + 50]] + [[int(round(C + math.cos(a40) * s_)), F + 1, int(round(C + math.sin(a40) * s_))] for s_ in range(74, 14, -6)] \
+        + [[int(round(GX + math.cos(a40) * 6)), F + 2, int(round(GZ + math.sin(a40) * 6))]]
+    meta = dict(META, gold=(GX, F + 2, GZ), loot=loot, tour=tour, tour_shaft=3, sinkhole=dict(x=GX, z=GZ, r=SH_R, from_y=CITY_Y + H - 1),
                 extra_pieces=[("shadow_blade_tower", t, p) for p in v_pieces])
     return v, meta

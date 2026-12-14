@@ -7,7 +7,7 @@ import numpy as np
 
 from lib import Vol, AIR, VOID, stair, slab, underpin
 
-META = dict(id="bergspalter", name="Gespaltener Berg", anchor="surface", ground=10, blend=12,
+META = dict(id="bergspalter", name="Split Mountain", anchor="surface", ground=10, blend=12,
             biomes=["taiga", "old_growth_pine_taiga", "old_growth_spruce_taiga"], min_biome_score=0.5,
             weapon="Bergspalter")
 
@@ -301,4 +301,5 @@ def build():
         if p.startswith("minecraft:chest["):
             for (x, y, z) in np.argwhere(v.a == i):
                 loot.append([int(x), int(y), int(z), "artifactsmp:bergspalter"])
-    return v, dict(META, gold=(GX, FL + 1, GZ), loot=loot)
+    tour = [[x, FL, int(round(C + wig[x]))] for x in range(3, GX - 14, 8)] + [[GX - 6, FL + 1, GZ]]
+    return v, dict(META, gold=(GX, FL + 1, GZ), loot=loot, tour=tour)

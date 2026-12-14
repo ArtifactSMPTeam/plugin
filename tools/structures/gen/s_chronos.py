@@ -10,7 +10,7 @@ from lib import Vol, AIR, VOID, stair, slab, underpin
 from parts import gothic_window
 from town import house, stall, palm, well, town_wall, POT_LOOT
 
-META = dict(id="chronos_zepter", name="Observatorium der Zeit", anchor="surface", ground=8, blend=12,
+META = dict(id="chronos_zepter", name="Observatory of Time", anchor="surface", ground=8, blend=12,
             biomes=["desert"], min_biome_score=0.6,
             weapon="Chronos Zepter")
 
@@ -511,4 +511,6 @@ def build():
     sub = v.keep_open[OX:OX + ov.W, :, OZ:OZ + ov.L]
     sub |= getattr(ov, "keep_open", np.zeros(ov.a.shape, bool))
     assert v.get(*gold).endswith("gold_block")
-    return v, dict(META, gold=gold, loot=loot)
+    gxx, gyy, gzz = gold
+    tour = [[gxx, G, C + 86], [gxx, G, gzz + 30], [gxx, G + 3, gzz + 22], [gxx, G + 3, gzz + 8], [gxx, G + 4, gzz + 5]]
+    return v, dict(META, gold=gold, loot=loot, tour=tour)

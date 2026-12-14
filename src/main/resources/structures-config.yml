@@ -30,21 +30,21 @@ protection:
 
 # Einzelne Strukturen ein-/ausschalten
 structures:
-  frost_scythe:      { enabled: true }   # Frostfeste (Bergfestung) - jedes kalte/verschneite Biom, am liebsten Verschneite Taiga
-  dragons_crossbow:  { enabled: true }   # Drachenvulkan - nur Pilzinsel
-  poseidons_trident: { enabled: true }   # Versunkene Akropolis - nur Ozean
-  shadow_blade:                          # Verschlungene Stadt (Uralte Stadt unter der Erde)
+  frost_scythe:      { enabled: true }   # Frost Citadel (Bergfestung) - jedes kalte/verschneite Biom, am liebsten Verschneite Taiga
+  dragons_crossbow:  { enabled: true }   # Dragon Volcano - nur Pilzinsel
+  poseidons_trident: { enabled: true }   # Sunken Acropolis - nur Ozean
+  shadow_blade:                          # Engulfed City (Uralte Stadt unter der Erde)
     enabled: true
     warden_shriekers: true               # true = Sculk-Kreischer koennen den Waechter rufen. Nur im Tiefen Dunkel, mit Abstand zu echten Uralten Staedten
-  blood_moon_katana: { enabled: true }   # Kirschbluetenschrein - nur Kirschhain
-  thunder_hammer:    { enabled: true }   # Heiligtum des Zeus - nur Mesa (Badlands)
-  chronos_zepter:    { enabled: true }   # Observatorium der Zeit - nur Wueste
-  bergspalter:       { enabled: true }   # Gespaltener Berg (Zwergenschmiede) - nur Taiga, 10 Truhen mit eigenem Beutepool (unten)
+  blood_moon_katana: { enabled: true }   # Cherry Blossom Shrine - nur Kirschhain
+  thunder_hammer:    { enabled: true }   # Sanctuary of Zeus - nur Mesa (Badlands)
+  chronos_zepter:    { enabled: true }   # Observatory of Time - nur Wueste
+  bergspalter:       { enabled: true }   # Split Mountain (Zwergenschmiede) - nur Taiga, 10 Truhen mit eigenem Beutepool (unten)
 
 # Eigene Beutepools (Truhen bekommen beim Bauen zufaellig rolls_min..rolls_max Ziehungen).
 # Eintrag: item, min, max (Anzahl), weight (Gewicht), enchant_levels (0 = keine Verzauberung), treasure (Schatz-Verzauberungen erlaubt)
 loot_pools:
-  frost_scythe:         # Frostfeste
+  frost_scythe:         # Frost Citadel
     rolls_min: 4
     rolls_max: 8
     entries:
@@ -64,7 +64,7 @@ loot_pools:
       - { item: book,              weight: 3,  min: 1, max: 1, enchant_levels: 30, treasure: true }
       - { item: diamond,           weight: 3,  min: 1, max: 2 }
       - { item: golden_apple,      weight: 2,  min: 1, max: 1 }
-  poseidons_trident:    # Versunkene Akropolis
+  poseidons_trident:    # Sunken Acropolis
     rolls_min: 4
     rolls_max: 8
     entries:
@@ -82,7 +82,7 @@ loot_pools:
       - { item: golden_apple,        weight: 2,  min: 1, max: 1 }
       - { item: coast_armor_trim_smithing_template, weight: 2, min: 1, max: 1 }
       - { item: heart_of_the_sea,    weight: 1,  min: 1, max: 1 }
-  blood_moon_katana:    # Kirschbluetenschrein
+  blood_moon_katana:    # Cherry Blossom Shrine
     rolls_min: 4
     rolls_max: 8
     entries:
@@ -102,7 +102,7 @@ loot_pools:
       - { item: book,              weight: 3,  min: 1, max: 1, enchant_levels: 30, treasure: true }
       - { item: golden_apple,      weight: 3,  min: 1, max: 1 }
       - { item: diamond_sword,     weight: 1,  min: 1, max: 1, enchant_levels: 30 }
-  thunder_hammer:       # Heiligtum des Zeus
+  thunder_hammer:       # Sanctuary of Zeus
     rolls_min: 4
     rolls_max: 8
     entries:
@@ -121,7 +121,7 @@ loot_pools:
       - { item: book,              weight: 4,  min: 1, max: 1, enchant_levels: 30, treasure: true }
       - { item: diamond,           weight: 3,  min: 1, max: 2 }
       - { item: enchanted_golden_apple, weight: 1, min: 1, max: 1 }
-  chronos_zepter:       # Observatorium der Zeit
+  chronos_zepter:       # Observatory of Time
     rolls_min: 4
     rolls_max: 8
     entries:

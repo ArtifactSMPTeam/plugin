@@ -7,7 +7,7 @@ import numpy as np
 from lib import Vol, AIR, stair, slab, underpin
 from parts import tube, round_tower, square_tower, wall_seg, gable_roof, gothic_window, table, chairs_along, rubble_pile
 
-META = dict(id="frost_scythe", name="Frostfeste", anchor="surface", ground=12, blend=8,
+META = dict(id="frost_scythe", name="Frost Citadel", anchor="surface", ground=12, blend=8,
             biomes=["snowy_taiga:1.0", "snowy_plains:0.85", "ice_spikes:0.85", "snowy_slopes:0.8", "grove:0.8", "frozen_peaks:0.75",
                     "jagged_peaks:0.75", "snowy_beach:0.6", "frozen_river:0.5"], min_biome_score=0.5,
             weapon="Frostsense")
@@ -246,4 +246,6 @@ def build():
             v.set(x, y, z, f"chest[facing={f},type=single,waterlogged=false]")
             CH.append([x, y, z, "artifactsmp:frost_scythe"])
     gold_check = (TX, F + 1, TZ)
-    return v, dict(META, gold=gold_check, loot=CH)
+    tour = [[PX, g, L - 1], [PX, g, Z1 + 44], [PX, P, Z1 + 4], [PX, F, Z1], [PX, F, Z1 - 5], [70, F, Z1 - 5],
+            [TX + TR + 4, F, TZ - 4], [TX + TR - 1, F, TZ - 4], [TX + 5, F + 1, TZ]]
+    return v, dict(META, gold=gold_check, loot=CH, tour=tour)

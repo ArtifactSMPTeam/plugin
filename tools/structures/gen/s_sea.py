@@ -9,7 +9,7 @@ from lib import Vol, AIR, VOID, stair, slab, underpin
 from parts import round_tower
 
 S = 44   # Schicht der Wasseroberflaeche (Welt-y = Meeresspiegel - 1)
-META = dict(id="poseidons_trident", name="Versunkene Akropolis", anchor="sea", ground=S, blend=0, sea_level_layer=S + 1,
+META = dict(id="poseidons_trident", name="Sunken Acropolis", anchor="sea", ground=S, blend=0, sea_level_layer=S + 1,
             biomes=["warm_ocean", "lukewarm_ocean", "deep_lukewarm_ocean", "ocean", "deep_ocean", "cold_ocean", "deep_cold_ocean"], min_biome_score=0.9,
             weapon="Poseidons Dreizack")
 
@@ -235,4 +235,5 @@ def build():
         if v.a[x, y - 1, z] <= AIR:
             v.set(x, y - 1, z, "smooth_quartz")
         loot.append([x, y, z, "artifactsmp:poseidons_trident"])
-    return v, dict(META, gold=(C, S + 6, C), loot=loot)
+    tour = [[C + 64, S + 2, C], [C + 27, S + 2, C], [C + 22, S + 3, C], [C + 15, S + 6, C], [C + 5, S + 6, C]]
+    return v, dict(META, gold=(C, S + 6, C), loot=loot, tour=tour)
