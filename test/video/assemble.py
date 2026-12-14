@@ -32,7 +32,7 @@ for sid in ORDER:
           f"drawtext=fontfile={FONT2}:text='{WEAPON[sid]}':fontcolor=0xFFD86B:fontsize=56:x=114:y=h-165:borderw=3:bordercolor=black@0.6:{al},"
           f"fade=t=in:st=0:d=0.8,fade=t=out:st={max(0, dur - 1.0):.2f}:d=1.0,format=yuv420p")
     out = f"/tmp/{sid}_final.mp4"
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", raw, "-vf", vf, "-c:v", "libx264", "-preset", "slow", "-crf", "19",
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", raw, "-vf", vf, "-c:v", "libx264", "-preset", "slow", "-crf", "22",
                     "-pix_fmt", "yuv420p", out], check=True)
     parts.append(out)
     print(sid, f"{dur:.1f} s")

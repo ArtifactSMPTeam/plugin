@@ -223,7 +223,7 @@ if MODE == "render":
         # sanft anfahren / abbremsen
         sv = (L - 1) * (t * t * (3 - 2 * t) * 0.35 + t * 0.65)
         cam = world(at(sv))
-        ahead = world(at(sv + 9))
+        ahead = world(at(sv + (16 if SID == "dragons_crossbow" else 9)))
         ahead = (ahead[0], ahead[1] - 0.6, ahead[2])
         w = max(0.0, (t - 0.82) / 0.18)                         # letzte 18 %: Blick wandert zur Waffe
         w = w * w * (3 - 2 * w)
@@ -267,14 +267,6 @@ if SID == "shadow_blade":
 for c in cmds:
     console(c)
 time.sleep(25)
-# HUD/Hand ausblenden: Fenster fokussieren (kein Fenstermanager in Xvfb), dann F1
-wid = subprocess.run(["xdotool", "search", "--name", "Minecraft"], env=env, capture_output=True, text=True).stdout.split()
-for w in wid[:3]:
-    subprocess.run(["xdotool", "windowfocus", "--sync", w], env=env, check=False)
-subprocess.run(["xdotool", "mousemove", str(W_ // 2), str(H_ // 2), "click", "1"], env=env, check=False)
-time.sleep(1)
-subprocess.run(["xdotool", "key", "F1"], env=env, check=False)
-
 from Xlib import X, display as xdisplay  # noqa: E402
 dsp = xdisplay.Display(":99")
 root = dsp.screen().root
@@ -330,6 +322,35 @@ for idx in np.linspace(a_, b_ - 1, 6).astype(int):
     tp(frames[idx][0], frames[idx][1]); time.sleep(20)
 tp(frames[a_][0], frames[a_][1]); time.sleep(40)
 console("tick freeze")
+
+
+def fresh(prev, n=2, limit=25):
+    changes, t1 = 0, time.time()
+    while changes < n and time.time() - t1 < limit:
+        time.sleep(0.15)
+        img = grab()
+        if img != prev:
+            changes += 1; prev = img
+    return grab()
+
+
+# HUD und Hand ausblenden (F1) - erst jetzt, wenn die Welt sicher angezeigt wird, und pruefen, ob es gewirkt hat:
+# bei stillstehender Kamera und eingefrorener Welt aendert sich unten in der Mitte (Hotbar) nur durch F1 etwas
+def hotbar(img):
+    arr = np.frombuffer(img, np.uint8).reshape(H_, W_, 4)
+    return arr[H_ - 60:H_ - 4, W_ // 2 - 200:W_ // 2 + 200, :3].astype(np.int16)
+
+
+hidden = False
+for attempt in range(6):
+    a0 = fresh(grab(), 1)
+    subprocess.run(["xdotool", "key", "F1"], env=env, check=False)
+    b0 = fresh(a0, 2)
+    if np.abs(hotbar(a0) - hotbar(b0)).mean() > 6:
+        hidden = True
+        break
+    time.sleep(5)
+say(f"HUD ausgeblendet: {hidden} (Versuche {attempt + 1})")
 out = os.path.join(OUT, f"seg_{SID}_{PART:02d}.mp4")
 ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr0", "-s", f"{W_}x{H_}", "-r", str(FPS),
                        "-i", "-", "-c:v", "libx264", "-preset", "veryfast", "-crf", "15", "-pix_fmt", "yuv420p", out], stdin=subprocess.PIPE)
