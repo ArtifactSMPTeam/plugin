@@ -288,6 +288,16 @@ open(lst, "w").write("".join(f"file '{os.path.abspath(p)}'\n" for p in segments)
 final = os.path.join(OUT, "ArtifactSMP-Strukturen-Rundflug.mp4")
 subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy",
                 "-movflags", "+faststart", final], check=False)
+# GitHub erlaubt hoechstens 100 MB pro Datei -> falls noetig mit fester Bitrate neu kodieren (Ziel ~88 MB)
+if os.path.exists(final) and os.path.getsize(final) > 90 * 1024 * 1024:
+    dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", final],
+                               capture_output=True, text=True).stdout.strip() or "1")
+    kbps = int(88 * 8 * 1024 / dur) - 20
+    small = final.replace(".mp4", "_k.mp4")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", final, "-c:v", "libx264", "-preset", "slow", "-b:v", f"{kbps}k",
+                    "-maxrate", f"{int(kbps * 1.3)}k", "-bufsize", f"{kbps * 2}k", "-pix_fmt", "yuv420p", "-movflags", "+faststart", small], check=False)
+    if os.path.exists(small):
+        os.replace(small, final)
 say(f"Video: {os.path.getsize(final) // (1024 * 1024) if os.path.exists(final) else 0} MB, {len(segments)} Abschnitte")
 for p in segments:
     os.remove(p)
