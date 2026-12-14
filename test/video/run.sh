@@ -51,8 +51,30 @@ fetch() {   # $1 = Projekt, $2 = Ziel, $3 = Loader-Filter (leer fuer Shader)
   if [ -n "$url" ]; then curl -fsSL -o "$2/$(basename "$url" | sed 's/%20/ /g')" "$url" && echo "OK $1: $(basename "$url")"; return 0; fi
   echo "FEHLT $1 fuer $MC"; return 1
 }
+# Iris + genau die Sodium-Version, die zu dieser Iris passt (neuestes Sodium bricht manchmal aeltere Iris)
+fetch_pair() {
+  python3 - "$MC" "$MCDIR/mods" <<'PY'
+import json, sys, urllib.request, urllib.parse
+mc, dst = sys.argv[1], sys.argv[2]
+def get(u):
+    return json.load(urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "artifactsmp-video"})))
+q = "game_versions=" + urllib.parse.quote(json.dumps([mc])) + "&loaders=" + urllib.parse.quote(json.dumps(["fabric"]))
+iris = get(f"https://api.modrinth.com/v2/project/iris/version?{q}")
+sod = get(f"https://api.modrinth.com/v2/project/sodium/version?{q}")
+if not iris or not sod:
+    print("FEHLT iris/sodium"); sys.exit(1)
+iv = iris[0]
+want = [d.get("version_id") for d in iv.get("dependencies", []) if d.get("project_id") == sod[0]["project_id"] and d.get("version_id")]
+cands = [v for v in sod if v["id"] in want] or [v for v in sod if v["date_published"] <= iv["date_published"]] or sod
+sv = cands[0]
+for v in (iv, sv):
+    f = v["files"][0]
+    urllib.request.urlretrieve(f["url"], f"{dst}/{f['filename']}")
+    print("OK", f["filename"])
+PY
+}
 SHADERS=0
-if [ "${USE_SHADERS:-1}" = "1" ] && fetch sodium "$MCDIR/mods" fabric && fetch iris "$MCDIR/mods" fabric; then
+if [ "${USE_SHADERS:-1}" = "1" ] && fetch_pair; then
   if fetch solas-shader "$MCDIR/shaderpacks" ""; then
     SP=$(ls "$MCDIR/shaderpacks" | head -1)
     printf 'enableShaders=true\nshaderPack=%s\nmaxShadowRenderDistance=8\n' "$SP" > "$MCDIR/config/iris.properties"
