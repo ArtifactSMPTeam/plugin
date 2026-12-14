@@ -267,6 +267,12 @@ if SID == "shadow_blade":
 for c in cmds:
     console(c)
 time.sleep(25)
+# HUD/Hand ausblenden: Fenster fokussieren (kein Fenstermanager in Xvfb), dann F1
+wid = subprocess.run(["xdotool", "search", "--name", "Minecraft"], env=env, capture_output=True, text=True).stdout.split()
+for w in wid[:3]:
+    subprocess.run(["xdotool", "windowfocus", "--sync", w], env=env, check=False)
+subprocess.run(["xdotool", "mousemove", str(W_ // 2), str(H_ // 2), "click", "1"], env=env, check=False)
+time.sleep(1)
 subprocess.run(["xdotool", "key", "F1"], env=env, check=False)
 
 from Xlib import X, display as xdisplay  # noqa: E402
@@ -330,11 +336,23 @@ ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "
 t0 = time.time()
 for i in range(a_, b_):
     cam, tgt, st = frames[i]
+    prev = grab()
     tp(cam, tgt)
     if st:
         console(f"tick step {st}", 0)
-    time.sleep(FRAME_WAIT)
-    ff.stdin.write(grab())
+    # warten, bis zwei neue Bilder fertig sind (das erste kann noch vor dem Teleport begonnen worden sein)
+    changes, t1 = 0, time.time()
+    while changes < 2 and time.time() - t1 < 20:
+        time.sleep(0.15)
+        img = grab()
+        if img != prev:
+            changes += 1; prev = img
+    time.sleep(0.1)
+    img = grab()
+    ff.stdin.write(img)
+    if i == a_:
+        import PIL.Image as Image
+        Image.frombytes("RGB", (W_, H_), img, "raw", "BGRX").resize((1280, 720)).save(os.path.join(OUT, f"vorschau_{SID}_{PART:02d}.png"))
     if (i - a_) % 100 == 0:
         say(f"Bild {i - a_}/{b_ - a_}  ({(time.time() - t0) / max(1, i - a_):.2f} s/Bild)")
 ff.stdin.close(); ff.wait()
