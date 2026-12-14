@@ -11,7 +11,7 @@ on:
         default: "0.45"
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: video
@@ -42,23 +42,4 @@ jobs:
           SEED: ${{ github.event.inputs.seed || '380490239244' }}
           FRAME_WAIT: ${{ github.event.inputs.frame_wait || '0.45' }}
         run: test/video/run.sh target/ArtifactSMP-plugin-*.jar target/resourcepack.zip
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: rundflug-video-${{ github.run_number }}
-          path: test/video/out/*.mp4
-      - name: Video auf Branch video
-        if: always()
-        run: |
-          set -e
-          mkdir -p /tmp/v && find test/video/out -maxdepth 1 -name '*.mp4' -size -95M -exec cp {} /tmp/v/ \; ; cp test/video/out/bericht.txt test/video/out/client.log /tmp/v/ 2>/dev/null || true
-          cp test/video/server/server.log /tmp/v/server.log 2>/dev/null || true
-          cp test/video/out/*.png /tmp/v/ 2>/dev/null || true
-          git config user.name "ci-bot"; git config user.email "ci-bot@users.noreply.github.com"
-          git checkout -q --orphan video-tmp
-          git rm -rq --cached . 2>/dev/null || true
-          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
-          mkdir -p run-${{ github.run_number }} && cp -r /tmp/v/* run-${{ github.run_number }}/ 2>/dev/null || true
-          git add run-${{ github.run_number }}
-          git commit -qm "Rundflug-Video run ${{ github.run_number }}" || true
-          git push -q -f origin video-tmp:video
+      # Videos werden auf Wunsch NICHT mehr auf GitHub abgelegt (kein Branch, kein Artefakt).
