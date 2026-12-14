@@ -1,0 +1,119 @@
+name: Rundflug-Video
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: bench (nur Geschwindigkeit messen) oder render
+        default: bench
+      parts:
+        description: Teile pro Struktur (parallele Jobs)
+        default: "1"
+      frame_wait:
+        description: Wartezeit je Bild in Sekunden
+        default: "1.5"
+      shaders:
+        description: Solas-Shader (1/0)
+        default: "1"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: video
+  cancel-in-progress: true
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - id: m
+        run: |
+          python3 - <<'P' >> "$GITHUB_OUTPUT"
+          import json
+          mode = "${{ github.event.inputs.mode }}"
+          n = int("${{ github.event.inputs.parts }}" or 1)
+          ids = ["frost_scythe", "dragons_crossbow", "poseidons_trident", "shadow_blade", "blood_moon_katana", "thunder_hammer", "chronos_zepter", "bergspalter"]
+          inc = [{"sid": "", "part": 0}] if mode == "bench" else [{"sid": s, "part": p} for s in ids for p in range(n)]
+          print("matrix=" + json.dumps({"include": inc}))
+          P
+
+  render:
+    needs: setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: ${{ fromJSON(needs.setup.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: Pakete
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xdotool imagemagick ffmpeg fonts-dejavu-core mesa-utils libgl1-mesa-dri libegl1 libgles2 x11-utils zip > /dev/null
+          pip install -q portablemc pyyaml python-xlib pillow numpy
+      - name: Plugin und Resourcepack
+        run: |
+          for i in 1 2 3; do mvn -B -ntp -q package -Dbuild.number=v${{ github.run_number }} && break; sleep 20; done
+          cd resourcepack && zip -X -q -r ../target/resourcepack.zip . && cd ..
+      - name: Aufnahme
+        env:
+          FRAME_WAIT: ${{ github.event.inputs.frame_wait }}
+          USE_SHADERS: ${{ github.event.inputs.shaders }}
+        run: test/video/run.sh target/ArtifactSMP-plugin-*.jar target/resourcepack.zip ${{ github.event.inputs.mode }} "${{ matrix.sid }}" ${{ matrix.part }} ${{ github.event.inputs.parts }}
+      - name: Berichte
+        if: always()
+        run: |
+          cat test/video/out/bericht_*.txt 2>/dev/null || true
+          grep -iE "iris|sodium|shader|solas|exception|error" test/video/out/client_*.log | head -60 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: seg-${{ matrix.sid || 'bench' }}-${{ matrix.part }}
+          retention-days: 1
+          path: |
+            test/video/out/seg_*
+            test/video/out/*.png
+      - name: Testbild (nur bench)
+        if: always() && github.event.inputs.mode == 'bench'
+        run: |
+          [ -f test/video/out/bench.png ] || exit 0
+          cp test/video/out/bench.png /tmp/bench.png; cp test/video/out/bericht_*.txt /tmp/ 2>/dev/null || true
+          git config user.name "ci-bot"; git config user.email "ci-bot@users.noreply.github.com"
+          git checkout -q --orphan video-tmp
+          git rm -rq --cached . 2>/dev/null || true
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp /tmp/bench.png /tmp/bericht_*.txt . 2>/dev/null || true
+          git add . && git commit -qm "Video-Test ${{ github.run_number }}" && git push -q -f origin video-tmp:video
+
+  assemble:
+    needs: render
+    if: always() && github.event.inputs.mode == 'render'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: segs
+      - name: Zusammenschneiden
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core > /dev/null
+          python3 test/video/assemble.py segs /tmp/rundflug.mp4
+      - name: Video in Branch video
+        run: |
+          mkdir -p /tmp/v && cd /tmp/v && split -b 90M -d /tmp/rundflug.mp4 ArtifactSMP-Rundflug.mp4.part
+          cd $GITHUB_WORKSPACE
+          git config user.name "ci-bot"; git config user.email "ci-bot@users.noreply.github.com"
+          git checkout -q --orphan video-tmp
+          git rm -rq --cached . 2>/dev/null || true
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp /tmp/v/* .
+          git add . && git commit -qm "Rundflug-Video ${{ github.run_number }}"
+          git push -q -f origin video-tmp:video
