@@ -128,9 +128,9 @@ with open(os.path.join(mc_dir, "options.txt"), "w") as f:
     f.write("\n".join([
         "renderDistance:12", "simulationDistance:5", "guiScale:2", "fov:0.25", "maxFps:60", "enableVsync:false",
         "onboardAccessibility:false", "skipMultiplayerWarning:true", "tutorialStep:none", "joinedFirstServer:true",
-        "pauseOnLostFocus:false", "narrator:0", "renderClouds:\"fast\"", "soundCategory_master:0.0", "hideMatchedNames:true",
+        "pauseOnLostFocus:false", "narrator:0", "renderClouds:\"false\"", "soundCategory_master:0.0", "hideMatchedNames:true",
         "graphicsMode:1", "ao:true", "entityShadows:true", "particles:1", "chatVisibility:2", "darkMojangStudiosBackground:false",
-        "resourcePacks:[\"vanilla\",\"file/artifactsmp.zip\"]", "incompatibleResourcePacks:[\"file/artifactsmp.zip\"]",
+        "resourcePacks:[\"vanilla\",\"file/artifactsmp.zip\"]",
         "bobView:false", "hideServerAddress:true",
     ]) + "\n")
 xvfb = subprocess.Popen(["Xvfb", ":99", "-screen", "0", f"{W_}x{H_}x24", "-nolisten", "tcp"])
@@ -213,8 +213,8 @@ for sid in ORDER:
     path = []
     if sid == "shadow_blade":
         # oben um die eingestuerzten Tuerme, dann durch den Einbruch hinab in die Stadt, Runde, Altar
-        top_y = gy + 120
-        R = S * 0.55
+        top_y = gy + 160
+        R = S * 0.5
         N1 = 9 * FPS
         for i in range(N1):
             a = 2 * math.pi * 0.6 * i / N1 + 0.6
@@ -237,9 +237,8 @@ for sid in ORDER:
             path.append(((gx + math.cos(a) * r, gy + 16 - 4 * i / N3, gz + math.sin(a) * r), (gx, gy + 2, gz)))
         pre = [((cx, top_y, cz), (cx, gy, cz)), ((gx, gy + 14, gz + 18), (gx, gy, gz)), ((gx - 18, gy + 12, gz), (gx, gy, gz))]
     else:
-        top = gy + sy * 0.3
-        R = S * 0.68
-        H0 = top + S * 0.28
+        R = S * 0.66
+        H0 = gy + S * 0.24
         N1 = 14 * FPS
         a0 = math.atan2(gz - cz, gx - cx) + math.pi          # Start gegenueber dem Altar, Runde endet ueber dem Altar
         for i in range(N1):
