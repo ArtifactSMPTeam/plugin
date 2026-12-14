@@ -960,8 +960,11 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
         String sub = args.length == 0 ? "list" : args[0].toLowerCase(Locale.ROOT);
         switch (sub) {
             case "place" -> {
-                if (!(s instanceof Player p) || args.length < 2) {
-                    s.sendMessage(Component.text("/artifact altar place <" + String.join("|", ids()) + ">", NamedTextColor.GRAY));
+                // /artifact altar place <waffe>                       -> an der eigenen Position
+                // /artifact altar place <waffe> <x> <y> <z> [welt] [blickrichtung] -> an Koordinaten (auch aus der Konsole)
+                boolean coords = args.length >= 5;
+                if (args.length < 2 || (!coords && !(s instanceof Player))) {
+                    s.sendMessage(Component.text("/artifact altar place <" + String.join("|", ids()) + "> [x y z [welt] [yaw]]", NamedTextColor.GRAY));
                     return true;
                 }
                 WeaponType t = WeaponType.byId(args[1].toLowerCase(Locale.ROOT));
@@ -969,6 +972,31 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
                     s.sendMessage(Component.text(Messages.t(l, "altar_unknown", args[1]), NamedTextColor.RED));
                     return true;
                 }
+                if (coords) {
+                    org.bukkit.World cw = args.length >= 6 ? Bukkit.getWorld(args[5])
+                            : (s instanceof Player pp ? pp.getWorld() : Bukkit.getWorlds().get(0));
+                    if (cw == null) { s.sendMessage(Component.text("Welt nicht gefunden: " + args[5], NamedTextColor.RED)); return true; }
+                    try {
+                        Altar a = new Altar();
+                        a.id = t.id + "-" + Long.toString(System.currentTimeMillis(), 36);
+                        a.weapon = t;
+                        a.world = cw.getName();
+                        a.x = (int) Math.floor(Double.parseDouble(args[2]));
+                        a.y = (int) Math.floor(Double.parseDouble(args[3]));
+                        a.z = (int) Math.floor(Double.parseDouble(args[4]));
+                        float yaw = args.length >= 7 ? Float.parseFloat(args[6]) : 0f;
+                        a.angle = -Math.round(yaw / 90f) * 90f;
+                        altars.put(a.id, a);
+                        save();
+                        spawn(a);
+                        s.sendMessage(Component.text(Messages.t(l, "altar_placed"), NamedTextColor.GREEN).append(weaponName(t, l))
+                                .append(Component.text(" @ " + a.x + " " + a.y + " " + a.z, NamedTextColor.GRAY)));
+                    } catch (NumberFormatException e) {
+                        s.sendMessage(Component.text("Koordinaten muessen Zahlen sein.", NamedTextColor.RED));
+                    }
+                    return true;
+                }
+                Player p = (Player) s;
                 Location loc = p.getLocation();
                 Altar a = new Altar();
                 a.id = t.id + "-" + Long.toString(System.currentTimeMillis(), 36);

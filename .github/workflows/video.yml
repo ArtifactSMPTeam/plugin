@@ -1,0 +1,59 @@
+name: Rundflug-Video (alle Strukturen mit Altar)
+
+on:
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: Welt-Seed
+        default: "380490239244"
+      frame_wait:
+        description: Wartezeit je Bild in Sekunden (hoeher = sauberer, dauert laenger)
+        default: "0.45"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: video
+  cancel-in-progress: true
+
+jobs:
+  video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: Pakete (Xvfb, Mesa, ffmpeg, xwd)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xdotool imagemagick x11-apps ffmpeg fonts-dejavu-core mesa-utils libgl1-mesa-dri mesa-vulkan-drivers libegl1 libgles2 x11-utils zip > /dev/null
+          pip install -q portablemc pyyaml
+      - name: Plugin und Resourcepack bauen
+        run: |
+          for i in 1 2 3; do mvn -B -ntp -q package -Dbuild.number=v${{ github.run_number }} && break; sleep 20; done
+          cd resourcepack && zip -X -q -r ../target/resourcepack.zip . && cd ..
+          ls -la target/*.jar target/resourcepack.zip
+      - name: Welt, Strukturen, Altaere, Rundflug aufnehmen
+        env:
+          SEED: ${{ github.event.inputs.seed || '380490239244' }}
+          FRAME_WAIT: ${{ github.event.inputs.frame_wait || '0.45' }}
+        run: test/video/run.sh target/ArtifactSMP-plugin-*.jar target/resourcepack.zip
+      - name: Video auf Branch video
+        if: always()
+        run: |
+          set -e
+          mkdir -p /tmp/v && cp test/video/out/*.mp4 test/video/out/bericht.txt test/video/out/client.log /tmp/v/ 2>/dev/null || true
+          cp test/video/server/server.log /tmp/v/server.log 2>/dev/null || true
+          cp test/video/out/*.png /tmp/v/ 2>/dev/null || true
+          git config user.name "ci-bot"; git config user.email "ci-bot@users.noreply.github.com"
+          git checkout -q --orphan video-tmp
+          git rm -rq --cached . 2>/dev/null || true
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          mkdir -p run-${{ github.run_number }} && cp -r /tmp/v/* run-${{ github.run_number }}/ 2>/dev/null || true
+          git add run-${{ github.run_number }}
+          git commit -qm "Rundflug-Video run ${{ github.run_number }}" || true
+          git push -q -f origin video-tmp:video
