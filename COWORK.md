@@ -20,7 +20,7 @@ Wie du codest, strukturierst oder benennst, ist deine Sache.
 Wer etwas umbaut, das viele Dateien anfasst (Paketstruktur, Umbenennungen, Build-System), sagt vorher kurz im Team Bescheid, damit niemand parallel an denselben Dateien sitzt.
 
 ## Releases
-- Jeder Push auf `main` wird automatisch als Release veröffentlicht (Plugin-Jar + `resourcepack.zip`, Version `X.Y.Z-bNN`).
+- Jeder Push auf `main` wird automatisch als Release veröffentlicht (Plugin-Jar + `resourcepack.zip`, Version `2.X.Y`: jeder Push erhöht die letzte Stelle, für ein größeres Update die Version in der `pom.xml` hochsetzen, z. B. `2.1.0`).
 - Ändert sich für Server-Betreiber etwas Wesentliches, setzt `<version>` in der `pom.xml` hoch.
 
 ## Sprache

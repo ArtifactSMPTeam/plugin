@@ -1,5 +1,5 @@
 name: ArtifactSMP-plugin
-version: '${project.version}-${build.number}'
+version: '${project.version}${build.suffix}'
 main: de.artifactsmp.ArtifactSMP
 api-version: '1.21'
 description: ArtifactSMP - Waffen, Faehigkeiten, Altaere, Resourcepack und die Strukturen fuer die Waffenaltaere

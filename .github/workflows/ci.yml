@@ -34,18 +34,32 @@ jobs:
 
       - name: Version bestimmen
         id: ver
+        # Releases heissen 2.X.Y: jeder Push auf main erhoeht die letzte Stelle (2.0.1, 2.0.2, ...).
+        # Steht in der pom.xml eine hoehere Version (z. B. 2.1.0 fuer ein groesseres Update), wird diese benutzt.
         run: |
-          BASE=$(python3 -c "import xml.etree.ElementTree as E; print(E.parse('pom.xml').getroot().find('{http://maven.apache.org/POM/4.0.0}version').text)")
-          echo "version=${BASE}-b${{ github.run_number }}" >> "$GITHUB_OUTPUT"
-          echo "tag=v${BASE}-b${{ github.run_number }}" >> "$GITHUB_OUTPUT"
-          echo "Version: ${BASE}-b${{ github.run_number }}"
+          POM=$(python3 -c "import xml.etree.ElementTree as E; print(E.parse('pom.xml').getroot().find('{http://maven.apache.org/POM/4.0.0}version').text)")
+          LAST=$(git ls-remote --tags origin 'refs/tags/v*' | sed 's#.*refs/tags/v##' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+          if [ -z "$LAST" ]; then NEXT=$(echo "$POM" | awk -F. '{print $1"."$2"."$3+1}')
+          else NEXT=$(echo "$LAST" | awk -F. '{print $1"."$2"."$3+1}'); fi
+          VER=$(printf '%s\n%s\n' "$NEXT" "$POM" | sort -V | tail -1)
+          if [ "${{ github.event_name }}" != "push" ] || [ "${{ github.ref }}" != "refs/heads/main" ]; then VER="$VER-dev"; fi
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VER" >> "$GITHUB_OUTPUT"
+          echo "Version: $VER (letztes Release: ${LAST:-keins}, pom: $POM)"
 
       - name: Plugin bauen
         timeout-minutes: 15
         run: |
+          python3 - "${{ steps.ver.outputs.version }}" <<'PY'
+          import re, sys
+          p = open("pom.xml").read()
+          p = re.sub(r"(<artifactId>[^<]*</artifactId>\s*<version>)[^<]*(</version>)", lambda m: m.group(1) + sys.argv[1] + m.group(2), p, count=1)
+          open("pom.xml", "w").write(p)
+          PY
+          grep -m2 "<version>" pom.xml
           # bis zu 3 Versuche, falls ein Maven-Repository kurz nicht erreichbar ist
           for i in 1 2 3; do
-            mvn -B -ntp package -Dbuild.number=b${{ github.run_number }} \
+            mvn -B -ntp package -Dbuild.suffix= \
               -Dmaven.wagon.http.retryHandler.count=3 -Dmaven.wagon.httpconnectionManager.ttlSeconds=25 && exit 0
             echo "Build-Versuch $i fehlgeschlagen, neuer Versuch in 20 s"; sleep 20
           done

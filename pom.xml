@@ -13,8 +13,8 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <!-- An deine Server-Version anpassen, z. B. 1.21.4-R0.1-SNAPSHOT oder 1.21.11-R0.1-SNAPSHOT -->
     <purpur.version>1.21.4-R0.1-SNAPSHOT</purpur.version>
-    <!-- CI setzt -Dbuild.number=bNN; lokal steht "dev" in der Plugin-Version -->
-    <build.number>dev</build.number>
+    <!-- Releases (CI): -Dbuild.suffix= (leer) -> Plugin-Version z. B. 2.0.1; lokale/Test-Builds: 2.0.0-dev -->
+    <build.suffix>-dev</build.suffix>
   </properties>
 
   <repositories>
