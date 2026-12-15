@@ -370,6 +370,8 @@ else:
     for idx in np.linspace(a_, b_ - 1, 6).astype(int):
         tp(frames[idx][0], frames[idx][1]); time.sleep(20)
     tp(frames[a_][0], frames[a_][1]); time.sleep(40)
+# die unsichtbaren Kollisions-Shulker der Altare sieht man als Zuschauer -> wegraeumen, sobald ihr Chunk geladen ist
+console("tp @e[type=minecraft:shulker] 0 -250 0"); time.sleep(3)
 console("tick freeze")
 
 
@@ -390,16 +392,9 @@ def hotbar(img):
     return arr[H_ - 60:H_ - 4, W_ // 2 - 200:W_ // 2 + 200, :3].astype(np.int16)
 
 
-hidden = False
-for attempt in range(6):
-    a0 = fresh(grab(), 1)
-    subprocess.run(["xdotool", "key", "F1"], env=env, check=False)
-    b0 = fresh(a0, 2)
-    if np.abs(hotbar(a0) - hotbar(b0)).mean() > 6:
-        hidden = True
-        break
-    time.sleep(5)
-say(f"HUD ausgeblendet: {hidden} (Versuche {attempt + 1})")
+# im Zuschauermodus gibt es keine Hotbar/Hand; F1 einmal druecken blendet den Rest (Fadenkreuz, Effekte) aus
+subprocess.run(["xdotool", "key", "F1"], env=env, check=False)
+time.sleep(5)
 out = os.path.join(OUT, f"seg_{SID}_{PART:02d}.mp4")
 ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr0", "-s", f"{W_}x{H_}", "-r", str(FPS),
                        "-i", "-", "-c:v", "libx264", "-preset", "veryfast", "-crf", "15", "-pix_fmt", "yuv420p", out], stdin=subprocess.PIPE)

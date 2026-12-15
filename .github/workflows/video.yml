@@ -105,6 +105,8 @@ jobs:
       - name: Zusammenschneiden
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core > /dev/null
+          # neuester Schnitt-Code von main (damit "Re-run" dieses Jobs Aenderungen am Schnitt uebernimmt)
+          git fetch -q origin main && git checkout -q origin/main -- test/video/assemble.py || true
           python3 test/video/assemble.py segs /tmp/rundflug.mp4
       - name: Video in Branch video
         run: |
