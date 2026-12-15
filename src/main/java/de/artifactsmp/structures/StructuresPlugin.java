@@ -393,7 +393,7 @@ public final class StructuresPlugin implements TabExecutor {
                 else p.teleport(new Location(sw, s.x + 0.5, sw.getHighestBlockYAt(s.x, s.z) + 1, s.z + 0.5));
             }
             case "scan" -> {
-                // Werkzeug fuer den Rundflug: Bereich der echten Welt als Feststoff-Karte speichern (0 Luft/passierbar, 1 fest, 2 Fluessigkeit)
+                // Werkzeug fuer den Rundflug: Bereich der echten Welt als Feststoff-Karte speichern (0 Luft/passierbar, 1 fest, 2 Wasser, 3 Lava)
                 if (args.length < 7 || w == null) { sender.sendMessage(ChatColor.RED + "/astructure scan <x1> <y1> <z1> <x2> <y2> <z2>"); return true; }
                 int x1, y1, z1, x2, y2, z2;
                 try {
@@ -412,7 +412,7 @@ public final class StructuresPlugin implements TabExecutor {
                     org.bukkit.ChunkSnapshot cs = snaps.computeIfAbsent(key, k -> w.getChunkAt(fx >> 4, fz >> 4).getChunkSnapshot(false, false, false));
                     for (int y = ay; y <= by; y++) {
                         Material m = cs.getBlockType(x & 15, y, z & 15);
-                        byte v = m.isAir() ? 0 : (m == Material.WATER || m == Material.LAVA || m == Material.BUBBLE_COLUMN) ? (byte) 2 : m.isSolid() ? (byte) 1 : 0;
+                        byte v = m.isAir() ? 0 : m == Material.LAVA ? (byte) 3 : (m == Material.WATER || m == Material.BUBBLE_COLUMN) ? (byte) 2 : m.isSolid() ? (byte) 1 : 0;
                         out[((x - ax) * ny + (y - ay)) * nz + (z - az)] = v;
                     }
                 }

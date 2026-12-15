@@ -235,5 +235,5 @@ def build():
         if v.a[x, y - 1, z] <= AIR:
             v.set(x, y - 1, z, "smooth_quartz")
         loot.append([x, y, z, "artifactsmp:poseidons_trident"])
-    tour = [[C + 64, S + 2, C], [C + 27, S + 2, C], [C + 22, S + 3, C], [C + 15, S + 6, C], [C + 5, S + 6, C]]
+    tour = [[C + 58, S + 2, C], [C + 27, S + 2, C], [C + 22, S + 3, C], [C + 15, S + 6, C], [C + 5, S + 6, C]]
     return v, dict(META, gold=(C, S + 6, C), loot=loot, tour=tour)

@@ -161,7 +161,7 @@ if MODE == "render":
     def solid_w(wx, wy, wz):
         i, j, k_ = wx - WX0, wy - WY0, wz - WZ0
         if 0 <= i < NX and 0 <= j < NY and 0 <= k_ < NZ:
-            return wmask[i, j, k_] == 1
+            return wmask[i, j, k_] in (1, 3)                   # fest oder Lava
         return False
 
     def is_solid(lx, ly, lz):
@@ -315,6 +315,26 @@ if MODE == "render":
         wv = wv * wv * (3 - 2 * wv)
         tg = tg * (1 - wv) + np.array(altar_t)[None, :] * wv
         seq[base:] = [(q[0], tuple(t_)) for q, t_ in zip(seq[base:], tg)]
+    # Praesentation: vom Wegende ruhig bis ~5.5 Bloecke an den Altar heran (wenn frei), Blick fest auf die Waffe
+    def blocked_w(c, r=0.3):
+        return any(solid_w(int(math.floor(c[0] + ddx)), int(math.floor(c[1] + ddy)), int(math.floor(c[2] + ddz)))
+                   for ddx in (-r, r) for ddz in (-r, r) for ddy in (-r, r))
+    end_c = np.array(seq[-1][0]); at_ = np.array(altar_t)
+    hv = end_c[[0, 2]] - at_[[0, 2]]; dist = float(np.linalg.norm(hv))
+    if dist > 5.0:
+        u = hv / dist
+        best = None
+        for dd in np.arange(4.2, dist - 0.9, 0.4):
+            pres = np.array([at_[0] + u[0] * dd, at_[1] + 0.8, at_[2] + u[1] * dd])
+            line = [end_c + (pres - end_c) * f for f in np.linspace(0, 1, 40)]
+            if not any(blocked_w(c) for c in line):
+                best = pres; break
+        if best is not None:
+            nG = int(max(2.0, float(np.linalg.norm(best - end_c)) / 2.2) * FPS)
+            for i in range(1, nG + 1):
+                w = i / nG; w = w * w * (3 - 2 * w)
+                seq.append((tuple(end_c + (best - end_c) * w), tuple(at_)))
+            say(f"Praesentation: {dist:.1f} -> {np.linalg.norm(best[[0, 2]] - at_[[0, 2]]):.1f} Bloecke vom Altar")
     if base > 0 and len(seq) > base + 2 * FPS:
         # Uebergang Schacht -> Weg weich (keine Spruenge in Position/Blick)
         c0, t0_ = np.array(seq[base - 1][0]), np.array(seq[base - 1][1])
@@ -326,6 +346,43 @@ if MODE == "render":
             seq[base + i] = (tuple(np.array(c) + off * (1 - w)), tuple(t0_ * (1 - w) + np.array(tg_) * w))
     hold = seq[-1]
     seq += [hold] * (2 * FPS)                                    # 2 Sekunden auf der Waffe
+    C = np.array([q[0] for q in seq], float)
+    n_ = len(C)
+    # Bewegungsrichtung je Bild -> Ausweichen bevorzugt seitlich/nach oben, nicht vor/zurueck (sonst nur verschoben)
+    mv = np.gradient(C, axis=0); mv[:, 1] = 0
+    mv /= np.maximum(np.linalg.norm(mv, axis=1, keepdims=True), 1e-6)
+    GRID = np.array([(dx, dy, dz) for dx in np.arange(-3, 3.01, 0.25) for dy in np.arange(-1, 9.01, 0.25)
+                     for dz in np.arange(-3, 3.01, 0.25)])
+    need = np.zeros_like(C)
+    nbad0 = sum(blocked_w(C[i], 0.25) for i in range(n_))
+    corr = np.zeros_like(C)
+    gk = np.exp(-0.5 * (np.arange(-30, 31) / 10.0) ** 2)
+    for it in range(6):
+        badf = [i for i in range(n_) if blocked_w(C[i] + corr[i], 0.25)]
+        if not badf:
+            break
+        last, last_i = None, -9
+        for i in badf:
+            along = GRID[:, [0, 2]] @ mv[i, [0, 2]]
+            cost = 6 * along ** 2 + (GRID ** 2).sum(1) - along ** 2 + np.where(GRID[:, 1] < 0, 3, 0.5) * GRID[:, 1] ** 2
+            if last is not None and i - last_i <= 8:                # gleiche Seite wie das Bild davor (kein Hin und Her)
+                cost = cost + 3 * ((GRID - last) ** 2).sum(1)
+            for j in np.argsort(cost):
+                o = GRID[j] * (1 + 0.25 * it)
+                if not blocked_w(C[i] + o, 0.32):
+                    if np.linalg.norm(o) > np.linalg.norm(need[i]):
+                        need[i] = o
+                    last, last_i = need[i] / (1 + 0.25 * it), i
+                    break
+        # weich verteilen: glatteste Korrektur, die an den Problem-Bildern die noetige Verschiebung erreicht
+        # (min  lam*|zweite Ableitung|^2 + Treffer an den Problemstellen + leichter Zug zurueck auf den Weg)
+        wgt = np.where(np.linalg.norm(need, axis=1) > 0, 50.0, 0.02)
+        D = np.diff(np.eye(n_), 2, axis=0)
+        A = 3e4 * D.T @ D + np.diag(wgt)
+        corr = np.linalg.solve(A, wgt[:, None] * need)
+    nbadf = sum(blocked_w(C[i] + corr[i], 0.25) for i in range(n_))
+    say(f"Bilder mit Kamera im Block: {nbad0} -> nach Korrektur {nbadf}")
+    seq = [(tuple(C[i] + corr[i]), q[1]) for i, q in enumerate(seq)]
     # Spielzeit synchron: 20 Ticks pro 30 Bilder
     for i, (c, tg) in enumerate(seq):
         frames.append((c, tg, (i + 1) * 20 // FPS - i * 20 // FPS))
@@ -456,6 +513,28 @@ time.sleep(5)
 out = os.path.join(OUT, f"seg_{SID}_{PART:02d}.mp4")
 ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr0", "-s", f"{W_}x{H_}", "-r", str(FPS),
                        "-i", "-", "-c:v", "libx264", "-preset", "veryfast", "-crf", "15", "-pix_fmt", "yuv420p", out], stdin=subprocess.PIPE)
+def render_only(cam, tgt, st):
+    prev = grab()
+    tp(cam, tgt)
+    if st:
+        console(f"tick step {st}", 0)
+    changes, t1 = 0, time.time()
+    while changes < 2 and time.time() - t1 < 20:
+        time.sleep(0.15)
+        img = grab()
+        if img != prev:
+            changes += 1; prev = img
+
+
+# Vorlauf ohne Aufnahme: die Belichtung des Shaders passt sich pro gerendertem Bild an -> die Bilder vor dem eigenen
+# Bereich (bzw. das erste Bild) einmal rendern, damit die Teile nahtlos aneinander passen
+WARM = 75
+if MODE == "render":
+    warm = list(range(max(0, a_ - WARM), a_)) if a_ > 0 else [a_] * 45
+    tw = time.time()
+    for i in warm:
+        render_only(frames[i][0], frames[i][1], 0)
+    say(f"Vorlauf: {len(warm)} Bilder in {(time.time() - tw) / 60:.1f} min")
 t0 = time.time()
 for i in range(a_, b_):
     cam, tgt, st = frames[i]
