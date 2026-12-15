@@ -107,7 +107,11 @@ public final class ArtifactSMP extends JavaPlugin {
             recipesCmd.setExecutor(recipeMenu);
             recipesCmd.setTabCompleter(recipeMenu);
         }
-        getServer().getScheduler().runTaskTimer(this, () -> altars.tick(), 20L, 2L);
+        // Altar-Animation/Partikel nur, wenn die Welt laeuft: bei /tick freeze stehen sie still wie alles andere
+        // (der Plugin-Scheduler laeuft sonst in Echtzeit weiter und Partikel stauen sich)
+        getServer().getScheduler().runTaskTimer(this, () -> {
+            if (getServer().getServerTickManager().isRunningNormally()) altars.tick();
+        }, 20L, 2L);
         cooldownBars = new CooldownBars(this);
         getServer().getScheduler().runTaskTimer(this, () -> cooldownBars.tick(), 20L, 5L);
         packs = new ResourcePackManager(this);

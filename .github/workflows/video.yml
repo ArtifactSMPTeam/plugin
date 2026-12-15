@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: bench (nur Geschwindigkeit messen) oder render
+        description: bench (Geschwindigkeit messen), partikel (Altar-Partikel Echtzeit vs. Aufnahme) oder render
         default: bench
       parts:
         description: Teile pro Struktur (parallele Jobs)
@@ -36,7 +36,7 @@ jobs:
           mode = "${{ github.event.inputs.mode }}"
           n = int("${{ github.event.inputs.parts }}" or 1)
           ids = ["frost_scythe", "dragons_crossbow", "poseidons_trident", "shadow_blade", "blood_moon_katana", "thunder_hammer", "chronos_zepter", "bergspalter"]
-          inc = [{"sid": "", "part": 0}] if mode == "bench" else [{"sid": s, "part": p} for s in ids for p in range(n)]
+          inc = [{"sid": "", "part": 0}] if mode in ("bench", "partikel") else [{"sid": s, "part": p} for s in ids for p in range(n)]
           print("matrix=" + json.dumps({"include": inc}))
           P
 
@@ -61,7 +61,7 @@ jobs:
           pip install -q portablemc pyyaml python-xlib pillow numpy
       - name: Plugin und Resourcepack
         run: |
-          for i in 1 2 3; do mvn -B -ntp -q package -Dbuild.number=v${{ github.run_number }} && break; sleep 20; done
+          for i in 1 2 3; do mvn -B -ntp -q package -Dbuild.suffix=-video && break; sleep 20; done
           cd resourcepack && zip -X -q -r ../target/resourcepack.zip . && cd ..
       - name: Aufnahme
         env:
@@ -81,16 +81,16 @@ jobs:
           path: |
             test/video/out/seg_*
             test/video/out/*.png
-      - name: Testbild (nur bench)
-        if: always() && github.event.inputs.mode == 'bench'
+      - name: Testbilder (bench/partikel)
+        if: always() && github.event.inputs.mode != 'render'
         run: |
-          [ -f test/video/out/bench.png ] || exit 0
-          cp test/video/out/bench.png /tmp/bench.png; cp test/video/out/bericht_*.txt /tmp/ 2>/dev/null || true
+          ls test/video/out/*.png >/dev/null 2>&1 || exit 0
+          cp test/video/out/*.png /tmp/; cp test/video/out/bericht_*.txt /tmp/ 2>/dev/null || true
           git config user.name "ci-bot"; git config user.email "ci-bot@users.noreply.github.com"
           git checkout -q --orphan video-tmp
           git rm -rq --cached . 2>/dev/null || true
           find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
-          cp /tmp/bench.png /tmp/bericht_*.txt . 2>/dev/null || true
+          cp /tmp/*.png /tmp/bericht_*.txt . 2>/dev/null || true
           git add . && git commit -qm "Video-Test ${{ github.run_number }}" && git push -q -f origin video-tmp:video
 
   assemble:

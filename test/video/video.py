@@ -261,7 +261,10 @@ if MODE == "render":
     # Blickziel ueber ~1 s glaetten (keine hektischen Schwenks), Kamera bleibt exakt auf dem Weg
     if nF > 10:
         tg = smooth([q[1] for q in seq[base:]], int(FPS * 0.5))
-        tg[-int(FPS * 0.6):] = np.array(seq[-1][1])  # Ende genau auf dem Altar
+        k_ = int(FPS * 0.8)                                        # Ende weich genau auf den Altar ziehen
+        wv = np.clip(np.arange(len(tg)) - (len(tg) - k_), 0, k_)[:, None] / k_
+        wv = wv * wv * (3 - 2 * wv)
+        tg = tg * (1 - wv) + np.array(altar_t)[None, :] * wv
         seq[base:] = [(q[0], tuple(t_)) for q, t_ in zip(seq[base:], tg)]
     hold = seq[-1]
     seq += [hold] * (2 * FPS)                                    # 2 Sekunden auf der Waffe
@@ -352,9 +355,21 @@ if MODE == "bench":
 n = len(frames)
 a_, b_ = n * PART // PARTS, n * (PART + 1) // PARTS
 # vorladen: an mehreren Punkten des eigenen Bereichs warten
-for idx in np.linspace(a_, b_ - 1, 6).astype(int):
-    tp(frames[idx][0], frames[idx][1]); time.sleep(20)
-tp(frames[a_][0], frames[a_][1]); time.sleep(40)
+if MODE == "partikel":
+    # drei Altaere frei in der Luft; erst Echtzeit-Referenz, dann genau wie bei der Aufnahme (freeze + step)
+    for gx_, w_ in ((-7, "frost_scythe"), (0, "blutmond_katana"), (7, "dragons_crossbow")):
+        console(f"setblock {gx_} 180 0 minecraft:gold_block")
+        console(f"artifact altar place {w_} {gx_} 181 0 world 180")
+    PCAM, PTGT = (0.5, 183.6, 9.5), (0.5, 182.2, 0.5)
+    frames = [(PCAM, PTGT, (i + 1) * 20 // FPS - i * 20 // FPS) for i in range(120)]
+    a_, b_ = 0, len(frames)
+    tp(PCAM, PTGT); time.sleep(60)
+    import PIL.Image as Image
+    Image.frombytes("RGB", (W_, H_), grab(), "raw", "BGRX").resize((1280, 720)).save(os.path.join(OUT, "p0_echtzeit.png"))
+else:
+    for idx in np.linspace(a_, b_ - 1, 6).astype(int):
+        tp(frames[idx][0], frames[idx][1]); time.sleep(20)
+    tp(frames[a_][0], frames[a_][1]); time.sleep(40)
 console("tick freeze")
 
 
@@ -408,9 +423,17 @@ for i in range(a_, b_):
     if i == a_:
         import PIL.Image as Image
         Image.frombytes("RGB", (W_, H_), img, "raw", "BGRX").resize((1280, 720)).save(os.path.join(OUT, f"vorschau_{SID}_{PART:02d}.png"))
+    if MODE == "partikel" and (i - a_) % 30 == 29:
+        import PIL.Image as Image
+        Image.frombytes("RGB", (W_, H_), img, "raw", "BGRX").resize((1280, 720)).save(os.path.join(OUT, f"p{(i - a_) // 30 + 1}_aufnahme.png"))
     if (i - a_) % 100 == 0:
         say(f"Bild {i - a_}/{b_ - a_}  ({(time.time() - t0) / max(1, i - a_):.2f} s/Bild)")
 ff.stdin.close(); ff.wait()
 say(f"fertig: {out} ({b_ - a_} Bilder, {(time.time() - t0) / 60:.1f} min)")
+if MODE == "partikel":
+    console("tick unfreeze"); time.sleep(20)
+    import PIL.Image as Image
+    Image.frombytes("RGB", (W_, H_), grab(), "raw", "BGRX").resize((1280, 720)).save(os.path.join(OUT, "p9_echtzeit_ohne_hud.png"))
+    client.kill(); xvfb.kill(); stop_all(0)
 json.dump({"sid": SID, "part": PART, "name": manifest[SID]["name"], "frames": b_ - a_}, open(out + ".json", "w"))
 client.kill(); xvfb.kill(); stop_all(0)
