@@ -29,6 +29,24 @@ jobs:
     outputs:
       matrix: ${{ steps.m.outputs.matrix }}
     steps:
+      # Plugin nur einmal bauen (20 parallele Maven-Builds werden sonst von Maven Central gedrosselt: 429)
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      - name: Plugin und Resourcepack bauen
+        run: |
+          for i in 1 2 3 4 5 6; do mvn -B -ntp -q package -Dbuild.suffix=-video && break; sleep 30; done
+          ls target/ArtifactSMP-plugin-*.jar
+          cd resourcepack && zip -X -q -r ../target/resourcepack.zip . && cd ..
+          mkdir -p build && cp target/ArtifactSMP-plugin-*.jar build/plugin.jar && cp target/resourcepack.zip build/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: build
+          retention-days: 1
+          path: build/
       - id: m
         run: |
           python3 - <<'P' >> "$GITHUB_OUTPUT"
@@ -64,16 +82,15 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb xdotool imagemagick ffmpeg fonts-dejavu-core mesa-utils libgl1-mesa-dri libegl1 libgles2 x11-utils zip > /dev/null
           pip install -q portablemc pyyaml python-xlib pillow numpy
-      - name: Plugin und Resourcepack
-        run: |
-          for i in 1 2 3 4 5 6; do mvn -B -ntp -q package -Dbuild.suffix=-video && break; sleep 30; done
-          ls target/ArtifactSMP-plugin-*.jar
-          cd resourcepack && zip -X -q -r ../target/resourcepack.zip . && cd ..
+      - uses: actions/download-artifact@v4
+        with:
+          name: build
+          path: target
       - name: Aufnahme
         env:
           FRAME_WAIT: ${{ github.event.inputs.frame_wait }}
           USE_SHADERS: ${{ github.event.inputs.shaders }}
-        run: test/video/run.sh target/ArtifactSMP-plugin-*.jar target/resourcepack.zip ${{ github.event.inputs.mode }} "${{ matrix.sid }}" ${{ matrix.part }} ${{ matrix.parts }}
+        run: test/video/run.sh target/plugin.jar target/resourcepack.zip ${{ github.event.inputs.mode }} "${{ matrix.sid }}" ${{ matrix.part }} ${{ matrix.parts }}
       - name: Berichte
         if: always()
         run: |
@@ -108,6 +125,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: segs
+          pattern: seg-*
       - name: Zusammenschneiden
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core > /dev/null
