@@ -392,6 +392,38 @@ public final class StructuresPlugin implements TabExecutor {
                 if (s.hasGold) p.teleport(new Location(sw, s.goldX + 0.5, s.goldY + 1, s.goldZ + 2.5));
                 else p.teleport(new Location(sw, s.x + 0.5, sw.getHighestBlockYAt(s.x, s.z) + 1, s.z + 0.5));
             }
+            case "scan" -> {
+                // Werkzeug fuer den Rundflug: Bereich der echten Welt als Feststoff-Karte speichern (0 Luft/passierbar, 1 fest, 2 Fluessigkeit)
+                if (args.length < 7 || w == null) { sender.sendMessage(ChatColor.RED + "/astructure scan <x1> <y1> <z1> <x2> <y2> <z2>"); return true; }
+                int x1, y1, z1, x2, y2, z2;
+                try {
+                    x1 = Integer.parseInt(args[1]); y1 = Integer.parseInt(args[2]); z1 = Integer.parseInt(args[3]);
+                    x2 = Integer.parseInt(args[4]); y2 = Integer.parseInt(args[5]); z2 = Integer.parseInt(args[6]);
+                } catch (NumberFormatException e) { sender.sendMessage(ChatColor.RED + "Zahlen erwartet."); return true; }
+                int ax = Math.min(x1, x2), bx = Math.max(x1, x2), az = Math.min(z1, z2), bz = Math.max(z1, z2);
+                int ay = Math.max(w.getMinHeight(), Math.min(y1, y2)), by = Math.min(w.getMaxHeight() - 1, Math.max(y1, y2));
+                int nx = bx - ax + 1, ny = by - ay + 1, nz = bz - az + 1;
+                if ((long) nx * ny * nz > 40_000_000L) { sender.sendMessage(ChatColor.RED + "Bereich zu gross."); return true; }
+                byte[] out = new byte[nx * ny * nz];
+                java.util.Map<Long, org.bukkit.ChunkSnapshot> snaps = new java.util.HashMap<>();
+                for (int x = ax; x <= bx; x++) for (int z = az; z <= bz; z++) {
+                    long key = (((long) (x >> 4)) << 32) ^ ((z >> 4) & 0xffffffffL);
+                    final int fx = x, fz = z;
+                    org.bukkit.ChunkSnapshot cs = snaps.computeIfAbsent(key, k -> w.getChunkAt(fx >> 4, fz >> 4).getChunkSnapshot(false, false, false));
+                    for (int y = ay; y <= by; y++) {
+                        Material m = cs.getBlockType(x & 15, y, z & 15);
+                        byte v = m.isAir() ? 0 : (m == Material.WATER || m == Material.LAVA || m == Material.BUBBLE_COLUMN) ? (byte) 2 : m.isSolid() ? (byte) 1 : 0;
+                        out[((x - ax) * ny + (y - ay)) * nz + (z - az)] = v;
+                    }
+                }
+                File f = new File(getDataFolder(), "scan.bin.gz");
+                try (java.io.DataOutputStream o = new java.io.DataOutputStream(new java.util.zip.GZIPOutputStream(new java.io.FileOutputStream(f)))) {
+                    o.writeInt(ax); o.writeInt(ay); o.writeInt(az); o.writeInt(nx); o.writeInt(ny); o.writeInt(nz);
+                    o.write(out);
+                } catch (java.io.IOException e) { sender.sendMessage(ChatColor.RED + "Fehler: " + e.getMessage()); return true; }
+                getLogger().info("Scan fertig: " + f.getPath() + " (" + nx + "x" + ny + "x" + nz + ")");
+                sender.sendMessage(ChatColor.GREEN + "Scan gespeichert: " + f.getName());
+            }
             case "check" -> {
                 // fuer Tests und Admins: liegt der Goldblock da, ist der Himmel frei, liegt die Struktur im Bereich?
                 for (StructureDef d : defs.values()) {

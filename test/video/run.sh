@@ -10,7 +10,7 @@ SEED=${SEED:--8645642724333357244}
 SRV="$HERE/server"
 rm -rf "$SRV"; mkdir -p "$SRV/plugins/ArtifactSMP-plugin/structures"
 cd "$SRV"
-curl -fsSL -o purpur.jar "https://api.purpurmc.org/v2/purpur/$MC/latest/download"
+curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors -o purpur.jar "https://api.purpurmc.org/v2/purpur/$MC/latest/download"
 cp "$JAR" plugins/
 echo "eula=true" > eula.txt
 cat > server.properties <<P
@@ -47,8 +47,8 @@ fetch() {   # $1 = Projekt, $2 = Ziel, $3 = Loader-Filter (leer fuer Shader)
   local q="game_versions=%5B%22$MC%22%5D"
   [ -n "$3" ] && q="$q&loaders=%5B%22$3%22%5D"
   local url
-  url=$(curl -fsSL "https://api.modrinth.com/v2/project/$1/version?$q" | python3 -c "import sys,json; d=json.load(sys.stdin); print(d[0]['files'][0]['url'] if d else '')" || true)
-  if [ -n "$url" ]; then curl -fsSL -o "$2/$(basename "$url" | sed 's/%20/ /g')" "$url" && echo "OK $1: $(basename "$url")"; return 0; fi
+  url=$(curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors "https://api.modrinth.com/v2/project/$1/version?$q" | python3 -c "import sys,json; d=json.load(sys.stdin); print(d[0]['files'][0]['url'] if d else '')" || true)
+  if [ -n "$url" ]; then curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors -o "$2/$(basename "$url" | sed 's/%20/ /g')" "$url" && echo "OK $1: $(basename "$url")"; return 0; fi
   echo "FEHLT $1 fuer $MC"; return 1
 }
 # Iris + genau die Sodium-Version, die zu dieser Iris passt (neuestes Sodium bricht manchmal aeltere Iris)
@@ -56,8 +56,16 @@ fetch_pair() {
   python3 - "$MC" "$MCDIR/mods" <<'PY'
 import json, sys, urllib.request, urllib.parse
 mc, dst = sys.argv[1], sys.argv[2]
+import time
+def retry(fn, *a):
+    for i in range(6):
+        try:
+            return fn(*a)
+        except Exception as e:
+            print("Modrinth-Fehler, neuer Versuch:", e); time.sleep(10 + 10 * i)
+    return fn(*a)
 def get(u):
-    return json.load(urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "artifactsmp-video"})))
+    return retry(lambda: json.load(urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "artifactsmp-video"}))))
 q = "game_versions=" + urllib.parse.quote(json.dumps([mc])) + "&loaders=" + urllib.parse.quote(json.dumps(["fabric"]))
 iris = get(f"https://api.modrinth.com/v2/project/iris/version?{q}")
 sod = get(f"https://api.modrinth.com/v2/project/sodium/version?{q}")
@@ -69,7 +77,7 @@ cands = [v for v in sod if v["id"] in want] or [v for v in sod if v["date_publis
 sv = cands[0]
 for v in (iv, sv):
     f = v["files"][0]
-    urllib.request.urlretrieve(f["url"], f"{dst}/{f['filename']}")
+    retry(urllib.request.urlretrieve, f["url"], f"{dst}/{f['filename']}")
     print("OK", f["filename"])
 PY
 }

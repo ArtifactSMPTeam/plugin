@@ -7,7 +7,7 @@ on:
         description: bench (Geschwindigkeit messen), partikel (Altar-Partikel Echtzeit vs. Aufnahme) oder render
         default: bench
       parts:
-        description: Teile pro Struktur (parallele Jobs)
+        description: Faktor fuer die Teile je Struktur (1 = ca. 400 Bilder je Job)
         default: "1"
       frame_wait:
         description: Wartezeit je Bild in Sekunden
@@ -36,7 +36,12 @@ jobs:
           mode = "${{ github.event.inputs.mode }}"
           n = int("${{ github.event.inputs.parts }}" or 1)
           ids = ["frost_scythe", "dragons_crossbow", "poseidons_trident", "shadow_blade", "blood_moon_katana", "thunder_hammer", "chronos_zepter", "bergspalter"]
-          inc = [{"sid": "", "part": 0}] if mode in ("bench", "partikel") else [{"sid": s, "part": p} for s in ids for p in range(n)]
+          # Teile je Struktur nach Laenge des Rundflugs (ca. 400 Bilder je Job); "parts" skaliert das
+          w = {"frost_scythe": 3, "dragons_crossbow": 7, "poseidons_trident": 2, "shadow_blade": 3, "blood_moon_katana": 2,
+               "thunder_hammer": 2, "chronos_zepter": 2, "bergspalter": 2}
+          sc = float("${{ github.event.inputs.parts }}" or 1)
+          inc = [{"sid": "", "part": 0, "parts": 1}] if mode in ("bench", "partikel") else \
+                [{"sid": s, "part": p, "parts": max(1, round(w[s] * sc))} for s in ids for p in range(max(1, round(w[s] * sc)))]
           print("matrix=" + json.dumps({"include": inc}))
           P
 
@@ -61,13 +66,14 @@ jobs:
           pip install -q portablemc pyyaml python-xlib pillow numpy
       - name: Plugin und Resourcepack
         run: |
-          for i in 1 2 3; do mvn -B -ntp -q package -Dbuild.suffix=-video && break; sleep 20; done
+          for i in 1 2 3 4 5 6; do mvn -B -ntp -q package -Dbuild.suffix=-video && break; sleep 30; done
+          ls target/ArtifactSMP-plugin-*.jar
           cd resourcepack && zip -X -q -r ../target/resourcepack.zip . && cd ..
       - name: Aufnahme
         env:
           FRAME_WAIT: ${{ github.event.inputs.frame_wait }}
           USE_SHADERS: ${{ github.event.inputs.shaders }}
-        run: test/video/run.sh target/ArtifactSMP-plugin-*.jar target/resourcepack.zip ${{ github.event.inputs.mode }} "${{ matrix.sid }}" ${{ matrix.part }} ${{ github.event.inputs.parts }}
+        run: test/video/run.sh target/ArtifactSMP-plugin-*.jar target/resourcepack.zip ${{ github.event.inputs.mode }} "${{ matrix.sid }}" ${{ matrix.part }} ${{ matrix.parts }}
       - name: Berichte
         if: always()
         run: |

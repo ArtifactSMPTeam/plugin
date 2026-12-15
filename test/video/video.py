@@ -144,15 +144,33 @@ if MODE == "render":
     sx_, sy_, sz_ = d["size"]
     ox, oz = site["x"] - sx_ // 2, site["z"] - sz_ // 2
     oy = site["y0"]
-    a, pal = load_sgz(os.path.join(SDIR, d["pieces"][0]["file"] if d.get("pieces") else f"{SID}.sgz"))
-    PASS = ("air", "light[", "carpet", "torch", "lantern", "grass", "fern", "flower", "petals", "bush", "snow[", "vine",
-            "button", "pressure_plate", "rail", "candle", "sapling", "lily", "cobweb", "water", "kelp", "seagrass")
-    solid = np.array([i > 1 and not any(t in p for t in PASS) for i, p in enumerate(pal)])
+    # echte Welt rund um die Struktur scannen (inkl. Gelaende, Baeume, Berge) -> Kamera weicht allem aus
+    py0s = site.get("pieces_y0") or [oy]
+    sy0 = min([oy] + py0s) - 6
+    sy1 = min(318, max([oy + sy_] + [y + 60 for y in py0s]) + 30)
+    M = 10
+    n1 = len(log_text())
+    console(f"astructure scan {ox - M} {sy0} {oz - M} {ox + sx_ + M} {sy1} {oz + sz_ + M}")
+    if not wait_log(r"Scan fertig", 300, n1):
+        say("FEHLER: Scan fehlgeschlagen"); stop_all(1)
+    sb = gzip.open(os.path.join(SRV, "plugins", "ArtifactSMP-plugin", "structures", "scan.bin.gz")).read()
+    WX0, WY0, WZ0, NX, NY, NZ = struct.unpack(">iiiiii", sb[:24])
+    wmask = np.frombuffer(sb[24:], np.uint8).reshape(NX, NY, NZ)
+    say(f"Scan: {NX}x{NY}x{NZ} ab {WX0} {WY0} {WZ0}")
+
+    def solid_w(wx, wy, wz):
+        i, j, k_ = wx - WX0, wy - WY0, wz - WZ0
+        if 0 <= i < NX and 0 <= j < NY and 0 <= k_ < NZ:
+            return wmask[i, j, k_] == 1
+        return False
 
     def is_solid(lx, ly, lz):
-        if 0 <= lx < sx_ and 0 <= ly < sy_ and 0 <= lz < sz_:
-            return bool(solid[a[lx, ly, lz]])
-        return False
+        return solid_w(ox + lx, oy + ly, oz + lz)
+
+    def blocked(x, y, z, r=0.35):
+        """Kamera-Box (lokal, Mitte des Blocks = +0.5) steckt in einem festen Block?"""
+        return any(is_solid(int(math.floor(x + 0.5 + ddx)), int(math.floor(y + ddy)), int(math.floor(z + 0.5 + ddz)))
+                   for ddx in (-r, r) for ddz in (-r, r) for ddy in (-0.3, 0.3))
 
     def walk_y(lx, lz, hint):
         lx, lz = int(round(lx)), int(round(lz))
@@ -173,17 +191,17 @@ if MODE == "render":
     k = 7
     ys_s = np.convolve(np.pad(ys, k, mode="edge"), np.ones(2 * k + 1) / (2 * k + 1), mode="same")[k:-k]
     walk = [(x, max(y0, y1), z) for (x, _, z), y0, y1 in zip(pts, ys, ys_s)]
-    # Kamera 2.4 ueber dem Weg, bei Hindernissen hoeher
-    cams = []
-    for (x, y, z) in walk:
-        cy = y + 2.4
-        for _ in range(4):
-            if any(is_solid(int(round(x + dx)), int(math.floor(cy + dy)), int(round(z + dz)))
-                   for dx in (-0.4, 0.4) for dz in (-0.4, 0.4) for dy in (-0.6, 0.3)):
-                cy += 1.0
-        cams.append((x, cy, z))
-    # Abstand halten: von nahen festen Bloecken (Felswand, Mauern) seitlich weg- und nach oben druecken.
-    # Im Zuschauermodus darf die Kamera notfalls durch duenne Teile, soll aber nicht in Berge/Waende tauchen.
+
+    def free_h(x, y, z):
+        """freie Kamerahoehe nahe 2.4 ueber dem Weg (erst hoeher suchen, dann tiefer)"""
+        # naechste freie Hoehe; lieber durch Tore/Tueren hindurch (etwas tiefer) als ueber Daecher hinweg
+        for h in sorted([1.4 + 0.2 * i for i in range(46)], key=lambda h: abs(h - 2.4) * (1.0 if h < 2.4 else 1.4)):
+            if not blocked(x, y + h, z):
+                return y + h
+        return y + 2.4
+
+    cams = [(x, free_h(x, y, z), z) for (x, y, z) in walk]
+    # Abstand halten: von nahen festen Bloecken (Felswand, Berg, Mauern) seitlich weg- und nach oben druecken
     R = 3
     pushed = []
     for (x, y, z) in cams:
@@ -200,18 +218,35 @@ if MODE == "render":
         m = math.hypot(fx, fz)
         if m > 1.6:
             fx, fz = fx / m * 1.6, fz / m * 1.6
-        pushed.append((x + fx * 0.6, y + max(0.0, fy) * 0.4, z + fz * 0.6))
+        q = (x + fx * 0.6, y + max(0.0, fy) * 0.4, z + fz * 0.6)
+        pushed.append(q if not blocked(*q) else (x, y, z))
 
     def smooth(arr, k):
         arr = np.array(arr, float)
         g = np.exp(-0.5 * (np.arange(-2 * k, 2 * k + 1) / k) ** 2); g /= g.sum()
         return np.stack([np.convolve(np.pad(arr[:, j], 2 * k, mode="edge"), g, mode="same")[2 * k:-2 * k] for j in range(3)], 1)
 
-    sm = smooth(pushed, 5)                                     # Ecken rund, keine Ruckler
-    sm[:, 1] = np.maximum(sm[:, 1], smooth(pushed, 12)[:, 1])  # Hoehe noch ruhiger, nie tiefer als geplant
+    raw = np.array(pushed, float)
+    sm = smooth(raw, 5)                                        # Ecken rund, keine Ruckler
+    sm[:, 1] = np.maximum(sm[:, 1], smooth(raw, 12)[:, 1])     # Hoehe ruhiger, nie tiefer als geplant
+    # Stellen, an denen die geglaettete Kamera in Bloecken steckt: dort weniger glaetten bzw. anheben (sanft eingeblendet)
+    for it in range(4):
+        bad = np.array([blocked(*p) for p in sm])
+        if not bad.any():
+            break
+        wgt = np.convolve(bad.astype(float), np.ones(9), mode="same").clip(0, 1)
+        wgt = np.convolve(wgt, np.hanning(11) / np.hanning(11).sum(), mode="same").clip(0, 1)[:, None]
+        sm = sm * (1 - wgt) + raw * wgt
+        for i in np.where([blocked(*p) for p in sm])[0]:
+            for up in np.arange(0.2, 8.0, 0.2):
+                if not blocked(sm[i, 0], sm[i, 1] + up, sm[i, 2]):
+                    raw[i, 1] = max(raw[i, 1], sm[i, 1] + up); break
+        sm[:, 1] = np.maximum(sm[:, 1], smooth(raw, 4)[:, 1])
+    nbad = int(sum(blocked(*p) for p in sm))
+    say(f"Kamera-Punkte in Bloecken nach Korrektur: {nbad} von {len(sm)}")
     cams = [tuple(p) for p in sm]
     L = len(cams)
-    speed = min(7.0, max(3.5, L / 40.0))                        # Bloecke pro Sekunde: ruhig, etwa Gehtempo bis leichter Flug
+    speed = min(6.0, max(3.5, L / 45.0))                        # Bloecke pro Sekunde: ruhig
     gold = site["gold"]
     gw = (gold["x"] + 0.5, gold["y"] + 0.5, gold["z"] + 0.5)
     altar_t = (gw[0], gw[1] + 2.4, gw[2])
@@ -219,7 +254,19 @@ if MODE == "render":
     ex_, ez_ = walk[-1][0] - walk[-6][0], walk[-1][2] - walk[-6][2]
     yaw_arrive = math.degrees(math.atan2(-ex_, ez_))
     # Bildfolge: Weg mit Anfahren/Abbremsen, letzter Teil schwenkt auf den Altar, dann 2 s Halt
-    total_t = L / speed
+    # Zeit pro Wegpunkt: Grundtempo, in engen Kurven langsamer (Blick dreht hoechstens ~22 Grad/s)
+    P = np.array(cams)
+    hd = np.unwrap(np.arctan2(np.gradient(P[:, 2]), np.gradient(P[:, 0])))
+    hd = np.convolve(np.pad(hd, 6, mode="edge"), np.ones(13) / 13, mode="same")[6:-6]
+    turn = np.abs(np.gradient(hd))                                   # Radiant pro Block
+    vloc = np.minimum(speed, math.radians(22) / np.maximum(turn, 1e-4))
+    vloc = np.convolve(np.pad(vloc, 10, mode="edge"), np.ones(21) / 21, mode="same")[10:-10]
+    # sanft anfahren / abbremsen (erste/letzte ~6 Bloecke)
+    ramp = np.minimum(1, np.minimum(np.arange(L) + 1, L - np.arange(L)) / 6.0)
+    vloc = np.maximum(0.8, vloc * (0.35 + 0.65 * ramp))
+    seglen = np.linalg.norm(np.diff(P, axis=0), axis=1)              # echte 3D-Strecke: auch Steigungen ruhig
+    tcum = np.concatenate([[0], np.cumsum(seglen / vloc[:-1])])
+    total_t = float(tcum[-1])
     nF = int(total_t * FPS)
 
     def at(sv):
@@ -239,18 +286,20 @@ if MODE == "render":
         py0 = site.get("pieces_y0", [oy] * 5)[pi]
         ytop, ybot = py0 + 34, world(cams[0])[1]
         step = pc["shaft"]["step"]
-        nS = int(9 * FPS)
+        nS = int(13 * FPS)
+        p0_, p1_ = world(at(0)), world(at(14))
+        ang_end = math.atan2(p1_[2] - p0_[2], p1_[0] - p0_[0])
         for i in range(nS):
             t = i / (nS - 1)
             te = t * t * (3 - 2 * t)
             y = ytop + (ybot - ytop) * te
-            ang = y * step + 0.9
-            seq.append(((tcx, y, tcz), (tcx + math.cos(ang) * 4, y - 2.2, tcz + math.sin(ang) * 4)))
+            ang = ang_end - (1 - te) * math.pi * 0.6           # langsame Drehung, endet in Wegrichtung
+            seq.append(((tcx, y, tcz), (tcx + math.cos(ang) * 4, y - 3.0, tcz + math.sin(ang) * 4)))
     base = len(seq)
     for i in range(nF):
         t = i / max(1, nF - 1)
         # sanft anfahren / abbremsen
-        sv = (L - 1) * (t * t * (3 - 2 * t) * 0.35 + t * 0.65)
+        sv = float(np.interp(t * total_t, tcum, np.arange(L)))
         cam = world(at(sv))
         ahead = world(at(sv + 14))
         ahead = (ahead[0], ahead[1] - 0.6, ahead[2])
@@ -266,6 +315,15 @@ if MODE == "render":
         wv = wv * wv * (3 - 2 * wv)
         tg = tg * (1 - wv) + np.array(altar_t)[None, :] * wv
         seq[base:] = [(q[0], tuple(t_)) for q, t_ in zip(seq[base:], tg)]
+    if base > 0 and len(seq) > base + 2 * FPS:
+        # Uebergang Schacht -> Weg weich (keine Spruenge in Position/Blick)
+        c0, t0_ = np.array(seq[base - 1][0]), np.array(seq[base - 1][1])
+        off = c0 - np.array(seq[base][0])
+        B = int(2 * FPS)
+        for i in range(B):
+            w = i / B; w = w * w * (3 - 2 * w)
+            c, tg_ = seq[base + i]
+            seq[base + i] = (tuple(np.array(c) + off * (1 - w)), tuple(t0_ * (1 - w) + np.array(tg_) * w))
     hold = seq[-1]
     seq += [hold] * (2 * FPS)                                    # 2 Sekunden auf der Waffe
     # Spielzeit synchron: 20 Ticks pro 30 Bilder
