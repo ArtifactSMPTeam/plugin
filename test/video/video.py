@@ -201,6 +201,16 @@ if MODE == "render":
         return y + 2.4
 
     cams = [(x, free_h(x, y, z), z) for (x, y, z) in walk]
+    if SID == "dragons_crossbow":
+        # am Vulkanhang nicht an der Felswand kleben: weiter nach aussen und etwas hoeher (Blick auf Hang + Landschaft)
+        gl = (site["gold"]["x"] - ox, site["gold"]["z"] - oz)
+        out_ = []
+        for (x, y, z) in cams:
+            vx, vz = x - gl[0], z - gl[1]; r = math.hypot(vx, vz)
+            w = min(1.0, max(0.0, (r - 16) / 8.0)); w = w * w * (3 - 2 * w)
+            q = (x + vx / max(r, 1e-6) * 4.5 * w, y + 2.0 * w, z + vz / max(r, 1e-6) * 4.5 * w)
+            out_.append(q if not blocked(*q) else (x, y, z))
+        cams = out_
     # Abstand halten: von nahen festen Bloecken (Felswand, Berg, Mauern) seitlich weg- und nach oben druecken
     R = 3
     pushed = []
@@ -247,6 +257,8 @@ if MODE == "render":
     cams = [tuple(p) for p in sm]
     L = len(cams)
     speed = min(6.0, max(3.5, L / 45.0))                        # Bloecke pro Sekunde: ruhig
+    if SID == "dragons_crossbow":
+        speed = 7.5                                             # langer Weg aussen am Berg, Motive weit weg
     gold = site["gold"]
     gw = (gold["x"] + 0.5, gold["y"] + 0.5, gold["z"] + 0.5)
     altar_t = (gw[0], gw[1] + 2.4, gw[2])
@@ -301,8 +313,13 @@ if MODE == "render":
         # sanft anfahren / abbremsen
         sv = float(np.interp(t * total_t, tcum, np.arange(L)))
         cam = world(at(sv))
-        ahead = world(at(sv + 14))
-        ahead = (ahead[0], ahead[1] - 0.6, ahead[2])
+        # Blick entlang der (stark geglaetteten) Wegrichtung statt auf einen Punkt voraus -> in Kurven nicht in die Wand
+        tv = np.array(world(at(sv + 8))) - np.array(world(at(sv - 8)))
+        tv[1] *= 0.5
+        tv /= max(1e-6, float(np.linalg.norm(tv)))
+        if sv + 8 > L - 1:
+            tv = np.array(world(at(L - 1))) - np.array(cam); tv[1] *= 0.5; tv /= max(1e-6, float(np.linalg.norm(tv)))
+        ahead = (cam[0] + tv[0] * 12, cam[1] + tv[1] * 12 - 1.0, cam[2] + tv[2] * 12)
         w = max(0.0, (t - 0.75) / 0.25)                         # letzte 25 %: Blick wandert zur Waffe
         w = w * w * (3 - 2 * w)
         tgt = tuple(ahead[j] + (altar_t[j] - ahead[j]) * w for j in range(3))
@@ -433,9 +450,12 @@ def look(cam, target):
     return math.degrees(math.atan2(-dx, dz)), -math.degrees(math.atan2(dy, math.hypot(dx, dz)))
 
 
+EYE = 1.62   # alle Kamerapunkte sind Augenpositionen; tp setzt die Fuesse
+
+
 def tp(cam, target):
     yaw, pitch = look(cam, target)
-    console(f"tp {NAME} {cam[0]:.3f} {cam[1]:.3f} {cam[2]:.3f} {yaw:.2f} {pitch:.2f}", 0)
+    console(f"tp {NAME} {cam[0]:.3f} {cam[1] - EYE:.3f} {cam[2]:.3f} {yaw:.2f} {pitch:.2f}", 0)
 
 
 if MODE == "bench":
