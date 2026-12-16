@@ -746,19 +746,7 @@ final class BuildJob {
     private int bonusGiven;
 
     private void bonus(org.bukkit.inventory.Inventory inv, String pool) {
-        org.bukkit.configuration.ConfigurationSection b = plugin.getConfig().getConfigurationSection("loot_pools." + pool + ".bonus");
-        if (b == null) return;
-        Material m = Material.matchMaterial(b.getString("item", "enchanted_golden_apple"));
-        if (m == null) return;
-        double ch = bonusChance.computeIfAbsent(pool, k -> b.getDouble("chance", 0.16));
-        if (rnd.nextDouble() >= ch) return;
-        bonusChance.put(pool, ch * b.getDouble("factor", 0.5));
-        for (int t = 0; t < 30; t++) {
-            int slot = rnd.nextInt(inv.getSize());
-            if (inv.getItem(slot) == null) { inv.setItem(slot, new org.bukkit.inventory.ItemStack(m)); bonusGiven++; return; }
-        }
-        inv.addItem(new org.bukkit.inventory.ItemStack(m));
-        bonusGiven++;
+        if (plugin.loot().bonus(inv, pool, rnd, bonusChance)) bonusGiven++;
     }
 
     private Task lootTask(int px, int y0, int pz) {

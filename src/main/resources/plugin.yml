@@ -21,7 +21,7 @@ commands:
     usage: /trust <player> | accept <player> | deny <player> | list
   astructure:
     description: Strukturen verwalten (bauen nur per Befehl - place <id> [x z] oder place auto)
-    usage: /astructure list|status|place <id> [x z]|place auto|plan|build|remove|relocate|tp|check|reload
+    usage: /astructure list|status|place <id> [x z]|place auto|plan|build|remove|relocate|tp|check|reload|loottest <pool> [anzahl]
     aliases: [artstructure, strukturen]
     permission: artifactsmp.structures.admin
   untrust:

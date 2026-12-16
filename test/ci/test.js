@@ -573,6 +573,22 @@ async function main () {
     ok('Strukturen: werden nicht doppelt gebaut', a.chatLog.some(m => /Nichts im Bau/.test(m)), a.chatLog.join(' | '))
   }
 
+  // ---------------------------------------------------------------- Beutepool Shadow Blade: 100 Test-Truhen
+  a.chatLog.length = 0
+  await cmd(a, 'astructure loottest shadow_blade 100', 2500)
+  {
+    const head = a.chatLog.find(m => m.startsWith('LOOTTEST shadow_blade ')) || ''
+    const rows = a.chatLog.filter(m => m.startsWith('LOOT '))
+    for (const r of [head, ...rows]) results.push('     ' + r)
+    const slots = Number((head.match(/slots_avg=([\d.]+)/) || [])[1] || 0)
+    ok('Beute Shadow Blade: 100 Truhen getestet', head !== '' && rows.length > 10, head)
+    ok('Beute Shadow Blade: Truhen gut gefuellt (>= 8 Plaetze im Schnitt)', slots >= 8, 'slots_avg=' + slots)
+    ok('Beute Shadow Blade: kein Totem', !rows.some(r => /totem/.test(r)))
+    ok('Beute Shadow Blade: kein Mending', !rows.some(r => /mending/.test(r)))
+    const pot = rows.filter(r => /potion/.test(r)).reduce((n, r) => n + Number(r.match(/gesamt=(\d+)/)[1]), 0)
+    ok('Beute Shadow Blade: wenige Traenke (< 0.5 je Truhe)', pot < 50, pot + ' Traenke in 100 Truhen')
+  }
+
   await cmd(a, 'a altar remove all')
   a.quit()
   await sleep(1000)

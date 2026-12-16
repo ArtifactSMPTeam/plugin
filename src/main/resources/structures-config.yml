@@ -45,8 +45,9 @@ structures:
 # Eigene Beutepools (Truhen bekommen beim Bauen zufaellig rolls_min..rolls_max Ziehungen) - auf ein PvP-Event ausgelegt.
 # Eintrag: item, min, max (Anzahl), weight (Gewicht), enchant_levels (zufaellig verzaubert, 0 = keine), treasure (Schatz-
 # Verzauberungen erlaubt), enchants (feste Verzauberungen, z. B. {sharpness: 4}), potion (bei Traenken/Pfeilen, z. B. strong_healing).
+# extras: Zusatz-Items mit eigener Chance je Truhe (chance: 0.05 = 5 %). Bereiche wie 20-39 gehen bei enchant_levels und Verzauberungsstufen.
 # bonus: Zusatz-Item je Truhe mit Startchance, die nach jedem Treffer mit factor multipliziert wird (0.16 -> 0.08 -> 0.04 ...).
-loot_version: 2
+loot_version: 3
 loot_pools:
   frost_scythe:         # Frost Citadel
     rolls_min: 5
@@ -104,28 +105,46 @@ loot_pools:
       - { item: book,              weight: 3,  min: 1, max: 1, enchants: {mending: 1} }
       - { item: diamond,           weight: 3,  min: 1, max: 3 }
       - { item: heart_of_the_sea,  weight: 1,  min: 1, max: 1 }
-  shadow_blade:         # Engulfed City (Beute wie in einer Uralten Stadt, aber PvP-tauglich)
-    rolls_min: 5
-    rolls_max: 9
+  shadow_blade:         # Engulfed City - aufgebaut wie die Vanilla-Truhen einer Uralten Stadt (gleiche Items/Gewichte),
+                        # etwas voller, weniger Traenke, kein Totem/Mending, dazu ein paar Goldaepfel und Perlen fuer PvP
+    rolls_min: 8
+    rolls_max: 12
     bonus: { item: enchanted_golden_apple, chance: 0.16, factor: 0.5 }   # 1. OP-Apfel 16 %, jeder weitere halb so wahrscheinlich
     entries:
-      - { item: golden_apple,      weight: 6,  min: 1, max: 2 }
-      - { item: ender_pearl,       weight: 6,  min: 1, max: 3 }
-      - { item: echo_shard,        weight: 5,  min: 1, max: 3 }
-      - { item: arrow,             weight: 6,  min: 8, max: 24 }
-      - { item: cooked_beef,       weight: 6,  min: 3, max: 8 }
-      - { item: experience_bottle, weight: 6,  min: 3, max: 8 }
-      - { item: splash_potion,     weight: 5,  min: 1, max: 2, potion: strong_healing }
-      - { item: potion,            weight: 4,  min: 1, max: 1, potion: strong_strength }
-      - { item: potion,            weight: 3,  min: 1, max: 1, potion: long_invisibility }
-      - { item: diamond_leggings,  weight: 3,  min: 1, max: 1, enchants: {swift_sneak: 3, protection: 3} }
-      - { item: diamond_hoe,       weight: 3,  min: 1, max: 1, enchant_levels: 30 }
-      - { item: iron_chestplate,   weight: 4,  min: 1, max: 1, enchant_levels: 30 }
-      - { item: book,              weight: 4,  min: 1, max: 1, enchants: {swift_sneak: 3} }
-      - { item: book,              weight: 3,  min: 1, max: 1, enchants: {mending: 1} }
-      - { item: totem_of_undying,  weight: 1,  min: 1, max: 1 }
-      - { item: diamond,           weight: 3,  min: 1, max: 3 }
-      - { item: ward_armor_trim_smithing_template, weight: 1, min: 1, max: 1 }
+      - { item: coal,              weight: 7,  min: 6, max: 15 }
+      - { item: bone,              weight: 5,  min: 1, max: 15 }
+      - { item: soul_torch,        weight: 5,  min: 1, max: 15 }
+      - { item: book,              weight: 5,  min: 3, max: 10 }
+      - { item: book,              weight: 5,  min: 1, max: 1, enchant_levels: 10-20 }   # zufaellig verzaubert (ohne Mending)
+      - { item: echo_shard,        weight: 4,  min: 1, max: 4 }
+      - { item: disc_fragment_5,   weight: 4,  min: 1, max: 3 }
+      - { item: glow_berries,      weight: 3,  min: 1, max: 15 }
+      - { item: amethyst_shard,    weight: 3,  min: 1, max: 15 }
+      - { item: candle,            weight: 3,  min: 1, max: 4 }
+      - { item: sculk,             weight: 3,  min: 4, max: 10 }
+      - { item: sculk_sensor,      weight: 3,  min: 1, max: 3 }
+      - { item: experience_bottle, weight: 3,  min: 1, max: 3 }
+      - { item: iron_leggings,     weight: 3,  min: 1, max: 1, enchant_levels: 20-39 }
+      - { item: book,              weight: 3,  min: 1, max: 1, enchants: {swift_sneak: 1-3} }
+      - { item: golden_apple,      weight: 2,  min: 1, max: 2 }
+      - { item: ender_pearl,       weight: 2,  min: 1, max: 2 }
+      - { item: arrow,             weight: 3,  min: 4, max: 12 }
+      - { item: potion,            weight: 2,  min: 1, max: 1, potion: regeneration }
+      - { item: splash_potion,     weight: 1,  min: 1, max: 1, potion: healing }
+      - { item: sculk_catalyst,    weight: 2,  min: 1, max: 2 }
+      - { item: compass,           weight: 2,  min: 1, max: 3 }
+      - { item: name_tag,          weight: 2,  min: 1, max: 1 }
+      - { item: lead,              weight: 2,  min: 1, max: 1 }
+      - { item: saddle,            weight: 2,  min: 1, max: 1 }
+      - { item: diamond_horse_armor, weight: 2, min: 1, max: 1 }
+      - { item: music_disc_13,     weight: 2,  min: 1, max: 1 }
+      - { item: music_disc_cat,    weight: 2,  min: 1, max: 1 }
+      - { item: diamond_hoe,       weight: 2,  min: 1, max: 1, enchant_levels: 30-50 }
+      - { item: diamond_leggings,  weight: 1,  min: 1, max: 1, enchant_levels: 30-50 }
+      - { item: music_disc_otherside, weight: 1, min: 1, max: 1 }
+    extras:             # zweiter Vanilla-Pool: Schmiedevorlagen
+      - { item: ward_armor_trim_smithing_template,    chance: 0.05 }
+      - { item: silence_armor_trim_smithing_template, chance: 0.0125 }
   blood_moon_katana:    # Cherry Blossom Shrine
     rolls_min: 5
     rolls_max: 9

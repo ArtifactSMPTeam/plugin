@@ -72,7 +72,7 @@ public final class StructuresPlugin implements TabExecutor {
         }
     }
 
-    static final int LOOT_VERSION = 2;
+    static final int LOOT_VERSION = 3;
 
     private void saveDefaultConfig() {
         dataFolder.mkdirs();
@@ -338,6 +338,19 @@ public final class StructuresPlugin implements TabExecutor {
         Bukkit.getLogger().info("[ArtifactSMP-Structures] " + ChatColor.stripColor(text));
     }
 
+    /** Name fuer die Loot-Statistik: Item + Trank + Verzauberungen (zufaellige Verzauberungen als "verzaubert"). */
+    private static String lootKey(org.bukkit.inventory.ItemStack it) {
+        String k = it.getType().getKey().getKey();
+        if (it.getItemMeta() instanceof org.bukkit.inventory.meta.PotionMeta pm && pm.getBasePotionType() != null)
+            k += "(" + pm.getBasePotionType().getKey().getKey() + ")";
+        if (it.getItemMeta() instanceof org.bukkit.inventory.meta.EnchantmentStorageMeta es && es.hasStoredEnchants()) {
+            if (es.getStoredEnchants().size() == 1 && es.hasStoredEnchant(org.bukkit.enchantments.Enchantment.SWIFT_SNEAK))
+                k += "(swift_sneak)";
+            else k += "(zufaellig)";
+        } else if (!it.getEnchantments().isEmpty()) k += "(verzaubert)";
+        return k;
+    }
+
     // ------------------------------------------------------------------ Befehle
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
@@ -465,6 +478,44 @@ public final class StructuresPlugin implements TabExecutor {
                 }
                 sender.sendMessage("CHECK invalid_states=" + invalidStates + " protection_radius=" + getConfig().getInt("protection.radius", 7));
             }
+            case "loottest" -> {
+                // /astructure loottest <pool> [anzahl]: fuellt Test-Truhen (nicht in der Welt) und zaehlt, was drin war
+                String pool = args.length > 1 ? args[1] : "shadow_blade";
+                if (getConfig().getConfigurationSection("loot_pools." + pool) == null) { sender.sendMessage(ChatColor.RED + "Beutepool '" + pool + "' gibt es nicht."); return true; }
+                int n = 100;
+                try { if (args.length > 2) n = Math.max(1, Math.min(10000, Integer.parseInt(args[2]))); } catch (NumberFormatException ignored) { }
+                java.util.Random r = new java.util.Random();
+                Map<String, Double> state = new java.util.HashMap<>();
+                Map<String, int[]> stat = new java.util.TreeMap<>();   // [Truhen mit dem Item, Gesamtanzahl]
+                long slots = 0, items = 0;
+                int minS = Integer.MAX_VALUE, maxS = 0;
+                for (int i = 0; i < n; i++) {
+                    org.bukkit.inventory.Inventory inv = Bukkit.createInventory(null, 27);
+                    loot.fill(inv, pool, r);
+                    loot.bonus(inv, pool, r, state);
+                    java.util.Set<String> seen = new java.util.HashSet<>();
+                    int used = 0;
+                    for (org.bukkit.inventory.ItemStack it : inv.getContents()) {
+                        if (it == null || it.getType().isAir()) continue;
+                        used++;
+                        items += it.getAmount();
+                        String k = lootKey(it);
+                        int[] v = stat.computeIfAbsent(k, x -> new int[2]);
+                        v[1] += it.getAmount();
+                        if (seen.add(k)) v[0]++;
+                    }
+                    slots += used;
+                    minS = Math.min(minS, used);
+                    maxS = Math.max(maxS, used);
+                }
+                List<Map.Entry<String, int[]>> rows = new ArrayList<>(stat.entrySet());
+                rows.sort((x, y) -> y.getValue()[1] - x.getValue()[1]);
+                msg(sender, "LOOTTEST " + pool + " truhen=" + n + " slots_avg=" + String.format(Locale.ROOT, "%.1f", slots / (double) n)
+                        + " slots_min=" + minS + " slots_max=" + maxS + " items_avg=" + String.format(Locale.ROOT, "%.1f", items / (double) n));
+                for (Map.Entry<String, int[]> e : rows)
+                    msg(sender, "LOOT " + e.getKey() + " gesamt=" + e.getValue()[1] + " in_truhen=" + e.getValue()[0]
+                            + " schnitt=" + String.format(Locale.ROOT, "%.2f", e.getValue()[1] / (double) n));
+            }
             case "reload" -> {
                 reloadConfig();
                 loadDefinitions();
@@ -485,7 +536,7 @@ public final class StructuresPlugin implements TabExecutor {
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         List<String> out = new ArrayList<>();
         if (args.length == 1) {
-            for (String s : List.of("list", "status", "plan", "build", "place", "remove", "relocate", "tp", "check", "reload"))
+            for (String s : List.of("list", "status", "plan", "build", "place", "remove", "relocate", "tp", "check", "reload", "loottest"))
                 if (s.startsWith(args[0].toLowerCase(Locale.ROOT))) out.add(s);
         } else if (args.length == 2 && !args[0].equalsIgnoreCase("list")) {
             for (String id : defs.keySet()) if (id.startsWith(args[1])) out.add(id);

@@ -54,6 +54,47 @@ final class LootPools {
                 if (inv.getItem(slot) == null) { inv.setItem(slot, item); break; }
             }
         }
+        // extras: unabhaengige Zusatz-Ziehungen je Truhe, z. B. Schmiedevorlagen wie im zweiten Vanilla-Pool
+        for (Map<?, ?> e : sec.getMapList("extras")) {
+            if (rnd.nextDouble() >= StructureDef.dnum(e.get("chance"), 0)) continue;
+            ItemStack item = make(e, rnd);
+            if (item != null) put(inv, item, rnd);
+        }
+    }
+
+    /** Bonus-Item (z. B. verzauberter Goldapfel): Chance je Truhe, die nach jedem Treffer mit factor sinkt. state = Chance je Pool. */
+    boolean bonus(Inventory inv, String pool, Random rnd, Map<String, Double> state) {
+        ConfigurationSection b = plugin.getConfig().getConfigurationSection("loot_pools." + pool + ".bonus");
+        if (b == null) return false;
+        Material m = Material.matchMaterial(b.getString("item", "enchanted_golden_apple"));
+        if (m == null) return false;
+        double ch = state.computeIfAbsent(pool, k -> b.getDouble("chance", 0.16));
+        if (rnd.nextDouble() >= ch) return false;
+        state.put(pool, ch * b.getDouble("factor", 0.5));
+        put(inv, new ItemStack(m), rnd);
+        return true;
+    }
+
+    private static void put(Inventory inv, ItemStack item, Random rnd) {
+        for (int t = 0; t < 30; t++) {
+            int slot = rnd.nextInt(inv.getSize());
+            if (inv.getItem(slot) == null) { inv.setItem(slot, item); return; }
+        }
+        inv.addItem(item);
+    }
+
+    /** Zahl oder Bereich "a-b" (zufaellig dazwischen). */
+    static int range(Object o, Random rnd, int def) {
+        if (o == null) return def;
+        String t = String.valueOf(o).trim();
+        int d = t.indexOf('-', 1);
+        if (d > 0) {
+            try {
+                int a = Integer.parseInt(t.substring(0, d).trim()), b = Integer.parseInt(t.substring(d + 1).trim());
+                return Math.min(a, b) + rnd.nextInt(Math.abs(b - a) + 1);
+            } catch (NumberFormatException ignored) { return def; }
+        }
+        return StructureDef.num(o, def);
     }
 
     private ItemStack make(Map<?, ?> e, Random rnd) {
@@ -81,14 +122,14 @@ final class LootPools {
             for (Map.Entry<?, ?> x : en.entrySet()) {
                 org.bukkit.enchantments.Enchantment ench = org.bukkit.Registry.ENCHANTMENT.get(org.bukkit.NamespacedKey.minecraft(String.valueOf(x.getKey()).toLowerCase(Locale.ROOT)));
                 if (ench == null) { plugin.getLogger().warning("Unbekannte Verzauberung im Beutepool: " + x.getKey()); continue; }
-                int level = StructureDef.num(x.getValue(), 1);
+                int level = range(x.getValue(), rnd, 1);
                 if (im instanceof org.bukkit.inventory.meta.EnchantmentStorageMeta esm) esm.addStoredEnchant(ench, level, true);
                 else im.addEnchant(ench, level, true);
             }
             it.setItemMeta(im);
             return it;
         }
-        int lv = StructureDef.num(e.get("enchant_levels"), 0);
+        int lv = range(e.get("enchant_levels"), rnd, 0);
         if (lv > 0) {
             boolean treasure = Boolean.TRUE.equals(e.get("treasure"));
             try {
