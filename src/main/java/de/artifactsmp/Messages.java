@@ -89,9 +89,9 @@ public final class Messages {
         // Befehle
         put("no_permission", "You don't have permission to do that.", "Dafür hast du keine Rechte.");
         put("player_not_found", "Player not found.", "Spieler nicht gefunden.");
-        put("usage", "/artifact weapon give <weapon> [player] | list | pack [player] | resetcd [player]", "/artifact waffe give <waffe> [spieler] | list | pack [spieler] | resetcd [spieler]");
-        put("artifact_help", "/artifact weapon … | item give <item> [player] [amount] | item list | altar … | cooldown on|off|show|status [player|all] | load", "/artifact waffe … | item give <item> [spieler] [anzahl] | item list | altar … | cooldown an|aus|show|status [spieler|all] | load");
-        put("cd_usage", "/artifact cooldown off [player|all] = no ability cooldowns | on [player|all] = normal again | show [player] = boss bars | status", "/artifact cooldown aus [spieler|all] = keine Abklingzeiten | an [spieler|all] = wieder normal | show [spieler] = Bossbars | status");
+        put("usage", "/a weapon give <weapon> [player] | list | pack [player] | resetcd [player]", "/a waffe give <waffe> [spieler] | list | pack [spieler] | resetcd [spieler]");
+        put("artifact_help", "/a weapon … | item give <item> [player] [amount] | item list | altar … | cooldown on|off|show|status [player|all] | load", "/a waffe … | item give <item> [spieler] [anzahl] | item list | altar … | cooldown an|aus|show|status [spieler|all] | load");
+        put("cd_usage", "/a cooldown off [player|all] = no ability cooldowns | on [player|all] = normal again | show [player] = boss bars | status", "/a cooldown aus [spieler|all] = keine Abklingzeiten | an [spieler|all] = wieder normal | show [spieler] = Bossbars | status");
         put("gui_hint_title", "Tip:", "Tipp:");
         put("gui_hint", "Please don't play on GUI Scale 4 - use 3 or lower (Options > Video Settings > GUI Scale), otherwise weapon tooltips get cut off.",
                 "Spiel bitte nicht auf GUI-Skalierung 4, sondern auf 3 oder kleiner (Optionen > Grafikeinstellungen > GUI-Größe), sonst werden die Waffen-Tooltips abgeschnitten.");
@@ -104,7 +104,7 @@ public final class Messages {
         put("cd_off_player", "Ability cooldowns are now OFF for {0}.", "Abklingzeiten sind jetzt für {0} aus.");
         put("cd_on_player", "Ability cooldowns are ON again for {0}.", "Abklingzeiten sind für {0} wieder an.");
         put("cd_status", "Cooldowns for everyone: {0} | Without cooldowns: {1}", "Abklingzeiten für alle: {0} | Ohne Abklingzeiten: {1}");
-        put("item_usage", "/artifact item give <item> [player] [amount] | /artifact item list", "/artifact item give <item> [spieler] [anzahl] | /artifact item list");
+        put("item_usage", "/a item give <item> [player] [amount] | /a item list", "/a item give <item> [spieler] [anzahl] | /a item list");
         put("item_unknown", "Unknown item: {0}", "Unbekanntes Item: {0}");
         put("item_given", "Gave {0}x {1} to {2}.", "{0}x {1} an {2} gegeben.");
         put("recipes_title", "Recipes", "Rezepte");

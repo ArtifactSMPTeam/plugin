@@ -1,7 +1,7 @@
 # ===================================================================
 #  Altaere: Rechtsklick auf einen Altar zieht die Zutaten aus dem Inventar und gibt die Waffe.
 #  Schleichen + Rechtsklick (oder Linksklick) zeigt nur das Rezept mit dem, was dir noch fehlt.
-#  Altar setzen: /artifact altar place <waffe>   entfernen: /artifact altar remove [waffe|all]   Liste: /artifact altar list
+#  Altar setzen: /a altar place <waffe>   entfernen: /a altar remove [waffe|all]   Liste: /a altar list
 #
 #  Zutaten:  MATERIAL: Anzahl          z. B. NETHER_STAR: 1  (Minecraft-Namen, egal ob gross/klein)
 #            custom:<id>: Anzahl       Zwischen-Items aus der Werkbank (siehe unten)
@@ -14,7 +14,7 @@
 #    custom:storm_core               custom:tidal_heart
 #
 #  max_crafts: wie oft die Waffe insgesamt auf dem Server geschmiedet werden kann (0 = unbegrenzt).
-#  Zaehler zuruecksetzen: /artifact altar reset <waffe>
+#  Zaehler zuruecksetzen: /a altar reset <waffe>
 # ===================================================================
 config_version: 3
 

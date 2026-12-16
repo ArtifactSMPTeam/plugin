@@ -118,8 +118,8 @@ public final class ArtifactSMP extends JavaPlugin {
         packs.start();
         getServer().getPluginManager().registerEvents(packs, this);
 
-        // alle Admin-Befehle unter /artifact
-        PluginCommand art = getCommand("artifact");
+        // alle Admin-Befehle unter /a
+        PluginCommand art = getCommand("a");
         if (art != null) {
             ArtifactCommand ac = new ArtifactCommand(this, new WeaponCommand(this));
             art.setExecutor(ac);

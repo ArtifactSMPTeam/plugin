@@ -159,7 +159,7 @@ jobs:
             echo
             echo "Automatischer Build von \`${GITHUB_SHA::7}\`."
             echo
-            echo "**Installation:** \`$PJ\` nach \`plugins/\`, \`resourcepack.zip\` nach \`plugins/ArtifactSMP-plugin/\`, Server neu starten (oder \`/artifact load\`)."
+            echo "**Installation:** \`$PJ\` nach \`plugins/\`, \`resourcepack.zip\` nach \`plugins/ArtifactSMP-plugin/\`, Server neu starten (oder \`/a load\`)."
             echo
             echo "**Strukturen:** sind im Plugin enthalten und werden nur per Befehl gebaut: \`/astructure place <id> [x z]\` oder alle automatisch mit \`/astructure place auto\`. Einstellungen: \`plugins/ArtifactSMP-plugin/structures/config.yml\`. Eine alte \`ArtifactSMP-Structures-*.jar\` bitte aus \`plugins/\` loeschen (Standorte/Config werden automatisch uebernommen)."
             echo

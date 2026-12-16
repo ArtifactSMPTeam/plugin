@@ -960,11 +960,11 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
         String sub = args.length == 0 ? "list" : args[0].toLowerCase(Locale.ROOT);
         switch (sub) {
             case "place" -> {
-                // /artifact altar place <waffe>                       -> an der eigenen Position
-                // /artifact altar place <waffe> <x> <y> <z> [welt] [blickrichtung] -> an Koordinaten (auch aus der Konsole)
+                // /a altar place <waffe>                       -> an der eigenen Position
+                // /a altar place <waffe> <x> <y> <z> [welt] [blickrichtung] -> an Koordinaten (auch aus der Konsole)
                 boolean coords = args.length >= 5;
                 if (args.length < 2 || (!coords && !(s instanceof Player))) {
-                    s.sendMessage(Component.text("/artifact altar place <" + String.join("|", ids()) + "> [x y z [welt] [yaw]]", NamedTextColor.GRAY));
+                    s.sendMessage(Component.text("/a altar place <" + String.join("|", ids()) + "> [x y z [welt] [yaw]]", NamedTextColor.GRAY));
                     return true;
                 }
                 WeaponType t = WeaponType.byId(args[1].toLowerCase(Locale.ROOT));
@@ -1039,7 +1039,7 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
                     }
                     if (best != null) targets.add(best);
                 } else {
-                    s.sendMessage(Component.text("/artifact altar remove <" + String.join("|", ids()) + "|all>", NamedTextColor.GRAY));
+                    s.sendMessage(Component.text("/a altar remove <" + String.join("|", ids()) + "|all>", NamedTextColor.GRAY));
                     return true;
                 }
                 if (targets.isEmpty()) {
@@ -1059,7 +1059,7 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
                 if (args.length >= 2 && args[1].equalsIgnoreCase("all")) crafts.clear();
                 else if (t != null) crafts.remove(t);
                 else {
-                    s.sendMessage(Component.text("/artifact altar reset <" + String.join("|", ids()) + "|all>", NamedTextColor.GRAY));
+                    s.sendMessage(Component.text("/a altar reset <" + String.join("|", ids()) + "|all>", NamedTextColor.GRAY));
                     return true;
                 }
                 save();
@@ -1074,7 +1074,7 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
                             .append(Component.text("  " + a.world + " " + a.x + " " + a.y + " " + a.z + "  ("
                                     + crafts.getOrDefault(a.weapon, 0) + "/" + (max > 0 ? max : "∞") + ")", NamedTextColor.GRAY)));
                 }
-                s.sendMessage(Component.text("/artifact altar place <waffe> | remove [waffe|all] | reset <waffe|all> | list", NamedTextColor.DARK_GRAY));
+                s.sendMessage(Component.text("/a altar place <waffe> | remove [waffe|all] | reset <waffe|all> | list", NamedTextColor.DARK_GRAY));
             }
         }
         return true;

@@ -12,7 +12,7 @@ Zusammenarbeit: siehe [COWORK.md](COWORK.md).
 3. `resourcepack.zip` in `plugins/ArtifactSMP-plugin/` legen.
 4. In `config.yml` bei `resourcepack.public_address` die öffentliche IP/Domain eintragen
    und den Port (Standard `8163`, TCP) freigeben. Alternativ `mode: url` mit eigenem Link.
-5. `/artifact load` – ab jetzt bekommt jeder Spieler das Pack beim Beitritt.
+5. `/a load` – ab jetzt bekommt jeder Spieler das Pack beim Beitritt.
 
 ## Strukturen
 Acht große Strukturen (eine pro Waffe, je mit Goldblock für den Altar). Sie werden **nie automatisch** gebaut:
@@ -23,21 +23,21 @@ Quellen der Bauten: `tools/structures/gen` (Python), Ergebnis in `src/main/resou
 ## Befehle
 | Befehl | Recht |
 |---|---|
-| `/artifact waffe give <waffe> [spieler]` | `artifactsmp.admin` (OP) |
-| `/artifact waffe list` | `artifactsmp.admin` |
-| `/artifact item give <item> [spieler] [anzahl]` – Zwischen-Items (`/artifact item list`) | `artifactsmp.admin` |
+| `/a waffe give <waffe> [spieler]` | `artifactsmp.admin` (OP) |
+| `/a waffe list` | `artifactsmp.admin` |
+| `/a item give <item> [spieler] [anzahl]` – Zwischen-Items (`/a item list`) | `artifactsmp.admin` |
 | `/rezepte` (`/recipes`) – Menü mit den Werkbank-Rezepten der Zwischen-Items | – |
-| `/artifact waffe pack [spieler]` – Resourcepack erneut senden | `artifactsmp.admin` |
-| `/artifact waffe resetcd [spieler]` – alle Abklingzeiten zurücksetzen | `artifactsmp.admin` |
-| `/artifact cooldown show [spieler]` – Bossbar für jede laufende Abklingzeit an/aus (bleibt gespeichert) | `artifactsmp.admin` |
-| `/artifact cooldown aus [spieler\|all]` – Fähigkeiten ohne Abklingzeit (auch Armbrust-Überhitzung); `an` stellt es zurück, `status` zeigt, für wen es aus ist. Bleibt nach Neustart erhalten (`cooldowns.yml`) | `artifactsmp.admin` |
+| `/a waffe pack [spieler]` – Resourcepack erneut senden | `artifactsmp.admin` |
+| `/a waffe resetcd [spieler]` – alle Abklingzeiten zurücksetzen | `artifactsmp.admin` |
+| `/a cooldown show [spieler]` – Bossbar für jede laufende Abklingzeit an/aus (bleibt gespeichert) | `artifactsmp.admin` |
+| `/a cooldown aus [spieler\|all]` – Fähigkeiten ohne Abklingzeit (auch Armbrust-Überhitzung); `an` stellt es zurück, `status` zeigt, für wen es aus ist. Bleibt nach Neustart erhalten (`cooldowns.yml`) | `artifactsmp.admin` |
 | `/language <en\|de>` (Alias `/sprache`) – Sprache der Waffen-Texte | – |
 | `/trust <spieler>` – Trust-Anfrage (der andere nimmt per Klick an), `/trust list` | – |
 | `/untrust <spieler>` – Trust sofort für beide beenden | – |
 | `/astructure place <id> [x z]` – Struktur an der eigenen Position (oder x z) bauen | `artifactsmp.structures.admin` (OP) |
 | `/astructure place auto` – alle noch nicht gebauten Strukturen bekommen automatisch einen Platz im passenden Biom und werden gebaut | `artifactsmp.structures.admin` |
 | `/astructure list\|status\|tp <id>\|remove <id>\|relocate <id>\|check\|reload` – Strukturen verwalten; `remove` stellt das natürliche Gelände wieder her | `artifactsmp.structures.admin` |
-| `/artifact load` – Configs, Waffen, Altäre und Resourcepack ohne Neustart neu laden (spielt auch neue Plugin-Jars ein) | `artifactsmp.admin` |
+| `/a load` – Configs, Waffen, Altäre und Resourcepack ohne Neustart neu laden (spielt auch neue Plugin-Jars ein) | `artifactsmp.admin` |
 
 Alle Waffen-Texte gibt es auf Englisch und Deutsch. Beim ersten Beitritt wird jeder Spieler
 gefragt (anklickbar), bis dahin gilt `language.default` aus der `config.yml`. Waffen im Inventar
@@ -48,7 +48,7 @@ Fähigkeiten benutzen: `artifactsmp.use` (Standard: alle).
 
 ## Updates ohne Neustart
 Neue `ArtifactSMP-plugin-*.jar` einfach zusätzlich in `plugins/` legen (die alte darf liegen bleiben), neue
-`resourcepack.zip` nach `plugins/ArtifactSMP-plugin/`, dann **`/artifact load`**. Das Plugin erkennt die neuere Jar, entlädt
+`resourcepack.zip` nach `plugins/ArtifactSMP-plugin/`, dann **`/a load`**. Das Plugin erkennt die neuere Jar, entlädt
 die alte Version, verschiebt die alte Jar nach `plugins/ArtifactSMP-plugin/old-jars/` und startet die neue -
 inklusive neuem Resourcepack für alle Online-Spieler. Geht nur ab Version 1.15.0 (einmal neu starten, um sie zu installieren).
 
@@ -70,16 +70,16 @@ Poseidons Dreizack genauso: Ist die Flutwelle bereit, schickt Rechtsklick sie, s
 Geworfen sieht er wie ein normaler Dreizack aus (das Wurf-Modell lässt sich per Resourcepack nicht pro Item ändern).
 
 Tasten, Abklingzeiten, Schaden, Texte, Verzauberungen und Werte stehen in der jeweiligen
-Waffen-Config und lassen sich mit `/artifact load` live übernehmen. Ändert ein Plugin-Update eine
+Waffen-Config und lassen sich mit `/a load` live übernehmen. Ändert ein Plugin-Update eine
 Waffen-Config, wird die alte Datei automatisch in `plugins/ArtifactSMP-plugin/backups/` gesichert.
 ArtifactSMP-Waffen lassen sich nicht im Zaubertisch oder Amboss verändern (`custom_items_enchantable`).
 Schaden von Fähigkeiten ignoriert Rüstung und Schutz-Verzauberungen: der Schaden im Tooltip kommt
 genau so beim Gegner an (`ability_damage_pierces_armor`).
 
 ## Altäre (Waffen schmieden)
-`/artifact altar place <waffe>` setzt einen Altar (3×3 Blöcke, Vorderseite zu dir, Rezept steht darüber), `/artifact altar remove` entfernt den nächsten
-(`/artifact altar remove <waffe>` alle Altäre dieser Waffe, `/artifact altar remove all` alle),
-`/artifact altar list` zeigt alle, `/artifact altar reset <waffe|all>` setzt den Schmiede-Zähler zurück (z. B. wenn eine Waffe verloren ging).
+`/a altar place <waffe>` setzt einen Altar (3×3 Blöcke, Vorderseite zu dir, Rezept steht darüber), `/a altar remove` entfernt den nächsten
+(`/a altar remove <waffe>` alle Altäre dieser Waffe, `/a altar remove all` alle),
+`/a altar list` zeigt alle, `/a altar reset <waffe|all>` setzt den Schmiede-Zähler zurück (z. B. wenn eine Waffe verloren ging).
 Altäre sind fest: ein unsichtbarer, vergrößerter Shulker sorgt dafür, dass man nicht hindurchlaufen kann (abschaltbar mit `solid: false` in `altars.yml`).
 Jeder Altar hat einen Leuchtstrahl in seiner Farbe, der aus der Ferne den Weg zeigt und innerhalb von 24 Blöcken ausgeblendet wird (`beam.enabled`, `beam.hide_radius`, `beam.start_height`, `beam.view_range` in `altars.yml`).
 Rechtsklick auf den Altar zieht die Zutaten aus dem Inventar und schmiedet die Waffe (leere Eimer gibt es zurück),

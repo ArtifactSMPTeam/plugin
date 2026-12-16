@@ -16,12 +16,12 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * /artifact – alle Admin-Befehle an einer Stelle:
- *   /artifact waffe|weapon give|list|pack|resetcd ...
- *   /artifact item give <item> [spieler] [anzahl] | item list
- *   /artifact altar place|remove|reset|list ...
- *   /artifact cooldown an|aus|status [spieler|all] | show [spieler]
- *   /artifact load
+ * /a – alle Admin-Befehle an einer Stelle:
+ *   /a waffe|weapon give|list|pack|resetcd ...
+ *   /a item give <item> [spieler] [anzahl] | item list
+ *   /a altar place|remove|reset|list ...
+ *   /a cooldown an|aus|status [spieler|all] | show [spieler]
+ *   /a load
  */
 public final class ArtifactCommand implements CommandExecutor, TabCompleter {
 

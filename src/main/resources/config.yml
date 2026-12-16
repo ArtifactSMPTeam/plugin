@@ -5,7 +5,7 @@
 # ===================================================================
 
 # Das Resourcepack ist NICHT in der Jar. Lege es als 'resourcepack.zip' in diesen Ordner
-# (plugins/ArtifactSMP-plugin/) und fuehre /artifact load aus.
+# (plugins/ArtifactSMP-plugin/) und fuehre /a load aus.
 resourcepack:
   enabled: true
   # self_host: das Plugin stellt das Pack selbst ueber einen kleinen Webserver bereit
@@ -94,7 +94,7 @@ ability_damage_pierces_armor: true
 # ArtifactSMP-Waffen im Zaubertisch / Amboss verzaubern
 custom_items_enchantable: false
 
-# Ausfuehrliche Logs in der Server-Konsole (an/aus auch mit /artifact debug)
+# Ausfuehrliche Logs in der Server-Konsole (an/aus auch mit /a debug)
 debug:
   shadow: true              # Shadow Blade: Markieren, Teleport, Mehrschaden auf Markierte
   mace: true                # jeder Smash-Treffer auf Spieler: Fallhoehe, Roh- und Endschaden

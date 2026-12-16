@@ -10,7 +10,7 @@ import java.util.Iterator;
 import java.util.Map;
 import java.util.UUID;
 
-/** Zeigt Spielern (per /artifact cooldown show) fuer jede laufende Abklingzeit eine Bossbar. */
+/** Zeigt Spielern (per /a cooldown show) fuer jede laufende Abklingzeit eine Bossbar. */
 final class CooldownBars {
 
     private final ArtifactSMP plugin;

@@ -1,6 +1,6 @@
 // In-Game-Test: echte Paper-Server-Instanz + Mineflayer-Bots.
 // Prueft: Resourcepack kommt bei jedem Beitritt an (und ist herunterladbar), Altar-Entities (keine Doppelten,
-// auch nach /artifact load), Schmieden (Waffe weg, Teile fallen), Cooldown-Befehle, Konsole ohne Fehler.
+// auch nach /a load), Schmieden (Waffe weg, Teile fallen), Cooldown-Befehle, Konsole ohne Fehler.
 const mineflayer = require('mineflayer')
 const http = require('http')
 const crypto = require('crypto')
@@ -109,9 +109,9 @@ async function main () {
   // ---------------------------------------------------------------- Altar setzen und zaehlen
   await cmd(a, 'gamemode creative')
   await cmd(a, 'tp TestBot 8 -60 8')
-  await cmd(a, 'artifact altar remove all')
-  await cmd(a, 'artifact altar reset all')
-  await cmd(a, 'artifact altar place shadow_blade', 3000)
+  await cmd(a, 'a altar remove all')
+  await cmd(a, 'a altar reset all')
+  await cmd(a, 'a altar place shadow_blade', 3000)
   const pos = a.entity.position.clone()
   const expectDisplays = 1 + 1 + 5 + 1 + 1 + 8 + 1 + 1 + 1   // Sockel + Waffe + 18 bewegliche Teile
   let d1 = count(a, pos, 6, 'item_display')
@@ -130,10 +130,10 @@ async function main () {
   const nearCount = count(a, pos, 6, 'item_display')
   ok('Leuchtstrahl in der Naehe ausgeblendet', nearCount === expectDisplays, `${nearCount}`)
 
-  await cmd(a, 'artifact load', 6000)
+  await cmd(a, 'a load', 6000)
   let d2 = count(a, pos, 6, 'item_display')
-  ok('Nach /artifact load keine doppelten Altar-Teile', d2 === expectDisplays, `${d2} von ${expectDisplays}`)
-  ok('Nach /artifact load genau 1 Shulker', count(a, pos, 6, 'shulker') === 1)
+  ok('Nach /a load keine doppelten Altar-Teile', d2 === expectDisplays, `${d2} von ${expectDisplays}`)
+  ok('Nach /a load genau 1 Shulker', count(a, pos, 6, 'shulker') === 1)
 
   // bewegen sich die Teile? (Positionen/Metadaten aendern sich -> wir pruefen ueber 2 Sekunden auf Metadaten-Updates)
   let updates = 0
@@ -149,7 +149,7 @@ async function main () {
   await cmd(a, 'give TestBot player_head 3')
   await cmd(a, 'give TestBot echo_shard 16')
   await cmd(a, 'give TestBot silence_armor_trim_smithing_template 2')
-  await cmd(a, 'artifact item give shadow_essence TestBot 1')
+  await cmd(a, 'a item give shadow_essence TestBot 1')
   const inter = near(a, pos, 6).find(e => e.name === 'interaction')
   a.chatLog.length = 0
   if (inter) {
@@ -167,16 +167,16 @@ async function main () {
 
   // ---------------------------------------------------------------- Cooldown-Befehle
   a.chatLog.length = 0
-  await cmd(a, 'artifact cooldown aus TestBot')
-  await cmd(a, 'artifact cooldown show')
-  await cmd(a, 'artifact cooldown status')
+  await cmd(a, 'a cooldown aus TestBot')
+  await cmd(a, 'a cooldown show')
+  await cmd(a, 'a cooldown status')
   ok('Cooldown-Befehle antworten', a.chatLog.some(m => /Abklingzeit|cooldown/i.test(m)), a.chatLog.join(' | '))
-  await cmd(a, 'artifact cooldown an TestBot')
-  await cmd(a, 'artifact cooldown show')
+  await cmd(a, 'a cooldown an TestBot')
+  await cmd(a, 'a cooldown show')
 
   // ---------------------------------------------------------------- Waffen geben (alle 8)
   for (const w of ['blutmond_katana', 'dragons_crossbow', 'donnerhammer', 'shadow_blade', 'poseidons_trident', 'bergspalter', 'chronos_zepter', 'frost_scythe']) {
-    await cmd(a, `artifact waffe give ${w} TestBot`, 600)
+    await cmd(a, `a waffe give ${w} TestBot`, 600)
   }
   await sleep(1000)
   ok('Alle 8 Waffen gegeben', a.inventory.items().length >= 8, `${a.inventory.items().length} Items`)
@@ -243,7 +243,7 @@ async function main () {
     con('effect clear TestBot3'); con('effect give TestBot3 instant_health 1 10')
     con('item replace entity TestBot3 armor.head with air'); con('item replace entity TestBot3 armor.chest with air')
     con('tp TestBot3 30 -60 30'); con('tp TestBot 34 -60 30'); con('tp TestBot2 31 -60 30')
-    con('clear TestBot'); con('artifact waffe give chronos_zepter TestBot'); con('artifact cooldown aus TestBot')
+    con('clear TestBot'); con('a waffe give chronos_zepter TestBot'); con('a cooldown aus TestBot')
     con('clear TestBot2')
     await sleep(2500)
     a.setQuickBarSlot(0)
@@ -265,7 +265,7 @@ async function main () {
     const shadowLog = () => fs.readFileSync(process.env.SERVER_LOG, 'utf8').split('\n').filter(l => l.includes('[Shadow-Debug]'))
     con('effect clear TestBot3'); con('effect give TestBot3 instant_health 1 10'); con('gamemode survival TestBot3')
     con('tp TestBot3 30 -60 30'); con('tp TestBot 30 -60 36 180 0'); con('tp TestBot2 31 -60 30')
-    con('clear TestBot'); con('artifact waffe give shadow_blade TestBot'); con('artifact cooldown aus TestBot')
+    con('clear TestBot'); con('a waffe give shadow_blade TestBot'); con('a cooldown aus TestBot')
     await sleep(3500)   // Zeitlupe vorbei
     a.setQuickBarSlot(0)
     await a.lookAt(v.entity.position.offset(0, 1.2, 0), true)
@@ -458,7 +458,7 @@ async function main () {
     ok('Strukturen: werden nicht doppelt gebaut', a.chatLog.some(m => /Nichts im Bau/.test(m)), a.chatLog.join(' | '))
   }
 
-  await cmd(a, 'artifact altar remove all')
+  await cmd(a, 'a altar remove all')
   a.quit()
   await sleep(1000)
   if (process.env.SERVER_LOG) {

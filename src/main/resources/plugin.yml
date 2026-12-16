@@ -4,11 +4,10 @@ main: de.artifactsmp.ArtifactSMP
 api-version: '1.21'
 description: ArtifactSMP - Waffen, Faehigkeiten, Altaere, Resourcepack und die Strukturen fuer die Waffenaltaere
 commands:
-  artifact:
-    description: Alle Admin-Befehle (waffe, item, altar, load)
-    usage: /artifact <waffe|item|altar|load> ...
+  a:
+    description: Alle Admin-Befehle (waffe, item, altar, cooldown, load)
+    usage: /a <waffe|item|altar|cooldown|load> ...
     permission: artifactsmp.admin
-    aliases: [artifacts, asmp]
   rezepte:
     description: Rezepte der Altar-Zutaten anzeigen / show the recipes of the altar ingredients
     usage: /rezepte

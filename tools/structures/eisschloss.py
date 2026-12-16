@@ -2,7 +2,7 @@
 
 Erzeugt eine WorldEdit-Schematic (Sponge-Format v2, .schem). Der Altar wird NICHT mit gebaut:
 in der Mitte der Thronhalle bleibt ein 7x7-Feld frei (Markierung: Schneeblock mit blauem Eis drumherum),
-dort mit /artifact altar place frost_scythe den Altar setzen.
+dort mit /a altar place frost_scythe den Altar setzen.
 
 Aufruf: python3 eisschloss.py <ausgabe.schem> [vorschau.png]
 """

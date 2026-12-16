@@ -20,7 +20,7 @@ final class Site {
     double score;
     long builtAt;
     int lootY0;
-    java.util.List<Integer> pieceY0 = new java.util.ArrayList<>();   // Welt-y jedes Bauteils (fuer Werkzeuge/Rundflug)
+    java.util.List<Integer> pieceY0 = new java.util.ArrayList<>();   // Welt-y jedes Bauteils (fuer Werkzeuge)
 
     Site(String id) {
         this.id = id;

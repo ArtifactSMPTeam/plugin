@@ -82,7 +82,7 @@ public final class ResourcePackManager implements Listener {
             } else if (!urlMode) {
                 status = "no resourcepack.zip in the plugin folder";
                 plugin.getLogger().warning("Keine resourcepack.zip in " + plugin.getDataFolder().getPath()
-                        + " gefunden - lege die Datei dort ab und nutze /artifact load.");
+                        + " gefunden - lege die Datei dort ab und nutze /a load.");
                 return;
             } else {
                 main = new Pack();
@@ -123,7 +123,7 @@ public final class ResourcePackManager implements Listener {
                 if (address == null || address.isBlank()) {
                     status = "'resourcepack.public_address' in config.yml is empty";
                     plugin.getLogger().warning("Resourcepack: 'resourcepack.public_address' in config.yml ist leer - "
-                            + "trage die oeffentliche IP/Domain deines Servers ein und nutze /artifact load.");
+                            + "trage die oeffentliche IP/Domain deines Servers ein und nutze /a load.");
                     main = null;
                     return;
                 }
@@ -191,7 +191,7 @@ public final class ResourcePackManager implements Listener {
                     } catch (Exception ex) {
                         plugin.getLogger().warning("Resourcepack: Die Adresse '" + addr + "' (resourcepack.public_address) laesst sich nicht aufloesen. "
                                 + "Hat sie nur einen SRV-Eintrag fuer Minecraft, aber keinen A-Eintrag? Dann kann kein Spieler das Pack laden. "
-                                + "Trage die IP des Servers (oder eine Domain mit A-Eintrag) ein und nutze /artifact load.");
+                                + "Trage die IP des Servers (oder eine Domain mit A-Eintrag) ein und nutze /a load.");
                     }
                 });
                 selfTest(port, main);
@@ -220,7 +220,7 @@ public final class ResourcePackManager implements Listener {
 
     // ------------------------------------------------------------------ Debug
 
-    /** Debug-Ausgaben an? (config.yml: debug.resourcepack, live umschaltbar mit /artifact debug) */
+    /** Debug-Ausgaben an? (config.yml: debug.resourcepack, live umschaltbar mit /a debug) */
     boolean debug() {
         return plugin.getConfig().getBoolean("debug.resourcepack", true);
     }
