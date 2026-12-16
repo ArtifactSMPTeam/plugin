@@ -67,7 +67,22 @@ public final class StructuresPlugin implements TabExecutor {
         File f = new File(dataFolder, "config.yml");
         config = YamlConfiguration.loadConfiguration(f);
         try (InputStream in = host.getResource("structures-config.yml")) {
-            if (in != null) config.setDefaults(YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8)));
+            if (in != null) {
+                YamlConfiguration def = YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8));
+                config.setDefaults(def);
+                // fehlende Werte aus den Standards uebernehmen (nur im Speicher). Sonst liefern Abschnitte, die nur in den
+                // Standards stehen (z. B. loot_pools nach dem Update), bei getInt(pfad, ersatz) den Ersatzwert statt des Standards.
+                for (String k : def.getKeys(true)) {
+                    Object v = def.get(k);
+                    if (v instanceof org.bukkit.configuration.ConfigurationSection || config.get(k, null) != null) continue;
+                    boolean ok = true;
+                    for (int i = k.indexOf('.'); i > 0 && ok; i = k.indexOf('.', i + 1)) {
+                        Object up = config.get(k.substring(0, i), null);
+                        if (up != null && !(up instanceof org.bukkit.configuration.ConfigurationSection)) ok = false;
+                    }
+                    if (ok) config.set(k, v);
+                }
+            }
         } catch (java.io.IOException ignored) {
         }
     }
