@@ -20,6 +20,11 @@ entweder von Hand mit `/astructure place <id> [x z]` oder alle zusammen mit `/as
 Einstellungen (Weltgröße, Bereich, Beutepools, Schutzradius): `plugins/ArtifactSMP-plugin/structures/config.yml`.
 Gebaute Strukturen lassen sich nicht sprengen (TNT, Creeper, Endkristalle, Betten, Seelenanker, Feuerbälle, Wither) –
 im ganzen Grundriss, in jeder Höhe. Auch der Meteor der Dragon's Crossbow lässt sie in Ruhe.
+Von Hand abbauen darf man überall in der Struktur – außer in **7 Blöcken Umkreis um den Goldblock/Altar** (`protection.radius`).
+Nach dem Bau werden herumliegende Items entfernt und schwebende Gelände-Reste (Blätter, Erde, Stein) weggeräumt.
+Beutetruhen nutzen PvP-Beutepools (Goldäpfel, Enderperlen, Heil-/Stärketränke, verzauberte Ausrüstung). In der
+Engulfed City (Shadow Blade, 79 Truhen) hat jede Truhe eine Chance auf einen verzauberten Goldapfel: die erste 16 %,
+jeder weitere gefundene halbiert die Chance (`loot_pools.shadow_blade.bonus`).
 Quellen der Bauten: `tools/structures/gen` (Python), Ergebnis in `src/main/resources/structures/`.
 
 ## Befehle
@@ -147,6 +152,7 @@ danach lassen sie sich bis Kampfende nicht dorthin legen.
 Handwechsel zählt nicht (`combat.block_attribute_swapping`, `combat.attribute_swap_ms`).
 
 ## Endkristalle
+Endkristalle lassen sich **nur auf Grundgestein** setzen (nicht mehr auf Obsidian, `end_crystals.bedrock_only`).
 Nach dem Setzen eines Endkristalls gibt es **5 Sekunden Abklingzeit**, und man kann **höchstens 8** im Inventar tragen
 (Inventar, Zweithand, Maus und Bündel zählen; Shulkerkisten nicht). Überzählige landen in der gerade offenen Kiste
 oder fallen vor die Füße. Einstellbar in der `config.yml` unter `end_crystals` (gilt nicht im Kreativ-Modus).
