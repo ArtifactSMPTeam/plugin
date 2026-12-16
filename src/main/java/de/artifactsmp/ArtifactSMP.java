@@ -27,6 +27,10 @@ public final class ArtifactSMP extends JavaPlugin {
     private MaceManager maces;
     private CombatManager combat;
     private de.artifactsmp.structures.StructuresPlugin structures;
+    private TempBlocks tempBlocks;
+    private CrystalLimit crystals;
+    private WeaponTracker tracker;
+    private AdminMenu adminMenu;
 
     @Override
     public void onEnable() {
@@ -42,6 +46,19 @@ public final class ArtifactSMP extends JavaPlugin {
         fallGuard = new FallGuard();
         items = new WeaponItems(this);
         rewind = new RewindManager(this);
+        tempBlocks = new TempBlocks(this);
+        getServer().getPluginManager().registerEvents(tempBlocks, this);
+        tempBlocks.load();
+        getServer().getScheduler().runTaskTimer(this, () -> tempBlocks.tick(), 20L, 20L);
+        crystals = new CrystalLimit(this);
+        getServer().getPluginManager().registerEvents(crystals, this);
+        getServer().getScheduler().runTaskTimer(this, () -> crystals.sweep(), 40L, 40L);
+        tracker = new WeaponTracker(this);
+        getServer().getPluginManager().registerEvents(tracker, this);
+        tracker.load();
+        adminMenu = new AdminMenu(this);
+        getServer().getPluginManager().registerEvents(adminMenu, this);
+        getServer().getScheduler().runTaskTimer(this, () -> tracker.scanOnline(), 100L, 200L);
 
         register(new BergspalterHandler(this));
         register(new KatanaHandler(this));
@@ -162,6 +179,8 @@ public final class ArtifactSMP extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (tempBlocks != null) tempBlocks.restoreAll();
+        if (tracker != null) { tracker.scanOnline(); tracker.save(); }
         if (structures != null) structures.disable();
         if (altars != null) altars.shutdown();
         if (cooldownBars != null) cooldownBars.hideAll();
@@ -236,6 +255,15 @@ public final class ArtifactSMP extends JavaPlugin {
     public CombatManager combat() { return combat; }
     public AltarManager altars() { return altars; }
     public IngredientItems ingredients() { return ingredients; }
+    public TempBlocks tempBlocks() { return tempBlocks; }
+    public CrystalLimit crystals() { return crystals; }
+    public WeaponTracker tracker() { return tracker; }
+    public AdminMenu adminMenu() { return adminMenu; }
+
+    /** Block gehoert zu einer gebauten Struktur (Grundriss)? */
+    public boolean inStructure(org.bukkit.block.Block b) {
+        return structures != null && structures.inStructure(b);
+    }
 
     /** Waffen- und Streitkolben-Texte im Inventar an die Sprache des Spielers anpassen. */
     public void relocalize(org.bukkit.entity.Player p) {

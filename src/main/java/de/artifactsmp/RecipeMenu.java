@@ -25,7 +25,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/** /rezepte (/recipes): Menue mit den Werkbank-Rezepten der Zwischen-Items (keine Waffen). */
+/** /rezepte (/recipes): Werkbank-Rezepte der Zwischen-Items und welche Waffen noch geschmiedet werden koennen. */
 public final class RecipeMenu implements Listener, CommandExecutor, TabCompleter {
 
     /** Kennzeichnet unsere Inventare. */
@@ -111,6 +111,22 @@ public final class RecipeMenu implements Listener, CommandExecutor, TabCompleter
             it.setItemMeta(m);
             inv.setItem(slot, it);
         }
+        // Waffen: welche koennen noch geschmiedet werden?
+        int[] wslots = {36, 37, 38, 39, 41, 42, 43, 44};
+        WeaponType[] all = WeaponType.values();
+        for (int i = 0; i < all.length && i < wslots.length; i++) {
+            WeaponType t = all[i];
+            int done = plugin.altars().crafted(t), max = plugin.altars().maxCrafts(t);
+            boolean free = plugin.altars().forgeable(t);
+            List<Component> lore = new ArrayList<>();
+            lore.add(Component.text(free ? Messages.t(l, "recipes_weapon_free", done, max > 0 ? max : "∞") : Messages.t(l, "recipes_weapon_taken"),
+                    free ? NamedTextColor.GREEN : NamedTextColor.RED).decoration(TextDecoration.ITALIC, false));
+            if (free) lore.add(Component.text(Messages.t(l, "recipes_weapon_hint"), NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
+            inv.setItem(wslots[i], plugin.items().icon(t, l, lore));
+        }
+        ItemStack info = named(Material.NETHER_STAR, Component.text(Messages.t(l, "recipes_weapons"), NamedTextColor.GOLD)
+                .decoration(TextDecoration.ITALIC, false));
+        inv.setItem(40, info);
         p.openInventory(inv);
     }
 

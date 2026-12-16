@@ -15,7 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** /waffe give <waffe> [spieler] | list | reload | pack [spieler] */
+/** /a waffe give <waffe> [spieler] | list | wo [waffe] | reload | pack [spieler] | resetcd [spieler] */
 public final class WeaponCommand implements CommandExecutor, TabCompleter {
 
     private final ArtifactSMP plugin;
@@ -37,6 +37,10 @@ public final class WeaponCommand implements CommandExecutor, TabCompleter {
         switch (args[0].toLowerCase(Locale.ROOT)) {
             case "give" -> give(s, args);
             case "list" -> list(s);
+            case "wo", "where" -> {
+                if (!admin(s)) return true;
+                plugin.tracker().command(s, java.util.Arrays.copyOfRange(args, 1, args.length));
+            }
             case "resetcd" -> {
                 if (!admin(s)) return true;
                 Player target = args.length >= 2 ? Bukkit.getPlayerExact(args[1]) : (s instanceof Player p ? p : null);
@@ -109,8 +113,8 @@ public final class WeaponCommand implements CommandExecutor, TabCompleter {
     public List<String> onTabComplete(CommandSender s, Command cmd, String alias, String[] args) {
         List<String> out = new ArrayList<>();
         if (args.length == 1) {
-            for (String o : List.of("give", "list", "reload", "pack", "resetcd")) if (o.startsWith(args[0].toLowerCase(Locale.ROOT))) out.add(o);
-        } else if (args.length == 2 && args[0].equalsIgnoreCase("give")) {
+            for (String o : List.of("give", "list", "wo", "reload", "pack", "resetcd")) if (o.startsWith(args[0].toLowerCase(Locale.ROOT))) out.add(o);
+        } else if (args.length == 2 && (args[0].equalsIgnoreCase("give") || args[0].equalsIgnoreCase("wo") || args[0].equalsIgnoreCase("where"))) {
             for (WeaponType t : WeaponType.values()) if (t.id.startsWith(args[1].toLowerCase(Locale.ROOT))) out.add(t.id);
         } else if ((args.length == 3 && args[0].equalsIgnoreCase("give")) || (args.length == 2 && (args[0].equalsIgnoreCase("pack") || args[0].equalsIgnoreCase("resetcd")))) {
             for (Player p : Bukkit.getOnlinePlayers()) out.add(p.getName());

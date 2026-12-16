@@ -181,6 +181,32 @@ async function main () {
   await sleep(1000)
   ok('Alle 8 Waffen gegeben', a.inventory.items().length >= 8, `${a.inventory.items().length} Items`)
 
+  // ---------------------------------------------------------------- /a waffe wo, Admin-Menue, /rezepte mit Waffen-Status
+  a.chatLog.length = 0
+  await cmd(a, 'a waffe wo', 2500)
+  const woLines = a.chatLog.filter(m => / - .*\[\d+\/\d+\]/.test(m))
+  ok('/a waffe wo: alle 8 Waffen gelistet', woLines.length === 8, `${woLines.length} Zeilen`)
+  ok('/a waffe wo: Waffen beim Spieler gefunden', woLines.filter(m => /(held by|bei) TestBot/.test(m)).length >= 8, woLines.slice(0, 2).join(' | '))
+  const openMenu = async (c) => {
+    const w = new Promise(resolve => { a.once('windowOpen', resolve); setTimeout(() => resolve(null), 6000) })
+    await cmd(a, c, 300)
+    return await w
+  }
+  let win = await openMenu('a menu')
+  const menuIcons = win ? [10, 12, 14, 16, 28, 30, 32, 34].filter(i => win.slots[i] && win.slots[i].name === 'paper').length : 0
+  ok('Admin-Menue: 8 Waffen', menuIcons === 8, win ? `${menuIcons} Symbole` : 'kein Fenster')
+  if (win) a.closeWindow(win)
+  await sleep(500)
+  win = await openMenu('rezepte')
+  const recIcons = win ? [36, 37, 38, 39, 41, 42, 43, 44].filter(i => win.slots[i] && win.slots[i].name === 'paper').length : 0
+  ok('/rezepte: Waffen-Status fuer 8 Waffen', recIcons === 8 && win.slots[40] && win.slots[40].name === 'nether_star', win ? `${recIcons} Waffen` : 'kein Fenster')
+  if (win) {
+    const sb = JSON.stringify(win.slots[36 + 5] || '') + JSON.stringify(win.slots.filter(Boolean).map(i => i.components || i.nbt || ''))
+    ok('/rezepte: geschmiedete Waffe als vergeben markiert', /Already forged|Bereits geschmiedet/.test(sb), '')
+    a.closeWindow(win)
+  }
+  await sleep(500)
+
 
   // ---------------------------------------------------------------- Mace: Smash aus 8 Bloecken gegen volle Diamant-Ruestung Schutz IV
   const con = c => { console.log('[Konsole] ' + c); fs.appendFileSync(process.env.CONSOLE, c + '\n') }
@@ -329,6 +355,64 @@ async function main () {
     ok('Eisschloss: Bloecke stimmen', good >= probes.length - skipped - 2 && good > 150, `${good}/${probes.length - skipped} stimmen (Paste bei ${o})` + (bad.length ? '; z.B. ' + bad.slice(0, 3).join('; ') : ''))
   }
 
+  // ---------------------------------------------------------------- Meteor-Krater verschwindet nach 30 s wieder
+  if (process.env.CONSOLE) {
+    const V3 = require('vec3')
+    con('gamemode creative TestBot'); con('clear TestBot'); con('a waffe give dragons_crossbow TestBot'); con('a cooldown aus TestBot')
+    con('tp TestBot 100.5 -60 100.5 -90 20')
+    await sleep(4000)
+    const box = () => {
+      const out = []
+      for (let x = 96; x <= 124; x++) for (let z = 92; z <= 108; z++) for (let y = -63; y <= -57; y++) {
+        const bl = a.blockAt(new V3(x, y, z)); out.push(bl ? bl.name : '?')
+      }
+      return out
+    }
+    const before = box()
+    const cb = a.inventory.items().find(i => i.name === 'crossbow')
+    if (cb) await a.equip(cb, 'hand')
+    await a.lookAt(new V3(107, -61, 100.5), true)
+    await sleep(300)
+    a._client.write('block_dig', { status: 6, location: { x: 0, y: 0, z: 0 }, face: 0, sequence: 0 })
+    await sleep(3000)
+    const during = box()
+    const lava = during.filter(n => ['magma_block', 'netherrack', 'obsidian', 'lava'].includes(n)).length
+    ok('Meteor: Krater entsteht', lava > 5, `${lava} Kraterbloecke`)
+    await sleep(31000)
+    const afterB = box()
+    const diff = afterB.filter((n, i) => n !== before[i]).length
+    ok('Meteor: Krater nach 30 s wieder weg (Boden wie vorher)', lava > 5 && diff === 0, `${diff} Bloecke anders als vorher`)
+    con('a cooldown an TestBot')
+
+    // ---------------------------------------------------------------- Endkristalle: hoechstens 8 im Inventar, 5 s Abklingzeit
+    con('gamemode survival TestBot'); con('clear TestBot'); con('effect give TestBot resistance 60 4 true')
+    con('tp TestBot 140.5 -60 140.5')
+    con('give TestBot end_crystal 20')
+    await sleep(3500)
+    const cryst = () => a.inventory.items().filter(i => i.name === 'end_crystal').reduce((n, i) => n + i.count, 0)
+    ok('Endkristalle: hoechstens 8 im Inventar', cryst() === 8, `${cryst()} im Inventar`)
+    con('setblock 143 -61 140 minecraft:obsidian'); con('setblock 140 -61 143 minecraft:obsidian'); con('setblock 137 -61 140 minecraft:obsidian')
+    await sleep(1500)
+    const ec = a.inventory.items().find(i => i.name === 'end_crystal')
+    if (ec) await a.equip(ec, 'hand')
+    const place = async (x, z) => {
+      try { await a.activateBlock(a.blockAt(new V3(x, -61, z)), new V3(0, 1, 0)) } catch (e) { console.log('activateBlock: ' + e.message) }
+      await sleep(600)
+    }
+    const crystals = () => Object.values(a.entities).filter(e => e.name === 'end_crystal' && e.position.distanceTo(a.entity.position) < 8).length
+    await place(143, 140)
+    const c1 = crystals()
+    await place(140, 143)
+    const c2 = crystals()
+    ok('Endkristalle: zweiter Kristall direkt danach blockiert', c1 === 1 && c2 === 1, `nach 1.: ${c1}, nach 2.: ${c2}`)
+    await sleep(5200)
+    await place(137, 140)
+    const c3 = crystals()
+    ok('Endkristalle: nach 5 s wieder setzbar', c3 === 2, `${c3}`)
+    con('tp @e[type=minecraft:end_crystal] 0 -300 0'); con('clear TestBot'); con('gamemode creative TestBot')
+    await sleep(1000)
+  }
+
   // ---------------------------------------------------------------- Strukturen-Plugin: planen, alle 8 bauen, Goldblock + Himmel pruefen
   const plugDir = require('path').join(__dirname, 'server', 'plugins')
   if (true) {   // Strukturen sind Teil von ArtifactSMP
@@ -450,6 +534,33 @@ async function main () {
       const bl = a.blockAt(new V3(gx, gy, gz))
       const above = a.blockAt(new V3(gx, gy + 1, gz))
       ok(`Bot sieht Goldblock (${id})`, bl && bl.name === 'gold_block' && above && above.name.endsWith('air'), `${bl && bl.name} / darueber ${above && above.name}`)
+    }
+    // Strukturen lassen sich nicht sprengen (TNT), normales Gelaende schon
+    {
+      const V3 = require('vec3')
+      const l = lines.find(m => m.startsWith('CHECK bergspalter ')) || ''
+      const mm = l.match(/at (-?\d+) (-?\d+) (-?\d+)/)
+      const solidAround = (cx, cy, cz) => {
+        let n = 0
+        for (let x = -3; x <= 3; x++) for (let y = -3; y <= 3; y++) for (let z = -3; z <= 3; z++) {
+          const bl = a.blockAt(new V3(cx + x, cy + y, cz + z)); if (bl && !bl.name.endsWith('air') && bl.name !== 'light') n++
+        }
+        return n
+      }
+      const boom = async (x, y, z) => {
+        await cmd(a, `tp TestBot ${x + 0.5} ${y + 12} ${z + 0.5}`, 4000)
+        const b0 = solidAround(x, y, z)
+        con(`summon minecraft:tnt ${x} ${y} ${z} {fuse:1}`)
+        await sleep(2500)
+        return [b0, solidAround(x, y, z)]
+      }
+      if (mm) {
+        const [gx, gy, gz] = [Number(mm[1]), Number(mm[2]), Number(mm[3])]
+        const [s0, s1] = await boom(gx - 9, gy, gz)
+        ok('Strukturen: TNT zerstoert nichts', s0 > 0 && s0 === s1, `${s0} -> ${s1} feste Bloecke`)
+      } else ok('Strukturen: TNT zerstoert nichts', false, 'keine Koordinaten')
+      const [o0, o1] = await boom(300, -61, 300)
+      ok('Kontrolle: TNT sprengt normales Gelaende', o1 < o0, `${o0} -> ${o1}`)
     }
     // Daten bleiben gespeichert, nichts wird doppelt gebaut
     a.chatLog.length = 0

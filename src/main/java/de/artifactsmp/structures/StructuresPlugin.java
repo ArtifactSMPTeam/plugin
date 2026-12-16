@@ -111,6 +111,25 @@ public final class StructuresPlugin implements TabExecutor {
 
     java.util.Collection<Site> sites() { return sites.values(); }
 
+    /**
+     * Liegt der Block im Grundriss einer gebauten (oder gerade entstehenden) Struktur? Gilt fuer alle Hoehen,
+     * damit z. B. auch der Turm ueber der Verschlungenen Stadt dazugehoert.
+     */
+    public boolean inStructure(org.bukkit.block.Block b) {
+        if (sites.isEmpty()) return false;
+        String wn = b.getWorld().getName();
+        int bx = b.getX(), bz = b.getZ();
+        for (Site s : sites.values()) {
+            if (!(s.built || s.started) || !wn.equals(s.world)) continue;
+            StructureDef d = defs.get(s.id);
+            if (d == null) continue;
+            int[] e = d.extent();
+            int ox = s.x - d.sizeX / 2, oz = s.z - d.sizeZ / 2, m = 3;
+            if (bx >= ox + e[0] - m && bx < ox + e[2] + m && bz >= oz + e[1] - m && bz < oz + e[3] + m) return true;
+        }
+        return false;
+    }
+
     public void enable() {
         saveDefaultConfig();
         sitesFile = new File(getDataFolder(), "sites.yml");

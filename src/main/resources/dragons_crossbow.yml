@@ -8,7 +8,7 @@
 #  Aenderungen: /a load, dann die Waffe neu geben (/a waffe give ...).
 # ===================================================================
 # Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann in backups/ gesichert)
-config_version: 9
+config_version: 10
 
 item:
   material: CROSSBOW
@@ -51,12 +51,13 @@ faehigkeiten:
     radius: 3.0
     damage: 8.0             # 4 Herzen, ignoriert Ruestung
     knockback: 0.8
-    replace_blocks: true    # Bloecke im Radius werden zu Magma, Netherrack, Obsidian, Lava (+ Feuer). Kisten u. ae. bleiben.
+    replace_blocks: true    # Krater: Bloecke im Radius werden zu Magma, Netherrack, Obsidian, Lava (+ Feuer). Kisten, Goldbloecke und Strukturen bleiben.
+    crater_seconds: 30      # so lange bleibt der Krater, danach ist alles wieder wie vorher (nichts davon droppt)
     lava_chance: 0.08
     fire_chance: 0.4
     description:
-      en: "Fires a **meteor** that flies up to **40 blocks** and explodes on impact. Everyone within **3 blocks** burns and the ground turns into **magma, obsidian and lava**."
-      de: "Schießt einen **Meteor**, der bis zu **40 Blöcke** weit fliegt und beim Aufprall explodiert. Alle im Umkreis von **3 Blöcken** brennen und der Boden wird zu **Magma, Obsidian und Lava**."
+      en: "Fires a **meteor** that flies up to **40 blocks** and explodes on impact. Everyone within **3 blocks** burns and the ground turns into **magma, obsidian and lava** for **30 seconds**."
+      de: "Schießt einen **Meteor**, der bis zu **40 Blöcke** weit fliegt und beim Aufprall explodiert. Alle im Umkreis von **3 Blöcken** brennen und der Boden wird für **30 Sekunden** zu **Magma, Obsidian und Lava**."
   hoellenfeuer:
     name:
       en: "Hellfire"

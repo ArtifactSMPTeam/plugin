@@ -1,0 +1,407 @@
+package de.artifactsmp;
+
+import com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.event.HoverEvent;
+import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.OfflinePlayer;
+import org.bukkit.World;
+import org.bukkit.block.Container;
+import org.bukkit.command.CommandSender;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.ArmorStand;
+import org.bukkit.entity.Item;
+import org.bukkit.entity.ItemFrame;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityPickupItemEvent;
+import org.bukkit.event.entity.ItemDespawnEvent;
+import org.bukkit.event.entity.ItemSpawnEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.inventory.InventoryMoveItemEvent;
+import org.bukkit.event.inventory.InventoryPickupItemEvent;
+import org.bukkit.event.inventory.InventoryType;
+import org.bukkit.event.player.PlayerArmorStandManipulateEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.BlockStateMeta;
+import org.bukkit.inventory.meta.BundleMeta;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.BiConsumer;
+
+/**
+ * Merkt sich, wo jede Waffe zuletzt gesehen wurde: bei einem Spieler, in seiner Endertruhe, in einer Kiste,
+ * am Boden, in einem Rahmen/Ruestungsstaender - oder ob sie verloren ging (Lava, Void, verschwunden ...).
+ * Grundlage fuer /a waffe wo und das Admin-Menue. Kein Dupe-Schutz.
+ */
+public final class WeaponTracker implements Listener {
+
+    public enum Kind { PLAYER, ENDER_CHEST, CONTAINER, GROUND, ENTITY, LOST }
+
+    public record Sighting(WeaponType type, Kind kind, UUID holder, String holderName, String world, double x, double y, double z,
+                           long time, String detail) {
+        public Location location() {
+            World w = Bukkit.getWorld(world);
+            return w == null ? null : new Location(w, x, y, z);
+        }
+    }
+
+    private final ArtifactSMP plugin;
+    private final File file;
+    private final Map<WeaponType, Sighting> last = new EnumMap<>(WeaponType.class);
+    private final Map<UUID, String> itemDamage = new HashMap<>();   // Item-Entity -> letzte Schadensursache
+    private final Set<UUID> pickedUp = new HashSet<>();
+    private boolean dirty;
+
+    public WeaponTracker(ArtifactSMP plugin) {
+        this.plugin = plugin;
+        this.file = new File(plugin.getDataFolder(), "weapon-tracking.yml");
+    }
+
+    // ------------------------------------------------------------------ Speichern
+
+    public void load() {
+        if (!file.exists()) return;
+        YamlConfiguration y = YamlConfiguration.loadConfiguration(file);
+        ConfigurationSection s = y.getConfigurationSection("weapons");
+        if (s == null) return;
+        for (String id : s.getKeys(false)) {
+            WeaponType t = WeaponType.byId(id);
+            ConfigurationSection c = s.getConfigurationSection(id);
+            if (t == null || c == null) continue;
+            try {
+                String h = c.getString("holder");
+                last.put(t, new Sighting(t, Kind.valueOf(c.getString("kind", "LOST")), h == null || h.isEmpty() ? null : UUID.fromString(h),
+                        c.getString("holder_name"), c.getString("world", "world"), c.getDouble("x"), c.getDouble("y"), c.getDouble("z"),
+                        c.getLong("time"), c.getString("detail", "")));
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
+    }
+
+    public void save() {
+        if (!dirty) return;
+        dirty = false;
+        YamlConfiguration y = new YamlConfiguration();
+        for (Sighting s : last.values()) {
+            String p = "weapons." + s.type().id + ".";
+            y.set(p + "kind", s.kind().name());
+            y.set(p + "holder", s.holder() == null ? "" : s.holder().toString());
+            y.set(p + "holder_name", s.holderName());
+            y.set(p + "world", s.world());
+            y.set(p + "x", Math.round(s.x() * 10) / 10.0);
+            y.set(p + "y", Math.round(s.y() * 10) / 10.0);
+            y.set(p + "z", Math.round(s.z() * 10) / 10.0);
+            y.set(p + "time", s.time());
+            y.set(p + "detail", s.detail());
+        }
+        try {
+            y.save(file);
+        } catch (IOException e) {
+            plugin.getLogger().warning("weapon-tracking.yml konnte nicht gespeichert werden: " + e.getMessage());
+        }
+    }
+
+    private void record(WeaponType t, Kind k, UUID holder, String holderName, Location at, String detail) {
+        if (at == null || at.getWorld() == null) return;
+        Sighting old = last.get(t);
+        // gleicher Ort/Art wie bisher -> Zeitpunkt nur bei Spielern aktualisieren (sonst "seit" erhalten)
+        boolean same = old != null && old.kind() == k && java.util.Objects.equals(old.holder(), holder) && old.world().equals(at.getWorld().getName())
+                && Math.abs(old.x() - at.getX()) < 2 && Math.abs(old.y() - at.getY()) < 2 && Math.abs(old.z() - at.getZ()) < 2
+                && java.util.Objects.equals(old.detail(), detail);
+        if (same && k != Kind.PLAYER) return;
+        if (holderName == null && holder != null) holderName = Bukkit.getOfflinePlayer(holder).getName();
+        last.put(t, new Sighting(t, k, holder, holderName, at.getWorld().getName(), at.getX(), at.getY(), at.getZ(), System.currentTimeMillis(), detail));
+        dirty = true;
+    }
+
+    public Sighting last(WeaponType t) {
+        return last.get(t);
+    }
+
+    // ------------------------------------------------------------------ Waffen in Items finden (auch in Shulkern/Buendeln)
+
+    private void each(ItemStack it, String where, BiConsumer<WeaponType, String> f, int depth) {
+        if (it == null || it.getType().isAir()) return;
+        WeaponType t = plugin.items().identify(it);
+        if (t != null) {
+            f.accept(t, where);
+            return;
+        }
+        if (depth > 2 || !it.hasItemMeta()) return;
+        if (it.getItemMeta() instanceof BundleMeta bm) {
+            for (ItemStack in : bm.getItems()) each(in, "bundle", f, depth + 1);
+        } else if (it.getItemMeta() instanceof BlockStateMeta bsm && bsm.hasBlockState() && bsm.getBlockState() instanceof Container c) {
+            for (ItemStack in : c.getSnapshotInventory().getContents()) each(in, "shulker", f, depth + 1);
+        }
+    }
+
+    private void eachIn(Inventory inv, String where, BiConsumer<WeaponType, String> f) {
+        if (inv == null) return;
+        for (ItemStack it : inv.getContents()) each(it, where, f, 0);
+    }
+
+    /** Alle Online-Spieler (Inventar, Cursor, Endertruhe) durchsehen. */
+    public void scanOnline() {
+        for (Player p : Bukkit.getOnlinePlayers()) scan(p);
+        save();
+    }
+
+    private void scan(Player p) {
+        Location at = p.getLocation();
+        BiConsumer<WeaponType, String> inv = (t, w) -> record(t, Kind.PLAYER, p.getUniqueId(), p.getName(), at, w.equals("inv") ? "" : w);
+        eachIn(p.getInventory(), "inv", inv);
+        each(p.getItemOnCursor(), "inv", inv, 0);
+        eachIn(p.getEnderChest(), "ender", (t, w) -> record(t, Kind.ENDER_CHEST, p.getUniqueId(), p.getName(), at, w.equals("ender") ? "" : w));
+    }
+
+    /** Waffen, die gerade online bei Spielern sind (live). */
+    public Map<WeaponType, List<Player>> liveHolders() {
+        Map<WeaponType, List<Player>> out = new EnumMap<>(WeaponType.class);
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            BiConsumer<WeaponType, String> f = (t, w) -> out.computeIfAbsent(t, k -> new ArrayList<>()).add(p);
+            eachIn(p.getInventory(), "inv", f);
+            each(p.getItemOnCursor(), "inv", f, 0);
+        }
+        return out;
+    }
+
+    // ------------------------------------------------------------------ Ereignisse
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onQuit(PlayerQuitEvent e) {
+        scan(e.getPlayer());
+        save();
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onClose(InventoryCloseEvent e) {
+        Inventory top = e.getView().getTopInventory();
+        InventoryType tt = top.getType();
+        if (tt == InventoryType.CRAFTING || tt == InventoryType.CREATIVE || tt == InventoryType.PLAYER || tt == InventoryType.ENDER_CHEST) return;
+        if (top.getHolder() == null || top.getHolder() instanceof org.bukkit.entity.HumanEntity) return;
+        Location at = top.getLocation();
+        if (at == null) return;
+        Player p = e.getPlayer() instanceof Player pl ? pl : null;
+        String what = tt.name().toLowerCase(java.util.Locale.ROOT);
+        eachIn(top, what, (t, w) -> record(t, Kind.CONTAINER, p == null ? null : p.getUniqueId(), p == null ? null : p.getName(), at,
+                w.equals(what) ? what : what + "/" + w));
+        if (p != null) scan(p);
+        save();
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onMove(InventoryMoveItemEvent e) {
+        WeaponType t = plugin.items().identify(e.getItem());
+        if (t == null || e.getDestination().getLocation() == null) return;
+        record(t, Kind.CONTAINER, null, null, e.getDestination().getLocation(), e.getDestination().getType().name().toLowerCase(java.util.Locale.ROOT));
+        save();
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onHopperPickup(InventoryPickupItemEvent e) {
+        WeaponType t = plugin.items().identify(e.getItem().getItemStack());
+        if (t == null || e.getInventory().getLocation() == null) return;
+        pickedUp.add(e.getItem().getUniqueId());
+        record(t, Kind.CONTAINER, null, null, e.getInventory().getLocation(), e.getInventory().getType().name().toLowerCase(java.util.Locale.ROOT));
+        save();
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onSpawn(ItemSpawnEvent e) {
+        WeaponType t = plugin.items().identify(e.getEntity().getItemStack());
+        if (t == null) return;
+        String thrower = e.getEntity().getThrower() == null ? null : Bukkit.getOfflinePlayer(e.getEntity().getThrower()).getName();
+        record(t, Kind.GROUND, e.getEntity().getThrower(), thrower, e.getLocation(), "");
+        save();
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onPickup(EntityPickupItemEvent e) {
+        WeaponType t = plugin.items().identify(e.getItem().getItemStack());
+        if (t == null) return;
+        pickedUp.add(e.getItem().getUniqueId());
+        if (e.getEntity() instanceof Player p) record(t, Kind.PLAYER, p.getUniqueId(), p.getName(), p.getLocation(), "");
+        else record(t, Kind.ENTITY, null, null, e.getEntity().getLocation(), e.getEntity().getType().name().toLowerCase(java.util.Locale.ROOT));
+        save();
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onItemDamage(EntityDamageEvent e) {
+        if (e.getEntity() instanceof Item it && plugin.items().identify(it.getItemStack()) != null)
+            itemDamage.put(it.getUniqueId(), e.getCause().name().toLowerCase(java.util.Locale.ROOT));
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onDespawn(ItemDespawnEvent e) {
+        if (plugin.items().identify(e.getEntity().getItemStack()) != null) itemDamage.put(e.getEntity().getUniqueId(), "despawn");
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onRemove(EntityRemoveFromWorldEvent e) {
+        if (!(e.getEntity() instanceof Item it)) return;
+        UUID id = it.getUniqueId();
+        boolean picked = pickedUp.remove(id);
+        String cause = itemDamage.remove(id);
+        WeaponType t = plugin.items().identify(it.getItemStack());
+        if (t == null || picked) return;
+        Location at = it.getLocation();
+        if (at.getY() < at.getWorld().getMinHeight()) cause = "void";
+        else if (!it.isDead()) return;                 // nur Chunk entladen -> liegt noch dort
+        record(t, Kind.LOST, null, null, at, cause == null ? "destroyed" : cause);
+        save();
+        plugin.getLogger().warning("Waffe verloren: " + t.id + " (" + (cause == null ? "zerstoert" : cause) + ") bei "
+                + at.getWorld().getName() + " " + at.getBlockX() + " " + at.getBlockY() + " " + at.getBlockZ());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onFrame(PlayerInteractEntityEvent e) {
+        if (!(e.getRightClicked() instanceof ItemFrame f)) return;
+        WeaponType t = plugin.items().identify(e.getPlayer().getInventory().getItem(e.getHand()));
+        if (t != null && (f.getItem() == null || f.getItem().getType().isAir()))
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                if (plugin.items().identify(f.getItem()) == t) {
+                    record(t, Kind.ENTITY, e.getPlayer().getUniqueId(), e.getPlayer().getName(), f.getLocation(), "item_frame");
+                    save();
+                }
+            });
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onStand(PlayerArmorStandManipulateEvent e) {
+        WeaponType t = plugin.items().identify(e.getPlayerItem());
+        ArmorStand st = e.getRightClicked();
+        if (t != null) {
+            record(t, Kind.ENTITY, e.getPlayer().getUniqueId(), e.getPlayer().getName(), st.getLocation(), "armor_stand");
+            save();
+        }
+    }
+
+    // ------------------------------------------------------------------ Ausgabe
+
+    private static String ago(Lang l, long since) {
+        long s = Math.max(0, (System.currentTimeMillis() - since) / 1000);
+        if (s < 60) return l == Lang.DE ? "gerade eben" : "just now";
+        long m = s / 60, h = m / 60, d = h / 24;
+        if (d > 0) return l == Lang.DE ? "vor " + d + (d == 1 ? " Tag" : " Tagen") : d + (d == 1 ? " day ago" : " days ago");
+        if (h > 0) return l == Lang.DE ? "vor " + h + " Std." : h + " h ago";
+        return l == Lang.DE ? "vor " + m + " Min." : m + " min ago";
+    }
+
+    private static String coords(Location at) {
+        return at.getWorld().getName() + " " + at.getBlockX() + " " + at.getBlockY() + " " + at.getBlockZ();
+    }
+
+    private static String where(Lang l, String d) {
+        if (d == null || d.isEmpty()) return "";
+        String x = switch (d) {
+            case "shulker" -> l == Lang.DE ? "in einer Shulkerkiste" : "in a shulker box";
+            case "bundle" -> l == Lang.DE ? "in einem Bündel" : "in a bundle";
+            case "item_frame" -> l == Lang.DE ? "Rahmen" : "item frame";
+            case "armor_stand" -> l == Lang.DE ? "Rüstungsständer" : "armor stand";
+            default -> d.replace('_', ' ');
+        };
+        return x;
+    }
+
+    private String lastSeen(Lang l, UUID u) {
+        if (u == null) return "";
+        OfflinePlayer op = Bukkit.getOfflinePlayer(u);
+        if (op.isOnline()) return "online";
+        long seen = op.getLastSeen();
+        return seen <= 0 ? "offline" : (l == Lang.DE ? "offline, zuletzt online " : "offline, last online ") + ago(l, seen);
+    }
+
+    /** Eine Zeile Text "wo ist die Waffe" (ohne Waffenname). Liefert auch den Zielort fuer einen Teleport. */
+    public record Status(String text, NamedTextColor color, Location target) {
+    }
+
+    public Status status(WeaponType t, Lang l, Map<WeaponType, List<Player>> live) {
+        List<Player> holders = live.get(t);
+        if (holders != null && !holders.isEmpty()) {
+            List<String> names = new ArrayList<>();
+            for (Player p : holders) names.add(p.getName());
+            Player p = holders.get(0);
+            return new Status((l == Lang.DE ? "bei " : "held by ") + String.join(", ", names) + " (online) – " + coords(p.getLocation()),
+                    NamedTextColor.GREEN, p.getLocation());
+        }
+        Sighting s = last.get(t);
+        int done = plugin.altars().crafted(t);
+        if (s == null) {
+            return done > 0
+                    ? new Status(l == Lang.DE ? "geschmiedet, aber noch nicht gesehen" : "forged, but not seen yet", NamedTextColor.GRAY, null)
+                    : new Status(l == Lang.DE ? "noch nicht geschmiedet" : "not forged yet", NamedTextColor.DARK_GRAY, null);
+        }
+        Location at = s.location();
+        String pos = at == null ? s.world() : coords(at);
+        String who = s.holderName() == null ? "?" : s.holderName();
+        String d = where(l, s.detail());
+        String txt = switch (s.kind()) {
+            case PLAYER -> (l == Lang.DE ? "bei " : "held by ") + who + (d.isEmpty() ? "" : " (" + d + ")") + " – " + lastSeen(l, s.holder())
+                    + " – " + (l == Lang.DE ? "zuletzt bei " : "last at ") + pos;
+            case ENDER_CHEST -> (l == Lang.DE ? "in der Endertruhe von " : "in the ender chest of ") + who + (d.isEmpty() ? "" : " (" + d + ")")
+                    + " – " + lastSeen(l, s.holder());
+            case CONTAINER -> (l == Lang.DE ? "in " : "in ") + d + " " + pos + (s.holderName() == null ? "" : (l == Lang.DE ? " (zuletzt geöffnet von " : " (last opened by ") + who + ")")
+                    + " – " + ago(l, s.time());
+            case GROUND -> (l == Lang.DE ? "liegt am Boden " : "on the ground ") + pos + " – " + ago(l, s.time());
+            case ENTITY -> (l == Lang.DE ? "im " : "in ") + d + " " + pos + " – " + ago(l, s.time());
+            case LOST -> (l == Lang.DE ? "VERLOREN (" : "LOST (") + s.detail() + ") " + pos + " – " + ago(l, s.time())
+                    + (l == Lang.DE ? " – Altar freigeben: /a altar reset " : " – free the altar: /a altar reset ") + t.id;
+        };
+        NamedTextColor c = switch (s.kind()) {
+            case PLAYER -> NamedTextColor.YELLOW;
+            case LOST -> NamedTextColor.RED;
+            default -> NamedTextColor.GOLD;
+        };
+        return new Status(txt, c, at);
+    }
+
+    /** /a waffe wo [waffe] */
+    public void command(CommandSender s, String[] args) {
+        Lang l = plugin.languages().of(s);
+        scanOnline();
+        Map<WeaponType, List<Player>> live = liveHolders();
+        List<WeaponType> list = new ArrayList<>();
+        if (args.length >= 1) {
+            WeaponType t = WeaponType.byId(args[0].toLowerCase(java.util.Locale.ROOT));
+            if (t == null) {
+                s.sendMessage(Component.text(Messages.t(l, "unknown_weapon", args[0]), NamedTextColor.RED));
+                return;
+            }
+            list.add(t);
+        } else list.addAll(List.of(WeaponType.values()));
+        s.sendMessage(Component.text(Messages.t(l, "where_title"), NamedTextColor.GOLD));
+        for (WeaponType t : list) {
+            Status st = status(t, l, live);
+            int max = plugin.altars().maxCrafts(t);
+            Component line = Component.text(" - ", NamedTextColor.GRAY).append(plugin.items().displayName(t, l))
+                    .append(Component.text(" [" + plugin.altars().crafted(t) + "/" + (max > 0 ? max : "∞") + "] ", NamedTextColor.DARK_GRAY))
+                    .append(Component.text(st.text(), st.color()));
+            if (st.target() != null && s instanceof Player) {
+                Location at = st.target();
+                String tp = "/execute in " + at.getWorld().getKey().asString() + " run tp @s " + at.getBlockX() + " " + (at.getBlockY() + 1) + " " + at.getBlockZ();
+                line = line.clickEvent(ClickEvent.runCommand(tp)).hoverEvent(HoverEvent.showText(Component.text(Messages.t(l, "where_click_tp"))));
+            }
+            s.sendMessage(line);
+        }
+    }
+}

@@ -89,8 +89,8 @@ public final class Messages {
         // Befehle
         put("no_permission", "You don't have permission to do that.", "Dafür hast du keine Rechte.");
         put("player_not_found", "Player not found.", "Spieler nicht gefunden.");
-        put("usage", "/a weapon give <weapon> [player] | list | pack [player] | resetcd [player]", "/a waffe give <waffe> [spieler] | list | pack [spieler] | resetcd [spieler]");
-        put("artifact_help", "/a weapon … | item give <item> [player] [amount] | item list | altar … | cooldown on|off|show|status [player|all] | load", "/a waffe … | item give <item> [spieler] [anzahl] | item list | altar … | cooldown an|aus|show|status [spieler|all] | load");
+        put("usage", "/a weapon give <weapon> [player] | list | where [weapon] | pack [player] | resetcd [player]", "/a waffe give <waffe> [spieler] | list | wo [waffe] | pack [spieler] | resetcd [spieler]");
+        put("artifact_help", "/a weapon … | weapon where [weapon] | menu | item give <item> [player] [amount] | item list | altar … | cooldown on|off|show|status [player|all] | load", "/a waffe … | waffe wo [waffe] | menu | item give <item> [spieler] [anzahl] | item list | altar … | cooldown an|aus|show|status [spieler|all] | load");
         put("cd_usage", "/a cooldown off [player|all] = no ability cooldowns | on [player|all] = normal again | show [player] = boss bars | status", "/a cooldown aus [spieler|all] = keine Abklingzeiten | an [spieler|all] = wieder normal | show [spieler] = Bossbars | status");
         put("gui_hint_title", "Tip:", "Tipp:");
         put("gui_hint", "Please don't play on GUI Scale 4 - use 3 or lower (Options > Video Settings > GUI Scale), otherwise weapon tooltips get cut off.",
@@ -144,6 +144,26 @@ public final class Messages {
         put("altar_unknown", "Unknown weapon: {0}", "Unbekannte Waffe: {0}");
         put("altar_reset", "Forge counter reset.", "Schmiede-Zähler zurückgesetzt.");
         put("altar_list", "Altars: {0}", "Altäre: {0}");
+        // Endkristalle
+        put("crystal_cooldown", "End crystal: wait {0} s", "Endkristall: noch {0} s");
+        put("crystal_limit", "You can carry at most {0} end crystals", "Du kannst höchstens {0} Endkristalle tragen");
+        // Waffen-Ortung / Admin-Menue / Rezepte
+        put("where_title", "Where are the weapons?", "Wo sind die Waffen?");
+        put("where_click_tp", "Click to teleport there", "Klicken zum Hinteleportieren");
+        put("admin_title", "ArtifactSMP - Weapons", "ArtifactSMP - Waffen");
+        put("admin_forged", "Forged: {0}/{1}", "Geschmiedet: {0}/{1}");
+        put("admin_where", "Where:", "Wo:");
+        put("admin_altars", "Altars: {0}", "Altäre: {0}");
+        put("admin_left", "Left-click: teleport to the weapon", "Linksklick: zur Waffe teleportieren");
+        put("admin_right", "Right-click: teleport to the altar", "Rechtsklick: zum Altar teleportieren");
+        put("admin_shift_right", "Shift + right-click (2x): reset forge counter", "Shift + Rechtsklick (2x): Schmiede-Zähler zurücksetzen");
+        put("admin_confirm_reset", "Shift + right-click again within 5 s to reset the forge counter.", "Zum Zurücksetzen des Schmiede-Zählers innerhalb von 5 s nochmal Shift + Rechtsklick.");
+        put("admin_no_location", "Location of this weapon is unknown.", "Der Ort dieser Waffe ist unbekannt.");
+        put("admin_no_altar", "No altar placed for this weapon.", "Für diese Waffe steht kein Altar.");
+        put("recipes_weapons", "Weapons - can they still be forged?", "Waffen - noch schmiedbar?");
+        put("recipes_weapon_free", "Can still be forged ({0}/{1})", "Noch schmiedbar ({0}/{1})");
+        put("recipes_weapon_taken", "Already forged", "Bereits geschmiedet");
+        put("recipes_weapon_hint", "Find its altar - the recipe is shown there", "Finde den Altar - dort steht das Rezept");
         put("update_found", "New plugin version {0} found - switching without restart ...", "Neue Plugin-Version {0} gefunden - wird ohne Neustart geladen ...");
         put("update_done", "ArtifactSMP updated without restart: {0} -> {1}", "ArtifactSMP ohne Neustart aktualisiert: {0} -> {1}");
     }

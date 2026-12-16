@@ -1099,6 +1099,39 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
         return out;
     }
 
+    /** wie oft die Waffe schon geschmiedet wurde */
+    public int crafted(WeaponType t) {
+        return crafts.getOrDefault(t, 0);
+    }
+
+    /** Hoechstzahl (0 = unbegrenzt) */
+    public int maxCrafts(WeaponType t) {
+        return maxCrafts.getOrDefault(t, 1);
+    }
+
+    /** kann die Waffe noch geschmiedet werden? */
+    public boolean forgeable(WeaponType t) {
+        return !claimed(t);
+    }
+
+    /** Orte der Altaere dieser Waffe */
+    public List<org.bukkit.Location> altarLocations(WeaponType t) {
+        List<org.bukkit.Location> out = new ArrayList<>();
+        for (Altar a : altars.values()) {
+            if (a.weapon != t) continue;
+            org.bukkit.World w = Bukkit.getWorld(a.world);
+            if (w != null) out.add(new org.bukkit.Location(w, a.x + 0.5, a.y, a.z + 0.5));
+        }
+        return out;
+    }
+
+    /** Schmiede-Zaehler einer Waffe zuruecksetzen (wie /a altar reset) */
+    public void resetCrafts(WeaponType t) {
+        crafts.remove(t);
+        save();
+        for (Altar a : altars.values()) if (a.spawned()) spawn(a);
+    }
+
     /** Fuer Tests: Anzahl gesetzter Altaere. */
     public int size() {
         return altars.size();

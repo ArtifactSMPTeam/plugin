@@ -66,14 +66,28 @@ final class GoldProtection implements Listener {
         if (deny(e.getPlayer(), e.getBlock())) e.setCancelled(true);
     }
 
-    @EventHandler(ignoreCancelled = true)
-    public void onExplode(EntityExplodeEvent e) {
-        e.blockList().removeIf(this::protectedBlock);
+    // Strukturen lassen sich nicht sprengen: TNT, Creeper, Endkristalle, Betten, Seelenanker, Feuerbaelle, Wither ...
+    // (Spieler, Mobs und Gelaende ausserhalb nehmen normal Schaden)
+    private boolean blastProof(Block b) {
+        return protectedBlock(b) || plugin.inStructure(b);
     }
 
-    @EventHandler(ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onExplode(EntityExplodeEvent e) {
+        e.blockList().removeIf(this::blastProof);
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onBlockExplode(BlockExplodeEvent e) {
-        e.blockList().removeIf(this::protectedBlock);
+        e.blockList().removeIf(this::blastProof);
+    }
+
+    /** Brand durch Explosionen (Feuerball, Endkristall, Bett, Anker) in Strukturen verhindern */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onIgnite(org.bukkit.event.block.BlockIgniteEvent e) {
+        var c = e.getCause();
+        if ((c == org.bukkit.event.block.BlockIgniteEvent.IgniteCause.EXPLOSION || c == org.bukkit.event.block.BlockIgniteEvent.IgniteCause.FIREBALL
+                || c == org.bukkit.event.block.BlockIgniteEvent.IgniteCause.ENDER_CRYSTAL) && plugin.inStructure(e.getBlock())) e.setCancelled(true);
     }
 
     @EventHandler(ignoreCancelled = true)
@@ -94,6 +108,9 @@ final class GoldProtection implements Listener {
     @EventHandler(ignoreCancelled = true)
     public void onEntityChange(EntityChangeBlockEvent e) {
         if (protectedBlock(e.getBlock())) e.setCancelled(true);
+        // der Wither zerlegt beim Fliegen Bloecke - in Strukturen nicht
+        else if ((e.getEntity() instanceof org.bukkit.entity.Wither || e.getEntity() instanceof org.bukkit.entity.WitherSkull)
+                && e.getTo().isAir() && plugin.inStructure(e.getBlock())) e.setCancelled(true);
     }
 
     @EventHandler(ignoreCancelled = true)

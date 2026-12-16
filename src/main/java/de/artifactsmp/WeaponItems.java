@@ -246,6 +246,27 @@ public final class WeaponItems {
     }
 
     /** Erkennt eine Waffe am Plugin-Tag oder - fuer /give-Items - am item_model. */
+    /** Waffenname (MiniMessage aus der Waffen-Config) als Text */
+    public net.kyori.adventure.text.Component displayName(WeaponType t, Lang lang) {
+        return MM.deserialize("<!italic>" + plugin.config(t).loc("item.name", lang, t.id));
+    }
+
+    /**
+     * Anzeige-Symbol fuer Menues: sieht aus wie die Waffe (gleiches Modell), ist aber Papier und damit keine
+     * benutzbare Waffe (auch nicht per Kreativ-Mittelklick kopierbar).
+     */
+    public ItemStack icon(WeaponType t, Lang lang, List<net.kyori.adventure.text.Component> lore) {
+        ItemStack it = new ItemStack(org.bukkit.Material.PAPER);
+        ItemMeta m = it.getItemMeta();
+        m.itemName(displayName(t, lang));
+        NamespacedKey model = NamespacedKey.fromString(plugin.config(t).model());
+        if (model != null) m.setItemModel(model);
+        if (lore != null) m.lore(lore);
+        m.setMaxStackSize(1);
+        it.setItemMeta(m);
+        return it;
+    }
+
     public WeaponType identify(ItemStack it) {
         if (it == null || it.getType().isAir() || !it.hasItemMeta()) return null;
         if (!materials().contains(it.getType())) return null;

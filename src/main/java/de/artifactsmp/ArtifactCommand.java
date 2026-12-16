@@ -21,6 +21,7 @@ import java.util.Locale;
  *   /a item give <item> [spieler] [anzahl] | item list
  *   /a altar place|remove|reset|list ...
  *   /a cooldown an|aus|status [spieler|all] | show [spieler]
+ *   /a menu  (Admin-Menue der Waffen)
  *   /a load
  */
 public final class ArtifactCommand implements CommandExecutor, TabCompleter {
@@ -61,6 +62,10 @@ public final class ArtifactCommand implements CommandExecutor, TabCompleter {
                 s.sendMessage(Component.text(Messages.t(lang(s), on ? "debug_on" : "debug_off"), on ? NamedTextColor.YELLOW : NamedTextColor.GREEN));
             }
             case "load", "reload" -> plugin.reloadAll(s);
+            case "menu", "menue", "gui" -> {
+                if (s instanceof Player p) plugin.adminMenu().open(p);
+                else s.sendMessage(Component.text("Only for players.", NamedTextColor.RED));
+            }
             default -> s.sendMessage(Component.text(Messages.t(lang(s), "artifact_help"), NamedTextColor.GRAY));
         }
         return true;
@@ -157,7 +162,7 @@ public final class ArtifactCommand implements CommandExecutor, TabCompleter {
         if (!s.hasPermission("artifactsmp.admin")) return List.of();
         List<String> out = new ArrayList<>();
         if (args.length == 1) {
-            for (String o : List.of("waffe", "item", "altar", "cooldown", "debug", "load")) if (o.startsWith(args[0].toLowerCase(Locale.ROOT))) out.add(o);
+            for (String o : List.of("waffe", "item", "altar", "cooldown", "menu", "debug", "load")) if (o.startsWith(args[0].toLowerCase(Locale.ROOT))) out.add(o);
             return out;
         }
         String[] rest = Arrays.copyOfRange(args, 1, args.length);

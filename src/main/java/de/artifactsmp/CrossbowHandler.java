@@ -293,11 +293,16 @@ public final class CrossbowHandler extends BaseHandler implements Listener {
         if (flag("meteor", "replace_blocks", true)) scorch(c, r);
     }
 
-    /** Ersetzt Bloecke im Radius durch Magma, Netherrack, Obsidian und etwas Lava und legt Feuer. Kisten & Co. bleiben. */
+    /**
+     * Krater: Bloecke im Radius werden fuer kurze Zeit (crater_seconds) zu Magma, Netherrack, Obsidian und etwas Lava,
+     * dazu Feuer. Danach ist alles wie vorher. Kisten & Co., Goldbloecke und Strukturen bleiben unberuehrt.
+     */
     private void scorch(Location c, double r) {
         java.util.concurrent.ThreadLocalRandom rnd = java.util.concurrent.ThreadLocalRandom.current();
         double lava = num("meteor", "lava_chance", 0.08);
         double fire = num("meteor", "fire_chance", 0.4);
+        long ms = (long) (num("meteor", "crater_seconds", 30) * 1000);
+        TempBlocks temp = plugin.tempBlocks();
         int ri = (int) Math.ceil(r);
         org.bukkit.World w = c.getWorld();
         int cx = c.getBlockX(), cy = c.getBlockY(), cz = c.getBlockZ();
@@ -310,20 +315,21 @@ public final class CrossbowHandler extends BaseHandler implements Listener {
                     org.bukkit.block.Block b = w.getBlockAt(cx + x, cy + y, cz + z);
                     Material m = b.getType();
                     if (m.isAir() || !m.isSolid() || m.getHardness() < 0 || b.getState() instanceof org.bukkit.block.TileState) continue;
+                    if (m == Material.GOLD_BLOCK || plugin.inStructure(b)) continue;
                     double roll = rnd.nextDouble();
                     Material to;
                     if (roll < lava && d < r - 1 && b.getRelative(org.bukkit.block.BlockFace.UP).getType().isAir()) to = Material.LAVA;
                     else if (roll < 0.40) to = Material.NETHERRACK;
                     else if (roll < 0.72) to = Material.MAGMA_BLOCK;
                     else to = Material.OBSIDIAN;
-                    b.setType(to, to == Material.LAVA);
+                    temp.set(b, to, ms);
                     changed.add(b);
                 }
             }
         }
         for (org.bukkit.block.Block b : changed) {
             org.bukkit.block.Block up = b.getRelative(org.bukkit.block.BlockFace.UP);
-            if (b.getType() != Material.LAVA && up.getType().isAir() && rnd.nextDouble() < fire) up.setType(Material.FIRE);
+            if (b.getType() != Material.LAVA && up.getType().isAir() && rnd.nextDouble() < fire) temp.set(up, Material.FIRE, ms);
         }
     }
 
