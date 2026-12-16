@@ -25,6 +25,8 @@ Nach dem Bau werden herumliegende Items entfernt und schwebende Gelände-Reste (
 Beutetruhen nutzen PvP-Beutepools (Goldäpfel, Enderperlen, Heil-/Stärketränke, verzauberte Ausrüstung). In der
 Engulfed City (Shadow Blade, 79 Truhen) hat jede Truhe eine Chance auf einen verzauberten Goldapfel: die erste 16 %,
 jeder weitere gefundene halbiert die Chance (`loot_pools.shadow_blade.bonus`).
+Die Truhen der Engulfed City sind wie Vanilla-Truhen einer Uralten Stadt aufgebaut (8–12 Ziehungen, ohne Totem/Mending, wenige Tränke).
+`/astructure loottest <pool> [anzahl]` füllt Test-Truhen (nicht in der Welt) und listet, was im Schnitt drin war.
 Quellen der Bauten: `tools/structures/gen` (Python), Ergebnis in `src/main/resources/structures/`.
 
 ## Befehle
