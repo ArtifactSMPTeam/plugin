@@ -18,6 +18,8 @@ Zusammenarbeit: siehe [COWORK.md](COWORK.md).
 Acht große Strukturen (eine pro Waffe, je mit Goldblock für den Altar). Sie werden **nie automatisch** gebaut:
 entweder von Hand mit `/astructure place <id> [x z]` oder alle zusammen mit `/astructure place auto`.
 Einstellungen (Weltgröße, Bereich, Beutepools, Schutzradius): `plugins/ArtifactSMP-plugin/structures/config.yml`.
+Gebaute Strukturen lassen sich nicht sprengen (TNT, Creeper, Endkristalle, Betten, Seelenanker, Feuerbälle, Wither) –
+im ganzen Grundriss, in jeder Höhe. Auch der Meteor der Dragon's Crossbow lässt sie in Ruhe.
 Quellen der Bauten: `tools/structures/gen` (Python), Ergebnis in `src/main/resources/structures/`.
 
 ## Befehle
@@ -25,8 +27,10 @@ Quellen der Bauten: `tools/structures/gen` (Python), Ergebnis in `src/main/resou
 |---|---|
 | `/a waffe give <waffe> [spieler]` | `artifactsmp.admin` (OP) |
 | `/a waffe list` | `artifactsmp.admin` |
+| `/a waffe wo [waffe]` – wo ist jede Waffe gerade (Spieler, Endertruhe, Kiste, Boden, Rahmen) oder ging sie verloren (Lava, Void …); Koordinaten anklickbar zum Hinteleportieren | `artifactsmp.admin` |
+| `/a menu` – Admin-Menü: alle Waffen mit Schmiede-Zähler, Ort und Altären; Linksklick = zur Waffe, Rechtsklick = zum Altar, Shift + Rechtsklick (2×) = Zähler zurücksetzen | `artifactsmp.admin` |
 | `/a item give <item> [spieler] [anzahl]` – Zwischen-Items (`/a item list`) | `artifactsmp.admin` |
-| `/rezepte` (`/recipes`) – Menü mit den Werkbank-Rezepten der Zwischen-Items | – |
+| `/rezepte` (`/recipes`) – Menü mit den Werkbank-Rezepten der Zwischen-Items und welche Waffen noch geschmiedet werden können | – |
 | `/a waffe pack [spieler]` – Resourcepack erneut senden | `artifactsmp.admin` |
 | `/a waffe resetcd [spieler]` – alle Abklingzeiten zurücksetzen | `artifactsmp.admin` |
 | `/a cooldown show [spieler]` – Bossbar für jede laufende Abklingzeit an/aus (bleibt gespeichert) | `artifactsmp.admin` |
@@ -141,6 +145,17 @@ TNT-Loren dürfen im Kampf nicht in der Hotbar oder Zweithand liegen: Beim Kampf
 danach lassen sie sich bis Kampfende nicht dorthin legen.
 **Attribute Swapping** ist immer aus: Ein Nahkampftreffer innerhalb von 150 ms nach einem Hotbar- oder
 Handwechsel zählt nicht (`combat.block_attribute_swapping`, `combat.attribute_swap_ms`).
+
+## Endkristalle
+Nach dem Setzen eines Endkristalls gibt es **5 Sekunden Abklingzeit**, und man kann **höchstens 8** im Inventar tragen
+(Inventar, Zweithand, Maus und Bündel zählen; Shulkerkisten nicht). Überzählige landen in der gerade offenen Kiste
+oder fallen vor die Füße. Einstellbar in der `config.yml` unter `end_crystals` (gilt nicht im Kreativ-Modus).
+
+## Meteor-Krater
+Der Meteor der Dragon's Crossbow verwandelt den Boden für **30 Sekunden** in Magma, Netherrack, Obsidian und Lava,
+danach ist alles wieder wie vorher (`crater_seconds` in `dragons_crossbow.yml`). Kraterblöcke droppen nichts,
+Lava fließt nicht, Feuer breitet sich nicht aus. Goldblöcke und Strukturen bleiben unberührt; offene Krater werden
+auch nach einem Absturz/Neustart zurückgesetzt (`temp-blocks.yml`).
 
 ## Gebannt
 - **Speere** (ab 1.21.11): nicht craftbar, nicht im Loot, Mobs spawnen ohne Speer, aus Inventaren entfernt, Angriffe mit Speer zählen nicht.
