@@ -40,6 +40,9 @@ final class BuildJob {
     int goldX, goldY, goldZ;
     boolean goldFound;
     final Random rnd;
+    /** Bereiche der Oberflaechen-Teile (x0,z0,x1,z1,y0,y1) fuer die Nachkontrolle */
+    private final List<int[]> pieceSurface = new ArrayList<>();
+    private int floatingRemoved;
     final int minY, maxY;
     int lootX, lootY, lootZ;
 
@@ -128,6 +131,7 @@ final class BuildJob {
             totalEstimate += (long) s.w * s.h * s.l / 3;
             final int fy0 = y0;
             site.pieceY0.add(fy0);
+            if (!"absolute".equals(p.anchor)) pieceSurface.add(new int[]{px - p.blend - 4, pz - p.blend - 4, px + s.w + p.blend + 4, pz + s.l + p.blend + 4, fy0 - 6, fy0 + s.h + 12});
             if (!"absolute".equals(p.anchor) && p.blend > 0) tasks.add(blendTask(s, px, fy0, pz, p.ground, p.blend));
             if (!"absolute".equals(p.anchor)) tasks.add(foundationTask(s, px, fy0, pz, p.ground));
             if ("surface".equals(p.anchor)) tasks.add(clearPlantsTask(s, px, fy0, pz, p.ground));
@@ -145,6 +149,7 @@ final class BuildJob {
             tasks.add(towerTask());
             tasks.add(infectTask());
         }
+        if (!pieceSurface.isEmpty()) tasks.add(floatingTask());
         if (!def.loot.isEmpty()) tasks.add(lootTask(lootX, lootY, lootZ));      // ganz am Ende, damit nichts die Truhen ueberschreibt
         tasks.add(skyTask());
     }
@@ -214,14 +219,26 @@ final class BuildJob {
                     int x = px - m + i % W, z = pz - m + i / W;
                     int top = world.getHighestBlockYAt(x, z, HeightMap.MOTION_BLOCKING_NO_LEAVES);
                     Block topB = world.getBlockAt(x, top, z);
-                    if (topB.isLiquid()) continue;
+                    boolean wet = false;
+                    if (topB.isLiquid()) {
+                        if (topB.getType() != Material.WATER) continue;
+                        // unter Wasser: Meeresboden angleichen, darueber bleibt Wasser
+                        top = world.getHighestBlockYAt(x, z, HeightMap.OCEAN_FLOOR);
+                        topB = world.getBlockAt(x, top, z);
+                        wet = true;
+                    }
                     double t = Math.min(1.0, Math.max(0.0, (d + (noise(x, z) - 0.5) * m * 0.6) / (double) m));
                     t = t * t * (3 - 2 * t);
                     int target = (int) Math.round(base + (top - base) * t);
-                    Material surf = surfaceOf(topB.getType());
-                    Material fill = fillerOf(surf);
+                    Material surf = wet ? seabedOf(topB.getType()) : surfaceOf(topB.getType());
+                    Material fill = wet ? (surf == Material.SAND ? Material.SANDSTONE : surf) : fillerOf(surf);
                     if (target < top) {
-                        for (int y = Math.min(maxY, top + 2); y > target; y--) world.getBlockAt(x, y, z).setType(Material.AIR, false);
+                        Material clear = Material.AIR;
+                        for (int y = Math.min(maxY, top + 2); y > target; y--) {
+                            Block b = world.getBlockAt(x, y, z);
+                            // unter Wasser oder neben Wasser: mit Wasser auffuellen statt Luftloch
+                            b.setType(wet || y <= world.getSeaLevel() - 1 && touchesWater(b) ? Material.WATER : clear, false);
+                        }
                         world.getBlockAt(x, target, z).setType(surf, false);
                     } else if (target > top) {
                         for (int y = top; y < target; y++) world.getBlockAt(x, y, z).setType(fill, false);
@@ -230,7 +247,7 @@ final class BuildJob {
                     // Pflanzen/Baumreste darueber entfernen, damit nichts schwebt
                     for (int y = target + 1; y <= Math.min(maxY, target + 2); y++) {
                         Block b = world.getBlockAt(x, y, z);
-                        if (!b.isEmpty() && b.isReplaceable()) b.setType(Material.AIR, false);
+                        if (!b.isEmpty() && b.isReplaceable() && b.getType() != Material.WATER) b.setType(wet ? Material.WATER : Material.AIR, false);
                     }
                     placed += Math.abs(target - top) + 1;
                 }
@@ -263,6 +280,19 @@ final class BuildJob {
                 || n.endsWith("TERRACOTTA") || m == Material.STONE || m == Material.ANDESITE || m == Material.DIORITE || m == Material.GRANITE
                 || m == Material.CALCITE || m == Material.TUFF || m == Material.DEEPSLATE || m == Material.PACKED_ICE) return m;
         return Material.GRASS_BLOCK;
+    }
+
+    /** Meeresboden: Sand, Kies, Ton, Schlamm bleiben, alles andere wird Sand */
+    static Material seabedOf(Material m) {
+        if (m == Material.SAND || m == Material.GRAVEL || m == Material.CLAY || m == Material.MUD || m == Material.RED_SAND) return m;
+        return Material.SAND;
+    }
+
+    private static boolean touchesWater(Block b) {
+        for (org.bukkit.block.BlockFace f : new org.bukkit.block.BlockFace[]{org.bukkit.block.BlockFace.NORTH, org.bukkit.block.BlockFace.SOUTH,
+                org.bukkit.block.BlockFace.EAST, org.bukkit.block.BlockFace.WEST, org.bukkit.block.BlockFace.UP})
+            if (b.getRelative(f).getType() == Material.WATER) return true;
+        return false;
     }
 
     static Material fillerOf(Material surf) {
@@ -711,6 +741,26 @@ final class BuildJob {
     }
 
     // ------------------------------------------------------------------ Beutetruhen mit Vanilla-Beutetabellen fuellen (Inhalt entsteht beim ersten Oeffnen)
+    /** Zusatz-Beute je Struktur (z. B. verzauberte goldene Aepfel): Chance pro Truhe, sinkt nach jedem Treffer (factor). */
+    private final Map<String, Double> bonusChance = new java.util.HashMap<>();
+    private int bonusGiven;
+
+    private void bonus(org.bukkit.inventory.Inventory inv, String pool) {
+        org.bukkit.configuration.ConfigurationSection b = plugin.getConfig().getConfigurationSection("loot_pools." + pool + ".bonus");
+        if (b == null) return;
+        Material m = Material.matchMaterial(b.getString("item", "enchanted_golden_apple"));
+        if (m == null) return;
+        double ch = bonusChance.computeIfAbsent(pool, k -> b.getDouble("chance", 0.16));
+        if (rnd.nextDouble() >= ch) return;
+        bonusChance.put(pool, ch * b.getDouble("factor", 0.5));
+        for (int t = 0; t < 30; t++) {
+            int slot = rnd.nextInt(inv.getSize());
+            if (inv.getItem(slot) == null) { inv.setItem(slot, new org.bukkit.inventory.ItemStack(m)); bonusGiven++; return; }
+        }
+        inv.addItem(new org.bukkit.inventory.ItemStack(m));
+        bonusGiven++;
+    }
+
     private Task lootTask(int px, int y0, int pz) {
         return deadline -> {
             int ok = 0;
@@ -720,7 +770,9 @@ final class BuildJob {
                 String key = String.valueOf(l.get(3));
                 org.bukkit.block.BlockState st = world.getBlockAt(x, y, z).getState();
                 if (key.startsWith("artifactsmp:") && st instanceof org.bukkit.block.Container cont) {
-                    plugin.loot().fill(cont.getInventory(), key.substring("artifactsmp:".length()), rnd);
+                    String pool = key.substring("artifactsmp:".length());
+                    plugin.loot().fill(cont.getInventory(), pool, rnd);
+                    bonus(cont.getInventory(), pool);
                     ok++;
                     continue;
                 }
@@ -733,8 +785,91 @@ final class BuildJob {
                     plugin.getLogger().warning(def.name + ": Beutetruhe bei " + x + " " + y + " " + z + " nicht gesetzt (" + key + ")");
                 }
             }
-            plugin.getLogger().info(def.name + ": " + ok + " Beutetruhen gefuellt.");
+            plugin.getLogger().info(def.name + ": " + ok + " Beutetruhen gefuellt" + (bonusGiven > 0 ? ", davon " + bonusGiven + " mit Bonus-Beute." : "."));
             return true;
+        };
+    }
+
+    // ------------------------------------------------------------------ Nachkontrolle: schwebende Gelaende-Reste entfernen
+    // (abgeschnittene Baumkronen, Erd-/Steinbrocken ohne Verbindung zum Boden). Bloecke der Struktur selbst bleiben.
+    static boolean looseNatural(Material m) {
+        if (Tag.LEAVES.isTagged(m) || Tag.LOGS.isTagged(m)) return true;
+        return switch (m) {
+            case GRASS_BLOCK, DIRT, COARSE_DIRT, ROOTED_DIRT, PODZOL, MYCELIUM, MOSS_BLOCK, MUD, SAND, RED_SAND, GRAVEL, CLAY, SNOW_BLOCK,
+                 STONE, ANDESITE, DIORITE, GRANITE, TUFF, CALCITE, DEEPSLATE, SANDSTONE, RED_SANDSTONE, TERRACOTTA, WHITE_TERRACOTTA,
+                 ORANGE_TERRACOTTA, YELLOW_TERRACOTTA, RED_TERRACOTTA, BROWN_TERRACOTTA, LIGHT_GRAY_TERRACOTTA, ICE, PACKED_ICE,
+                 POWDER_SNOW, DRIPSTONE_BLOCK, SMOOTH_BASALT, MANGROVE_ROOTS, MUDDY_MANGROVE_ROOTS, BEE_NEST -> true;
+            default -> false;
+        };
+    }
+
+    private Task floatingTask() {
+        return new Task() {
+            int r = 0, x = Integer.MIN_VALUE, z, y;
+            final java.util.HashSet<Long> seen = new java.util.HashSet<>();
+
+            long key(int bx, int by, int bz) {
+                return ((long) (bx + 30_000_000) << 38) | ((long) (bz + 30_000_000) << 12) | (by + 2048);
+            }
+
+            public boolean run(long deadline) {
+                for (; r < pieceSurface.size(); r++, x = Integer.MIN_VALUE) {
+                    int[] b = pieceSurface.get(r);
+                    if (x == Integer.MIN_VALUE) { x = b[0]; z = b[1]; }
+                    for (; x <= b[2]; x++, z = b[1]) {
+                        for (; z <= b[3]; z++) {
+                            if (System.nanoTime() > deadline) return false;
+                            int top = Math.min(b[5], world.getHighestBlockYAt(x, z));
+                            for (y = Math.max(b[4], minY + 1); y <= top; y++) {
+                                Block bl = world.getBlockAt(x, y, z);
+                                if (!looseNatural(bl.getType())) continue;
+                                Material below = world.getBlockAt(x, y - 1, z).getType();
+                                if (!(below.isAir() || below == Material.WATER || below == Material.CAVE_AIR)) continue;
+                                long k = key(x, y, z);
+                                if (seen.contains(k)) continue;
+                                checkCluster(bl);
+                            }
+                        }
+                    }
+                }
+                if (floatingRemoved > 0) plugin.getLogger().info(def.name + ": " + floatingRemoved + " schwebende Gelaendebloecke entfernt.");
+                return true;
+            }
+
+            /** zusammenhaengende lose Bloecke einsammeln; ohne Halt (nur Luft/Wasser rundum) -> entfernen */
+            void checkCluster(Block start) {
+                java.util.ArrayDeque<Block> q = new java.util.ArrayDeque<>();
+                List<Block> cluster = new ArrayList<>();
+                q.add(start);
+                seen.add(key(start.getX(), start.getY(), start.getZ()));
+                boolean anchored = false;
+                org.bukkit.block.BlockFace[] faces = {org.bukkit.block.BlockFace.DOWN, org.bukkit.block.BlockFace.UP, org.bukkit.block.BlockFace.NORTH,
+                        org.bukkit.block.BlockFace.SOUTH, org.bukkit.block.BlockFace.EAST, org.bukkit.block.BlockFace.WEST};
+                while (!q.isEmpty()) {
+                    Block c = q.poll();
+                    cluster.add(c);
+                    if (cluster.size() > 300 || c.getY() <= minY + 1) { anchored = true; break; }
+                    for (org.bukkit.block.BlockFace f : faces) {
+                        Block n = c.getRelative(f);
+                        Material m = n.getType();
+                        if (m.isAir() || m == Material.WATER || m == Material.LAVA || !m.isSolid() && !Tag.LEAVES.isTagged(m)) continue;
+                        if (!looseNatural(m)) { anchored = true; break; }       // liegt an Struktur oder festem Fels an
+                        long k = key(n.getX(), n.getY(), n.getZ());
+                        if (seen.add(k)) q.add(n);
+                    }
+                    if (anchored) break;
+                }
+                if (anchored) return;
+                for (Block c : cluster) {
+                    boolean wet = false;
+                    for (org.bukkit.block.BlockFace f : faces) if (c.getRelative(f).getType() == Material.WATER) { wet = true; break; }
+                    c.setType(wet ? Material.WATER : Material.AIR, false);
+                    // Pflanzen obendrauf mit entfernen
+                    Block up = c.getRelative(org.bukkit.block.BlockFace.UP);
+                    if (!up.isEmpty() && up.isReplaceable() && up.getType() != Material.WATER) up.setType(Material.AIR, false);
+                    floatingRemoved++;
+                }
+            }
         };
     }
 
@@ -752,8 +887,33 @@ final class BuildJob {
         };
     }
 
+    /** herumliegende Items im Baubereich entfernen (Fackeln, Blumen, Setzlinge ... die beim Bauen abgefallen sind) */
+    int clearItems() {
+        int n = 0;
+        for (long[] c : chunks) {
+            if (!world.isChunkLoaded((int) c[0], (int) c[1])) continue;
+            for (org.bukkit.entity.Entity e : world.getChunkAt((int) c[0], (int) c[1]).getEntities()) {
+                if (e instanceof org.bukkit.entity.Item) { e.remove(); n++; }
+            }
+        }
+        return n;
+    }
+
     private void finish() {
         phase = Phase.DONE;
+        int items = clearItems();
+        if (items > 0) plugin.getLogger().info(def.name + ": " + items + " herumliegende Items entfernt.");
+        // spaet abfallende Items (Physik nach dem Bauen) ein paar Sekunden spaeter noch einmal einsammeln
+        final List<long[]> cs = new ArrayList<>(chunks);
+        org.bukkit.Bukkit.getScheduler().runTaskLater(plugin.host(), () -> {
+            int n = 0;
+            for (long[] c : cs) {
+                if (!world.isChunkLoaded((int) c[0], (int) c[1])) continue;
+                for (org.bukkit.entity.Entity e : world.getChunkAt((int) c[0], (int) c[1]).getEntities())
+                    if (e instanceof org.bukkit.entity.Item) { e.remove(); n++; }
+            }
+            if (n > 0) plugin.getLogger().info(def.name + ": " + n + " weitere Items nach dem Bau entfernt.");
+        }, 100L);
         release();
         site.built = true;
         site.builtAt = System.currentTimeMillis();

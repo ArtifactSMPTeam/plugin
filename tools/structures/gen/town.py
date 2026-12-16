@@ -204,17 +204,46 @@ def house(v, x0, z0, w, d, G, style, door, rng, floors=1, chest_pool=None, loot=
 
 
 def stall(v, x0, z0, G, color, wood, rng, loot=None, pots=1, face="south"):
-    """Marktstand 3x3: Pfosten, Stoffdach, Theke mit Ware."""
+    """Marktstand 3x3: Pfosten, gestreifte Markise mit Volant, Theke mit Ware, Kisten/Faesser, Laterne, Banner."""
+    front = z0 + 2 if face != "north" else z0
+    back = z0 if face != "north" else z0 + 2
+    out = 1 if face != "north" else -1           # Richtung zur Kundschaft
     for (px, pz) in ((x0, z0), (x0 + 2, z0), (x0, z0 + 2), (x0 + 2, z0 + 2)):
         v.box(px, G, pz, px, G + 2, pz, f"{wood}_fence")
+    # Markise: Laengsstreifen, vorne ein herabhaengender Volant
     for x in range(x0 - 1, x0 + 4):
+        stripe = f"{color}_wool" if (x - x0) % 2 == 0 else "white_wool"
         for z in range(z0 - 1, z0 + 4):
-            v.set(x, G + 3, z, f"{color}_wool" if (x + z) % 2 == 0 else "white_wool")
-    goods = ["barrel[facing=up,open=false]", "hay_block[axis=y]", "melon", "pumpkin", "composter[level=0]"]
-    v.set(x0 + 1, G, z0, goods[int(rng.integers(len(goods)))])
+            v.set(x, G + 3, z, stripe)
+        v.set(x, G + 2, front + out, stripe)
+    # Theke vorne mit Auslage
+    v.set(x0 + 1, G, front, f"{wood}_slab[type=top,waterlogged=false]")
+    show = ["potted_red_tulip", "potted_cornflower", "potted_azure_bluet", "candle[candles=3,lit=true,waterlogged=false]",
+            "cake[bites=0]", "potted_fern", "sea_pickle[pickles=3,waterlogged=false]"]
+    v.set(x0 + 1, G + 1, front, show[int(rng.integers(len(show)))])
+    # Ware an den Seiten (gestapelt) und hinten
+    goods = ["barrel[facing=up,open=true]", "hay_block[axis=y]", "melon", "pumpkin", "composter[level=8]", "barrel[facing=up,open=false]"]
+    tops = ["carved_pumpkin[facing=%s]" % ("south" if out > 0 else "north"), "hay_block[axis=x]", "potted_oxeye_daisy", "lantern[hanging=false,waterlogged=false]"]
+    for x in (x0, x0 + 2):
+        v.set(x, G, z0 + 1, goods[int(rng.integers(len(goods)))])
+        if rng.random() < 0.55:
+            v.set(x, G + 1, z0 + 1, tops[int(rng.integers(len(tops)))])
+    v.set(x0 + 1, G, back, f"barrel[facing={'south' if out > 0 else 'north'},open=false]")
+    v.set(x0 + 1, G + 1, back, ["decorated_pot[cracked=false,facing=south,waterlogged=false]", "potted_red_mushroom", "flower_pot", "candle[candles=2,lit=true,waterlogged=false]"][int(rng.integers(4))])
+    v.set(x0 + 1, G + 2, z0 + 1, "lantern[hanging=true,waterlogged=false]")
     if loot is not None and pots:
         v.set(x0 + 1, G, z0 + 1, f"decorated_pot[cracked=false,facing={face},waterlogged=false]")
         loot.append([x0 + 1, G, z0 + 1, POT_LOOT])
+    else:
+        v.set(x0 + 1, G, z0 + 1, f"{color}_carpet")
+    # davor/daneben: Kisten, Heuballen, ein Banner - wirkt belebt
+    for x in (x0 - 1, x0 + 3):
+        if rng.random() < 0.45 and v.a[x, G, back] <= AIR and v.a[x, G - 1, back] > AIR:
+            v.set(x, G, back, ["hay_block[axis=y]", "barrel[facing=up,open=false]", "composter[level=4]"][int(rng.integers(3))])
+    if rng.random() < 0.5:
+        bx = x0 - 1 if rng.random() < 0.5 else x0 + 3
+        if v.a[bx, G, front] <= AIR and v.a[bx, G + 1, front] <= AIR and v.a[bx, G - 1, front] > AIR:
+            v.set(bx, G, front, f"{color}_banner[rotation={0 if out > 0 else 8}]")
 
 
 def olive(v, x, z, G, rng, leaves="azalea_leaves", log="oak_log"):

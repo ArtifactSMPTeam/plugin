@@ -73,6 +73,17 @@ def build():
     # ------------------------------------------------------------------ Schmiedeplatz mit Goldblock
     GX = C
     GZ = int(round(C + wig[GX]))
+    # Platz in der Schlucht etwas aufweiten, damit der Schmiedeplatz frei steht und nicht in der Felswand klebt
+    PAV = ["polished_andesite", "stone_bricks", "cobblestone", "andesite"]
+    for x in range(GX - 11, GX + 12):
+        for z in range(GZ - 10, GZ + 11):
+            for y in range(FL, FL + 14):
+                rx, rz = 10.5 + (y - FL) * 0.25, 8.5 + (y - FL) * 0.25
+                if ((x - GX) / rx) ** 2 + ((z - GZ) / rz) ** 2 > 1:
+                    continue
+                if y == FL and v.a[x, y, z] > AIR and v.a[x, FL - 1, z] > AIR:
+                    v.a[x, FL - 1, z] = v.b(PAV[int(rng.integers(4))])
+                v.a[x, y, z] = AIR
     v.box(GX - 6, FL - 1, GZ - 5, GX + 6, FL - 1, GZ + 5, "polished_blackstone_bricks")
     v.box(GX - 2, FL, GZ - 2, GX + 2, FL, GZ + 2, "chiseled_polished_blackstone")
     v.box(GX - 1, FL + 1, GZ - 1, GX + 1, FL + 1, GZ + 1, "polished_blackstone")
@@ -197,8 +208,8 @@ def build():
         v.ruin(x, y, cz + (6 if x % 2 else -5), 2.5, seed=x, rubble=0.2, floor_y=FL)
 
     # ------------------------------------------------------------------ Die riesige Axt, die den Berg gespalten hat (Ostende)
-    AX = C + 52
-    acz = C + wig[AX]
+    AX = C + 44                     # zwischen den beiden Berghaelften (nicht mehr am Rand des Massivs)
+    acz = float(np.mean([C + wig[x] for x in range(AX - 24, AX + 8)]))   # mittig in der Schlucht entlang der ganzen Axt
     top = int(max(hi[AX, int(acz) - 12], hi[AX, int(acz) + 12]))
     # Axtkopf (Bartaxt): Klinge in der x-y-Ebene, steckt schraeg (45 Grad) tief im Schluchtboden - wie in einen
     # Hackklotz geschlagen; nur Nacken, Auge und die obere Klingenhaelfte schauen heraus, der Stiel ragt schraeg hoch

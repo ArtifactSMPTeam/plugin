@@ -146,6 +146,7 @@ public final class Messages {
         put("altar_list", "Altars: {0}", "Altäre: {0}");
         // Endkristalle
         put("crystal_cooldown", "End crystal: wait {0} s", "Endkristall: noch {0} s");
+        put("crystal_bedrock", "End crystals can only be placed on bedrock", "Endkristalle gehen nur auf Grundgestein");
         put("crystal_limit", "You can carry at most {0} end crystals", "Du kannst höchstens {0} Endkristalle tragen");
         // Waffen-Ortung / Admin-Menue / Rezepte
         put("where_title", "Where are the weapons?", "Wo sind die Waffen?");

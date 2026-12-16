@@ -65,6 +65,29 @@ final class LootPools {
         int min = StructureDef.num(e.get("min"), 1), max = StructureDef.num(e.get("max"), min);
         int count = min + rnd.nextInt(Math.max(1, max - min + 1));
         ItemStack it = new ItemStack(m, Math.min(count, m.getMaxStackSize()));
+        // Traenke / Pfeile mit Effekt: potion: strong_healing, swiftness, ...
+        if (e.get("potion") != null && it.getItemMeta() instanceof org.bukkit.inventory.meta.PotionMeta pm) {
+            try {
+                pm.setBasePotionType(org.bukkit.potion.PotionType.valueOf(String.valueOf(e.get("potion")).toUpperCase(Locale.ROOT)));
+                it.setItemMeta(pm);
+            } catch (IllegalArgumentException ex) {
+                plugin.getLogger().warning("Unbekannter Trank im Beutepool: " + e.get("potion"));
+            }
+        }
+        // feste Verzauberungen: enchants: {sharpness: 3, unbreaking: 2} (bei Buechern als gespeicherte Verzauberung)
+        if (e.get("enchants") instanceof Map<?, ?> en) {
+            if (m == Material.BOOK) it = new ItemStack(Material.ENCHANTED_BOOK, 1);
+            org.bukkit.inventory.meta.ItemMeta im = it.getItemMeta();
+            for (Map.Entry<?, ?> x : en.entrySet()) {
+                org.bukkit.enchantments.Enchantment ench = org.bukkit.Registry.ENCHANTMENT.get(org.bukkit.NamespacedKey.minecraft(String.valueOf(x.getKey()).toLowerCase(Locale.ROOT)));
+                if (ench == null) { plugin.getLogger().warning("Unbekannte Verzauberung im Beutepool: " + x.getKey()); continue; }
+                int level = StructureDef.num(x.getValue(), 1);
+                if (im instanceof org.bukkit.inventory.meta.EnchantmentStorageMeta esm) esm.addStoredEnchant(ench, level, true);
+                else im.addEnchant(ench, level, true);
+            }
+            it.setItemMeta(im);
+            return it;
+        }
         int lv = StructureDef.num(e.get("enchant_levels"), 0);
         if (lv > 0) {
             boolean treasure = Boolean.TRUE.equals(e.get("treasure"));

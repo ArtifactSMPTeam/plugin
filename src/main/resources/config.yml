@@ -71,6 +71,7 @@ bans:
 
 # Endkristalle (gilt nicht im Kreativ-Modus)
 end_crystals:
+  bedrock_only: true          # nur auf Grundgestein setzbar (nicht auf Obsidian)
   place_cooldown_seconds: 5   # so lange nach dem Setzen kein weiterer Kristall (0 = aus)
   max_in_inventory: 8         # hoechstens so viele im Inventar (inkl. Zweithand und Buendel; 0 = kein Limit)
 # Vanilla-Streitkolben (der Donnerhammer ist davon ausgenommen)

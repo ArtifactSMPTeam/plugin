@@ -30,7 +30,7 @@ final class GoldProtection implements Listener {
     }
 
     boolean protectedBlock(Block b) {
-        int r = plugin.getConfig().getInt("protection.radius", 5);
+        int r = plugin.getConfig().getInt("protection.radius", 7);
         if (r <= 0) return false;
         for (Site s : plugin.sites()) {
             if (!s.built || !s.hasGold || !b.getWorld().getName().equals(s.world)) continue;

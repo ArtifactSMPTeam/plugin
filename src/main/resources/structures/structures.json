@@ -109,6 +109,32 @@
   ],
   "min_biome_score": 0.2,
   "weapon": "Dragons Crossbow",
+  "loot": [
+   [
+    83,
+    96,
+    86,
+    "artifactsmp:dragons_crossbow"
+   ],
+   [
+    93,
+    96,
+    86,
+    "artifactsmp:dragons_crossbow"
+   ],
+   [
+    93,
+    103,
+    105,
+    "artifactsmp:dragons_crossbow"
+   ],
+   [
+    37,
+    11,
+    13,
+    "artifactsmp:dragons_crossbow"
+   ]
+  ],
   "tour": [
    [
     33.2,
@@ -1059,310 +1085,478 @@
   "weapon": "Shadow Blade",
   "loot": [
    [
-    23,
+    17,
     9,
-    106,
-    "minecraft:chests/ancient_city"
+    66,
+    "artifactsmp:shadow_blade"
    ],
    [
-    24,
+    19,
     9,
-    133,
-    "minecraft:chests/ancient_city"
-   ],
-   [
-    49,
-    7,
-    79,
-    "minecraft:chests/ancient_city"
-   ],
-   [
-    80,
-    10,
-    69,
-    "minecraft:chests/ancient_city"
-   ],
-   [
-    90,
-    9,
-    9,
-    "minecraft:chests/ancient_city"
-   ],
-   [
-    105,
-    9,
-    176,
-    "minecraft:chests/ancient_city"
-   ],
-   [
-    110,
-    10,
-    69,
-    "minecraft:chests/ancient_city"
-   ],
-   [
-    133,
-    9,
-    161,
-    "minecraft:chests/ancient_city"
-   ],
-   [
-    158,
-    9,
-    62,
-    "minecraft:chests/ancient_city"
-   ],
-   [
-    163,
-    9,
-    81,
-    "minecraft:chests/ancient_city"
-   ],
-   [
-    176,
-    9,
-    80,
-    "minecraft:chests/ancient_city"
-   ],
-   [
-    27,
-    9,
-    64,
-    "minecraft:chests/ancient_city"
+    66,
+    "artifactsmp:shadow_blade"
    ],
    [
     30,
     9,
-    80,
-    "minecraft:chests/ancient_city"
+    73,
+    "artifactsmp:shadow_blade"
    ],
    [
-    50,
-    7,
-    102,
-    "minecraft:chests/ancient_city"
-   ],
-   [
-    61,
+    64,
     9,
-    167,
-    "minecraft:chests/ancient_city"
+    38,
+    "artifactsmp:shadow_blade"
    ],
    [
     80,
     10,
-    58,
-    "minecraft:chests/ancient_city"
+    69,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    81,
+    7,
+    127,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    84,
+    9,
+    161,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    84,
+    10,
+    67,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    88,
+    9,
+    161,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    102,
+    9,
+    170,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    102,
+    9,
+    178,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    106,
+    10,
+    67,
+    "artifactsmp:shadow_blade"
    ],
    [
     110,
     10,
-    58,
-    "minecraft:chests/ancient_city"
+    69,
+    "artifactsmp:shadow_blade"
    ],
    [
+    115,
+    9,
+    162,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    159,
+    9,
+    72,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    161,
+    9,
+    72,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    163,
+    9,
+    133,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    165,
+    9,
+    133,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    169,
+    9,
+    58,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    173,
+    9,
+    58,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    39,
+    7,
+    39,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    39,
+    7,
+    155,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    52,
+    15,
+    103,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    52,
+    23,
+    103,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    58,
+    17,
+    34,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    58,
+    25,
+    34,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    62,
+    17,
+    24,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    62,
+    25,
+    24,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    70,
+    17,
+    163,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    70,
+    25,
+    163,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    79,
+    15,
+    136,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    79,
+    23,
+    136,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    89,
+    15,
+    141,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    89,
+    23,
+    141,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    141,
+    7,
     113,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    141,
+    7,
+    115,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    141,
+    15,
+    74,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    141,
+    23,
+    74,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    155,
+    7,
+    39,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    155,
+    7,
+    155,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    163,
+    17,
+    104,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    163,
+    25,
+    104,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    17,
+    9,
+    122,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    19,
+    9,
+    122,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    29,
+    9,
+    122,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    31,
+    9,
+    122,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    52,
+    9,
+    152,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    54,
+    9,
+    152,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    72,
+    9,
+    171,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    112,
     7,
     138,
-    "minecraft:chests/ancient_city"
+    "artifactsmp:shadow_blade"
    ],
    [
-    126,
+    114,
     9,
-    156,
-    "minecraft:chests/ancient_city"
+    23,
+    "artifactsmp:shadow_blade"
    ],
    [
-    170,
+    123,
     9,
-    124,
-    "minecraft:chests/ancient_city_ice_box"
-   ],
-   [
-    35,
-    25,
-    124,
-    "minecraft:chests/ancient_city"
-   ],
-   [
-    39,
-    7,
-    39,
-    "minecraft:chests/ancient_city"
-   ],
-   [
-    39,
-    7,
-    155,
-    "minecraft:chests/ancient_city"
-   ],
-   [
-    60,
-    25,
-    157,
-    "minecraft:chests/ancient_city"
-   ],
-   [
-    63,
-    25,
-    27,
-    "minecraft:chests/ancient_city"
-   ],
-   [
-    73,
-    23,
-    102,
-    "minecraft:chests/ancient_city"
-   ],
-   [
-    86,
-    25,
-    18,
-    "minecraft:chests/ancient_city"
-   ],
-   [
-    137,
-    25,
-    152,
-    "minecraft:chests/ancient_city"
-   ],
-   [
-    143,
-    23,
-    105,
-    "minecraft:chests/ancient_city"
-   ],
-   [
-    155,
-    7,
-    39,
-    "minecraft:chests/ancient_city"
-   ],
-   [
-    155,
-    7,
-    155,
-    "minecraft:chests/ancient_city"
-   ],
-   [
-    169,
-    25,
-    101,
-    "minecraft:chests/ancient_city"
-   ],
-   [
     15,
-    9,
-    121,
-    "minecraft:chests/ancient_city"
+    "artifactsmp:shadow_blade"
    ],
    [
-    48,
+    144,
     7,
-    116,
-    "minecraft:chests/ancient_city"
+    102,
+    "artifactsmp:shadow_blade"
    ],
    [
-    51,
+    157,
     9,
-    41,
-    "minecraft:chests/ancient_city"
+    66,
+    "artifactsmp:shadow_blade"
    ],
    [
-    51,
+    159,
     9,
-    153,
-    "minecraft:chests/ancient_city"
+    66,
+    "artifactsmp:shadow_blade"
    ],
    [
-    58,
+    170,
     9,
-    23,
-    "minecraft:chests/ancient_city"
+    124,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    177,
+    9,
+    108,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    179,
+    9,
+    108,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    18,
+    9,
+    80,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    19,
+    9,
+    111,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    20,
+    9,
+    61,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    26,
+    9,
+    88,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    46,
+    7,
+    82,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    49,
+    10,
+    29,
+    "artifactsmp:shadow_blade"
    ],
    [
     63,
     7,
-    136,
-    "minecraft:chests/ancient_city"
+    111,
+    "artifactsmp:shadow_blade"
    ],
    [
-    66,
+    67,
+    9,
+    25,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    71,
+    9,
+    16,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    90,
+    7,
+    48,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    109,
     9,
     170,
-    "minecraft:chests/ancient_city"
+    "artifactsmp:shadow_blade"
    ],
    [
-    80,
-    9,
-    169,
-    "minecraft:chests/ancient_city"
-   ],
-   [
-    82,
+    117,
     7,
-    145,
-    "minecraft:chests/ancient_city"
-   ],
-   [
-    91,
-    9,
-    24,
-    "minecraft:chests/ancient_city"
-   ],
-   [
-    105,
-    9,
-    19,
-    "minecraft:chests/ancient_city"
-   ],
-   [
-    110,
-    9,
-    31,
-    "minecraft:chests/ancient_city"
-   ],
-   [
-    118,
-    9,
-    19,
-    "minecraft:chests/ancient_city"
+    139,
+    "artifactsmp:shadow_blade"
    ],
    [
     120,
     7,
     107,
-    "minecraft:chests/ancient_city"
+    "artifactsmp:shadow_blade"
    ],
    [
     128,
     9,
-    30,
-    "minecraft:chests/ancient_city"
+    29,
+    "artifactsmp:shadow_blade"
    ],
    [
-    152,
+    130,
     9,
-    132,
-    "minecraft:chests/ancient_city"
+    165,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    133,
+    9,
+    42,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    139,
+    7,
+    88,
+    "artifactsmp:shadow_blade"
    ],
    [
     157,
     9,
-    76,
-    "minecraft:chests/ancient_city"
+    119,
+    "artifactsmp:shadow_blade"
    ],
    [
-    165,
+    159,
     9,
-    65,
-    "minecraft:chests/ancient_city"
+    88,
+    "artifactsmp:shadow_blade"
    ],
    [
-    170,
+    167,
     9,
-    75,
-    "minecraft:chests/ancient_city"
+    110,
+    "artifactsmp:shadow_blade"
+   ],
+   [
+    173,
+    9,
+    83,
+    "artifactsmp:shadow_blade"
    ]
   ],
   "tour": [
@@ -1693,15 +1887,21 @@
     "minecraft:pots/trial_chambers/corridor"
    ],
    [
-    9,
+    3,
     4,
-    10,
+    13,
     "artifactsmp:thunder_hammer"
    ],
    [
-    5,
+    3,
     4,
-    15,
+    11,
+    "minecraft:pots/trial_chambers/corridor"
+   ],
+   [
+    9,
+    4,
+    21,
     "minecraft:pots/trial_chambers/corridor"
    ],
    [
@@ -1711,43 +1911,37 @@
     "minecraft:pots/trial_chambers/corridor"
    ],
    [
-    8,
-    4,
-    26,
-    "minecraft:pots/trial_chambers/corridor"
-   ],
-   [
-    9,
-    4,
-    25,
-    "minecraft:pots/trial_chambers/corridor"
-   ],
-   [
-    4,
-    4,
-    26,
-    "minecraft:pots/trial_chambers/corridor"
-   ],
-   [
-    5,
-    4,
-    26,
-    "minecraft:pots/trial_chambers/corridor"
-   ],
-   [
     5,
     4,
     21,
     "minecraft:pots/trial_chambers/corridor"
    ],
    [
-    10,
+    7,
     4,
-    32,
+    26,
     "minecraft:pots/trial_chambers/corridor"
    ],
    [
-    8,
+    3,
+    4,
+    25,
+    "minecraft:pots/trial_chambers/corridor"
+   ],
+   [
+    7,
+    4,
+    21,
+    "minecraft:pots/trial_chambers/corridor"
+   ],
+   [
+    3,
+    4,
+    38,
+    "minecraft:pots/trial_chambers/corridor"
+   ],
+   [
+    5,
     4,
     38,
     "minecraft:pots/trial_chambers/corridor"
@@ -1759,9 +1953,9 @@
     "minecraft:pots/trial_chambers/corridor"
    ],
    [
-    19,
+    21,
     4,
-    9,
+    12,
     "minecraft:pots/trial_chambers/corridor"
    ],
    [
@@ -1771,13 +1965,13 @@
     "minecraft:pots/trial_chambers/corridor"
    ],
    [
-    22,
+    21,
     4,
-    42,
+    36,
     "artifactsmp:thunder_hammer"
    ],
    [
-    20,
+    17,
     4,
     36,
     "minecraft:pots/trial_chambers/corridor"
@@ -1789,31 +1983,31 @@
     "minecraft:pots/trial_chambers/corridor"
    ],
    [
-    20,
+    16,
     4,
-    50,
+    56,
     "minecraft:pots/trial_chambers/corridor"
    ],
    [
-    9,
-    4,
-    70,
-    "minecraft:pots/trial_chambers/corridor"
-   ],
-   [
-    9,
-    4,
-    88,
-    "minecraft:pots/trial_chambers/corridor"
-   ],
-   [
-    21,
+    3,
     4,
     74,
     "minecraft:pots/trial_chambers/corridor"
    ],
    [
-    15,
+    9,
+    4,
+    82,
+    "minecraft:pots/trial_chambers/corridor"
+   ],
+   [
+    21,
+    4,
+    75,
+    "minecraft:pots/trial_chambers/corridor"
+   ],
+   [
+    21,
     4,
     76,
     "minecraft:pots/trial_chambers/corridor"
@@ -1821,25 +2015,43 @@
    [
     15,
     4,
-    85,
+    86,
     "artifactsmp:thunder_hammer"
    ],
    [
-    15,
+    20,
     4,
-    86,
+    90,
     "minecraft:pots/trial_chambers/corridor"
    ],
    [
-    7,
+    6,
     4,
     99,
     "minecraft:pots/trial_chambers/corridor"
    ],
    [
-    11,
+    9,
+    4,
+    99,
+    "minecraft:pots/trial_chambers/corridor"
+   ],
+   [
+    12,
+    4,
+    99,
+    "minecraft:pots/trial_chambers/corridor"
+   ],
+   [
+    12,
     4,
     94,
+    "minecraft:pots/trial_chambers/corridor"
+   ],
+   [
+    12,
+    4,
+    96,
     "minecraft:pots/trial_chambers/corridor"
    ],
    [
@@ -1849,73 +2061,55 @@
     "minecraft:pots/trial_chambers/corridor"
    ],
    [
-    12,
-    4,
-    95,
-    "minecraft:pots/trial_chambers/corridor"
-   ],
-   [
-    3,
-    4,
-    98,
-    "minecraft:pots/trial_chambers/corridor"
-   ],
-   [
-    11,
-    4,
-    99,
-    "minecraft:pots/trial_chambers/corridor"
-   ],
-   [
-    86,
+    79,
     4,
     73,
     "minecraft:pots/trial_chambers/corridor"
    ],
    [
-    95,
-    4,
-    76,
-    "minecraft:pots/trial_chambers/corridor"
-   ],
-   [
-    81,
-    4,
-    89,
-    "minecraft:pots/trial_chambers/corridor"
-   ],
-   [
     99,
     4,
-    88,
+    73,
+    "minecraft:pots/trial_chambers/corridor"
+   ],
+   [
+    85,
+    4,
+    84,
     "minecraft:pots/trial_chambers/corridor"
    ],
    [
     97,
     4,
+    89,
+    "minecraft:pots/trial_chambers/corridor"
+   ],
+   [
+    94,
+    4,
     83,
     "minecraft:pots/trial_chambers/corridor"
    ],
    [
-    87,
+    79,
     4,
-    95,
+    100,
     "minecraft:pots/trial_chambers/corridor"
    ],
    [
-    92,
+    94,
     4,
+    100,
+    "minecraft:pots/trial_chambers/corridor"
+   ],
+   [
     99,
-    "minecraft:pots/trial_chambers/corridor"
-   ],
-   [
-    93,
     4,
-    55,
+    48,
     "minecraft:pots/trial_chambers/corridor"
    ],
    [
-    87,
+    80,
     4,
     56,
     "minecraft:pots/trial_chambers/corridor"

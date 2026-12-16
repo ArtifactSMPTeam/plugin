@@ -31,7 +31,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Endkristalle: nach dem Setzen kurze Abklingzeit (Standard 5 s) und hoechstens 8 Stueck im Inventar
+ * Endkristalle: nur auf Grundgestein, nach dem Setzen kurze Abklingzeit (Standard 5 s) und hoechstens 8 Stueck im Inventar
  * (Inventar, Zweithand, Maus-Cursor und Buendel zaehlen; Shulkerkisten nicht - die muss man erst aufstellen).
  * Ueberzaehlige landen in der gerade geoeffneten Kiste oder fallen vor die Fuesse.
  */
@@ -66,6 +66,12 @@ public final class CrystalLimit implements Listener {
     public void onPlace(EntityPlaceEvent e) {
         if (!(e.getEntity() instanceof EnderCrystal) || e.getPlayer() == null) return;
         Player p = e.getPlayer();
+        // nur auf Grundgestein (nicht auf Obsidian)
+        if (plugin.getConfig().getBoolean("end_crystals.bedrock_only", true) && !exempt(p) && e.getBlock().getType() != Material.BEDROCK) {
+            e.setCancelled(true);
+            p.sendActionBar(Component.text(Messages.t(lang(p), "crystal_bedrock"), NamedTextColor.RED));
+            return;
+        }
         long cd = cooldownMs();
         if (cd <= 0 || exempt(p)) return;
         long now = System.currentTimeMillis();

@@ -391,7 +391,8 @@ async function main () {
     await sleep(3500)
     const cryst = () => a.inventory.items().filter(i => i.name === 'end_crystal').reduce((n, i) => n + i.count, 0)
     ok('Endkristalle: hoechstens 8 im Inventar', cryst() === 8, `${cryst()} im Inventar`)
-    con('setblock 143 -61 140 minecraft:obsidian'); con('setblock 140 -61 143 minecraft:obsidian'); con('setblock 137 -61 140 minecraft:obsidian')
+    con('setblock 143 -61 140 minecraft:bedrock'); con('setblock 140 -61 143 minecraft:bedrock'); con('setblock 137 -61 140 minecraft:bedrock')
+    con('setblock 140 -61 137 minecraft:obsidian')
     await sleep(1500)
     const ec = a.inventory.items().find(i => i.name === 'end_crystal')
     if (ec) await a.equip(ec, 'hand')
@@ -400,6 +401,9 @@ async function main () {
       await sleep(600)
     }
     const crystals = () => Object.values(a.entities).filter(e => e.name === 'end_crystal' && e.position.distanceTo(a.entity.position) < 8).length
+    await place(140, 137)
+    ok('Endkristalle: auf Obsidian nicht mehr setzbar', crystals() === 0, `${crystals()} Kristalle`)
+    await sleep(5200)
     await place(143, 140)
     const c1 = crystals()
     await place(140, 143)

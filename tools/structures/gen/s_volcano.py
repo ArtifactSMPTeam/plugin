@@ -243,6 +243,7 @@ def build():
     prev = None
     path_air = set(path_air0); lamp_pts = []
     spiral_pts = []
+    cut_pts = []
     for i in range(steps + 1):
         t = i / steps
         aa = math.pi / 2 + 2 * math.pi * turns * (t - 1)
@@ -273,6 +274,20 @@ def build():
                 path_air.add((xi, yy, zi))
         if i % 50 == 0 and 0 < i < steps:
             lamp_pts.append((x + math.cos(aa) * 2, int(round(y)), z + math.sin(aa) * 2))
+        if i < steps * 0.95:
+            cut_pts.append((x, z, int(round(y)), aa))
+    # Keine Ueberhaenge ueber dem Pfad: ueber dem Weg ist freier Himmel, bergseitig wird der Hang schraeg
+    # (45 Grad) abgetragen statt als Felsdach ueber den Weg zu ragen
+    tunnel = lambda xi, zi: abs(xi - C) <= 7 and C + IR - 2 <= zi <= gz + 7
+    for (x, z, yi, aa) in cut_pts:
+        ca, sa = math.cos(aa), math.sin(aa)
+        for w in np.arange(-11, 2.01, 0.5):
+            xi, zi = int(round(x + ca * w)), int(round(z + sa * w))
+            if not (0 <= xi < W and 0 <= zi < L) or tunnel(xi, zi):
+                continue
+            lim = yi + 6 if w >= -2 else yi + 5 + int((-2 - w) * 1.0)
+            col = v.a[xi, lim:, zi]
+            col[col > AIR] = AIR
     # Laternen erst nach dem ganzen Pfad setzen: jede steht auf einem eigenen Pfosten auf festem Boden
     for (lx, ly, lz) in lamp_pts:
         xi, zi = int(round(lx)), int(round(lz))
@@ -324,6 +339,17 @@ def build():
     for (x, y, z) in path_air:
         if 0 <= x < W and 0 <= y < H and 0 <= z < L and v.a[x, y, z] == bone:
             v.a[x, y, z] = AIR
+    # Beutetruhen: zwei auf der Schrein-Insel, eine auf der Aussichtsplattform, eine am Startplatz
+    CH = "chest[facing=%s,type=single,waterlogged=false]"
+    chests = [(C - 5, LAKE + 2, C - 2, "east"), (C + 5, LAKE + 2, C - 2, "west"), (C + 5, gy, zp1 - 1, "west"),
+              (int(round(C + ex * (rp - 3) - ez * 3)), yb, int(round(C + ez * (rp - 3) + ex * 3)), "north")]
+    v.allow.add("chest")
+    loot = []
+    for (x, y, z, f) in chests:
+        if v.a[x, y - 1, z] > AIR:
+            v.set(x, y, z, CH % f)
+            v.box(x, y + 1, z, x, y + 2, z, "air")
+            loot.append([int(x), int(y), int(z), "artifactsmp:dragons_crossbow"])
     tour = [[C + ex * rp, yb, C + ez * rp]] + ramp_pts[::-1] + spiral_pts + [
         [C, gy, gz + 4], [C, gy, gz], [C, gy, zin], [C, gy, zp0 + 1], [C, LAKE + 2, C + IR + 1], [C, LAKE + 3, C + 5]]
-    return v, dict(META, gold=(C, LAKE + 2, C), tour=[[round(a, 1), int(b), round(c, 1)] for a, b, c in tour])
+    return v, dict(META, gold=(C, LAKE + 2, C), loot=loot, tour=[[round(a, 1), int(b), round(c, 1)] for a, b, c in tour])

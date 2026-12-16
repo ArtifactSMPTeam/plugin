@@ -273,34 +273,38 @@ def build():
     edge = (np.sqrt(((xs - TX) / 14.5) ** 2 + ((zs - TZ) / 10.5) ** 2) + (n - 0.5) * 0.3) < 1
     for x, z in zip(*np.nonzero(edge & ~pond)):
         v.a[x, G - 1, z] = v.b(["mossy_cobblestone", "stone", "andesite", "moss_block", "mossy_cobblestone"][int(rng.integers(5))])
+    depth_of = np.zeros((W, L), int)
     for x, z in zip(*np.nonzero(pond)):
         depth = 1 + int(round((1 - q[x, z]) * 4))          # 1 am Rand .. 5 in der Mitte
+        depth_of[x, z] = depth
         v.a[x, G - 1 - depth:G, z] = v.b("water")
         v.a[x, G - 2 - depth, z] = v.b(["clay", "mud", "gravel", "sand"][int(rng.integers(4))])
         bot = G - 1 - depth
         r = rng.random()
-        if depth >= 3 and r < 0.35:
+        if depth >= 3 and r < 0.30:
             v.a[x, bot, z] = v.b("seagrass")
-        elif depth >= 4 and r < 0.45:
+        elif depth >= 4 and r < 0.42:
             v.a[x, bot, z] = v.b("tall_seagrass[half=lower]"); v.a[x, bot + 1, z] = v.b("tall_seagrass[half=upper]")
-        elif depth >= 2 and r < 0.5:
-            v.a[x, bot, z] = v.b("sea_pickle[pickles=%d,waterlogged=true]" % int(rng.integers(1, 5)))
+        elif depth >= 2 and r < 0.45:
+            v.a[x, bot, z] = v.b("sea_pickle[pickles=%d,waterlogged=true]" % int(rng.integers(1, 3))) if rng.random() < 0.08 else v.a[x, bot, z]
         if rng.random() < 0.12 and depth <= 3:
             v.a[x, G, z] = v.b("lily_pad")
-    # Felsen und Tropfblaetter im Wasser, Schilf (Zuckerrohr) am Ufer
+    # Felsen und Tropfblaetter im Wasser - immer vom Teichgrund aus gebaut (nichts schwebt), Schilf (Zuckerrohr) am Ufer
     for (dx, dz) in ((-8, -3), (7, 4), (-3, 6), (9, -4)):
         x, z = TX + dx, TZ + dz
-        if pond[x, z]:
-            v.box(x, G - 3, z, x, G, z, ["mossy_cobblestone", "stone"][int(rng.integers(2))])
-            v.set(x + 1, G - 2, z, "mossy_cobblestone"); v.set(x + 1, G - 1, z, "moss_block")
+        if pond[x, z] and pond[x + 1, z]:
+            v.box(x, G - 1 - depth_of[x, z], z, x, G, z, ["mossy_cobblestone", "stone"][int(rng.integers(2))])
+            v.box(x + 1, G - 1 - depth_of[x + 1, z], z, x + 1, G - 2, z, "mossy_cobblestone")
+            v.set(x + 1, G - 1, z, "moss_block")
             v.set(x + 1, G, z, "moss_carpet")
     for k in range(9):
         a_ = rng.random() * 2 * math.pi
         x, z = int(TX + math.cos(a_) * 7), int(TZ + math.sin(a_) * 4.5)
         if pond[x, z] and v.a[x, G, z] <= AIR:
-            v.box(x, G - 2, z, x, G - 1, z, "big_dripleaf_stem[facing=north,waterlogged=true]")
+            bot = G - 1 - depth_of[x, z]
+            v.set(x, bot - 1, z, "clay")
+            v.box(x, bot, z, x, G - 1, z, "big_dripleaf_stem[facing=north,waterlogged=true]")
             v.set(x, G, z, "big_dripleaf[facing=north,tilt=none,waterlogged=false]")
-            v.set(x, G - 3, z, "clay")
     for x, z in zip(*np.nonzero(edge & ~pond)):
         nb = any(pond[x + dx, z + dz] for (dx, dz) in ((1, 0), (-1, 0), (0, 1), (0, -1)) if 0 <= x + dx < W and 0 <= z + dz < L)
         if nb and rng.random() < 0.18:

@@ -22,10 +22,11 @@ generation:
   strict_biomes: true       # true = Struktur entsteht NUR im passenden Biom (sonst gar nicht); false = notfalls bester Platz
   search_beyond_area: true  # findet sich das Biom nicht im Bereich: weiter suchen bis zur World Border (ausserhalb min_area)
 
-# Schutz um den Goldblock (Altarplatz): in diesem Radius kann niemand Bloecke abbauen/setzen/sprengen/fluten.
+# Abbauen ist in den Strukturen erlaubt - nur rund um den Goldblock (Altarplatz) kann in diesem Radius niemand
+# Bloecke abbauen/setzen/fluten. Sprengen (TNT, Creeper, Endkristalle ...) geht in der ganzen Struktur nicht.
 # Ausnahme: Spieler mit der Berechtigung artifactsmp.structures.bypass (Ops haben sie NICHT automatisch).
 protection:
-  radius: 5
+  radius: 7
   announce_to_ops: true     # Ops bekommen eine Nachricht, wenn eine Struktur fertig ist
 
 # Einzelne Strukturen ein-/ausschalten
@@ -41,132 +42,159 @@ structures:
   chronos_zepter:    { enabled: true }   # Observatory of Time - nur Wueste
   bergspalter:       { enabled: true }   # Split Mountain (Zwergenschmiede) - nur Taiga, 10 Truhen mit eigenem Beutepool (unten)
 
-# Eigene Beutepools (Truhen bekommen beim Bauen zufaellig rolls_min..rolls_max Ziehungen).
-# Eintrag: item, min, max (Anzahl), weight (Gewicht), enchant_levels (0 = keine Verzauberung), treasure (Schatz-Verzauberungen erlaubt)
+# Eigene Beutepools (Truhen bekommen beim Bauen zufaellig rolls_min..rolls_max Ziehungen) - auf ein PvP-Event ausgelegt.
+# Eintrag: item, min, max (Anzahl), weight (Gewicht), enchant_levels (zufaellig verzaubert, 0 = keine), treasure (Schatz-
+# Verzauberungen erlaubt), enchants (feste Verzauberungen, z. B. {sharpness: 4}), potion (bei Traenken/Pfeilen, z. B. strong_healing).
+# bonus: Zusatz-Item je Truhe mit Startchance, die nach jedem Treffer mit factor multipliziert wird (0.16 -> 0.08 -> 0.04 ...).
+loot_version: 2
 loot_pools:
   frost_scythe:         # Frost Citadel
-    rolls_min: 4
-    rolls_max: 8
-    entries:
-      - { item: snowball,          weight: 12, min: 4, max: 16 }
-      - { item: packed_ice,        weight: 10, min: 2, max: 8 }
-      - { item: blue_ice,          weight: 6,  min: 1, max: 4 }
-      - { item: iron_ingot,        weight: 12, min: 2, max: 6 }
-      - { item: arrow,             weight: 8,  min: 6, max: 16 }
-      - { item: golden_carrot,     weight: 8,  min: 2, max: 6 }
-      - { item: cooked_salmon,     weight: 8,  min: 2, max: 5 }
-      - { item: emerald,           weight: 5,  min: 1, max: 3 }
-      - { item: experience_bottle, weight: 5,  min: 1, max: 3 }
-      - { item: powder_snow_bucket, weight: 4, min: 1, max: 1 }
-      - { item: iron_sword,        weight: 4,  min: 1, max: 1, enchant_levels: 20 }
-      - { item: bow,               weight: 4,  min: 1, max: 1, enchant_levels: 20 }
-      - { item: leather_boots,     weight: 4,  min: 1, max: 1, enchant_levels: 25, treasure: true }
-      - { item: book,              weight: 3,  min: 1, max: 1, enchant_levels: 30, treasure: true }
-      - { item: diamond,           weight: 3,  min: 1, max: 2 }
-      - { item: golden_apple,      weight: 2,  min: 1, max: 1 }
-  poseidons_trident:    # Sunken Acropolis
-    rolls_min: 4
-    rolls_max: 8
-    entries:
-      - { item: prismarine_shard,    weight: 14, min: 4, max: 12 }
-      - { item: prismarine_crystals, weight: 12, min: 3, max: 9 }
-      - { item: gold_ingot,          weight: 10, min: 2, max: 6 }
-      - { item: cooked_cod,          weight: 8,  min: 2, max: 6 }
-      - { item: nautilus_shell,      weight: 8,  min: 1, max: 3 }
-      - { item: sea_lantern,         weight: 6,  min: 1, max: 4 }
-      - { item: emerald,             weight: 6,  min: 1, max: 4 }
-      - { item: turtle_scute,        weight: 4,  min: 1, max: 2 }
-      - { item: fishing_rod,         weight: 4,  min: 1, max: 1, enchant_levels: 25, treasure: true }
-      - { item: book,                weight: 4,  min: 1, max: 1, enchant_levels: 30, treasure: true }
-      - { item: diamond,             weight: 3,  min: 1, max: 2 }
-      - { item: golden_apple,        weight: 2,  min: 1, max: 1 }
-      - { item: coast_armor_trim_smithing_template, weight: 2, min: 1, max: 1 }
-      - { item: heart_of_the_sea,    weight: 1,  min: 1, max: 1 }
-  blood_moon_katana:    # Cherry Blossom Shrine
-    rolls_min: 4
-    rolls_max: 8
-    entries:
-      - { item: bamboo,            weight: 10, min: 4, max: 12 }
-      - { item: arrow,             weight: 10, min: 8, max: 20 }
-      - { item: cherry_sapling,    weight: 8,  min: 1, max: 3 }
-      - { item: pink_petals,       weight: 8,  min: 4, max: 12 }
-      - { item: paper,             weight: 8,  min: 4, max: 12 }
-      - { item: sweet_berries,     weight: 8,  min: 4, max: 12 }
-      - { item: cookie,            weight: 8,  min: 4, max: 10 }
-      - { item: gold_nugget,       weight: 8,  min: 6, max: 18 }
-      - { item: emerald,           weight: 6,  min: 1, max: 3 }
-      - { item: iron_sword,        weight: 6,  min: 1, max: 1, enchant_levels: 25 }
-      - { item: bow,               weight: 5,  min: 1, max: 1, enchant_levels: 25 }
-      - { item: experience_bottle, weight: 5,  min: 1, max: 3 }
-      - { item: lantern,           weight: 4,  min: 1, max: 3 }
-      - { item: book,              weight: 3,  min: 1, max: 1, enchant_levels: 30, treasure: true }
-      - { item: golden_apple,      weight: 3,  min: 1, max: 1 }
-      - { item: diamond_sword,     weight: 1,  min: 1, max: 1, enchant_levels: 30 }
-  thunder_hammer:       # Sanctuary of Zeus
-    rolls_min: 4
-    rolls_max: 8
-    entries:
-      - { item: gold_ingot,        weight: 14, min: 2, max: 8 }
-      - { item: gold_nugget,       weight: 10, min: 8, max: 20 }
-      - { item: copper_ingot,      weight: 10, min: 4, max: 12 }
-      - { item: quartz,            weight: 8,  min: 4, max: 12 }
-      - { item: honey_bottle,      weight: 8,  min: 1, max: 3 }
-      - { item: golden_carrot,     weight: 8,  min: 2, max: 6 }
-      - { item: wheat,             weight: 6,  min: 4, max: 10 }
-      - { item: emerald,           weight: 6,  min: 2, max: 5 }
-      - { item: experience_bottle, weight: 6,  min: 2, max: 5 }
-      - { item: golden_apple,      weight: 5,  min: 1, max: 2 }
-      - { item: golden_sword,      weight: 4,  min: 1, max: 1, enchant_levels: 30 }
-      - { item: golden_helmet,     weight: 4,  min: 1, max: 1, enchant_levels: 25 }
-      - { item: book,              weight: 4,  min: 1, max: 1, enchant_levels: 30, treasure: true }
-      - { item: diamond,           weight: 3,  min: 1, max: 2 }
-      - { item: enchanted_golden_apple, weight: 1, min: 1, max: 1 }
-  chronos_zepter:       # Observatory of Time
-    rolls_min: 4
-    rolls_max: 8
-    entries:
-      - { item: clock,             weight: 10, min: 1, max: 2 }
-      - { item: gold_ingot,        weight: 10, min: 2, max: 6 }
-      - { item: bone,              weight: 8,  min: 4, max: 10 }
-      - { item: rotten_flesh,      weight: 8,  min: 3, max: 8 }
-      - { item: gunpowder,         weight: 8,  min: 2, max: 6 }
-      - { item: emerald,           weight: 8,  min: 1, max: 4 }
-      - { item: compass,           weight: 6,  min: 1, max: 1 }
-      - { item: string,            weight: 6,  min: 2, max: 6 }
-      - { item: amethyst_shard,    weight: 6,  min: 2, max: 8 }
-      - { item: experience_bottle, weight: 5,  min: 2, max: 4 }
-      - { item: book,              weight: 4,  min: 1, max: 1, enchant_levels: 30, treasure: true }
-      - { item: golden_apple,      weight: 3,  min: 1, max: 1 }
-      - { item: golden_horse_armor, weight: 3, min: 1, max: 1 }
-      - { item: diamond,           weight: 3,  min: 1, max: 2 }
-      - { item: dune_armor_trim_smithing_template, weight: 2, min: 1, max: 1 }
-  bergspalter:          # Zwergenschmiede im Gespaltenen Berg
-    rolls_min: 4
+    rolls_min: 5
     rolls_max: 9
     entries:
-      - { item: coal,                weight: 18, min: 4, max: 16 }
-      - { item: iron_ingot,          weight: 20, min: 2, max: 8 }
-      - { item: raw_iron,            weight: 14, min: 3, max: 9 }
-      - { item: copper_ingot,        weight: 12, min: 3, max: 10 }
-      - { item: gold_ingot,          weight: 12, min: 1, max: 5 }
-      - { item: raw_gold,            weight: 8,  min: 2, max: 6 }
-      - { item: iron_nugget,         weight: 10, min: 6, max: 20 }
-      - { item: gold_nugget,         weight: 8,  min: 6, max: 18 }
-      - { item: torch,               weight: 10, min: 4, max: 12 }
-      - { item: bread,               weight: 8,  min: 2, max: 6 }
-      - { item: cooked_mutton,       weight: 6,  min: 2, max: 5 }
-      - { item: redstone,            weight: 8,  min: 4, max: 12 }
-      - { item: lapis_lazuli,        weight: 6,  min: 3, max: 9 }
-      - { item: flint_and_steel,     weight: 4,  min: 1, max: 1 }
-      - { item: experience_bottle,   weight: 5,  min: 1, max: 4 }
-      - { item: emerald,             weight: 4,  min: 1, max: 3 }
-      - { item: iron_pickaxe,        weight: 5,  min: 1, max: 1, enchant_levels: 25 }
-      - { item: iron_axe,            weight: 4,  min: 1, max: 1, enchant_levels: 20 }
-      - { item: book,                weight: 3,  min: 1, max: 1, enchant_levels: 30, treasure: true }
-      - { item: diamond,             weight: 3,  min: 1, max: 2 }
-      - { item: golden_apple,        weight: 3,  min: 1, max: 1 }
-      - { item: name_tag,            weight: 2,  min: 1, max: 1 }
-      - { item: netherite_scrap,     weight: 2,  min: 1, max: 1 }
-      - { item: diamond_pickaxe,     weight: 1,  min: 1, max: 1, enchant_levels: 30 }
-      - { item: diamond_axe,         weight: 1,  min: 1, max: 1, enchant_levels: 30 }
+      - { item: golden_apple,      weight: 7,  min: 1, max: 2 }
+      - { item: ender_pearl,       weight: 7,  min: 1, max: 3 }
+      - { item: snowball,          weight: 8,  min: 8, max: 16 }
+      - { item: arrow,             weight: 8,  min: 8, max: 24 }
+      - { item: golden_carrot,     weight: 8,  min: 4, max: 10 }
+      - { item: experience_bottle, weight: 6,  min: 3, max: 8 }
+      - { item: powder_snow_bucket, weight: 4, min: 1, max: 1 }
+      - { item: splash_potion,     weight: 5,  min: 1, max: 2, potion: strong_healing }
+      - { item: splash_potion,     weight: 4,  min: 1, max: 1, potion: strong_slowness }
+      - { item: iron_chestplate,   weight: 5,  min: 1, max: 1, enchant_levels: 25 }
+      - { item: iron_helmet,       weight: 5,  min: 1, max: 1, enchant_levels: 25 }
+      - { item: diamond_boots,     weight: 3,  min: 1, max: 1, enchants: {protection: 3, feather_falling: 4, frost_walker: 2} }
+      - { item: bow,               weight: 4,  min: 1, max: 1, enchants: {power: 3, punch: 1} }
+      - { item: book,              weight: 3,  min: 1, max: 1, enchants: {protection: 3} }
+      - { item: diamond,           weight: 3,  min: 1, max: 3 }
+  dragons_crossbow:     # Dragon Volcano
+    rolls_min: 5
+    rolls_max: 9
+    entries:
+      - { item: golden_apple,      weight: 7,  min: 1, max: 2 }
+      - { item: ender_pearl,       weight: 6,  min: 1, max: 3 }
+      - { item: arrow,             weight: 8,  min: 12, max: 32 }
+      - { item: spectral_arrow,    weight: 5,  min: 6, max: 16 }
+      - { item: cooked_beef,       weight: 8,  min: 4, max: 10 }
+      - { item: potion,            weight: 6,  min: 1, max: 2, potion: long_fire_resistance }
+      - { item: splash_potion,     weight: 5,  min: 1, max: 2, potion: strong_healing }
+      - { item: fire_charge,       weight: 5,  min: 2, max: 6 }
+      - { item: lava_bucket,       weight: 3,  min: 1, max: 1 }
+      - { item: crossbow,          weight: 4,  min: 1, max: 1, enchants: {quick_charge: 2, piercing: 3} }
+      - { item: diamond_chestplate, weight: 2, min: 1, max: 1, enchants: {fire_protection: 4} }
+      - { item: iron_leggings,     weight: 5,  min: 1, max: 1, enchant_levels: 25 }
+      - { item: experience_bottle, weight: 6,  min: 3, max: 8 }
+      - { item: netherite_scrap,   weight: 2,  min: 1, max: 1 }
+      - { item: book,              weight: 3,  min: 1, max: 1, enchants: {fire_protection: 4} }
+  poseidons_trident:    # Sunken Acropolis
+    rolls_min: 5
+    rolls_max: 9
+    entries:
+      - { item: golden_apple,      weight: 7,  min: 1, max: 2 }
+      - { item: ender_pearl,       weight: 6,  min: 1, max: 3 }
+      - { item: cooked_cod,        weight: 8,  min: 4, max: 10 }
+      - { item: experience_bottle, weight: 6,  min: 3, max: 8 }
+      - { item: potion,            weight: 5,  min: 1, max: 2, potion: long_water_breathing }
+      - { item: splash_potion,     weight: 5,  min: 1, max: 2, potion: strong_healing }
+      - { item: potion,            weight: 3,  min: 1, max: 1, potion: strong_turtle_master }
+      - { item: water_bucket,      weight: 4,  min: 1, max: 1 }
+      - { item: iron_boots,        weight: 5,  min: 1, max: 1, enchants: {depth_strider: 3, protection: 2} }
+      - { item: diamond_helmet,    weight: 3,  min: 1, max: 1, enchants: {protection: 3, respiration: 3, aqua_affinity: 1} }
+      - { item: trident,           weight: 1,  min: 1, max: 1, enchants: {loyalty: 3, impaling: 3} }
+      - { item: book,              weight: 3,  min: 1, max: 1, enchants: {mending: 1} }
+      - { item: diamond,           weight: 3,  min: 1, max: 3 }
+      - { item: heart_of_the_sea,  weight: 1,  min: 1, max: 1 }
+  shadow_blade:         # Engulfed City (Beute wie in einer Uralten Stadt, aber PvP-tauglich)
+    rolls_min: 5
+    rolls_max: 9
+    bonus: { item: enchanted_golden_apple, chance: 0.16, factor: 0.5 }   # 1. OP-Apfel 16 %, jeder weitere halb so wahrscheinlich
+    entries:
+      - { item: golden_apple,      weight: 6,  min: 1, max: 2 }
+      - { item: ender_pearl,       weight: 6,  min: 1, max: 3 }
+      - { item: echo_shard,        weight: 5,  min: 1, max: 3 }
+      - { item: arrow,             weight: 6,  min: 8, max: 24 }
+      - { item: cooked_beef,       weight: 6,  min: 3, max: 8 }
+      - { item: experience_bottle, weight: 6,  min: 3, max: 8 }
+      - { item: splash_potion,     weight: 5,  min: 1, max: 2, potion: strong_healing }
+      - { item: potion,            weight: 4,  min: 1, max: 1, potion: strong_strength }
+      - { item: potion,            weight: 3,  min: 1, max: 1, potion: long_invisibility }
+      - { item: diamond_leggings,  weight: 3,  min: 1, max: 1, enchants: {swift_sneak: 3, protection: 3} }
+      - { item: diamond_hoe,       weight: 3,  min: 1, max: 1, enchant_levels: 30 }
+      - { item: iron_chestplate,   weight: 4,  min: 1, max: 1, enchant_levels: 30 }
+      - { item: book,              weight: 4,  min: 1, max: 1, enchants: {swift_sneak: 3} }
+      - { item: book,              weight: 3,  min: 1, max: 1, enchants: {mending: 1} }
+      - { item: totem_of_undying,  weight: 1,  min: 1, max: 1 }
+      - { item: diamond,           weight: 3,  min: 1, max: 3 }
+      - { item: ward_armor_trim_smithing_template, weight: 1, min: 1, max: 1 }
+  blood_moon_katana:    # Cherry Blossom Shrine
+    rolls_min: 5
+    rolls_max: 9
+    entries:
+      - { item: golden_apple,      weight: 7,  min: 1, max: 2 }
+      - { item: ender_pearl,       weight: 6,  min: 1, max: 3 }
+      - { item: arrow,             weight: 8,  min: 12, max: 32 }
+      - { item: sweet_berries,     weight: 6,  min: 6, max: 16 }
+      - { item: cooked_porkchop,   weight: 7,  min: 4, max: 10 }
+      - { item: experience_bottle, weight: 6,  min: 3, max: 8 }
+      - { item: splash_potion,     weight: 5,  min: 1, max: 2, potion: strong_healing }
+      - { item: potion,            weight: 5,  min: 1, max: 1, potion: strong_swiftness }
+      - { item: iron_sword,        weight: 5,  min: 1, max: 1, enchants: {sharpness: 3, sweeping_edge: 2} }
+      - { item: diamond_sword,     weight: 2,  min: 1, max: 1, enchants: {sharpness: 4, fire_aspect: 1} }
+      - { item: bow,               weight: 4,  min: 1, max: 1, enchants: {power: 4} }
+      - { item: shield,            weight: 4,  min: 1, max: 1, enchants: {unbreaking: 3} }
+      - { item: book,              weight: 3,  min: 1, max: 1, enchants: {sharpness: 4} }
+      - { item: diamond,           weight: 3,  min: 1, max: 3 }
+  thunder_hammer:       # Sanctuary of Zeus
+    rolls_min: 5
+    rolls_max: 9
+    entries:
+      - { item: golden_apple,      weight: 9,  min: 1, max: 3 }
+      - { item: ender_pearl,       weight: 6,  min: 1, max: 3 }
+      - { item: golden_carrot,     weight: 8,  min: 4, max: 10 }
+      - { item: experience_bottle, weight: 6,  min: 3, max: 8 }
+      - { item: wind_charge,       weight: 6,  min: 4, max: 12 }
+      - { item: splash_potion,     weight: 5,  min: 1, max: 2, potion: strong_healing }
+      - { item: potion,            weight: 5,  min: 1, max: 1, potion: strong_strength }
+      - { item: iron_helmet,       weight: 5,  min: 1, max: 1, enchant_levels: 25 }
+      - { item: diamond_chestplate, weight: 2, min: 1, max: 1, enchants: {protection: 3} }
+      - { item: trident,           weight: 1,  min: 1, max: 1, enchants: {channeling: 1, loyalty: 2} }
+      - { item: book,              weight: 3,  min: 1, max: 1, enchants: {protection: 4} }
+      - { item: diamond,           weight: 3,  min: 1, max: 3 }
+      - { item: enchanted_golden_apple, weight: 1, min: 1, max: 1 }
+  chronos_zepter:       # Observatory of Time
+    rolls_min: 5
+    rolls_max: 9
+    entries:
+      - { item: golden_apple,      weight: 7,  min: 1, max: 2 }
+      - { item: ender_pearl,       weight: 7,  min: 2, max: 4 }
+      - { item: bread,             weight: 7,  min: 4, max: 10 }
+      - { item: experience_bottle, weight: 6,  min: 3, max: 8 }
+      - { item: arrow,             weight: 6,  min: 8, max: 24 }
+      - { item: splash_potion,     weight: 5,  min: 1, max: 2, potion: strong_healing }
+      - { item: potion,            weight: 5,  min: 1, max: 1, potion: long_swiftness }
+      - { item: potion,            weight: 3,  min: 1, max: 1, potion: long_invisibility }
+      - { item: tipped_arrow,      weight: 3,  min: 4, max: 8, potion: slowness }
+      - { item: iron_leggings,     weight: 5,  min: 1, max: 1, enchant_levels: 25 }
+      - { item: diamond_helmet,    weight: 2,  min: 1, max: 1, enchants: {protection: 3, unbreaking: 3} }
+      - { item: book,              weight: 3,  min: 1, max: 1, enchants: {feather_falling: 4} }
+      - { item: diamond,           weight: 3,  min: 1, max: 3 }
+  bergspalter:          # Zwergenschmiede im Gespaltenen Berg
+    rolls_min: 5
+    rolls_max: 9
+    entries:
+      - { item: golden_apple,      weight: 7,  min: 1, max: 2 }
+      - { item: ender_pearl,       weight: 5,  min: 1, max: 3 }
+      - { item: cooked_mutton,     weight: 7,  min: 4, max: 10 }
+      - { item: experience_bottle, weight: 6,  min: 3, max: 8 }
+      - { item: iron_block,        weight: 4,  min: 1, max: 2 }
+      - { item: splash_potion,     weight: 4,  min: 1, max: 2, potion: strong_healing }
+      - { item: iron_chestplate,   weight: 5,  min: 1, max: 1, enchant_levels: 30 }
+      - { item: iron_axe,          weight: 5,  min: 1, max: 1, enchants: {sharpness: 3, efficiency: 3} }
+      - { item: diamond_axe,       weight: 2,  min: 1, max: 1, enchants: {sharpness: 4, unbreaking: 3} }
+      - { item: diamond_pickaxe,   weight: 2,  min: 1, max: 1, enchants: {efficiency: 4, unbreaking: 3} }
+      - { item: shield,            weight: 4,  min: 1, max: 1, enchants: {unbreaking: 3} }
+      - { item: anvil,             weight: 2,  min: 1, max: 1 }
+      - { item: book,              weight: 3,  min: 1, max: 1, enchants: {unbreaking: 3} }
+      - { item: diamond,           weight: 4,  min: 1, max: 3 }
+      - { item: netherite_scrap,   weight: 2,  min: 1, max: 1 }
       - { item: netherite_upgrade_smithing_template, weight: 1, min: 1, max: 1 }

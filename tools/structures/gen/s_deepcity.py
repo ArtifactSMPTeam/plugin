@@ -70,6 +70,8 @@ def m_chamber(v, x0, z0, w, d, l0, rng):
         v.ruin(x0 + w / 2, l0 + hgt, z0 + d / 2, max(w, d) * 0.45, seed=int(x0 * 7 + z0), rubble=0.3, floor_y=l0)
     if v.is_solid(x0 + 1, l0, z0 + d - 2):
         v.set(x0 + 1, l0 + 1, z0 + d - 2, CHEST % "east")
+    if rng.random() < 0.5 and v.is_solid(x0 + w - 2, l0, z0 + 1) and v.a[x0 + w - 2, l0 + 1, z0 + 1] <= AIR:
+        v.set(x0 + w - 2, l0 + 1, z0 + 1, CHEST % "west")
 
 
 def m_barracks(v, x0, z0, w, d, l0, rng):
@@ -84,25 +86,56 @@ def m_barracks(v, x0, z0, w, d, l0, rng):
     v.box(cx - 2, l0 + 1, z0 + d - 1, cx + 2, l0 + 5, z0 + d - 1, "air")
     v.box(x0, l0 + 9, z0, x0 + w - 1, l0 + 9, z0 + d - 1, "deepslate_tile_slab[type=bottom,waterlogged=false]")
     v.set(cx, l0 + 1, z0 + 1, CHEST % "south")
+    v.set(x0 + w - 2, l0 + 1, z0 + 1, CHEST % "south")
     v.set(x0 + 1, l0 + 1, z0 + 1, "sculk_sensor[sculk_sensor_phase=inactive,power=0,waterlogged=false]")
     v.set(cx, l0 + 6, z0 + d // 2, "soul_lantern[hanging=true,waterlogged=false]")
 
 
-def m_camp(v, x0, z0, w, d, l0, rng):
-    """Lager: Zelt aus blauer/tuerkiser Wolle, Seelenlagerfeuer, Truhe im Zelt."""
+def m_camp(v, x0, z0, w, d, l0, rng, face="south"):
+    """Lager: Zelt aus blauer/tuerkiser Wolle, Eingang zur naechsten Strasse, Seelenlagerfeuer davor, zwei Truhen im Zelt."""
     w, d = 9, 9
+
+    def P(u, t):            # lokale Koordinaten (u quer, t von hinten 0 nach vorne 8) -> Welt
+        if face == "south":
+            return x0 + u, z0 + t
+        if face == "north":
+            return x0 + 8 - u, z0 + 8 - t
+        if face == "east":
+            return x0 + t, z0 + 8 - u
+        return x0 + 8 - t, z0 + u
+
+    def S(u, y, t, b):
+        x, z = P(u, t)
+        v.set(x, y, z, b)
+    side = {"south": ("east", "west"), "north": ("west", "east"), "east": ("north", "south"), "west": ("south", "north")}[face]
     v.box(x0, l0, z0, x0 + w - 1, l0, z0 + d - 1, "polished_deepslate")
     cols = ["blue_wool", "cyan_wool", "light_blue_wool"]
-    for i in range(5):
-        v.box(x0 + i, l0 + 1 + i, z0 + 1, x0 + i, l0 + 1 + i, z0 + d - 2, cols[i % 3])
-        v.box(x0 + w - 1 - i, l0 + 1 + i, z0 + 1, x0 + w - 1 - i, l0 + 1 + i, z0 + d - 2, cols[(i + 1) % 3])
-    for i in range(4):
-        v.box(x0 + i + 1, l0 + 1, z0 + 1, x0 + i + 1, l0 + 1 + i, z0 + 1, cols[2])
-        v.box(x0 + w - 2 - i, l0 + 1, z0 + 1, x0 + w - 2 - i, l0 + 1 + i, z0 + 1, cols[2])
-    v.box(x0 + 3, l0 + 1, z0 + 3, x0 + 5, l0 + 1, z0 + 5, "blue_carpet")
-    v.set(x0 + 4, l0 + 1, z0 + d - 1, "soul_campfire[facing=north,lit=true,signal_fire=false,waterlogged=false]")
-    v.set(x0 + 4, l0 + 1, z0 + 2, CHEST % "south")
-    v.set(x0 + 2, l0 + 1, z0 + 2, "barrel[facing=up,open=false]")
+    for t in range(1, 8):                       # Zeltbahnen (A-Form), Firstlinie laeuft zum Eingang
+        for i in range(5):
+            S(i, l0 + 1 + i, t, cols[i % 3])
+            S(8 - i, l0 + 1 + i, t, cols[i % 3])
+    for i in range(4):                          # Rueckwand geschlossen
+        for y in range(l0 + 1, l0 + 2 + i):
+            S(i + 1, y, 1, "light_blue_wool"); S(7 - i, y, 1, "light_blue_wool")
+    for u in (1, 2, 6, 7):                      # Eingangsplanen vorne seitlich zugeklappt
+        for y in range(l0 + 1, l0 + 1 + min(u, 8 - u)):
+            S(u, y, 7, "cyan_wool")
+    for t in (0, 8):                            # Zeltstangen vorne und hinten, oben mit Laterne
+        S(4, l0 + 1, t, "dark_oak_fence"); S(4, l0 + 2, t, "dark_oak_fence")
+    S(4, l0 + 3, 8, "soul_lantern[hanging=false,waterlogged=false]")
+    for t in range(2, 7):
+        S(4, l0 + 1, t, "blue_carpet" if t % 2 else "cyan_carpet")
+    S(2, l0 + 1, 3, "light_gray_carpet"); S(2, l0 + 1, 4, "light_gray_carpet")
+    S(3, l0 + 1, 2, CHEST % face)
+    S(5, l0 + 1, 2, CHEST % face)
+    S(6, l0 + 1, 3, "barrel[facing=up,open=false]")
+    S(6, l0 + 2, 3, "candle[candles=2,lit=true,waterlogged=false]")
+    # vor dem Zelt: Seelenlagerfeuer mit zwei Baumstamm-Baenken
+    x, z = P(2, 8)
+    v.set(x, l0 + 1, z, "soul_campfire[facing=north,lit=true,signal_fire=false,waterlogged=false]")
+    ax = "x" if face in ("south", "north") else "z"
+    S(1, l0 + 1, 8, f"stripped_dark_oak_log[axis={'z' if ax == 'x' else 'x'}]")
+    S(6, l0 + 1, 8, "barrel[facing=up,open=false]")
 
 
 def m_watchtower(v, x0, z0, w, d, l0, rng):
@@ -124,6 +157,7 @@ def m_watchtower(v, x0, z0, w, d, l0, rng):
         v.box(x0 + 3, y, z0 + s - 1, x0 + 3, y + 1, z0 + s - 1, "air")
         v.box(x0 + s - 1, y, z0 + 3, x0 + s - 1, y + 1, z0 + 3, "air")
     v.set(x0 + s - 2, l0 + hh + 1, z0 + 1, CHEST % "west")
+    v.set(x0 + s - 2, l0 + 9, z0 + 1, CHEST % "west")          # zweite Truhe auf der mittleren Ebene
     v.set(x0 + 3, l0 + 7, z0 + 3, "soul_lantern[hanging=true,waterlogged=false]")
 
 
@@ -136,7 +170,10 @@ def m_obelisk(v, x0, z0, w, d, l0, rng, ceil):
     for (x, z) in ((x0 + 2, z0 - 1), (x0 + 2, z0 + 5), (x0 - 1, z0 + 2), (x0 + 5, z0 + 2)):
         v.set(x, l0 + 1, z, "soul_lantern[hanging=false,waterlogged=false]")
         v.set(x, top - 3, z, "soul_lantern[hanging=true,waterlogged=false]")
-    v.set(x0 + 2, l0 + 2, z0 - 1 if rng.random() < 0.5 else z0 + 5, "skeleton_skull[powered=false,rotation=0]")
+    cx_, cz_ = [(x0, z0), (x0 + 4, z0), (x0, z0 + 4), (x0 + 4, z0 + 4)][int(rng.integers(4))]
+    v.set(cx_, l0 + 2, cz_, "skeleton_skull[powered=false,rotation=%d]" % int(rng.integers(16)))    # auf der Sockelecke
+    if rng.random() < 0.4:
+        v.set(x0 + 4 if cx_ == x0 else x0, l0 + 2, z0 + 2, CHEST % ("west" if cx_ == x0 else "east"))
 
 
 def m_ruin(v, x0, z0, w, d, l0, rng):
@@ -184,6 +221,8 @@ def m_statue(v, x0, z0, w, d, l0, rng):
     for (x, z) in ((x0, z0), (x0 + 6, z0), (x0, z0 + 6), (x0 + 6, z0 + 6)):
         v.box(x, l0 + 1, z, x, l0 + 2, z, WALLPOST)
         v.set(x, l0 + 3, z, "soul_lantern[hanging=false,waterlogged=false]")
+    if rng.random() < 0.6:
+        v.set(cx, l0 + 1, cz + 3, CHEST % "south")
 
 
 def build():
@@ -251,9 +290,27 @@ def build():
 
     # ------------------------------------------------------------------ Abgrund-Ring zwischen den Ringstrassen, Bruecken an den Strassen
     chasm = (d > 56) & (d < 61) & cave & ~road
+    cn = v.noise2(5, 31, 2)
     for x, z in zip(*np.nonzero(chasm)):
         v.a[x, 1:F + 1, z] = AIR
-        v.a[x, 0, z] = v.b("sculk")
+        r_ = cn[x, z]
+        v.a[x, 0, z] = v.b("soul_soil" if r_ > 0.62 else ("sculk_catalyst" if 0.40 < r_ < 0.405 else "sculk"))
+        if r_ > 0.72:
+            v.a[x, 1, z] = v.b("soul_fire")
+        elif r_ < 0.18:
+            v.a[x, 1, z] = v.b("sculk_vein[down=true,east=false,north=false,south=false,up=false,west=false,waterlogged=false]")
+    # Grabenwaende sauber ausgemauert (statt zerklueftetem Fels), oben eine Kante aus poliertem Tiefenschiefer
+    nz3 = v.noise3(4, 33)
+    for x, z in zip(*np.nonzero((d > 54) & (d < 63) & cave & ~chasm)):
+        nb = [(x + dx, z + dz) for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)) if 0 <= x + dx < W and 0 <= z + dz < L]
+        if not any(chasm[a_, b_] for a_, b_ in nb):
+            continue
+        for y in range(1, F):
+            v.a[x, y, z] = v.b(["deepslate_bricks", "deepslate_bricks", "cracked_deepslate_bricks", "deepslate_tiles"][(x * 3 + y * 5 + z) % 4]) \
+                if nz3[x, y, z] < 0.7 else v.b("sculk")
+        if not road[x, z]:
+            v.a[x, F, z] = v.b("polished_deepslate")
+            v.a[x, F + 1, z] = v.b(WALLPOST) if v.a[x, F + 1, z] <= AIR else v.a[x, F + 1, z]
     edge = (d > 55) & (d < 62) & cave & road
     for x, z in zip(*np.nonzero(edge)):
         if any(chasm[min(W - 1, max(0, x + dx)), min(L - 1, max(0, z + dz))] for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1))):
@@ -382,7 +439,7 @@ def build():
         x = C + int(rng.integers(-23, 24)); z = PZ + int(rng.integers(-6, 8))
         if v.a[x, P + 1, z] <= AIR and v.a[x, P, z] > AIR:
             v.set(x, P + 1, z, "candle[candles=%d,lit=true,waterlogged=false]" % int(rng.integers(1, 5)) if k % 3 else "sculk_sensor[sculk_sensor_phase=inactive,power=0,waterlogged=false]")
-    for (x, z, f) in ((C - 15, PZ + 5, "south"), (C + 15, PZ + 5, "south"), (C - 15, PZ - 6, "north"), (C + 15, PZ - 6, "north")):
+    for (x, z, f) in ((C - 15, PZ + 5, "south"), (C + 15, PZ + 5, "south"), (C - 11, PZ + 3, "south"), (C + 11, PZ + 3, "south")):
         v.set(x, P + 1, z, CHEST % f)
     occupied[C - 30:C + 31, PZ - 12:PZ + 18] = True
 
@@ -452,7 +509,15 @@ def build():
         elif kind == "barracks":
             m_barracks(v, x0, z0, w, dd, lv, rng)
         elif kind == "camp":
-            m_camp(v, x0, z0, w, dd, lv, rng)
+            best, face = 99, "south"
+            for (fc, dx_, dz_) in (("south", 0, 1), ("north", 0, -1), ("east", 1, 0), ("west", -1, 0)):
+                for k_ in range(1, 18):
+                    xx, zz = x0 + w // 2 + dx_ * (w // 2 + k_), z0 + dd // 2 + dz_ * (dd // 2 + k_)
+                    if 0 <= xx < W and 0 <= zz < L and road[xx, zz]:
+                        if k_ < best:
+                            best, face = k_, fc
+                        break
+            m_camp(v, x0, z0, w, dd, lv, rng, face)
         elif kind == "watchtower":
             m_watchtower(v, x0, z0, w, dd, lv, rng)
         elif kind == "obelisk":
@@ -512,8 +577,7 @@ def build():
     for i, p in enumerate(v.pal):
         if p.startswith("minecraft:chest["):
             for (x, y, z) in np.argwhere(v.a == i):
-                tbl = "minecraft:chests/ancient_city_ice_box" if ICEBOX is not None and (x, y, z) == ICEBOX else "minecraft:chests/ancient_city"
-                loot.append([int(x), int(y), int(z), tbl])
+                loot.append([int(x), int(y), int(z), "artifactsmp:shadow_blade"])
     print("  Module:", placed, "Truhen:", len(loot))
     a40 = math.radians(40)
     tour = [[C + 58, F + 1, C + 58], [C + 58, F + 1, C + 50]] + [[int(round(C + math.cos(a40) * s_)), F + 1, int(round(C + math.sin(a40) * s_))] for s_ in range(74, 14, -6)] \

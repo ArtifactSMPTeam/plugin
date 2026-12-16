@@ -72,6 +72,8 @@ public final class StructuresPlugin implements TabExecutor {
         }
     }
 
+    static final int LOOT_VERSION = 2;
+
     private void saveDefaultConfig() {
         dataFolder.mkdirs();
         // Uebernahme aus dem frueheren eigenen Plugin (plugins/ArtifactSMP-Structures)
@@ -88,6 +90,27 @@ public final class StructuresPlugin implements TabExecutor {
             }
         }
         File f = new File(dataFolder, "config.yml");
+        // Beutepools auf Version 2 (PvP-taugliche Beute): alte, gespeicherte Pools sichern und entfernen -> neue Standards gelten
+        if (f.exists()) {
+            YamlConfiguration y = YamlConfiguration.loadConfiguration(f);
+            if (y.getInt("loot_version", 1) < LOOT_VERSION) {
+                if (y.isConfigurationSection("loot_pools")) {
+                    try {
+                        File bak = new File(dataFolder, "config.loot-v" + y.getInt("loot_version", 1) + ".yml.bak");
+                        java.nio.file.Files.copy(f.toPath(), bak.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                    } catch (java.io.IOException ignored) {
+                    }
+                    y.set("loot_pools", null);
+                    log.info("Beutepools auf Version " + LOOT_VERSION + " aktualisiert (alte Pools gesichert: config.loot-v*.yml.bak).");
+                }
+                y.set("loot_version", LOOT_VERSION);
+                try {
+                    y.save(f);
+                } catch (java.io.IOException e) {
+                    log.warning("Strukturen-Config konnte nicht gespeichert werden: " + e.getMessage());
+                }
+            }
+        }
         if (!f.exists()) {
             try (InputStream in = host.getResource("structures-config.yml")) {
                 if (in != null) java.nio.file.Files.copy(in, f.toPath());
@@ -440,7 +463,7 @@ public final class StructuresPlugin implements TabExecutor {
                     sender.sendMessage("CHECK " + d.id + " gold=" + gold + " sky=" + sky + " area=" + (s.score < 0 ? "manual" : inArea)
                             + " loot=" + lootOk + "/" + d.loot.size() + firstLoot + " at " + s.goldX + " " + s.goldY + " " + s.goldZ);
                 }
-                sender.sendMessage("CHECK invalid_states=" + invalidStates + " protection_radius=" + getConfig().getInt("protection.radius", 5));
+                sender.sendMessage("CHECK invalid_states=" + invalidStates + " protection_radius=" + getConfig().getInt("protection.radius", 7));
             }
             case "reload" -> {
                 reloadConfig();
