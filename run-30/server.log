@@ -1,0 +1,276 @@
+Downloading mojang_26.2.jar
+Applying patches
+Starting org.bukkit.craftbukkit.Main
+2026-12-16T16:07:12.679250703Z ServerMain WARN Advanced terminal features are not available in this environment
+[16:07:12 INFO]: [bootstrap] Running Java 25 (OpenJDK 64-Bit Server VM 25.0.5.1+2-LTS; Eclipse Adoptium Temurin-25.0.5.1+2) on Linux 7.0.0-1020-azure (amd64)
+[16:07:12 INFO]: [bootstrap] Loading Purpur 26.2-2633-HEAD@3f5d9c0 (2026-09-12T02:46:11Z) for Minecraft 26.2
+[16:07:12 INFO]: [PluginInitializerManager] Initializing plugins...
+[16:07:13 INFO]: [PluginInitializerManager] Initialized 1 plugin
+[16:07:13 INFO]: [PluginInitializerManager] Bukkit plugins (1):
+ - ArtifactSMP-plugin (2.0.0-dev)
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.joml.MemUtil$MemUtilUnsafe (file:/home/runner/work/plugin/plugin/test/world/server/libraries/org/joml/joml/1.10.8/joml-1.10.8.jar)
+WARNING: Please consider reporting this to the maintainers of class org.joml.MemUtil$MemUtilUnsafe
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+[16:07:15 INFO]: [ca.spottedleaf.dataconverter.minecraft.datatypes.MCTypeRegistry] Initialising converters for DataConverter...
+[16:07:15 INFO]: Environment: Environment[sessionHost=https://sessionserver.mojang.com, servicesHost=https://api.minecraftservices.com, profilesHost=https://api.mojang.com, name=PROD]
+[16:07:16 INFO]: [ca.spottedleaf.dataconverter.minecraft.datatypes.MCTypeRegistry] Finished initialising converters for DataConverter in 398.3ms
+[16:07:16 INFO]: Found new data pack paper, loading it automatically
+[16:07:16 INFO]: No existing world data, creating new world
+[16:07:17 INFO]: Loaded 1585 recipes
+[16:07:17 INFO]: Loaded 1688 advancements
+[16:07:17 INFO]: Starting minecraft server version 26.2
+[16:07:17 INFO]: Loading properties
+[16:07:17 INFO]: This server is running Purpur version 26.2-2633-HEAD@3f5d9c0 (2026-09-12T02:46:11Z) (Implementing API version 26.2.build.2633-stable)
+[16:07:17 INFO]: [spark] This server bundles the spark profiler. For more information please visit https://docs.papermc.io/paper/profiling
+[16:07:17 INFO]: Server Ping Player Sample Count: 12
+[16:07:17 INFO]: Using 4 threads for Netty based IO
+[16:07:18 INFO]: [MoonriseCommon] Paper is using 1 worker threads, 1 I/O threads
+[16:07:18 INFO]: Default game type: SURVIVAL
+[16:07:18 INFO]: Generating keypair
+[16:07:18 INFO]: Starting Minecraft server on *:25565
+[16:07:18 INFO]: Paper: Using libdeflate (Linux x86_64) compression from Velocity.
+[16:07:18 INFO]: Paper: Using OpenSSL 3.x.x (Linux x86_64) cipher from Velocity.
+[16:07:18 INFO]: [ArtifactSMP-plugin] Loading server plugin ArtifactSMP-plugin v2.0.0-dev
+[16:07:18 WARN]: **** SERVER IS RUNNING IN OFFLINE/INSECURE MODE!
+[16:07:18 WARN]: The server will make no attempt to authenticate usernames. Beware.
+[16:07:18 WARN]: While this makes the game possible to play without internet access, it also opens up the ability for hackers to connect with any username they choose.
+[16:07:18 WARN]: To change this, set "online-mode" to "true" in the server.properties file.
+[16:07:18 INFO]: Preparing level "world"
+[16:07:18 INFO]: Selecting spawn point for level 'minecraft:overworld'...
+[16:07:24 INFO]: Selecting spawn point for level 'minecraft:the_nether'...
+[16:07:24 INFO]: Selecting spawn point for level 'minecraft:the_end'...
+[16:07:25 INFO]: Loading 0 persistent chunks for level 'minecraft:overworld'...
+[16:07:25 INFO]: Preparing spawn area: 100%
+[16:07:25 INFO]: Prepared spawn area in 6364 ms
+[16:07:25 INFO]: Loading 0 persistent chunks for level 'minecraft:the_nether'...
+[16:07:25 INFO]: Preparing spawn area: 100%
+[16:07:25 INFO]: Prepared spawn area in 937 ms
+[16:07:25 INFO]: Loading 0 persistent chunks for level 'minecraft:the_end'...
+[16:07:25 INFO]: Preparing spawn area: 100%
+[16:07:25 INFO]: Prepared spawn area in 235 ms
+[16:07:25 INFO]: Done preparing level "world" (6.759s)
+[16:07:25 INFO]: [ArtifactSMP-plugin] Enabling ArtifactSMP-plugin v2.0.0-dev
+[16:07:25 INFO]: [ArtifactSMP-Structures] 8 Strukturen geladen, ungueltige Blockzustaende: 0
+[16:07:25 INFO]: [ArtifactSMP-plugin] ArtifactSMP aktiv - 8 Waffen geladen.
+[16:07:25 INFO]: [spark] Starting background profiler...
+[16:07:26 INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
+[16:07:26 INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_nether
+[16:07:26 INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_end
+[16:07:26 INFO]: ThreadedAnvilChunkStorage (world): All chunks are saved
+[16:07:26 INFO]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[16:07:26 INFO]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+[16:07:26 INFO]: ThreadedAnvilChunkStorage: All dimensions are saved
+[16:07:26 INFO]: Running delayed init tasks
+[16:07:26 INFO]: Done (14.448s)! For help, type "help"
+[16:07:26 INFO]: *************************************************************************************
+[16:07:26 INFO]: This is the first time you're starting this server.
+[16:07:26 INFO]: It's recommended you read our 'Getting Started' documentation for guidance.
+[16:07:26 INFO]: View this and more helpful information here: https://docs.papermc.io/paper/next-steps
+[16:07:26 INFO]: *************************************************************************************
+[16:07:26 INFO]: Set the world border to 8000.0 block(s) wide
+[16:07:27 INFO]: Cherry Blossom Shrine geplant bei -3588, -199 (Biom-Treffer 72%)
+[16:07:27 INFO]: [ArtifactSMP-Structures] Cherry Blossom Shrine geplant bei -3588, -199 (Biom-Treffer 72%)
+[16:07:27 INFO]: Sunken Acropolis geplant bei 2242, 119 (Biom-Treffer 100%)
+[16:07:27 INFO]: [ArtifactSMP-Structures] Sunken Acropolis geplant bei 2242, 119 (Biom-Treffer 100%)
+[16:07:28 INFO]: Observatory of Time geplant bei -755, -3613 (Biom-Treffer 76%)
+[16:07:28 INFO]: [ArtifactSMP-Structures] Observatory of Time geplant bei -755, -3613 (Biom-Treffer 76%)
+[16:07:28 INFO]: Frost Citadel geplant bei 2889, -3082 (Biom-Treffer 96%)
+[16:07:28 INFO]: [ArtifactSMP-Structures] Frost Citadel geplant bei 2889, -3082 (Biom-Treffer 96%)
+[16:07:28 INFO]: Dragon Volcano geplant bei 1306, -67 (Biom-Treffer 32%)
+[16:07:28 INFO]: [ArtifactSMP-Structures] Dragon Volcano geplant bei 1306, -67 (Biom-Treffer 32%)
+[16:07:28 INFO]: Split Mountain geplant bei -475, 1238 (Biom-Treffer 92%)
+[16:07:28 INFO]: [ArtifactSMP-Structures] Split Mountain geplant bei -475, 1238 (Biom-Treffer 92%)
+[16:07:28 INFO]: Sanctuary of Zeus geplant bei 1274, 3661 (Biom-Treffer 96%)
+[16:07:28 INFO]: [ArtifactSMP-Structures] Sanctuary of Zeus geplant bei 1274, 3661 (Biom-Treffer 96%)
+[16:07:28 INFO]: Engulfed City geplant bei 2093, -2492 (Biom-Treffer 100%)
+[16:07:28 INFO]: [ArtifactSMP-Structures] Engulfed City geplant bei 2093, -2492 (Biom-Treffer 100%)
+[16:07:30 INFO]: Cherry Blossom Shrine wird gebaut ...
+[16:07:30 INFO]: [ArtifactSMP-Structures] Cherry Blossom Shrine wird gebaut ...
+[16:07:30 INFO]: Sunken Acropolis wird gebaut ...
+[16:07:30 INFO]: [ArtifactSMP-Structures] Sunken Acropolis wird gebaut ...
+[16:07:30 INFO]: Observatory of Time wird gebaut ...
+[16:07:30 INFO]: [ArtifactSMP-Structures] Observatory of Time wird gebaut ...
+[16:07:30 INFO]: Frost Citadel wird gebaut ...
+[16:07:30 INFO]: [ArtifactSMP-Structures] Frost Citadel wird gebaut ...
+[16:07:30 INFO]: Dragon Volcano wird gebaut ...
+[16:07:30 INFO]: [ArtifactSMP-Structures] Dragon Volcano wird gebaut ...
+[16:07:30 INFO]: Split Mountain wird gebaut ...
+[16:07:30 INFO]: [ArtifactSMP-Structures] Split Mountain wird gebaut ...
+[16:07:30 INFO]: Sanctuary of Zeus wird gebaut ...
+[16:07:30 INFO]: [ArtifactSMP-Structures] Sanctuary of Zeus wird gebaut ...
+[16:07:30 INFO]: Engulfed City wird gebaut ...
+[16:07:30 INFO]: [ArtifactSMP-Structures] Engulfed City wird gebaut ...
+[16:07:30 INFO]: [ArtifactSMP-Structures] Baue Cherry Blossom Shrine bei -3588, -199 ...
+[16:07:32 INFO]: [ArtifactSMP-Structures] Strukturbereich: von 1000 bis 3750 Bloecke vom Zentrum (0, 0), Weltgroesse laut Config 8000, World Border im Spiel 8000.
+[16:07:32 INFO]: [ArtifactSMP-Structures] 8 Strukturen noch nicht gebaut. Bauen: /astructure place <id> [x z] oder alle automatisch: /astructure place auto
+[16:07:38 INFO]: [ArtifactSMP-Structures] Cherry Blossom Shrine: 4560 schwebende Gelaendebloecke entfernt.
+[16:07:38 INFO]: [ArtifactSMP-Structures] Cherry Blossom Shrine: 3 Beutetruhen gefuellt.
+[16:07:38 INFO]: [ArtifactSMP-Structures] Cherry Blossom Shrine (Blood Moon Katana) fertig gebaut. Goldblock fuer den Altar: -3588 115 -197
+[16:07:38 INFO]: [ArtifactSMP-Structures] Baue Sunken Acropolis bei 2242, 119 ...
+[16:07:45 INFO]: [ArtifactSMP-Structures] Sunken Acropolis: 102 schwebende Gelaendebloecke entfernt.
+[16:07:45 INFO]: [ArtifactSMP-Structures] Sunken Acropolis: 3 Beutetruhen gefuellt.
+[16:07:45 INFO]: [ArtifactSMP-Structures] Sunken Acropolis (Poseidons Dreizack) fertig gebaut. Goldblock fuer den Altar: 2242 68 119
+[16:07:45 INFO]: [ArtifactSMP-Structures] Baue Observatory of Time bei -755, -3613 ...
+[16:07:53 INFO]: [ArtifactSMP-Structures] Observatory of Time: 34 schwebende Gelaendebloecke entfernt.
+[16:07:53 INFO]: [ArtifactSMP-Structures] Observatory of Time: 41 Beutetruhen gefuellt.
+[16:07:53 INFO]: [ArtifactSMP-Structures] Observatory of Time: 7 herumliegende Items entfernt.
+[16:07:53 INFO]: [ArtifactSMP-Structures] Observatory of Time (Chronos Zepter) fertig gebaut. Goldblock fuer den Altar: -755 68 -3613
+[16:07:53 INFO]: [ArtifactSMP-Structures] Baue Frost Citadel bei 2889, -3082 ...
+[16:08:03 INFO]: [ArtifactSMP-Structures] Frost Citadel: 3553 schwebende Gelaendebloecke entfernt.
+[16:08:03 INFO]: [ArtifactSMP-Structures] Frost Citadel: 3 Beutetruhen gefuellt.
+[16:08:03 INFO]: [ArtifactSMP-Structures] Frost Citadel: 2 herumliegende Items entfernt.
+[16:08:03 INFO]: [ArtifactSMP-Structures] Frost Citadel (Frostsense) fertig gebaut. Goldblock fuer den Altar: 2851 101 -3032
+[16:08:03 INFO]: [ArtifactSMP-Structures] Baue Dragon Volcano bei 1306, -67 ...
+[16:08:11 INFO]: [ArtifactSMP-Structures] Dragon Volcano: 12 schwebende Gelaendebloecke entfernt.
+[16:08:11 INFO]: [ArtifactSMP-Structures] Dragon Volcano: 4 Beutetruhen gefuellt.
+[16:08:11 INFO]: [ArtifactSMP-Structures] Dragon Volcano (Dragons Crossbow) fertig gebaut. Goldblock fuer den Altar: 1306 149 -67
+[16:08:11 INFO]: [ArtifactSMP-Structures] Baue Split Mountain bei -475, 1238 ...
+[16:08:19 INFO]: [ArtifactSMP-Structures] Split Mountain: 2919 schwebende Gelaendebloecke entfernt.
+[16:08:19 INFO]: [ArtifactSMP-Structures] Split Mountain: 10 Beutetruhen gefuellt.
+[16:08:19 INFO]: [ArtifactSMP-Structures] Split Mountain: 3 herumliegende Items entfernt.
+[16:08:19 INFO]: [ArtifactSMP-Structures] Split Mountain (Bergspalter) fertig gebaut. Goldblock fuer den Altar: -475 65 1236
+[16:08:19 INFO]: [ArtifactSMP-Structures] Baue Sanctuary of Zeus bei 1274, 3661 ...
+[16:08:25 INFO]: [ArtifactSMP-Structures] Sanctuary of Zeus: 43 schwebende Gelaendebloecke entfernt.
+[16:08:25 INFO]: [ArtifactSMP-Structures] Sanctuary of Zeus: 53 Beutetruhen gefuellt.
+[16:08:25 INFO]: [ArtifactSMP-Structures] Sanctuary of Zeus (Donnerhammer) fertig gebaut. Goldblock fuer den Altar: 1274 113 3653
+[16:08:25 INFO]: [ArtifactSMP-Structures] Baue Engulfed City bei 2093, -2492 ...
+[16:08:34 WARN]: Tried to load a DUMMY block entity @ BlockPos{x=2104, y=-31, z=-2400} but found not block entity block Block{minecraft:deepslate}[axis=y] at location
+[16:08:34 WARN]: Tried to load a block entity for block Block{minecraft:deepslate}[axis=y] but failed at location BlockPos{x=2104, y=-31, z=-2400}
+[16:08:34 INFO]: [ArtifactSMP-Structures] Engulfed City: Turm in der Mitte bis y=124 gebaut (Oberflaeche ~91).
+[16:08:35 INFO]: [ArtifactSMP-Structures] Engulfed City: Sculk um den Trichter verbreitet (5875 Bloecke).
+[16:08:35 INFO]: [ArtifactSMP-Structures] Engulfed City: 79 Beutetruhen gefuellt, davon 3 mit Bonus-Beute.
+[16:08:35 INFO]: [ArtifactSMP-Structures] Engulfed City: 64 herumliegende Items entfernt.
+[16:08:35 INFO]: [ArtifactSMP-Structures] Engulfed City (Shadow Blade) fertig gebaut. Goldblock fuer den Altar: 2093 -50 -2492
+[16:08:35 INFO]: [ArtifactSMP-Structures] Alle Strukturen fertig.
+[16:08:35 INFO]: CHECK frost_scythe gold=true sky=true area=true loot=3/3 chest 2862 100 -3073 at 2851 101 -3032
+[16:08:35 INFO]: CHECK dragons_crossbow gold=true sky=true area=true loot=4/4 chest 1301 149 -69 at 1306 149 -67
+[16:08:35 INFO]: CHECK poseidons_trident gold=true sky=true area=true loot=3/3 chest 2242 67 110 at 2242 68 119
+[16:08:35 INFO]: CHECK shadow_blade gold=true sky=true area=true loot=79/79 chest 2015 -49 -2521 at 2093 -50 -2492
+[16:08:35 INFO]: CHECK blood_moon_katana gold=true sky=true area=true loot=3/3 chest -3594 115 -231 at -3588 115 -197
+[16:08:35 INFO]: CHECK thunder_hammer gold=true sky=true area=true loot=53/53 chest 1270 114 3621 at 1274 113 3653
+[16:08:35 INFO]: CHECK chronos_zepter gold=true sky=true area=true loot=41/41 chest -721 63 -3624 at -755 68 -3613
+[16:08:35 INFO]: CHECK bergspalter gold=true sky=true area=true loot=10/10 chest -513 64 1215 at -475 65 1236
+[16:08:35 INFO]: CHECK invalid_states=0 protection_radius=7
+[16:08:59 INFO]: UUID of player Fotograf is b3a29798-6171-344e-8d39-e26a5f03927c
+[16:09:04 INFO]: Fotograf joined the game
+[16:09:04 INFO]: Fotograf[/127.0.0.1:43638] logged in with entity id 816 at ([minecraft:overworld]184.5, 71.0, -169.5)
+[16:09:05 INFO]: Made Fotograf a server operator
+[16:09:06 INFO]: Set Fotograf's game mode to Spectator Mode
+[16:09:06 INFO]: Set minecraft:overworld to 6000 tick(s)
+[16:09:06 INFO]: Incorrect argument for command
+gamerule doDaylightCycle false<--[HERE]
+[16:09:07 INFO]: Set the weather to clear
+[16:09:07 INFO]: Incorrect argument for command
+gamerule doWeatherCycle false<--[HERE]
+[16:09:08 INFO]: Applied effect Night Vision to Fotograf
+[16:09:34 INFO]: Teleported Fotograf to 2777.400000, 219.300000, -2970.400000
+[16:10:19 INFO]: Teleported Fotograf to 2988.000000, 194.100000, -3163.000000
+[16:10:55 INFO]: Teleported Fotograf to 2856.900000, 114.500000, -3038.700000
+[16:11:26 INFO]: Teleported Fotograf to 2853.000000, 133.500000, -3039.000000
+[16:11:52 INFO]: Teleported Fotograf to 1196.900000, 253.400000, 42.100000
+[16:12:37 INFO]: Teleported Fotograf to 1402.800000, 228.800000, -146.200000
+[16:13:13 INFO]: Teleported Fotograf to 1300.800000, 162.500000, -59.600000
+[16:13:44 INFO]: Teleported Fotograf to 1242.500000, 81.500000, -154.400000
+[16:14:10 INFO]: Teleported Fotograf to 1307.000000, 171.500000, -30.500000
+[16:14:35 INFO]: Teleported Fotograf to 1307.000000, 153.500000, -60.500000
+[16:15:02 INFO]: Teleported Fotograf to 2142.800000, 156.100000, 218.200000
+[16:15:47 INFO]: Teleported Fotograf to 2330.000000, 133.700000, 47.000000
+[16:16:23 INFO]: Teleported Fotograf to 2236.800000, 81.500000, 126.400000
+[16:16:54 INFO]: Teleported Fotograf to 2270.500000, 80.500000, 129.500000
+[16:17:20 INFO]: Teleported Fotograf to 2266.500000, 106.500000, 143.500000
+[16:17:46 INFO]: Teleported Fotograf to 2093.500000, 200.000000, -2491.500000
+[16:17:51 INFO]: Teleported Fotograf to 2007.500000, 150.000000, -2406.500000
+[16:18:32 INFO]: Teleported Fotograf to 2127.000000, 105.000000, -2462.000000
+[16:19:03 INFO]: Teleported Fotograf to 2113.500000, 25.500000, -2473.500000
+[16:19:34 INFO]: Teleported Fotograf to 2094.000000, -45.500000, -2491.000000
+[16:20:05 INFO]: Teleported Fotograf to 2111.500000, -45.500000, -2476.500000
+[16:20:36 INFO]: Teleported Fotograf to 2067.500000, -33.500000, -2461.500000
+[16:21:17 INFO]: Teleported Fotograf to 2093.500000, -44.500000, -2477.500000
+[16:21:48 INFO]: Teleported Fotograf to 2095.500000, -40.500000, -2505.500000
+[16:22:15 INFO]: Teleported Fotograf to -3659.900000, 177.100000, -127.100000
+[16:23:00 INFO]: Teleported Fotograf to -3524.200000, 160.900000, -251.200000
+[16:23:09 ERROR]: Detected unsafe terrain read during worldgen: reading from chunk [-211, -7] while generating chunk [-211, -5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[16:23:09 ERROR]: Detected unsafe terrain read during worldgen: reading from chunk [-211, -7] while generating chunk [-211, -5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[16:23:09 ERROR]: Detected unsafe terrain read during worldgen: reading from chunk [-211, -7] while generating chunk [-211, -5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[16:23:09 ERROR]: Detected unsafe terrain read during worldgen: reading from chunk [-211, -7] while generating chunk [-211, -5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[16:23:09 ERROR]: Detected unsafe terrain read during worldgen: reading from chunk [-211, -7] while generating chunk [-211, -5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[16:23:09 ERROR]: Detected unsafe terrain read during worldgen: reading from chunk [-211, -7] while generating chunk [-211, -5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[16:23:09 ERROR]: Detected unsafe terrain read during worldgen: reading from chunk [-211, -7] while generating chunk [-211, -5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[16:23:09 ERROR]: Detected unsafe terrain read during worldgen: reading from chunk [-211, -7] while generating chunk [-211, -5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[16:23:09 ERROR]: Detected unsafe terrain read during worldgen: reading from chunk [-211, -7] while generating chunk [-211, -5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[16:23:09 ERROR]: Detected unsafe terrain read during worldgen: reading from chunk [-211, -7] while generating chunk [-211, -5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[16:23:09 ERROR]: Detected unsafe terrain read during worldgen: reading from chunk [-211, -7] while generating chunk [-211, -5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[16:23:09 ERROR]: Detected unsafe terrain read during worldgen: reading from chunk [-211, -7] while generating chunk [-211, -5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[16:23:09 ERROR]: Detected unsafe terrain read during worldgen: reading from chunk [-211, -7] while generating chunk [-211, -5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[16:23:09 ERROR]: Detected unsafe terrain read during worldgen: reading from chunk [-211, -7] while generating chunk [-211, -5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[16:23:09 ERROR]: Detected unsafe terrain read during worldgen: reading from chunk [-211, -7] while generating chunk [-211, -5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[16:23:09 ERROR]: Detected unsafe terrain read during worldgen: reading from chunk [-211, -7] while generating chunk [-211, -5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[16:23:09 ERROR]: Detected unsafe terrain read during worldgen: reading from chunk [-211, -7] while generating chunk [-211, -5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[16:23:09 ERROR]: Detected unsafe terrain read during worldgen: reading from chunk [-211, -7] while generating chunk [-211, -5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[16:23:09 ERROR]: Detected unsafe terrain read during worldgen: reading from chunk [-211, -7] while generating chunk [-211, -5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[16:23:09 ERROR]: Detected unsafe terrain read during worldgen: reading from chunk [-211, -7] while generating chunk [-211, -5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[16:23:09 ERROR]: Detected unsafe terrain read during worldgen: reading from chunk [-211, -7] while generating chunk [-211, -5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[16:23:09 ERROR]: Detected unsafe terrain read during worldgen: reading from chunk [-211, -7] while generating chunk [-211, -5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[16:23:09 ERROR]: Detected unsafe terrain read during worldgen: reading from chunk [-211, -7] while generating chunk [-211, -5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[16:23:09 ERROR]: Detected unsafe terrain read during worldgen: reading from chunk [-211, -7] while generating chunk [-211, -5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[16:23:09 ERROR]: Detected unsafe terrain read during worldgen: reading from chunk [-211, -7] while generating chunk [-211, -5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[16:23:09 ERROR]: Detected unsafe terrain read during worldgen: reading from chunk [-211, -7] while generating chunk [-211, -5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[16:23:09 ERROR]: Detected unsafe terrain read during worldgen: reading from chunk [-211, -7] while generating chunk [-211, -5] (distance: 2, write radius: 1), step: minecraft:features, currently generating: ResourceKey[minecraft:worldgen/placed_feature / minecraft:sculk_patch_deep_dark]
+[16:23:36 INFO]: Teleported Fotograf to -3593.200000, 128.500000, -189.600000
+[16:24:07 INFO]: Teleported Fotograf to -3580.500000, 120.500000, -203.500000
+[16:24:33 INFO]: Teleported Fotograf to -3587.000000, 118.500000, -219.500000
+[16:24:59 INFO]: Teleported Fotograf to -3566.000000, 117.500000, -174.500000
+[16:25:25 INFO]: Teleported Fotograf to -3599.500000, 125.500000, -202.500000
+[16:25:51 INFO]: Teleported Fotograf to 1209.500000, 165.000000, 3725.500000
+[16:26:37 INFO]: Teleported Fotograf to 1331.200000, 150.400000, 3614.200000
+[16:27:13 INFO]: Teleported Fotograf to 1273.900000, 126.500000, 3662.500000
+[16:27:44 INFO]: Teleported Fotograf to 1260.500000, 119.500000, 3651.500000
+[16:28:10 INFO]: Teleported Fotograf to 1274.000000, 127.500000, 3718.200000
+[16:28:36 INFO]: Teleported Fotograf to 1275.000000, 121.500000, 3634.500000
+[16:29:02 INFO]: Teleported Fotograf to -864.100000, 150.000000, -3503.900000
+[16:29:48 INFO]: Teleported Fotograf to -658.200000, 125.400000, -3692.200000
+[16:30:24 INFO]: Teleported Fotograf to -760.200000, 81.500000, -3605.600000
+[16:30:55 INFO]: Teleported Fotograf to -742.500000, 73.500000, -3603.500000
+[16:31:21 INFO]: Teleported Fotograf to -794.500000, 78.500000, -3652.500000
+[16:31:47 INFO]: Teleported Fotograf to -780.500000, 82.500000, -3586.500000
+[16:32:13 INFO]: Teleported Fotograf to -571.700000, 156.000000, 1334.700000
+[16:32:59 INFO]: Teleported Fotograf to -389.200000, 134.200000, 1167.800000
+[16:33:35 INFO]: Teleported Fotograf to -480.200000, 78.500000, 1243.400000
+[16:34:06 INFO]: Teleported Fotograf to -435.000000, 93.500000, 1244.500000
+[16:34:32 INFO]: Stopping the server
+[16:34:32 INFO]: Stopping server
+[16:34:32 INFO]: [ArtifactSMP-plugin] Disabling ArtifactSMP-plugin v2.0.0-dev
+[16:34:32 INFO]: Saving players
+[16:34:32 INFO]: Fotograf lost connection: Disconnected
+[16:34:32 INFO]: Fotograf left the game
+[16:34:32 INFO]: Saving worlds
+[16:34:32 INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
+[16:34:32 INFO]: [ChunkHolderManager] Waiting 60s for chunk system to halt for world 'minecraft:overworld'
+[16:34:32 INFO]: [ChunkHolderManager] Halted chunk system for world 'minecraft:overworld'
+[16:34:32 INFO]: [ChunkHolderManager] Saving all chunkholders for world 'minecraft:overworld'
+[16:34:34 INFO]: [ChunkHolderManager] Saved 2370 block chunks, 1434 entity chunks, 1 poi chunks in world 'minecraft:overworld' in 2.67s
+[16:34:34 INFO]: [ChunkHolderManager] Waiting 60s for chunk I/O to halt for world 'minecraft:overworld'
+[16:34:34 INFO]: [ChunkHolderManager] Halted I/O scheduler for world 'minecraft:overworld'
+[16:34:34 INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_nether
+[16:34:34 INFO]: [ChunkHolderManager] Waiting 60s for chunk system to halt for world 'minecraft:the_nether'
+[16:34:34 INFO]: [ChunkHolderManager] Halted chunk system for world 'minecraft:the_nether'
+[16:34:34 INFO]: [ChunkHolderManager] Saving all chunkholders for world 'minecraft:the_nether'
+[16:34:34 INFO]: [ChunkHolderManager] Saved 0 block chunks, 0 entity chunks, 0 poi chunks in world 'minecraft:the_nether' in 0.00s
+[16:34:34 INFO]: [ChunkHolderManager] Waiting 60s for chunk I/O to halt for world 'minecraft:the_nether'
+[16:34:34 INFO]: [ChunkHolderManager] Halted I/O scheduler for world 'minecraft:the_nether'
+[16:34:34 INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_end
+[16:34:34 INFO]: [ChunkHolderManager] Waiting 60s for chunk system to halt for world 'minecraft:the_end'
+[16:34:34 INFO]: [ChunkHolderManager] Halted chunk system for world 'minecraft:the_end'
+[16:34:34 INFO]: [ChunkHolderManager] Saving all chunkholders for world 'minecraft:the_end'
+[16:34:34 INFO]: [ChunkHolderManager] Saved 0 block chunks, 0 entity chunks, 0 poi chunks in world 'minecraft:the_end' in 0.00s
+[16:34:34 INFO]: [ChunkHolderManager] Waiting 60s for chunk I/O to halt for world 'minecraft:the_end'
+[16:34:34 INFO]: [ChunkHolderManager] Halted I/O scheduler for world 'minecraft:the_end'
+[16:34:34 INFO]: ThreadedAnvilChunkStorage (world): All chunks are saved
+[16:34:34 INFO]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[16:34:34 INFO]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+[16:34:34 INFO]: ThreadedAnvilChunkStorage: All dimensions are saved
+[16:34:34 INFO]: Waiting for all RegionFile I/O tasks to complete...
+[16:34:34 INFO]: All RegionFile I/O tasks to complete
+[16:34:34 INFO]: [MoonriseCommon] Awaiting termination of worker pool for up to 60s...
+[16:34:34 INFO]: [MoonriseCommon] Awaiting termination of I/O pool for up to 60s...
