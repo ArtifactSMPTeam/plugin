@@ -466,7 +466,11 @@ async function main () {
         try { await a.dig(target, true) } catch (e) { console.log('dig: ' + e.message) }
         await sleep(1500)
         const after = a.blockAt(new V3(gx, gy, gz))
-        ok('Schutz: Goldblock laesst sich nicht abbauen', after && after.name === 'gold_block', after && after.name)
+        // Server fragen (die Client-Ansicht kann kurz nach dem Abbauversuch noch Luft zeigen)
+        a.chatLog.length = 0
+        await cmd(a, `execute if block ${gx} ${gy} ${gz} minecraft:gold_block run say GOLDCHECK_OK`, 1500)
+        const srv = a.chatLog.some(m => m.includes('GOLDCHECK_OK'))
+        ok('Schutz: Goldblock laesst sich nicht abbauen', srv, 'Server: ' + (srv ? 'gold_block' : 'weg') + ', Client: ' + (after && after.name))
         await cmd(a, 'give TestBot cobblestone 4', 800)
         try {
           await a.equip(a.inventory.items().find(i => i.name === 'cobblestone'), 'hand')
