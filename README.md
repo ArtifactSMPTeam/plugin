@@ -22,10 +22,16 @@ Gebaute Strukturen lassen sich nicht sprengen (TNT, Creeper, Endkristalle, Bette
 im ganzen Grundriss, in jeder Höhe. Auch der Meteor der Dragon's Crossbow lässt sie in Ruhe.
 Von Hand abbauen darf man überall in der Struktur – außer in **7 Blöcken Umkreis um den Goldblock/Altar** (`protection.radius`).
 Nach dem Bau werden herumliegende Items entfernt und schwebende Gelände-Reste (Blätter, Erde, Stein) weggeräumt.
-Beutetruhen nutzen PvP-Beutepools (Goldäpfel, Enderperlen, Heil-/Stärketränke, verzauberte Ausrüstung). In der
-Engulfed City (Shadow Blade, 79 Truhen) hat jede Truhe eine Chance auf einen verzauberten Goldapfel: die erste 16 %,
-jeder weitere gefundene halbiert die Chance (`loot_pools.shadow_blade.bonus`).
-Die Truhen der Engulfed City sind wie Vanilla-Truhen einer Uralten Stadt aufgebaut (8–12 Ziehungen, ohne Totem/Mending, wenige Tränke).
+Jede Struktur hat mindestens 4 Beutetruhen mit eigenem, passendem Beutepool (Frost: Eis/Schnee, Vulkan: Feuer/Armbrust,
+Akropolis: Meer wie Ozeanruinen, Engulfed City: wie eine Uralte Stadt, ...). Jede Truhe ist zu mindestens 18 von 27 Plätzen
+belegt: Stapel werden wie in Vanilla aufgeteilt und mit Gold (Nuggets, Barren, selten Goldblöcke) aufgefüllt.
+Höchstens 2 Goldäpfel pro Truhe und 8 pro Struktur (verzauberte mitgezählt). Nie in Truhen: Rüstung, Enderperlen, Totems,
+Speere, Streitkolben, Endkristalle, Elytren, Netherit. Tränke nur schwach (Tempo, Feuerresistenz, Wasseratmung,
+Nachtsicht, Sprungkraft, Sanfter Fall), Verzauberungen höchstens Stufe 3 und kein Schutz/Mending.
+In der Engulfed City (Shadow Blade, 79 Truhen) hat jede Truhe zusätzlich eine Chance auf einen verzauberten Goldapfel:
+die erste 16 %, jeder weitere gefundene halbiert die Chance (`loot_pools.shadow_blade.bonus`).
+Die Versunkene Akropolis (Poseidons Dreizack) ist an Zoras Reich angelehnt (zwei Etagen um den offenen Altarplatz,
+Thronsaal, 120 x 120 Blöcke); daneben liegt ein gesunkenes Schiff mit einer Schatzkammer (Gold- und Diamantblöcke).
 `/astructure loottest <pool> [anzahl]` füllt Test-Truhen (nicht in der Welt) und listet, was im Schnitt drin war.
 Quellen der Bauten: `tools/structures/gen` (Python), Ergebnis in `src/main/resources/structures/`.
 
