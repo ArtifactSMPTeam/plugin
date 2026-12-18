@@ -448,10 +448,10 @@ async function main () {
     const sb = lines.find(m => m.startsWith('CHECK shadow_blade ')) || ''
     const lm = sb.match(/loot=(\d+)\/(\d+)/)
     ok('Uralte Stadt: alle Beutetruhen mit Vanilla-Beutetabelle', !!lm && lm[1] === lm[2] && Number(lm[2]) >= 20, sb)
-    for (const id of ['bergspalter', 'frost_scythe', 'poseidons_trident', 'blood_moon_katana', 'thunder_hammer', 'chronos_zepter']) {
+    for (const id of ['bergspalter', 'frost_scythe', 'dragons_crossbow', 'poseidons_trident', 'blood_moon_katana', 'thunder_hammer', 'chronos_zepter']) {
       const bs = lines.find(m => m.startsWith('CHECK ' + id + ' ')) || ''
       const bm = bs.match(/loot=(\d+)\/(\d+)/)
-      ok(`Truhen ${id}: alle mit Beutepool gefuellt`, !!bm && bm[1] === bm[2] && Number(bm[2]) >= 2, bs)
+      ok(`Truhen ${id}: alle mit Beutepool gefuellt (mind. 4)`, !!bm && bm[1] === bm[2] && Number(bm[2]) >= 4, bs)
     }
     // Schutz um den Goldblock: Bot (Op, aber ohne bypass) darf nichts abbauen/setzen
     {
@@ -573,20 +573,34 @@ async function main () {
     ok('Strukturen: werden nicht doppelt gebaut', a.chatLog.some(m => /Nichts im Bau/.test(m)), a.chatLog.join(' | '))
   }
 
-  // ---------------------------------------------------------------- Beutepool Shadow Blade: 100 Test-Truhen
-  a.chatLog.length = 0
-  await cmd(a, 'astructure loottest shadow_blade 100', 2500)
+  // ---------------------------------------------------------------- Beutepools: je 100 Test-Truhen (in Strukturen echter Groesse)
   {
-    const head = a.chatLog.find(m => m.startsWith('LOOTTEST shadow_blade ')) || ''
-    const rows = a.chatLog.filter(m => m.startsWith('LOOT '))
-    for (const r of [head, ...rows]) results.push('     ' + r)
-    const slots = Number((head.match(/slots_avg=([\d.]+)/) || [])[1] || 0)
-    ok('Beute Shadow Blade: 100 Truhen getestet', head !== '' && rows.length > 10, head)
-    ok('Beute Shadow Blade: Truhen gut gefuellt (>= 8 Plaetze im Schnitt)', slots >= 8, 'slots_avg=' + slots)
-    ok('Beute Shadow Blade: kein Totem', !rows.some(r => /totem/.test(r)))
-    ok('Beute Shadow Blade: kein Mending', !rows.some(r => /mending/.test(r)))
-    const pot = rows.filter(r => /potion/.test(r)).reduce((n, r) => n + Number(r.match(/gesamt=(\d+)/)[1]), 0)
-    ok('Beute Shadow Blade: wenige Traenke (< 0.5 je Truhe)', pot < 50, pot + ' Traenke in 100 Truhen')
+    const BAD_ITEM = /(ender_pearl|ender_eye|totem|_helmet|_chestplate|_leggings|_boots|horse_armor|_spear|\bmace|heavy_core|end_crystal|tnt_minecart|elytra|netherite)/
+    const OK_POTION = /^(swiftness|fire_resistance|water_breathing|night_vision|leaping|slow_falling)$/
+    const BAD_ENCH = /^(protection|blast_protection|projectile_protection|fire_protection|thorns|mending|lunge)$/
+    for (const pool of ['frost_scythe', 'dragons_crossbow', 'poseidons_trident', 'shadow_blade', 'blood_moon_katana', 'thunder_hammer', 'chronos_zepter', 'bergspalter']) {
+      a.chatLog.length = 0
+      await cmd(a, `astructure loottest ${pool} 100`, 4000)
+      const head = a.chatLog.find(m => m.startsWith('LOOTTEST ' + pool + ' ')) || ''
+      const ench = a.chatLog.find(m => m.startsWith('LOOTENCH ' + pool)) || ''
+      const rows = a.chatLog.filter(m => m.startsWith('LOOT '))
+      for (const r of [head, ench, ...rows]) results.push('     ' + r)
+      const num = k => Number((head.match(new RegExp(k + '=([\\d.]+)')) || [])[1] || -1)
+      ok(`Beute ${pool}: 100 Truhen getestet`, head !== '' && rows.length > 8, head)
+      ok(`Beute ${pool}: jede Truhe mind. 18 Plaetze belegt`, num('slots_min') >= 18, 'slots_min=' + num('slots_min'))
+      ok(`Beute ${pool}: max. 2 Goldaepfel je Truhe`, num('gaps_truhe_max') >= 0 && num('gaps_truhe_max') <= 2, 'gaps_truhe_max=' + num('gaps_truhe_max'))
+      ok(`Beute ${pool}: max. 8 Goldaepfel je Struktur`, num('gaps_struktur_max') >= 0 && num('gaps_struktur_max') <= 8,
+        'gaps_struktur_avg=' + num('gaps_struktur_avg') + ' max=' + num('gaps_struktur_max'))
+      const bad = rows.filter(r => BAD_ITEM.test(r.split(' ')[1]))
+      ok(`Beute ${pool}: keine Ruestung/Perlen/Totems/gebannten Items`, bad.length === 0, bad.join(' | '))
+      const pots = rows.filter(r => /^LOOT (splash_|lingering_)?potion\(/.test(r))
+      const badPot = pots.filter(r => !OK_POTION.test(r.match(/potion\(([^)]+)\)/)[1]))
+      const potN = pots.reduce((n, r) => n + Number(r.match(/gesamt=(\d+)/)[1]), 0)
+      ok(`Beute ${pool}: nur schwache Traenke, wenige`, badPot.length === 0 && potN <= 40, potN + ' Traenke in 100 Truhen ' + badPot.join(' | '))
+      const lv = [...ench.matchAll(/ (\w+)=(\d+)/g)].map(m => [m[1], Number(m[2])])
+      const badE = lv.filter(([e, l]) => BAD_ENCH.test(e) || l > 3)
+      ok(`Beute ${pool}: Verzauberungen hoechstens Stufe 3, kein Schutz/Mending`, ench !== '' && badE.length === 0, ench)
+    }
   }
 
   await cmd(a, 'a altar remove all')

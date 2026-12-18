@@ -741,13 +741,8 @@ final class BuildJob {
     }
 
     // ------------------------------------------------------------------ Beutetruhen mit Vanilla-Beutetabellen fuellen (Inhalt entsteht beim ersten Oeffnen)
-    /** Zusatz-Beute je Struktur (z. B. verzauberte goldene Aepfel): Chance pro Truhe, sinkt nach jedem Treffer (factor). */
-    private final Map<String, Double> bonusChance = new java.util.HashMap<>();
-    private int bonusGiven;
-
-    private void bonus(org.bukkit.inventory.Inventory inv, String pool) {
-        if (plugin.loot().bonus(inv, pool, rnd, bonusChance)) bonusGiven++;
-    }
+    /** Zustand der Beute ueber alle Truhen dieser Struktur (Bonus-Chance, Obergrenzen wie max. 8 Goldaepfel). */
+    private final LootPools.State lootState = new LootPools.State();
 
     private Task lootTask(int px, int y0, int pz) {
         return deadline -> {
@@ -759,8 +754,7 @@ final class BuildJob {
                 org.bukkit.block.BlockState st = world.getBlockAt(x, y, z).getState();
                 if (key.startsWith("artifactsmp:") && st instanceof org.bukkit.block.Container cont) {
                     String pool = key.substring("artifactsmp:".length());
-                    plugin.loot().fill(cont.getInventory(), pool, rnd);
-                    bonus(cont.getInventory(), pool);
+                    plugin.loot().fill(cont.getInventory(), pool, rnd, lootState);
                     ok++;
                     continue;
                 }
@@ -773,7 +767,7 @@ final class BuildJob {
                     plugin.getLogger().warning(def.name + ": Beutetruhe bei " + x + " " + y + " " + z + " nicht gesetzt (" + key + ")");
                 }
             }
-            plugin.getLogger().info(def.name + ": " + ok + " Beutetruhen gefuellt" + (bonusGiven > 0 ? ", davon " + bonusGiven + " mit Bonus-Beute." : "."));
+            plugin.getLogger().info(def.name + ": " + ok + " Beutetruhen gefuellt" + (lootState.bonusGiven > 0 ? ", davon " + lootState.bonusGiven + " mit Bonus-Beute." : "."));
             return true;
         };
     }

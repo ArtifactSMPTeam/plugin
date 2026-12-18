@@ -87,7 +87,7 @@ public final class StructuresPlugin implements TabExecutor {
         }
     }
 
-    static final int LOOT_VERSION = 3;
+    static final int LOOT_VERSION = 4;
 
     private void saveDefaultConfig() {
         dataFolder.mkdirs();
@@ -359,10 +359,16 @@ public final class StructuresPlugin implements TabExecutor {
         if (it.getItemMeta() instanceof org.bukkit.inventory.meta.PotionMeta pm && pm.getBasePotionType() != null)
             k += "(" + pm.getBasePotionType().getKey().getKey() + ")";
         if (it.getItemMeta() instanceof org.bukkit.inventory.meta.EnchantmentStorageMeta es && es.hasStoredEnchants()) {
-            if (es.getStoredEnchants().size() == 1 && es.hasStoredEnchant(org.bukkit.enchantments.Enchantment.SWIFT_SNEAK))
-                k += "(swift_sneak)";
-            else k += "(zufaellig)";
-        } else if (!it.getEnchantments().isEmpty()) k += "(verzaubert)";
+            List<String> n = new ArrayList<>();
+            es.getStoredEnchants().forEach((e, lv) -> n.add(e.getKey().getKey()));
+            java.util.Collections.sort(n);
+            k += "(" + String.join("+", n) + ")";
+        } else if (!it.getEnchantments().isEmpty()) {
+            List<String> n = new ArrayList<>();
+            it.getEnchantments().forEach((e, lv) -> n.add(e.getKey().getKey()));
+            java.util.Collections.sort(n);
+            k += "(" + String.join("+", n) + ")";
+        }
         return k;
     }
 
@@ -494,39 +500,71 @@ public final class StructuresPlugin implements TabExecutor {
                 sender.sendMessage("CHECK invalid_states=" + invalidStates + " protection_radius=" + getConfig().getInt("protection.radius", 7));
             }
             case "loottest" -> {
-                // /astructure loottest <pool> [anzahl]: fuellt Test-Truhen (nicht in der Welt) und zaehlt, was drin war
+                // /astructure loottest <pool> [anzahl]: fuellt Test-Truhen (nicht in der Welt) und zaehlt, was drin war.
+                // Die Truhen werden in Strukturen so gross wie die echte gruppiert (Obergrenzen/Bonus gelten je Struktur).
                 String pool = args.length > 1 ? args[1] : "shadow_blade";
                 if (getConfig().getConfigurationSection("loot_pools." + pool) == null) { sender.sendMessage(ChatColor.RED + "Beutepool '" + pool + "' gibt es nicht."); return true; }
                 int n = 100;
                 try { if (args.length > 2) n = Math.max(1, Math.min(10000, Integer.parseInt(args[2]))); } catch (NumberFormatException ignored) { }
+                int per = 0;
+                for (StructureDef d : defs.values())
+                    for (Object o : d.loot)
+                        if (o instanceof List<?> l && l.size() >= 4 && ("artifactsmp:" + pool).equals(String.valueOf(l.get(3)))) per++;
+                if (per <= 0) per = n;
                 java.util.Random r = new java.util.Random();
-                Map<String, Double> state = new java.util.HashMap<>();
                 Map<String, int[]> stat = new java.util.TreeMap<>();   // [Truhen mit dem Item, Gesamtanzahl]
+                Map<String, Integer> ench = new java.util.TreeMap<>();  // hoechste Stufe je Verzauberung
                 long slots = 0, items = 0;
-                int minS = Integer.MAX_VALUE, maxS = 0;
+                int minS = Integer.MAX_VALUE, maxS = 0, gapChestMax = 0;
+                LootPools.State st = new LootPools.State();
                 for (int i = 0; i < n; i++) {
+                    if (i % per == 0) st = new LootPools.State();
                     org.bukkit.inventory.Inventory inv = Bukkit.createInventory(null, 27);
-                    loot.fill(inv, pool, r);
-                    loot.bonus(inv, pool, r, state);
+                    loot.fill(inv, pool, r, st);
                     java.util.Set<String> seen = new java.util.HashSet<>();
-                    int used = 0;
+                    int used = 0, gaps = 0;
                     for (org.bukkit.inventory.ItemStack it : inv.getContents()) {
                         if (it == null || it.getType().isAir()) continue;
                         used++;
                         items += it.getAmount();
+                        if (it.getType() == Material.GOLDEN_APPLE || it.getType() == Material.ENCHANTED_GOLDEN_APPLE) gaps += it.getAmount();
                         String k = lootKey(it);
                         int[] v = stat.computeIfAbsent(k, x -> new int[2]);
                         v[1] += it.getAmount();
                         if (seen.add(k)) v[0]++;
+                        Map<org.bukkit.enchantments.Enchantment, Integer> em = it.getItemMeta() instanceof org.bukkit.inventory.meta.EnchantmentStorageMeta es
+                                ? es.getStoredEnchants() : it.getEnchantments();
+                        em.forEach((e, lv) -> ench.merge(e.getKey().getKey(), lv, Math::max));
                     }
                     slots += used;
                     minS = Math.min(minS, used);
                     maxS = Math.max(maxS, used);
+                    gapChestMax = Math.max(gapChestMax, gaps);
+                }
+                // ganze Strukturen: Goldaepfel je Struktur
+                int runs = Math.max(40, Math.min(300, 4000 / per)), gapStructMax = 0;
+                long gapSum = 0;
+                for (int k = 0; k < runs; k++) {
+                    LootPools.State s2 = new LootPools.State();
+                    int g = 0;
+                    for (int i = 0; i < per; i++) {
+                        org.bukkit.inventory.Inventory inv = Bukkit.createInventory(null, 27);
+                        loot.fill(inv, pool, r, s2);
+                        for (org.bukkit.inventory.ItemStack it : inv.getContents())
+                            if (it != null && (it.getType() == Material.GOLDEN_APPLE || it.getType() == Material.ENCHANTED_GOLDEN_APPLE)) g += it.getAmount();
+                    }
+                    gapSum += g;
+                    gapStructMax = Math.max(gapStructMax, g);
                 }
                 List<Map.Entry<String, int[]>> rows = new ArrayList<>(stat.entrySet());
                 rows.sort((x, y) -> y.getValue()[1] - x.getValue()[1]);
-                msg(sender, "LOOTTEST " + pool + " truhen=" + n + " slots_avg=" + String.format(Locale.ROOT, "%.1f", slots / (double) n)
-                        + " slots_min=" + minS + " slots_max=" + maxS + " items_avg=" + String.format(Locale.ROOT, "%.1f", items / (double) n));
+                msg(sender, "LOOTTEST " + pool + " truhen=" + n + " truhen_je_struktur=" + per + " slots_avg=" + String.format(Locale.ROOT, "%.1f", slots / (double) n)
+                        + " slots_min=" + minS + " slots_max=" + maxS + " items_avg=" + String.format(Locale.ROOT, "%.1f", items / (double) n)
+                        + " gaps_truhe_max=" + gapChestMax + " gaps_struktur_avg=" + String.format(Locale.ROOT, "%.1f", gapSum / (double) runs)
+                        + " gaps_struktur_max=" + gapStructMax);
+                StringBuilder eb = new StringBuilder("LOOTENCH " + pool);
+                ench.forEach((k, lv) -> eb.append(' ').append(k).append('=').append(lv));
+                msg(sender, eb.toString());
                 for (Map.Entry<String, int[]> e : rows)
                     msg(sender, "LOOT " + e.getKey() + " gesamt=" + e.getValue()[1] + " in_truhen=" + e.getValue()[0]
                             + " schnitt=" + String.format(Locale.ROOT, "%.2f", e.getValue()[1] / (double) n));
@@ -536,7 +574,7 @@ public final class StructuresPlugin implements TabExecutor {
                 loadDefinitions();
                 sender.sendMessage(ChatColor.GREEN + "Config und Strukturen neu geladen.");
             }
-            default -> sender.sendMessage(ChatColor.GRAY + "/astructure list | status | plan | build [id|all] [force] | place <id> [x z] | remove <id> | relocate <id> | tp <id> | check [id] | reload");
+            default -> sender.sendMessage(ChatColor.GRAY + "/astructure list | status | plan | build [id|all] [force] | place <id> [x z] | remove <id> | relocate <id> | tp <id> | check [id] | reload | loottest <pool> [anzahl]");
         }
         return true;
     }

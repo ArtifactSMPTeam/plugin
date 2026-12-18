@@ -251,7 +251,7 @@ def build():
         # Radius so waehlen, dass der Weg auf/in der Flanke liegt (Kegel umgekehrt), nicht in der Luft
         hn = min(0.999, max(0.0, (y - 1 - g) / (TOP - g)))
         dcone = RCRATER + 66.0 * (1 - hn ** (1 / 1.7))
-        rr = min(R0, max(REND, dcone - 2.0))
+        rr = min(R0, max(REND, dcone + 0.5))      # auf der Flanke, nicht hineingegraben (sonst riesige Felswand)
         x, z = C + math.cos(aa) * rr, C + math.sin(aa) * rr
         if i % 10 == 0:
             spiral_pts.append([x, int(round(y)), z])
@@ -276,16 +276,16 @@ def build():
             lamp_pts.append((x + math.cos(aa) * 2, int(round(y)), z + math.sin(aa) * 2))
         if i < steps * 0.95:
             cut_pts.append((x, z, int(round(y)), aa))
-    # Keine Ueberhaenge ueber dem Pfad: ueber dem Weg ist freier Himmel, bergseitig wird der Hang schraeg
-    # (45 Grad) abgetragen statt als Felsdach ueber den Weg zu ragen
+    # Keine Ueberhaenge ueber dem Pfad: ueber dem Weg ist freier Himmel, bergseitig nur eine kurze, steile
+    # Boeschung (2:1), die nach wenigen Bloecken auf den natuerlichen Hang trifft - keine Felswand
     tunnel = lambda xi, zi: abs(xi - C) <= 7 and C + IR - 2 <= zi <= gz + 7
     for (x, z, yi, aa) in cut_pts:
         ca, sa = math.cos(aa), math.sin(aa)
-        for w in np.arange(-11, 2.01, 0.5):
+        for w in np.arange(-7, 2.01, 0.5):
             xi, zi = int(round(x + ca * w)), int(round(z + sa * w))
             if not (0 <= xi < W and 0 <= zi < L) or tunnel(xi, zi):
                 continue
-            lim = yi + 6 if w >= -2 else yi + 5 + int((-2 - w) * 1.0)
+            lim = yi + 6 if w >= -2 else yi + 6 + int((-2 - w) * 2.0)
             col = v.a[xi, lim:, zi]
             col[col > AIR] = AIR
     # Laternen erst nach dem ganzen Pfad setzen: jede steht auf einem eigenen Pfosten auf festem Boden

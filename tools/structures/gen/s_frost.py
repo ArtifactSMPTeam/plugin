@@ -241,8 +241,10 @@ def build():
     # Truhen: Halle (hinter den Tafeln), Gefangenenzelle, Bergfried
     v.allow.add("chest")
     CH = []
-    for (x, y, z, f) in ((HX0 + 3, F, HZ0 + 3, "south"), (X0 + 3, F, 93, "east"), (104, F + 1, 92, "south")):
-        if v.a[x, y - 1, z] > AIR:
+    for (x, y, z, f) in ((HX0 + 3, F, HZ0 + 3, "south"), (X0 + 3, F, 93, "east"), (104, F + 1, 92, "south"),
+                         (HX0 + 3, F, HZ1 - 3, "north"), (HX1 - 3, F, HZ0 + 3, "south")):
+        new = (x, z) in ((HX0 + 3, HZ1 - 3), (HX1 - 3, HZ0 + 3))
+        if v.a[x, y - 1, z] > AIR and (not new or (v.a[x, y, z] <= AIR and v.a[x, y + 1, z] <= AIR)):
             v.set(x, y, z, f"chest[facing={f},type=single,waterlogged=false]")
             CH.append([x, y, z, "artifactsmp:frost_scythe"])
     gold_check = (TX, F + 1, TZ)

@@ -54,6 +54,9 @@ final class Schem {
             for (int i = 0; i < n; i++) {
                 String name = names[i];
                 if (i == VOID) continue;
+                // "minecraft:gold_block#treasure": normaler Block, aber nicht der Altar-Goldblock (z. B. Schatzkammer)
+                boolean marked = name.indexOf('#') > 0;
+                if (marked) name = name.substring(0, name.indexOf('#'));
                 if (name.startsWith("minecraft:sculk_shrieker") && !shriekersSummon) name = name.replace("can_summon=true", "can_summon=false");
                 BlockData bd;
                 try {
@@ -72,7 +75,7 @@ final class Schem {
                 s.palette[i] = bd;
                 Material m = bd.getMaterial();
                 s.solid[i] = m.isSolid() && m.isOccluding();
-                if (m == Material.GOLD_BLOCK) s.goldIndex = i;
+                if (m == Material.GOLD_BLOCK && !marked) s.goldIndex = i;
             }
             return s;
         }

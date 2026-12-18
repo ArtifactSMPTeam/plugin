@@ -150,7 +150,7 @@ def pagoda(v, cx, cz, y, tiers=5, base=15):
             for dx in (-1, 1):
                 v.set(cx + dx, yb, z0 + 2, "decorated_pot[cracked=false,facing=south,waterlogged=false]")
             CHESTS.append((x0 + 1, yb, z0 + 1, "south"))
-            v.set(x1 - 1, yb, z0 + 1, "barrel[facing=up,open=false]")
+            CHESTS.append((x1 - 1, yb, z0 + 1, "south"))
         elif t == 1:    # Bibliothek
             for x in (x0 + 1, x1 - 1):
                 for z in list(range(z0 + 1, z0 + 3)) + list(range(z1 - 2, z1)):
@@ -166,6 +166,7 @@ def pagoda(v, cx, cz, y, tiers=5, base=15):
             for dx in (-2, 2):
                 v.set(cx + dx, yb, z0 + 1, "potted_cherry_sapling")
                 v.set(cx + dx, yb, z1 - 1, "candle[candles=2,lit=true,waterlogged=false]")
+            CHESTS.append((cx, yb, z0 + 1, "south"))
         else:           # Schatzkammer ganz oben
             CHESTS.append((cx + 1, yb, cz - 1, "west"))
             v.set(cx - 1, yb, cz - 1, "chest[facing=east,type=single,waterlogged=false]") if False else None
