@@ -591,6 +591,7 @@ async function main () {
       ok(`Beute ${pool}: max. 2 Goldaepfel je Truhe`, num('gaps_truhe_max') >= 0 && num('gaps_truhe_max') <= 2, 'gaps_truhe_max=' + num('gaps_truhe_max'))
       ok(`Beute ${pool}: max. 8 Goldaepfel je Struktur`, num('gaps_struktur_max') >= 0 && num('gaps_struktur_max') <= 8,
         'gaps_struktur_avg=' + num('gaps_struktur_avg') + ' max=' + num('gaps_struktur_max'))
+      ok(`Beute ${pool}: im Schnitt 3-7 Goldaepfel je Struktur`, num('gaps_struktur_avg') >= 3 && num('gaps_struktur_avg') <= 7, 'gaps_struktur_avg=' + num('gaps_struktur_avg'))
       const bad = rows.filter(r => BAD_ITEM.test(r.split(' ')[1]))
       ok(`Beute ${pool}: keine Ruestung/Perlen/Totems/gebannten Items`, bad.length === 0, bad.join(' | '))
       const pots = rows.filter(r => /^LOOT (splash_|lingering_)?potion\(/.test(r))
