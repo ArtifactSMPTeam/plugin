@@ -353,7 +353,7 @@ def city(v, chests):
     v.set(CX - 3, S + 12, Z0 + 1, "barrel[facing=up,open=false]")
     for x in (CX - 4, CX + 4):
         v.set(x, S + 19, Z0 + 4, "lantern[hanging=true,waterlogged=false]")
-        v.box(x, S + 20, Z0 + 4, x, yr_of[x] - 2, Z0 + 4, "chain[axis=y,waterlogged=false]")
+        v.box(x, S + 20, Z0 + 4, x, yr_of[x] - 2, Z0 + 4, "iron_chain[axis=y,waterlogged=false]")
 
     # ------------------------------------------------------------------ Krone aus geschwungenen Flossen
     tips = []
