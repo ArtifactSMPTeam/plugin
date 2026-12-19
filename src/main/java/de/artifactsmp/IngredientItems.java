@@ -154,7 +154,7 @@ public final class IngredientItems implements Listener {
 
     /**
      * Zwischen-Items stapelbar machen. Sie sind Speere, und Minecraft verbietet Stapel bei Items mit Haltbarkeit:
-     * deshalb Haltbarkeit (und Unzerbrechlich) entfernen und dann die Stapelgroesse setzen. Muss NACH setItemMeta
+     * deshalb Haltbarkeit entfernen und dann die Stapelgroesse setzen. Muss NACH setItemMeta
      * passieren, weil setItemMeta die Bauteile neu aufbaut.
      */
     @SuppressWarnings("UnstableApiUsage")
@@ -165,7 +165,6 @@ public final class IngredientItems implements Listener {
         try {
             it.unsetData(io.papermc.paper.datacomponent.DataComponentTypes.DAMAGE);
             it.unsetData(io.papermc.paper.datacomponent.DataComponentTypes.MAX_DAMAGE);
-            it.unsetData(io.papermc.paper.datacomponent.DataComponentTypes.UNBREAKABLE);
             it.setData(io.papermc.paper.datacomponent.DataComponentTypes.MAX_STACK_SIZE, max);
         } catch (Throwable t) {
             if (!warned) plugin.getLogger().warning("Zwischen-Items konnten nicht stapelbar gemacht werden: " + t);
