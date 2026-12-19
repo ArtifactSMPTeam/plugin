@@ -704,9 +704,12 @@ async function main () {
         if (seen.has(key(p0))) continue
         groups++
         const stack = [p0]; seen.add(key(p0))
-        let held = false, size = 0
+        let held = false, size = 0, cherry = false, rooted = false
         while (stack.length) {
           const p = stack.pop(); size++
+          if (/cherry/.test(a.blockAt(p).name)) cherry = true
+          const under = a.blockAt(p.offset(0, -1, 0))
+          if (under && /grass_block|dirt|podzol|moss_block/.test(under.name)) rooted = true
           for (const [dx, dy, dz] of dirs) {
             const q = p.offset(dx, dy, dz)
             if (wood.has(key(q))) { if (!seen.has(key(q))) { seen.add(key(q)); stack.push(q) } continue }
@@ -715,7 +718,8 @@ async function main () {
             if (b && b.boundingBox === 'block' && !/leaves|air|petals/.test(b.name)) held = true
           }
         }
-        if (!held) floating.push(`${size}x bei ${key(p0)}`)
+        // Kirschbaeume muessen ueber ihr Holz bis zur Erde reichen (nicht nur an Daechern/Mauern haengen)
+        if (cherry ? !rooted : !held) floating.push(`${size}x ${a.blockAt(p0).name} bei ${key(p0)}`)
       }
       ok(`Baeume/Holz verbunden (${id})`, floating.length === 0, `${woodPos.length} Holzbloecke in ${groups} Gruppen, ohne Halt: ${floating.length}${floating.length ? ' - ' + floating.slice(0, 6).join('; ') : ''}`)
     }

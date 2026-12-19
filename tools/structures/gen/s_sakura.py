@@ -23,14 +23,42 @@ def wood_path(v, p0, p1, block):
     p0 = np.array(p0, float); p1 = np.array(p1, float)
     n = max(1, int(np.abs(p1 - p0).max() * 4))
     cur = [int(round(c)) for c in p0]
+
+    def free(c):                        # nur in Luft/Blaetter/Holz wachsen, nie in Mauern, Daecher, Wege ...
+        if not (0 <= c[0] < v.W and 0 <= c[1] < v.H and 0 <= c[2] < v.L):
+            return False
+        i = v.a[c[0], c[1], c[2]]
+        return i <= AIR or "cherry_" in v.pal[i]
+
+    if not free(cur):
+        return tuple(cur)
     v.set(*cur, block)
     for i in range(1, n + 1):
         q = [int(round(c)) for c in p0 + (p1 - p0) * i / n]
         for ax in (1, 0, 2):            # erst hoch, dann seitlich: jede Achse einzeln
             while cur[ax] != q[ax]:
-                cur[ax] += 1 if q[ax] > cur[ax] else -1
+                nxt = list(cur)
+                nxt[ax] += 1 if q[ax] > cur[ax] else -1
+                if not free(nxt):
+                    return tuple(cur)   # Ast endet vor dem Hindernis
+                cur = nxt
                 v.set(*cur, block)
     return tuple(cur)
+
+
+def orphan_wood_to_leaves(v):
+    """Kirschholz, das nicht ueber Holz mit einem Stamm auf Erde verbunden ist (abgeschnitten von Bambus o. ae.),
+    wird zu Blaettern - im Spiel sieht man sonst schwebende Stammstuecke."""
+    from scipy import ndimage
+    wood = np.isin(v.a, [i for i, p in enumerate(v.pal) if "cherry_log" in p or "cherry_wood" in p])
+    lab, n = ndimage.label(wood)
+    soil = np.isin(v.a, [i for i, p in enumerate(v.pal) if any(k in p for k in ("grass_block", "dirt", "podzol", "moss_block"))])
+    below = np.zeros_like(soil); below[:, 1:, :] = soil[:, :-1, :]
+    rooted = set(np.unique(lab[wood & below]).tolist())
+    orphan = wood & ~np.isin(lab, list(rooted))
+    if orphan.any():
+        v.fill(orphan, LEAF)
+    print(f"  Kirschbaeume: {n} Holzgruppen, {int(orphan.sum())} lose Holzbloecke zu Blaettern")
 
 
 def cherry_tree(v, x, z, y, rng, size=1.0):
@@ -416,9 +444,12 @@ def build():
         if hgt_ok(x, z):
             hh = int(rng.integers(5, 12))
             for i in range(hh):
+                if v.a[x, G + i, z] > AIR:
+                    break
                 v.set(x, G + i, z, "bamboo[age=1,leaves=%s,stage=0]" % ("large" if i > hh - 3 else "none"))
     # Trittsteine/Blueten im Hof
     v.scatter(np.broadcast_to(area[:, None, :], v.a.shape) & (v.Y == G), "pink_petals[facing=north,flower_amount=2]", 0.05, seed=3)
+    orphan_wood_to_leaves(v)
     v.allow.add("chest")
     loot = []
     for (x, y, z, f) in CHESTS:
