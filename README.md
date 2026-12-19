@@ -30,8 +30,9 @@ Speere, Streitkolben, Endkristalle, Elytren, Netherit. Tränke nur schwach (Temp
 Nachtsicht, Sprungkraft, Sanfter Fall), Verzauberungen höchstens Stufe 3 und kein Schutz/Mending.
 In der Engulfed City (Shadow Blade, 79 Truhen) hat jede Truhe zusätzlich eine Chance auf einen verzauberten Goldapfel:
 die erste 16 %, jeder weitere gefundene halbiert die Chance (`loot_pools.shadow_blade.bonus`).
-Die Versunkene Akropolis (Poseidons Dreizack) ist an Zoras Reich angelehnt (zwei Etagen um den offenen Altarplatz,
-Thronsaal, 120 x 120 Blöcke); daneben liegt ein gesunkenes Schiff mit einer Schatzkammer (Gold- und Diamantblöcke).
+Die Versunkene Akropolis (Poseidons Dreizack) ist an Zoras Reich angelehnt: zwei Etagen um den offenen Altarplatz,
+vier Tore mit Wegen zur Mitte, vier überdachte Brücken mit Tortürmen, Thron-Apsis oben (120 x 120 Blöcke).
+Am Drachenvulkan stehen Kisten an den Rastplätzen am Weg und am Hort neben dem Drachenskelett.
 `/astructure loottest <pool> [anzahl]` füllt Test-Truhen (nicht in der Welt) und listet, was im Schnitt drin war.
 Quellen der Bauten: `tools/structures/gen` (Python), Ergebnis in `src/main/resources/structures/`.
 

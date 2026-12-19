@@ -244,6 +244,7 @@ def build():
     path_air = set(path_air0); lamp_pts = []
     spiral_pts = []
     cut_pts = []
+    path_line = []
     for i in range(steps + 1):
         t = i / steps
         aa = math.pi / 2 + 2 * math.pi * turns * (t - 1)
@@ -274,6 +275,7 @@ def build():
                 path_air.add((xi, yy, zi))
         if i % 50 == 0 and 0 < i < steps:
             lamp_pts.append((x + math.cos(aa) * 2, int(round(y)), z + math.sin(aa) * 2))
+        path_line.append((i, x, z, int(round(y)), aa))
         if i < steps * 0.95:
             cut_pts.append((x, z, int(round(y)), aa))
     # Keine Ueberhaenge ueber dem Pfad: ueber dem Weg ist freier Himmel, bergseitig nur eine kurze, steile
@@ -301,48 +303,239 @@ def build():
     path_region[(rr2 > 22) & (rr2 < 88)] = True
     underpin(v, g, "blackstone", region=path_region, max_depth=6)      # nur kurze Stuetzen unter dem Pfad
 
-    # ------------------------------------------------------------------ Drachenskelett am Osthang
+    # ------------------------------------------------------------------ Rastplaetze mit Truhe an der Talseite des Pfads
+    # (offen, ohne Dach, bis zum Hang abgestuetzt - kein Ueberhang)
+    def face_dir(dx, dz):
+        if abs(dx) > abs(dz):
+            return "east" if dx > 0 else "west"
+        return "south" if dz > 0 else "north"
+
+    rest_chests = []
+    keep_free = set()
+    for i0 in (325, 525, 725, 925, 1125):
+        for i_rest in [i0 + d for d in (0, 8, -8, 16, -16, 24)]:
+            _, x, z, yi, aa = path_line[i_rest]
+            ca, sa = math.cos(aa), math.sin(aa)
+            ta, tb = -sa, ca
+
+            def P(w, a_):
+                return int(round(x + ca * w + ta * a_)), int(round(z + sa * w + tb * a_))
+            spots = [P(-2, a_) for a_ in (-2, 0, 2)]
+            free = lambda px_, yy, pz_: v.a[px_, yy, pz_] <= AIR or "blackstone_wall" in v.pal[v.a[px_, yy, pz_]]
+            if all(free(px_, yi, pz_) and v.a[px_, yi - 1, pz_] > AIR and v.a[px_, yi + 1, pz_] <= AIR for px_, pz_ in spots):
+                break
+        else:
+            continue
+        for w in (-2, -1):                                       # Rastfleck im Pflaster
+            for a_ in (-2, -1, 0, 1, 2):
+                px_, pz_ = P(w, a_)
+                v.set(px_, yi - 1, pz_, "polished_blackstone_bricks" if abs(a_) == 2 or w == -2 else "chiseled_polished_blackstone")
+        cx_, cz_ = P(-2, 0)
+        rest_chests.append((cx_, yi, cz_, face_dir(ca, sa)))
+        lx, lz = P(-2, 2)
+        v.set(lx, yi, lz, RAIL)
+        v.set(lx, yi + 1, lz, "lantern[hanging=false,waterlogged=false]")
+        bx_, bz_ = P(-2, -2)
+        v.set(bx_, yi, bz_, stair("polished_blackstone", face_dir(-ca, -sa)))
+        for a_ in (-1, 1):
+            px_, pz_ = P(-2, a_)
+            if "blackstone_wall" in v.pal[v.a[px_, yi, pz_]]:
+                v.a[px_, yi, pz_] = AIR
+        for a_ in (-2, 0, 2):
+            px_, pz_ = P(-2, a_)
+            for yy in (yi, yi + 1):
+                keep_free.add((px_, yy, pz_))
+
+    # ------------------------------------------------------------------ Drachenskelett: liegt auf dem Hang zwischen zwei
+    # Windungen des Pfads (der Weg fuehrt unten und oben daran vorbei), halb im Fels, Kopf in Wegrichtung
     hgt = v.heights()
-    pts = []
-    for i in range(70):
-        t = i / 69
-        aa = -0.6 + t * 1.7
-        rr = 46 + 16 * math.sin(t * math.pi)
-        x, z = C + math.cos(aa) * rr, C + math.sin(aa) * rr
-        pts.append((x, z))
-    for i, (x, z) in enumerate(pts):
-        xi, zi = int(x), int(z)
-        base = hgt[xi, zi] + 1 if 0 <= xi < W and 0 <= zi < L else g
-        thick = 1.6 if 8 < i < 50 else 1.0
-        v.line((x, base, z), (x, base + 1, z), thick * 0.7, "bone_block[axis=y]")
-        if 10 < i < 46 and i % 4 == 0:      # Rippen
-            if i + 1 < len(pts):
-                tx, tz = pts[i + 1][0] - x, pts[i + 1][1] - z
-                nx, nz = -tz, tx; ln = math.hypot(nx, nz); nx /= ln; nz /= ln
-                for side in (-1, 1):
-                    for s in range(0, 13):
-                        u = s / 12
-                        rx = x + nx * side * 7 * math.sin(u * math.pi * 0.85)
-                        rz = z + nz * side * 7 * math.sin(u * math.pi * 0.85)
-                        ry = base + 1 + 9 * math.sin(u * math.pi * 0.6) - u * 3
-                        v.set(rx, ry, rz, "bone_block[axis=y]")
-    # Fluegelknochen
-    for side, (ax, az) in ((-1, pts[24]), (1, pts[28])):
-        bb = hgt[int(ax), int(az)] + 2
-        for fing in range(4):
-            v.line((ax, bb, az), (ax + side * (10 + fing * 3), bb + 14 - fing * 3, az + fing * 4 - 6), 0.5, "bone_block[axis=y]")
-    # Schwanz-Ende
-    tx, tz = pts[0]
-    rubble_pile(v, tx, tz, 4, ["bone_block[axis=y]", "basalt[axis=y]", "blackstone"], seed=3, max_h=2)
-    # Pfad freihalten: keine Knochen auf Weg und Treppen
-    bone = v.b("bone_block[axis=y]")
-    for (x, y, z) in path_air:
-        if 0 <= x < W and 0 <= y < H and 0 <= z < L and v.a[x, y, z] == bone:
+    turn_dy = (gy - y0) / turns
+    raw = []
+    for i in range(int(steps * 0.115), int(steps * 0.205) + 1, 2):
+        _, px_, pz_, py_, aa = path_line[i]
+        target = py_ + 0.5 * turn_dy
+        ca, sa = math.cos(aa), math.sin(aa)
+        for w in np.arange(0, 70, 0.5):
+            xi, zi = int(round(px_ - ca * w)), int(round(pz_ - sa * w))
+            if not (0 <= xi < W and 0 <= zi < L):
+                break
+            if hgt[xi, zi] >= target:
+                raw.append((math.hypot(px_ - ca * w - C, pz_ - sa * w - C), aa))
+                break
+    rs = np.array([r for r, _ in raw]); angs = np.unwrap(np.array([a for _, a in raw]))
+    k_ = 9
+    rs = np.convolve(np.pad(rs, k_ // 2, mode="edge"), np.ones(k_) / k_, mode="valid")
+    pts = np.stack([C + np.cos(angs) * rs, C + np.sin(angs) * rs], 1)
+    seg = np.r_[0, np.cumsum(np.hypot(*np.diff(pts, axis=0).T))]
+    n_sp = int(seg[-1])
+    sp = np.stack([np.interp(np.arange(n_sp), seg, pts[:, 0]), np.interp(np.arange(n_sp), seg, pts[:, 1])], 1)
+    bone_cells = {}
+
+    def bset(x, y, z, name):
+        x, y, z = int(round(x)), int(round(y)), int(round(z))
+        if 0 <= x < W and 0 <= z < L and 0 < y < H:
+            bone_cells[(x, y, z)] = name
+
+    def gnd(x, z):
+        xi, zi = min(W - 1, max(0, int(round(x)))), min(L - 1, max(0, int(round(z))))
+        return int(hgt[xi, zi])
+
+    def bone_line(p0, p1, name="bone_block[axis=y]"):
+        p0, p1 = np.array(p0, float), np.array(p1, float)
+        n = int(np.abs(p1 - p0).sum() * 2) + 2
+        cur = None
+        for t in np.linspace(0, 1, n):
+            c = np.round(p0 + (p1 - p0) * t).astype(int)
+            if cur is not None:
+                while (np.abs(c - cur) > 0).sum() > 1:
+                    ax = int(np.argmax(np.abs(c - cur)))
+                    cur[ax] += int(np.sign(c[ax] - cur[ax]))
+                    bset(*cur, name)
+            cur = c.copy()
+            bset(*cur, name)
+
+    def ground_path(pts2, hfun, name="bone_block[axis=y]"):
+        """Knochenzug, der dem Hang folgt: pts2 = [(x, z, s)], Hoehe = Boden + hfun(s)"""
+        prev = None
+        for (x, z, s_) in pts2:
+            p = (x, gnd(x, z) + hfun(s_), z)
+            if prev is not None:
+                bone_line(prev, p, name)
+            prev = p
+
+    frames = []
+    for j in range(n_sp):
+        u = j / (n_sp - 1)
+        x, z = sp[j]
+        jn = min(n_sp - 1, j + 1); jp = max(0, j - 1)
+        T = sp[jn] - sp[jp]; T /= (np.linalg.norm(T) + 1e-9)
+        N = np.array([x - C, z - C]); N /= np.linalg.norm(N)          # talwaerts
+        if u < 0.25:                                                  # Schwanz rollt sich talwaerts ein
+            off = 3.5 * (1 - u / 0.25) ** 2
+            x, z = x + N[0] * off, z + N[1] * off
+        frames.append((u, x, z, T, N))
+    # Wirbelsaeule (halb im Boden), Hals leicht angehoben, Rueckenstacheln
+    prev = None
+    for (u, x, z, T, N) in frames:
+        lift = 2.5 * math.sin(math.pi * (u - 0.7) / 0.3) if 0.7 < u < 1.0 else 0.0
+        y = gnd(x, z) + 1 + int(round(lift))
+        axis = "x" if abs(T[0]) > abs(T[1]) else "z"
+        p = (x, y, z)
+        if prev is not None:
+            bone_line(prev, p, f"bone_block[axis={axis}]")
+        prev = p
+        bset(x, y - 1, z, f"bone_block[axis={axis}]")
+    for k, (u, x, z, T, N) in enumerate(frames):
+        if 0.08 < u < 0.7 and k % 3 == 0:
+            hgt_sp = 1 if u < 0.3 else (3 if 0.35 < u < 0.6 else 2)
+            y = gnd(x, z) + 1
+            for hh in range(1, hgt_sp + 1):
+                bset(x, y + hh, z, "bone_block[axis=y]")
+    # Brustkorb: Bogen ueber der Wirbelsaeule (bergseitig im Fels verankert, talseitig frei), leicht nach hinten geneigt
+    for k, (u, x, z, T, N) in enumerate(frames):
+        if not (0.3 < u < 0.68) or k % 3 != 0:
+            continue
+        size = math.sin(math.pi * (u - 0.3) / 0.38)
+        Rr, Hr = 2.0 + 1.8 * size, 2.5 + 2.5 * size
+        y_sp = gnd(x, z) + 1
+        prev = None
+        for th in np.linspace(0, math.pi * 1.08, 16):
+            lat = -math.cos(th) * Rr
+            px_, pz_ = x + N[0] * lat - T[0] * 0.9 * math.sin(th), z + N[1] * lat - T[1] * 0.9 * math.sin(th)
+            py_ = y_sp + math.sin(th) * Hr
+            if py_ < gnd(px_, pz_) - 1:                 # nicht tiefer als einen Block in den Fels
+                prev = None
+                continue
+            p = (px_, py_, pz_)
+            if prev is not None:
+                bone_line(prev, p)
+            prev = p
+    # Fluegel: einer ausgebreitet auf dem Hang (Finger nach hinten), einer angelegt
+    sh = frames[int(0.68 * (n_sp - 1))]
+    _, sx_, sz_, T, N = sh
+    y_sh = gnd(sx_, sz_) + 1
+    for side, lat0, fl in ((1, 3.0, (16, 13, 10, 7)), (-1, 1.5, (11, 8))):
+        jx, jz = sx_ + N[0] * side * lat0 - T[0] * 1.5, sz_ + N[1] * side * lat0 - T[1] * 1.5
+        jy = max(y_sh + 3, gnd(jx, jz) + 2)
+        bone_line((sx_, y_sh, sz_), (jx, jy, jz))
+        for f_, ln in enumerate(fl):
+            lat = side * (lat0 + 0.8 + f_ * (1.3 if side > 0 else 0.6))
+            pts2 = []
+            for q in np.linspace(0, 1, 12):
+                pts2.append((jx + (sx_ + N[0] * lat - T[0] * ln - jx) * q, jz + (sz_ + N[1] * lat - T[1] * ln - jz) * q, q))
+            prev = (jx, jy, jz)
+            for (x2, z2, q) in pts2[1:]:
+                p = (x2, max(gnd(x2, z2) + 1, jy - 3 * q), z2)
+                bone_line(prev, p)
+                prev = p
+    # Schaedel mit offenem Maul, Zaehnen, gluehenden Augen und Hoernern
+    _, hx, hz, T, N = frames[-1]
+    Lv = np.array([-T[1], T[0]])
+    hy = gnd(hx, hz) + 2
+    skull = {}
+    for f_ in range(-1, 4):
+        for l_ in range(-2, 3):
+            for h_ in range(0, 3):
+                if abs(l_) == 2 and (h_ == 2 or f_ == -1):
+                    continue
+                skull[(f_, l_, h_)] = "bone_block[axis=y]"
+    for f_ in range(4, 8):
+        for l_ in range(-1, 2):
+            for h_ in range(0, 2):
+                skull[(f_, l_, h_)] = "bone_block[axis=y]"
+    skull[(8, 0, 0)] = "bone_block[axis=y]"
+    for l_ in (-2, 2):
+        skull[(2, l_, 1)] = "air"
+    for l_ in (-1, 1):
+        skull[(2, l_, 1)] = "magma_block"
+        skull[(7, l_, 1)] = "air"
+        for f_ in range(1, 9):                        # Unterkiefer, offen auf dem Boden
+            skull[(f_, l_, -1 if f_ <= 4 else -2)] = "bone_block[axis=y]"
+        for f_ in (5, 7):
+            skull[(f_, l_, -1)] = "pointed_dripstone[thickness=tip,vertical_direction=down,waterlogged=false]"
+    skull[(8, 0, -2)] = "bone_block[axis=y]"
+    for xx in range(int(hx) - 12, int(hx) + 13):
+        for zz in range(int(hz) - 12, int(hz) + 13):
+            dxy = np.array([xx - hx, zz - hz])
+            f_, l_ = int(round(dxy @ T)), int(round(dxy @ Lv))
+            for h_ in range(-2, 3):
+                nm = skull.get((f_, l_, h_))
+                if nm:
+                    bset(xx, hy + h_, zz, nm)
+            if any((f_, l_, h_) in skull and skull[(f_, l_, h_)] != "air" for h_ in range(-2, 3)):
+                lowest = min(h_ for h_ in range(-2, 3) if (f_, l_, h_) in skull)
+                for yy in range(gnd(xx, zz) + 1, hy + lowest):     # Aschehaufen unter dem Schaedel
+                    bset(xx, yy, zz, "gravel" if (xx + zz) % 3 else "tuff")
+    for l_ in (-2, 2):                                 # Hoerner nach hinten-oben
+        base3 = np.array([hx, hy + 2, hz]) + np.r_[(-T * 1 + Lv * l_)[0], 0, (-T * 1 + Lv * l_)[1]]
+        mid = base3 + np.r_[(-T * 3 + Lv * np.sign(l_))[0], 2, (-T * 3 + Lv * np.sign(l_))[1]]
+        tip = mid + np.r_[(-T * 3)[0], 2, (-T * 3)[1]]
+        bone_line(base3, mid)
+        bone_line(mid, tip)
+    # Hort neben dem Kopf (bergseitig)
+    hcx, hcz = hx - N[0] * 3.5 - T[0] * 1, hz - N[1] * 3.5 - T[1] * 1
+    hoard = (int(round(hcx)), gnd(hcx, hcz) + 1, int(round(hcz)))
+    # Asche um das Skelett
+    rng2 = np.random.default_rng(17)
+    for (u, x, z, T_, N_) in frames[::2]:
+        for lat in np.arange(-4, 4.5, 1.0):
+            xx, zz = int(round(x + N_[0] * lat)), int(round(z + N_[1] * lat))
+            if 0 <= xx < W and 0 <= zz < L and rng2.random() < 0.4:
+                y = gnd(xx, zz)
+                if (xx, y + 1, zz) not in path_air and v.a[xx, y, zz] > AIR and "magma" not in v.pal[v.a[xx, y, zz]]:
+                    v.set(xx, y, zz, ["gravel", "coarse_dirt", "tuff", "smooth_basalt"][int(rng2.integers(4))])
+    for (x, y, z), nm in bone_cells.items():
+        if (x, y, z) in path_air or (x, y, z) in keep_free:
+            continue
+        v.set(x, y, z, nm)
+    for (x, y, z) in path_air:                          # Pfad freihalten
+        if 0 <= x < W and 0 <= y < H and 0 <= z < L and ("bone" in v.pal[v.a[x, y, z]] or "dripstone" in v.pal[v.a[x, y, z]]):
             v.a[x, y, z] = AIR
     # Beutetruhen: zwei auf der Schrein-Insel, eine auf der Aussichtsplattform, eine am Startplatz
     CH = "chest[facing=%s,type=single,waterlogged=false]"
     chests = [(C - 5, LAKE + 2, C - 2, "east"), (C + 5, LAKE + 2, C - 2, "west"), (C + 5, gy, zp1 - 1, "west"),
               (int(round(C + ex * (rp - 3) - ez * 3)), yb, int(round(C + ez * (rp - 3) + ex * 3)), "north")]
+    chests += rest_chests + [(hoard[0], hoard[1], hoard[2], face_dir(N[0], N[1]))]
     v.allow.add("chest")
     loot = []
     for (x, y, z, f) in chests:

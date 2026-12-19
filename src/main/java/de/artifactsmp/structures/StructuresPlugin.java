@@ -87,7 +87,7 @@ public final class StructuresPlugin implements TabExecutor {
         }
     }
 
-    static final int LOOT_VERSION = 5;
+    static final int LOOT_VERSION = 6;
 
     private void saveDefaultConfig() {
         dataFolder.mkdirs();

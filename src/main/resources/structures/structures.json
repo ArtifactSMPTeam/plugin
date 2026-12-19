@@ -145,6 +145,42 @@
     11,
     13,
     "artifactsmp:dragons_crossbow"
+   ],
+   [
+    141,
+    40,
+    95,
+    "artifactsmp:dragons_crossbow"
+   ],
+   [
+    93,
+    51,
+    135,
+    "artifactsmp:dragons_crossbow"
+   ],
+   [
+    48,
+    63,
+    96,
+    "artifactsmp:dragons_crossbow"
+   ],
+   [
+    77,
+    75,
+    54,
+    "artifactsmp:dragons_crossbow"
+   ],
+   [
+    116,
+    88,
+    80,
+    "artifactsmp:dragons_crossbow"
+   ],
+   [
+    124,
+    75,
+    81,
+    "artifactsmp:dragons_crossbow"
    ]
   ],
   "tour": [
@@ -1022,79 +1058,79 @@
   "weapon": "Poseidons Dreizack",
   "loot": [
    [
-    65,
+    75,
     47,
-    77,
+    79,
     "artifactsmp:poseidons_trident"
    ],
    [
-    31,
+    41,
     47,
-    73,
+    75,
     "artifactsmp:poseidons_trident"
    ],
    [
-    35,
+    45,
     47,
-    39,
+    41,
     "artifactsmp:poseidons_trident"
    ],
    [
-    69,
+    79,
     47,
-    43,
+    45,
     "artifactsmp:poseidons_trident"
    ],
    [
-    32,
+    42,
     55,
-    40,
+    42,
     "artifactsmp:poseidons_trident"
    ],
    [
-    53,
-    56,
-    33,
+    62,
+    57,
+    35,
     "artifactsmp:poseidons_trident"
    ],
    [
-    105,
-    37,
-    78,
+    115,
+    46,
+    62,
     "artifactsmp:poseidons_trident"
    ],
    [
-    105,
-    30,
-    74,
+    5,
+    46,
+    58,
     "artifactsmp:poseidons_trident"
    ]
   ],
   "tour": [
    [
-    50,
+    60,
     46,
-    117
+    118
    ],
    [
-    50,
+    60,
     46,
-    100
+    96
    ],
    [
-    50,
+    60,
     47,
-    85
+    87
    ],
    [
-    50,
+    60,
     47,
-    73
+    75
    ],
    [
-    50,
+    60,
     47,
-    64
+    66
    ]
   ],
   "size": [
