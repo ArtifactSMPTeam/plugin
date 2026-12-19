@@ -64,6 +64,10 @@ trust:
 bans:
   spears: true              # Speere: nicht craftbar, kein Loot, keine Mobs mit Speer, werden aus Inventaren entfernt
   lunge: true               # Verzauberung Lunge aus Loot, Handel, Angeln und Zaubertisch entfernen
+  # Traenke, die man nicht brauen kann und die aus Loot und Inventaren verschwinden (normal, Wurf- und Verweiltrank).
+  # poison/long_poison = Gift I, strong_poison = Gift II, harming = Schaden I, strong_harming = Schaden II
+  potions: [poison, long_poison, strong_poison, harming, strong_harming]
+  potions_tipped_arrows: false   # true = auch Pfeile mit diesen Wirkungen bannen
 
 # Endkristalle (gilt nicht im Kreativ-Modus)
 end_crystals:
@@ -105,6 +109,7 @@ debug:
   resourcepack: true        # jeder Pack-Download (IP, Dauer, Fehler), jedes Senden, jeder Client-Status, Selbsttest beim Start
   zeitkette: true           # Chronos-Zepter Zeitkette (jeder Sprung: Ziel, Leben vorher/nachher) und Zeitfessel (wer, wen, wie lange)
   blutung: true             # Blutmond-Katana: Blutritual (Stufe, fehlende Opfer), Stufenverlust beim Fallenlassen
+  traenke: true             # gebannte Traenke: verhindertes Brauen, aus Inventaren entfernt
 
 # Hinweis im Chat beim Beitritt: nicht mit GUI-Skalierung 4 spielen (erzwingen kann der Server das nicht)
 join_hint:

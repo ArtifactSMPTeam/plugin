@@ -67,6 +67,7 @@ public final class Messages {
         put("combat_tnt_dropped", "TNT minecarts dropped - not allowed in your hotbar during combat!", "TNT-Loren fallen gelassen - im Kampf nicht in der Hotbar erlaubt!");
         put("combat_tnt_blocked", "No TNT minecarts in your hotbar during combat!", "Im Kampf keine TNT-Loren in der Hotbar!");
         put("spear_banned", "Spears are banned on this server.", "Speere sind auf diesem Server verboten.");
+        put("potion_banned", "Poison and Harming potions are banned on this server.", "Gift- und Schadenstränke sind auf diesem Server verboten.");
         // Trust
         put("trust_usage", "/trust <player> - weapon abilities can't hurt each other | /untrust <player>", "/trust <spieler> - Waffen-Fähigkeiten treffen euch gegenseitig nicht | /untrust <spieler>");
         put("trust_sent", "Trust request sent to {0}.", "Trust-Anfrage an {0} gesendet.");

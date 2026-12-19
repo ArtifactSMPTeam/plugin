@@ -39,7 +39,8 @@ import java.util.Iterator;
 import java.util.List;
 
 /**
- * Gebannte Items: Speere (alle *_SPEAR, ab Minecraft 1.21.11) komplett, Verzauberung "Lunge" aus allem Loot.
+ * Gebannte Items: Speere (alle *_SPEAR, ab Minecraft 1.21.11) komplett, Verzauberung "Lunge" aus allem Loot,
+ * Traenke aus bans.potions (Gift, Schaden ...): nicht braubar, kein Loot, werden aus Inventaren entfernt.
  * Speere und Lunge werden ueber ihre Namen erkannt, damit das Plugin auch auf Versionen ohne sie laeuft.
  */
 public final class BanManager implements Listener {
@@ -84,12 +85,67 @@ public final class BanManager implements Listener {
         return it;
     }
 
-    /** Liste von Items saeubern: Speere raus, Lunge entfernen. */
+    // ------------------------------------------------------------------ gebannte Traenke
+
+    private static final java.util.Map<String, org.bukkit.potion.PotionEffectType[]> EFFECT_OF = java.util.Map.of(
+            "poison", new org.bukkit.potion.PotionEffectType[]{org.bukkit.potion.PotionEffectType.POISON},
+            "harming", new org.bukkit.potion.PotionEffectType[]{org.bukkit.potion.PotionEffectType.INSTANT_DAMAGE});
+
+    private java.util.Set<String> bannedPotionTypes() {
+        java.util.Set<String> out = new java.util.HashSet<>();
+        for (String t : plugin.getConfig().getStringList("bans.potions")) out.add(t.toLowerCase(java.util.Locale.ROOT).replace("minecraft:", ""));
+        return out;
+    }
+
+    /** Trank (normal, Wurf, Verweil; optional Pfeile) mit gebanntem Typ oder gebannter Wirkung? */
+    public boolean bannedPotion(ItemStack it) {
+        if (it == null || !it.hasItemMeta()) return false;
+        Material m = it.getType();
+        boolean arrow = m == Material.TIPPED_ARROW && plugin.getConfig().getBoolean("bans.potions_tipped_arrows", false);
+        if (m != Material.POTION && m != Material.SPLASH_POTION && m != Material.LINGERING_POTION && !arrow) return false;
+        if (!(it.getItemMeta() instanceof org.bukkit.inventory.meta.PotionMeta pm)) return false;
+        java.util.Set<String> banned = bannedPotionTypes();
+        if (banned.isEmpty()) return false;
+        if (pm.getBasePotionType() != null && banned.contains(pm.getBasePotionType().getKey().getKey())) return true;
+        // eigene Wirkungen (z. B. per Befehl oder aus fremdem Loot): Gift / Schaden, wenn deren Grundtrank gebannt ist
+        for (org.bukkit.potion.PotionEffect fx : pm.getCustomEffects()) {
+            for (var en : EFFECT_OF.entrySet()) {
+                if (!java.util.Arrays.asList(en.getValue()).contains(fx.getType())) continue;
+                String base = en.getKey();
+                if (fx.getAmplifier() == 0 && (banned.contains(base) || banned.contains("long_" + base))) return true;
+                if (fx.getAmplifier() == 1 && banned.contains("strong_" + base)) return true;
+            }
+        }
+        return false;
+    }
+
+    /** Braustand: gebannter Trank als Ergebnis -> Brauen abbrechen, Zutat wieder ausgeben, Spieler in der Naehe informieren. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBrew(org.bukkit.event.inventory.BrewEvent e) {
+        boolean bad = false;
+        for (ItemStack r : e.getResults()) if (bannedPotion(r)) { bad = true; break; }
+        if (!bad) return;
+        e.setCancelled(true);
+        org.bukkit.block.Block b = e.getBlock();
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (!(b.getState() instanceof org.bukkit.block.BrewingStand bs)) return;
+            org.bukkit.inventory.BrewerInventory inv = bs.getInventory();
+            ItemStack ing = inv.getIngredient();
+            if (ing == null || ing.getType().isAir()) return;
+            inv.setIngredient(null);
+            b.getWorld().dropItem(b.getLocation().add(0.5, 1.1, 0.5), ing).setVelocity(new org.bukkit.util.Vector(0, 0.15, 0));
+        });
+        for (Player p : b.getWorld().getPlayers()) if (p.getLocation().distanceSquared(b.getLocation()) < 12 * 12) tell(p, "potion_banned");
+        if (plugin.getConfig().getBoolean("debug.traenke", true))
+            plugin.getLogger().info("[Trank-Debug] Brauen von gebanntem Trank verhindert bei " + b.getX() + " " + b.getY() + " " + b.getZ());
+    }
+
+    /** Liste von Items saeubern: Speere und gebannte Traenke raus, Lunge entfernen. */
     private void clean(List<ItemStack> items) {
         Iterator<ItemStack> it = items.iterator();
         while (it.hasNext()) {
             ItemStack s = it.next();
-            if (spear(s) || stripLunge(s) == null) it.remove();
+            if (spear(s) || bannedPotion(s) || stripLunge(s) == null) it.remove();
         }
     }
 
@@ -183,9 +239,10 @@ public final class BanManager implements Listener {
     @EventHandler(priority = EventPriority.HIGH)
     public void onPickup(EntityPickupItemEvent e) {
         ItemStack s = e.getItem().getItemStack();
-        if (spear(s)) {
+        if (spear(s) || bannedPotion(s)) {
             e.setCancelled(true);
             e.getItem().remove();
+            if (e.getEntity() instanceof Player p && bannedPotion(s)) tell(p, "potion_banned");
             return;
         }
         if (lungeBanned() && s.hasItemMeta()) {
@@ -240,13 +297,16 @@ public final class BanManager implements Listener {
         for (Player p : Bukkit.getOnlinePlayers()) {
             PlayerInventory inv = p.getInventory();
             ItemStack[] contents = inv.getContents();
-            boolean removed = false;
+            boolean removed = false, potion = false;
             for (int i = 0; i < contents.length; i++) {
                 ItemStack s = contents[i];
                 if (s == null || s.getType().isAir()) continue;
                 if (spear(s)) {
                     inv.setItem(i, null);
                     removed = true;
+                } else if (bannedPotion(s)) {
+                    inv.setItem(i, null);
+                    potion = true;
                 } else if (lungeBanned() && s.hasItemMeta()) {
                     ItemStack fixed = stripLunge(s.clone());
                     if (fixed == null) inv.setItem(i, new ItemStack(Material.BOOK, s.getAmount()));
@@ -254,6 +314,10 @@ public final class BanManager implements Listener {
                 }
             }
             if (removed) tell(p, "spear_banned");
+            if (potion) {
+                tell(p, "potion_banned");
+                if (plugin.getConfig().getBoolean("debug.traenke", true)) plugin.getLogger().info("[Trank-Debug] gebannten Trank aus dem Inventar von " + p.getName() + " entfernt");
+            }
         }
     }
 }

@@ -434,6 +434,39 @@ async function main () {
       ok('Zwischen-Items stapeln bis 16 (20 Stueck = 16 + 4)', stacks.length === 2 && stacks[0] === 16 && stacks[1] === 4, `Stapel: ${stacks.join(', ') || 'keine'}`)
       k.quit()
     }
+    // ---------------------------------------------------------------- gebannte Traenke: Gift / Schaden nicht braubar, aus dem Inventar weg
+    {
+      const potLog = () => fs.readFileSync(process.env.SERVER_LOG, 'utf8').split('\n').filter(l => l.includes('[Trank-Debug]'))
+      const n0 = potLog().length
+      const bottles = pot => [0, 1, 2].map(i => `{Slot:${i}b,id:"minecraft:potion",count:1,components:{"minecraft:potion_contents":{potion:"minecraft:${pot}"}}}`).join(',')
+      con('tp TestBot 44 -60 44')
+      await sleep(1500)
+      con(`setblock 40 -60 40 brewing_stand{Fuel:20b,Items:[${bottles('awkward')},{Slot:3b,id:"minecraft:spider_eye",count:1}]}`)
+      con(`setblock 42 -60 40 brewing_stand{Fuel:20b,Items:[${bottles('healing')},{Slot:3b,id:"minecraft:fermented_spider_eye",count:1}]}`)
+      con(`setblock 44 -60 40 brewing_stand{Fuel:20b,Items:[${bottles('awkward')},{Slot:3b,id:"minecraft:sugar",count:1}]}`)
+      await sleep(23000)
+      const items = async (x) => {
+        a.chatLog.length = 0
+        await cmd(a, `data get block ${x} -60 40 Items`, 1000)
+        return a.chatLog.join(' ')
+      }
+      const gift = await items(40), harm = await items(42), sugar = await items(44)
+      const pl = potLog().slice(n0)
+      ok('Braustand: Gifttrank wird nicht gebraut', /awkward/.test(gift) && !/poison/.test(gift), gift.slice(0, 200))
+      ok('Braustand: Schadenstrank wird nicht gebraut', /healing/.test(harm) && !/harming/.test(harm), harm.slice(0, 200))
+      ok('Braustand: verhindertes Brauen im Log', pl.filter(l => /Brauen von gebanntem Trank verhindert/.test(l)).length >= 2, pl.map(l => l.replace(/^.*\[Trank-Debug\] /, '')).join(' | ') || 'kein Eintrag')
+      ok('Braustand: erlaubte Traenke (Schnelligkeit) gehen weiter', /swiftness/.test(sugar), sugar.slice(0, 200))
+      // vorhandene gebannte Traenke verschwinden, erlaubte bleiben
+      con('clear TestBot')
+      con('give TestBot splash_potion[potion_contents={potion:"minecraft:strong_harming"}] 1')
+      con('give TestBot potion[potion_contents={potion:"minecraft:poison"}] 1')
+      con('give TestBot potion[potion_contents={potion:"minecraft:strength"}] 1')
+      await sleep(4500)
+      const pots = a.inventory.items().filter(i => /potion/.test(i.name)).map(i => i.name)
+      ok('Gebannte Traenke aus dem Inventar entfernt, erlaubte bleiben', pots.length === 1, pots.join(', ') || 'keine')
+      for (const x of [40, 42, 44]) con(`setblock ${x} -60 40 air`)
+      con('kill @e[type=item]')
+    }
     // ---------------------------------------------------------------- Shadow Blade: Markierung
     con('kill @e[type=slime]')
     const shadowLog = () => fs.readFileSync(process.env.SERVER_LOG, 'utf8').split('\n').filter(l => l.includes('[Shadow-Debug]'))
