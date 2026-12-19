@@ -18,8 +18,9 @@ public final class Messages {
         put("no_mark", "No marked enemy in range - hit an enemy to mark it", "Kein markierter Gegner in Reichweite - triff einen Gegner, um ihn zu markieren");
         put("backstab", "{0}! {1}x damage", "{0}! {1}x Schaden");
         put("slow_motion", "Slow motion!", "Zeitlupe!");
-        put("rewind_none", "{0}: no saved state yet - try again in a minute", "{0}: noch kein gespeicherter Stand - versuch es in einer Minute");
-        put("rewind_done", "{0}: {1} items restored to their state from {2} min ago", "{0}: {1} Items auf den Stand von vor {2} Min. gesetzt");
+        put("chain_no_target", "{0}: aim at an enemy", "{0}: visiere einen Gegner an");
+        put("chain_next", "{0} {1}/{2} - aim at the next enemy and right-click ({3} s)", "{0} {1}/{2} - nächsten Gegner anvisieren und Rechtsklick ({3} s)");
+        put("chain_done", "{0}: {1} hits", "{0}: {1} Treffer");
         put("warp_none", "{0}: no earlier position saved yet", "{0}: noch keine frühere Position gespeichert");
         put("dejavu", "Déjà-vu!", "Déjà-vu!");
         put("dejavu_sub", "The hit was rewound - no damage", "Der Treffer wurde zurückgespult - kein Schaden");

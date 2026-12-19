@@ -6,7 +6,7 @@
 #  Aenderungen: /a load, dann die Waffe neu geben (/a waffe give ...).
 # ===================================================================
 # Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann in backups/ gesichert)
-config_version: 9
+config_version: 10
 
 item:
   material: NETHERITE_SWORD
@@ -35,7 +35,7 @@ faehigkeiten:
       en: "Damage Immunity"
       de: "Damage Immunity"
     trigger: RIGHT_CLICK
-    cooldown: 150
+    cooldown: 90
     duration: 10
     description:
       en: "For **10 seconds** you get **Resistance X** and almost nothing can hurt you, but you are **heavily slowed**."

@@ -289,6 +289,49 @@ async function main () {
     const lg = fs.readFileSync(process.env.SERVER_LOG, 'utf8')
     const zl = lg.split('\n').filter(l => l.includes('[Zeitlupe-Debug]') && l.includes('TestBot3'))
     ok('Zeitstopp: Rueckstoss in der Zeitlupe nur waagerecht', zl.length > 0, zl.length ? zl[zl.length - 1].replace(/^.*\[Zeitlupe-Debug\] /, '') : 'kein Rueckstoss-Ereignis in der Zeitlupe gesehen')
+    // ---------------------------------------------------------------- Chronos-Zepter: Zeitkette (3 Spruenge, 3 Herzen durch Ruestung)
+    {
+      const chainLog = () => fs.readFileSync(process.env.SERVER_LOG, 'utf8').split('\n').filter(l => l.includes('[Zeitkette-Debug]'))
+      const n0 = chainLog().length
+      await sleep(6000)   // Zeitlupe vom Zeitstopp-Test vorbei
+      con('kill @e[type=slime]'); con('effect clear TestBot3'); con('effect clear TestBot2'); con('gamemode survival TestBot2')
+      for (const [slot, it] of [['head', 'diamond_helmet'], ['chest', 'diamond_chestplate'], ['legs', 'diamond_leggings'], ['feet', 'diamond_boots']]) {
+        con(`item replace entity TestBot3 armor.${slot} with ${it}[enchantments={protection:4}]`)
+      }
+      con('effect give TestBot3 instant_health 1 10'); con('effect give TestBot2 instant_health 1 10')
+      con('tp TestBot3 30 -60 30'); con('tp TestBot2 40 -60 30'); con('tp TestBot 30 -60 40 180 0')
+      con('summon husk 35 -60 42 {NoAI:1b,Silent:1b,PersistenceRequired:1b}')
+      con('clear TestBot'); con('a waffe give chronos_zepter TestBot'); con('a cooldown aus TestBot')
+      await sleep(2500)
+      a.setQuickBarSlot(0)
+      await a.lookAt(v.entity.position.offset(0, 1.2, 0), true)
+      await sleep(200)
+      a.swapHands ? a.swapHands() : a._client.write('block_dig', { status: 6, location: { x: 0, y: 0, z: 0 }, face: 0, sequence: 0 })
+      await sleep(400)
+      const t2 = a.players.TestBot2 && a.players.TestBot2.entity
+      if (t2) await a.lookAt(t2.position.offset(0, 1.2, 0), true)
+      await sleep(150)
+      a.activateItem(); await sleep(100); a.deactivateItem()
+      await sleep(400)
+      const husk = Object.values(a.entities).find(e => e.name === 'husk')
+      if (husk) await a.lookAt(husk.position.offset(0, 1.2, 0), true)
+      await sleep(150)
+      a.activateItem(); await sleep(100); a.deactivateItem()
+      await sleep(600)
+      a.activateItem(); await sleep(100); a.deactivateItem()      // 4. Klick: Kette ist voll, kein weiterer Sprung
+      await sleep(1500)
+      const lines = chainLog().slice(n0)
+      for (const l of lines) results.push('     ' + l.replace(/^.*\[Zeitkette-Debug\] /, ''))
+      const s1 = lines.find(l => / Sprung 1\/3 zu TestBot3/.test(l)) || ''
+      const m1 = /Leben ([\d.]+) -> ([\d.]+), Abstand ([\d.]+)/.exec(s1)
+      ok('Zeitkette: Sprung 1 zum anvisierten Gegner', !!m1 && parseFloat(m1[3]) <= 3.0, s1.replace(/^.*\[Zeitkette-Debug\] /, '') || 'kein Sprung')
+      ok('Zeitkette: 3 Herzen Schaden durch volle Diamant-Ruestung Schutz IV', !!m1 && Math.abs(parseFloat(m1[1]) - parseFloat(m1[2]) - 6) < 0.6,
+        m1 ? `Leben ${m1[1]} -> ${m1[2]}` : '')
+      ok('Zeitkette: Sprung 2 per Rechtsklick zum naechsten Gegner', lines.some(l => / Sprung 2\/3 zu TestBot2/.test(l)), lines.join(' | ').replace(/\[[^\]]*\] /g, ''))
+      ok('Zeitkette: Sprung 3', lines.some(l => / Sprung 3\/3 zu /.test(l)), '')
+      ok('Zeitkette: hoechstens 3 Spruenge', !lines.some(l => / Sprung 4\//.test(l)), '')
+      con('kill @e[type=husk]')
+    }
     // ---------------------------------------------------------------- Shadow Blade: Markierung
     con('kill @e[type=slime]')
     const shadowLog = () => fs.readFileSync(process.env.SERVER_LOG, 'utf8').split('\n').filter(l => l.includes('[Shadow-Debug]'))

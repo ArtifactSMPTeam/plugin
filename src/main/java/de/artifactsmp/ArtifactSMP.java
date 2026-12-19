@@ -17,7 +17,6 @@ public final class ArtifactSMP extends JavaPlugin {
     private StunManager stun;
     private FallGuard fallGuard;
     private WeaponItems items;
-    private RewindManager rewind;
     private ResourcePackManager packs;
     private long jarStamp;
     private IngredientItems ingredients;
@@ -45,7 +44,6 @@ public final class ArtifactSMP extends JavaPlugin {
         stun = new StunManager(this);
         fallGuard = new FallGuard();
         items = new WeaponItems(this);
-        rewind = new RewindManager(this);
         tempBlocks = new TempBlocks(this);
         getServer().getPluginManager().registerEvents(tempBlocks, this);
         tempBlocks.load();
@@ -143,8 +141,6 @@ public final class ArtifactSMP extends JavaPlugin {
             art.setTabCompleter(ac);
         }
 
-        long interval = Math.max(10L, getConfig().getLong("rewind.snapshot_interval_seconds", 60L)) * 20L;
-        getServer().getScheduler().runTaskTimer(this, () -> rewind.snapshotAll(), 100L, interval);
         getServer().getScheduler().runTaskTimer(this, () -> handlers.values().forEach(WeaponHandler::tick), 20L, 10L);
         getLogger().info("ArtifactSMP aktiv - " + handlers.size() + " Waffen geladen.");
         afterHotSwap();
@@ -276,6 +272,5 @@ public final class ArtifactSMP extends JavaPlugin {
     public StunManager stun() { return stun; }
     public FallGuard fallGuard() { return fallGuard; }
     public WeaponItems items() { return items; }
-    public RewindManager rewind() { return rewind; }
     public ResourcePackManager packs() { return packs; }
 }

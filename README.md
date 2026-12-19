@@ -75,7 +75,7 @@ inklusive neuem Resourcepack für alle Online-Spieler. Geht nur ab Version 1.15.
 |---|---|---|---|---|
 | Bergspalter | Damage Immunity | Stun-Slam | Yeet | Zweihänder |
 | Blutmond-Katana | Parade | Iaido-Schnitt | Blutmond-Rausch | Bleeding (Combo, steigt mit Kills) |
-| Chronos-Zepter | Zeitstopp (Zeitlupen-Zone) | Zeitsprung | Rewind | Déjà-vu |
+| Chronos-Zepter | Zeitstopp (Zeitlupen-Zone) | Zeitsprung | Zeitkette (Teleport zu bis zu 3 Gegnern) | Déjà-vu |
 | Frost-Scythe | Frost-Nova | Scythe-Throw | – | Cyclone-Spin |
 | Donnerhammer | Blitzschlag | Statische Ladung | – | Schockwelle, Donnerschlag |
 | Shadow-Blade | Dagger Slash | Shadow Leap | Schattenschritt | Backstab ×2 (gegen alle Lebewesen) |

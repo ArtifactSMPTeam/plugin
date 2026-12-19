@@ -26,7 +26,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-/** Chronos-Zepter: Zeitstopp (Zeitlupen-Zone), Zeitsprung, Rewind, Deja-vu. */
+/** Chronos-Zepter: Zeitstopp (Zeitlupen-Zone), Zeitsprung, Zeitkette (Teleport-Kette), Deja-vu. */
 public final class ZepterHandler extends BaseHandler {
 
     private static final TextColor C = TextColor.color(0x4FE3FF);
@@ -63,13 +63,20 @@ public final class ZepterHandler extends BaseHandler {
     public ZepterHandler(ArtifactSMP plugin) {
         super(plugin, WeaponType.CHRONOS_ZEPTER);
         this.slowKey = new NamespacedKey(plugin, "zeitlupe");
+        this.hoverKey = new NamespacedKey(plugin, "zeitkette_schweben");
     }
 
     @Override
     public void onTrigger(Player p, Trigger t, ItemStack item) {
+        // laufende Zeitkette: Rechtsklick (oder die Taste der Faehigkeit) springt zum naechsten anvisierten Gegner
+        Chain c = chains.get(p.getUniqueId());
+        if (c != null && c.open() && (t == Trigger.RIGHT_CLICK || is(t, "zeitkette", Trigger.SWAP_HANDS))) {
+            hop(p, c);
+            return;
+        }
         if (is(t, "zeitstopp", Trigger.RIGHT_CLICK)) zeitstopp(p);
         else if (is(t, "zeitsprung", Trigger.SNEAK_RIGHT_CLICK)) zeitsprung(p);
-        else if (is(t, "rewind", Trigger.SWAP_HANDS)) rewind(p);
+        else if (is(t, "zeitkette", Trigger.SWAP_HANDS)) zeitkette(p);
     }
 
     // ------------------------------------------------------------------ Zeitstopp: Zeitlupen-Zone
@@ -223,17 +230,142 @@ public final class ZepterHandler extends BaseHandler {
         history.keySet().removeIf(id -> Bukkit.getPlayer(id) == null);
     }
 
-    private void rewind(Player p) {
-        if (!ready(p, "rewind", "Rewind")) return;
-        RewindManager.Result r = plugin.rewind().rewind(p, intv("rewind", "minutes", 10), flag("rewind", "only_repair", true));
-        if (r == null) {
-            info(p, msg(p, "rewind_none", title(p, "rewind", "Rewind")));
+    // ------------------------------------------------------------------ Zeitkette: Teleport zum anvisierten Gegner, Schaden,
+    // kurz schweben; innerhalb von window Sekunden zum naechsten Gegner (Rechtsklick), bis zu hits Spruenge
+
+    private final NamespacedKey hoverKey;
+
+    private final class Chain {
+        int hits;
+        long until;            // bis dahin darf weitergesprungen werden
+        long hoverUntil;
+        final Set<UUID> hit = new HashSet<>();
+        BukkitTask task;
+
+        boolean open() {
+            return hits < intv("zeitkette", "hits", 3) && System.currentTimeMillis() <= until;
+        }
+    }
+
+    private final java.util.Map<UUID, Chain> chains = new java.util.HashMap<>();
+
+    private boolean debug() {
+        return plugin.getConfig().getBoolean("debug.zeitkette", true);
+    }
+
+    private LivingEntity aim(Player p, Chain c) {
+        double range = num("zeitkette", "range", 16.0);
+        Location eye = p.getEyeLocation();
+        org.bukkit.util.RayTraceResult r = p.getWorld().rayTrace(eye, eye.getDirection(), range, org.bukkit.FluidCollisionMode.NEVER, true, 0.7,
+                e -> Fx.valid(e, p) && !c.hit.contains(e.getUniqueId()));
+        return r != null && r.getHitEntity() instanceof LivingEntity le ? le : null;
+    }
+
+    private void zeitkette(Player p) {
+        if (!ready(p, "zeitkette", "Time Chain")) return;
+        Chain c = new Chain();
+        LivingEntity t = aim(p, c);
+        if (t == null) {
+            info(p, msg(p, "chain_no_target", title(p, "zeitkette", "Time Chain")));
             return;
         }
-        start(p, "rewind", 900);
-        Fx.particle("REVERSE_PORTAL", p.getLocation().add(0, 1, 0), 60, 0.4, 0.8, 0.4, 0.05);
-        Fx.sound(p.getLocation(), Sound.ENTITY_ZOMBIE_VILLAGER_CURE, 0.7f, 1.6f);
-        p.sendActionBar(Component.text(msg(p, "rewind_done", title(p, "rewind", "Rewind"), r.items(), r.minutes()), C));
+        start(p, "zeitkette", 180);
+        chains.put(p.getUniqueId(), c);
+        hop(p, c, t);
+    }
+
+    private void hop(Player p, Chain c) {
+        LivingEntity t = aim(p, c);
+        if (t == null) {
+            info(p, msg(p, "chain_no_target", title(p, "zeitkette", "Time Chain")));
+            return;
+        }
+        hop(p, c, t);
+    }
+
+    private void hop(Player p, Chain c, LivingEntity t) {
+        Location from = p.getLocation();
+        Location dest = spotBehind(t);
+        // Blick auf den Gegner
+        org.bukkit.util.Vector look = t.getEyeLocation().toVector().subtract(dest.clone().add(0, p.getEyeHeight(), 0).toVector());
+        if (look.lengthSquared() > 1e-6) dest.setDirection(look);
+        p.setFallDistance(0f);
+        plugin.fallGuard().add(p.getUniqueId(), 5000);
+        p.teleport(dest);
+        p.setVelocity(new org.bukkit.util.Vector(0, 0, 0));
+        double before = t.getHealth();
+        Dmg.deal(t, p, num("zeitkette", "damage", 6.0));
+        c.hits++;
+        c.hit.add(t.getUniqueId());
+        long now = System.currentTimeMillis();
+        c.until = now + (long) (num("zeitkette", "window_seconds", 2.0) * 1000);
+        c.hoverUntil = now + intv("zeitkette", "hover_ticks", 20) * 50L;
+        hover(p, c);
+        // Effekte: Zeit-Spur vom Start zum Ziel, Uhr-Ring am Ziel
+        org.bukkit.util.Vector d = dest.toVector().subtract(from.toVector());
+        double len = d.length();
+        if (from.getWorld() == dest.getWorld() && len > 0.1) {
+            d.normalize();
+            for (double s = 0; s < len; s += 0.6) Fx.dust(from.clone().add(0, 1, 0).add(d.clone().multiply(s)), 79, 227, 255, 1.2f, 1, 0);
+        }
+        Fx.particle("REVERSE_PORTAL", t.getLocation().add(0, 1, 0), 40, 0.3, 0.6, 0.3, 0.05);
+        Fx.ring("END_ROD", dest, 1.0, 16, 0.05);
+        Fx.sound(dest, Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 1.4f);
+        Fx.sound(dest, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1.2f, 0.8f + 0.3f * c.hits);
+        int max = intv("zeitkette", "hits", 3);
+        double win = num("zeitkette", "window_seconds", 2.0);
+        if (c.hits < max) p.sendActionBar(Component.text(msg(p, "chain_next", title(p, "zeitkette", "Time Chain"), c.hits, max,
+                win == Math.rint(win) ? String.valueOf((long) win) : String.valueOf(win)), C));
+        else p.sendActionBar(Component.text(msg(p, "chain_done", title(p, "zeitkette", "Time Chain"), c.hits), C));
+        if (debug()) plugin.getLogger().info("[Zeitkette-Debug] " + p.getName() + " Sprung " + c.hits + "/" + max + " zu " + t.getName()
+                + String.format(java.util.Locale.ROOT, ", Leben %.2f -> %.2f, Abstand %.1f", before, t.getHealth(), p.getLocation().distance(t.getLocation())));
+    }
+
+    /** Freier Platz hinter dem Gegner (etwas erhoeht, man schwebt kurz). Sonst vor/neben ihm, sonst ueber ihm. */
+    private Location spotBehind(LivingEntity t) {
+        Location base = t.getLocation();
+        org.bukkit.util.Vector back = base.getDirection().setY(0);
+        if (back.lengthSquared() < 1e-6) back = new org.bukkit.util.Vector(0, 0, 1);
+        back.normalize().multiply(-1.6);
+        double up = num("zeitkette", "hover_height", 1.0);
+        org.bukkit.util.Vector[] tries = {back, back.clone().multiply(-1), new org.bukkit.util.Vector(-back.getZ(), 0, back.getX()),
+                new org.bukkit.util.Vector(back.getZ(), 0, -back.getX())};
+        for (double dy : new double[]{up, 0.0}) {
+            for (org.bukkit.util.Vector off : tries) {
+                Location l = base.clone().add(off).add(0, dy, 0);
+                if (free(l)) return l;
+            }
+        }
+        Location top = base.clone().add(0, t.getHeight() + 0.2, 0);
+        return free(top) ? top : base.clone();
+    }
+
+    private static boolean free(Location l) {
+        org.bukkit.block.Block b = l.getBlock();
+        return b.isPassable() && b.getRelative(0, 1, 0).isPassable() && !b.isLiquid() && !b.getRelative(0, 1, 0).isLiquid();
+    }
+
+    /** Schwebt kurz: Schwerkraft 0 bis hoverUntil, danach normal (Fallschaden ist abgefangen). */
+    private void hover(Player p, Chain c) {
+        AttributeInstance g = p.getAttribute(Attribute.GRAVITY);
+        if (g != null && g.getModifier(hoverKey) == null)
+            g.addTransientModifier(new AttributeModifier(hoverKey, -1, AttributeModifier.Operation.MULTIPLY_SCALAR_1, EquipmentSlotGroup.ANY));
+        if (c.task != null) return;
+        c.task = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            long now = System.currentTimeMillis();
+            boolean gone = !p.isOnline() || p.isDead();
+            if (gone || now >= c.hoverUntil) {
+                AttributeInstance gi = p.getAttribute(Attribute.GRAVITY);
+                if (gi != null) gi.removeModifier(hoverKey);
+            }
+            if (gone || (now >= c.hoverUntil && !c.open())) {
+                c.task.cancel();
+                c.task = null;
+                chains.remove(p.getUniqueId(), c);
+            } else if (now < c.hoverUntil && p.getVelocity().getY() < -0.05) {
+                p.setVelocity(p.getVelocity().setY(0));
+            }
+        }, 1L, 1L);
     }
 
     /** Deja-vu: Chance, dass ein Treffer auf dich zurueckgespult wird. */
@@ -273,5 +405,12 @@ public final class ZepterHandler extends BaseHandler {
         zones.clear();
         if (zoneTask != null) zoneTask.cancel();
         zoneTask = null;
+        for (java.util.Map.Entry<UUID, Chain> en : chains.entrySet()) {
+            if (en.getValue().task != null) en.getValue().task.cancel();
+            Player p = Bukkit.getPlayer(en.getKey());
+            AttributeInstance g = p == null ? null : p.getAttribute(Attribute.GRAVITY);
+            if (g != null) g.removeModifier(hoverKey);
+        }
+        chains.clear();
     }
 }
