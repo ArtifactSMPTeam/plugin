@@ -822,8 +822,10 @@ final class BuildJob {
             void checkCluster(Block start) {
                 java.util.ArrayDeque<Block> q = new java.util.ArrayDeque<>();
                 List<Block> cluster = new ArrayList<>();
+                java.util.HashSet<Long> mine = new java.util.HashSet<>();
                 q.add(start);
                 seen.add(key(start.getX(), start.getY(), start.getZ()));
+                mine.add(key(start.getX(), start.getY(), start.getZ()));
                 boolean anchored = false;
                 org.bukkit.block.BlockFace[] faces = {org.bukkit.block.BlockFace.DOWN, org.bukkit.block.BlockFace.UP, org.bukkit.block.BlockFace.NORTH,
                         org.bukkit.block.BlockFace.SOUTH, org.bukkit.block.BlockFace.EAST, org.bukkit.block.BlockFace.WEST};
@@ -837,7 +839,13 @@ final class BuildJob {
                         if (m.isAir() || m == Material.WATER || m == Material.LAVA || !m.isSolid() && !Tag.LEAVES.isTagged(m)) continue;
                         if (!looseNatural(m)) { anchored = true; break; }       // liegt an Struktur oder festem Fels an
                         long k = key(n.getX(), n.getY(), n.getZ());
-                        if (seen.add(k)) q.add(n);
+                        if (mine.contains(k)) continue;
+                        // schon von einer frueheren Gruppe erfasst und noch da = diese Gruppe hatte Halt (entfernte sind jetzt Luft).
+                        // Frueher wurde der Block hier einfach uebersprungen: dann fehlte z. B. einem schraegen Baumstamm die
+                        // Verbindung zum Boden und er wurde mitten aus der Struktur geloescht.
+                        if (!seen.add(k)) { anchored = true; break; }
+                        mine.add(k);
+                        q.add(n);
                     }
                     if (anchored) break;
                 }
