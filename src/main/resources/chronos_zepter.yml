@@ -6,7 +6,7 @@
 #  Aenderungen: /a load, dann die Waffe neu geben (/a waffe give ...).
 # ===================================================================
 # Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann in backups/ gesichert)
-config_version: 13
+config_version: 14
 
 item:
   material: NETHERITE_SWORD
@@ -66,8 +66,8 @@ faehigkeiten:
     hover_ticks: 20         # so lange schwebt man nach jedem Sprung (20 = 1 s)
     hover_height: 1.0       # man landet so viele Bloecke ueber dem Boden hinter dem Gegner
     description:
-      en: "Aim at an enemy to **teleport behind them** instantly. Each jump deals **3 hearts of damage** that goes **through armor**, then you **float in the air** for a moment. Aim at **another enemy** within **2 seconds** and **right-click** to jump again, **up to 3 jumps** for **9 hearts** in total."
-      de: "Visiere einen Gegner an und du **teleportierst dich sofort hinter ihn**. Jeder Sprung macht **3 Herzen Schaden**, der **durch Rüstung** geht, danach **schwebst du kurz** in der Luft. Visiere innerhalb von **2 Sekunden** einen **weiteren Gegner** an und drücke **Rechtsklick**, dann springst du weiter, **bis zu 3 Sprünge** mit insgesamt **9 Herzen**."
+      en: "Aim at an enemy to **teleport behind them** instantly and **hit them through their armor**, then you **float in the air** for a moment. Aim at **another enemy** within **2 seconds** and **right-click** to jump again, **up to 3 jumps**."
+      de: "Visiere einen Gegner an und du **teleportierst dich sofort hinter ihn** und **triffst ihn durch die Rüstung**, danach **schwebst du kurz** in der Luft. Visiere innerhalb von **2 Sekunden** einen **weiteren Gegner** an und drücke **Rechtsklick**, dann springst du weiter, **bis zu 3 Sprünge**."
   deja_vu:
     name:
       en: "Déjà-vu"

@@ -95,6 +95,9 @@ ability_damage_pierces_armor: true
 # ArtifactSMP-Waffen im Zaubertisch / Amboss verzaubern
 custom_items_enchantable: false
 
+# So viele Zwischen-Items (Essenzen, Blood Infused Netherite ...) passen auf einen Stapel. Waffen bleiben einzeln.
+ingredient_max_stack: 16
+
 # Ausfuehrliche Logs in der Server-Konsole (an/aus auch mit /a debug)
 debug:
   shadow: true              # Shadow Blade: Markieren, Teleport, Mehrschaden auf Markierte

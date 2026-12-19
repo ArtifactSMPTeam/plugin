@@ -426,6 +426,11 @@ async function main () {
       bl = bloodLog().slice(n0)
       ok('Blutmond-Katana fallen gelassen: verliert 2 Stufen (I -> 0)', bl.some(l => /Katana fallen gelassen: Stufe 1 -> 0/.test(l)), bl.map(l => l.replace(/^.*\[Blutung-Debug\] /, '')).join(' | ') || 'kein Ereignis')
       con('kill @e[type=item]')
+      // Zwischen-Items (keine Waffen) stapeln bis 16
+      con('clear TestBot4'); con('a item give blood_infused_netherite TestBot4 20')
+      await sleep(1500)
+      const stacks = k.inventory.items().filter(i => /spear/.test(i.name)).map(i => i.count).sort((x, y) => y - x)
+      ok('Zwischen-Items stapeln bis 16 (20 Stueck = 16 + 4)', stacks.length === 2 && stacks[0] === 16 && stacks[1] === 4, `Stapel: ${stacks.join(', ') || 'keine'}`)
       k.quit()
     }
     // ---------------------------------------------------------------- Shadow Blade: Markierung

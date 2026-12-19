@@ -137,13 +137,71 @@ public final class IngredientItems implements Listener {
         lore.add(MM.deserialize("<!italic><gray>" + MM.escapeTags(lang == Lang.DE ? d.loreDe() : d.loreEn())));
         lore.add(MM.deserialize("<!italic><dark_gray>" + MM.escapeTags(lang == Lang.DE ? "Zutat für einen Altar" : "Altar ingredient")));
         m.lore(lore);
-        m.setUnbreakable(true);
         m.setEnchantmentGlintOverride(true);
         m.setAttributeModifiers(com.google.common.collect.ArrayListMultimap.create());   // keine Waffenwerte des Speers
         m.addItemFlags(ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_UNBREAKABLE, ItemFlag.HIDE_ENCHANTS);
         m.getPersistentDataContainer().set(KEY, PersistentDataType.STRING, id);
         it.setItemMeta(m);
+        return stackable(it);
+    }
+
+    /** So viele Zwischen-Items passen auf einen Stapel (config: ingredient_max_stack, 1..99). */
+    private int maxStack() {
+        return Math.max(1, Math.min(99, plugin.getConfig().getInt("ingredient_max_stack", 16)));
+    }
+
+    private boolean warned;
+
+    /**
+     * Zwischen-Items stapelbar machen. Sie sind Speere, und Minecraft verbietet Stapel bei Items mit Haltbarkeit:
+     * deshalb Haltbarkeit (und Unzerbrechlich) entfernen und dann die Stapelgroesse setzen. Muss NACH setItemMeta
+     * passieren, weil setItemMeta die Bauteile neu aufbaut.
+     */
+    @SuppressWarnings("UnstableApiUsage")
+    public ItemStack stackable(ItemStack it) {
+        if (it == null) return null;
+        int max = maxStack();
+        if (it.getMaxStackSize() == max) return it;
+        try {
+            it.unsetData(io.papermc.paper.datacomponent.DataComponentTypes.DAMAGE);
+            it.unsetData(io.papermc.paper.datacomponent.DataComponentTypes.MAX_DAMAGE);
+            it.unsetData(io.papermc.paper.datacomponent.DataComponentTypes.UNBREAKABLE);
+            it.setData(io.papermc.paper.datacomponent.DataComponentTypes.MAX_STACK_SIZE, max);
+        } catch (Throwable t) {
+            if (!warned) plugin.getLogger().warning("Zwischen-Items konnten nicht stapelbar gemacht werden: " + t);
+            warned = true;
+        }
         return it;
+    }
+
+    /** Alte (nicht stapelbare) Zwischen-Items in einem Inventar umbauen. Gibt die Anzahl umgebauter Plaetze zurueck. */
+    public int upgrade(org.bukkit.inventory.Inventory inv) {
+        int n = 0;
+        for (int i = 0; i < inv.getSize(); i++) {
+            ItemStack it = inv.getItem(i);
+            if (!isIngredient(it) || it.getMaxStackSize() == maxStack()) continue;
+            inv.setItem(i, stackable(it.clone()));
+            n++;
+        }
+        return n;
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onJoinUpgrade(PlayerJoinEvent e) {
+        Player p = e.getPlayer();
+        int n = upgrade(p.getInventory()) + upgrade(p.getEnderChest());
+        if (n > 0) plugin.getLogger().info("[Zutaten] " + p.getName() + ": " + n + " Zwischen-Item-Stapel auf " + maxStack() + " stapelbar umgebaut");
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onOpenUpgrade(org.bukkit.event.inventory.InventoryOpenEvent e) {
+        upgrade(e.getInventory());
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onPickupUpgrade(org.bukkit.event.entity.EntityPickupItemEvent e) {
+        ItemStack it = e.getItem().getItemStack();
+        if (isIngredient(it) && it.getMaxStackSize() != maxStack()) e.getItem().setItemStack(stackable(it.clone()));
     }
 
     /** Anzeige-Item fuer eine Rezept-Zutat (fuer das Rezept-Menue). */
