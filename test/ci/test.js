@@ -294,7 +294,7 @@ async function main () {
       const chainLog = () => fs.readFileSync(process.env.SERVER_LOG, 'utf8').split('\n').filter(l => l.includes('[Zeitkette-Debug]'))
       const n0 = chainLog().length
       await sleep(6000)   // Zeitlupe vom Zeitstopp-Test vorbei
-      con('kill @e[type=slime]'); con('effect clear TestBot3'); con('effect clear TestBot2'); con('gamemode survival TestBot2')
+      con('kill @e[type=!minecraft:player]'); con('effect clear TestBot3'); con('effect clear TestBot2'); con('gamemode survival TestBot2')   // Tiere aus der Welt nicht in der Sichtlinie
       for (const [slot, it] of [['head', 'diamond_helmet'], ['chest', 'diamond_chestplate'], ['legs', 'diamond_leggings'], ['feet', 'diamond_boots']]) {
         con(`item replace entity TestBot3 armor.${slot} with ${it}[enchantments={protection:4}]`)
       }
