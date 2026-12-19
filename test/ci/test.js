@@ -217,6 +217,9 @@ async function main () {
     // Superflach-Welt: Schleime spawnen und stoeren die Messungen (Unverwundbarkeits-Zeit, Tod)
     con('gamerule doMobSpawning false'); con('gamerule spawn_mobs false'); con('kill @e[type=slime]')
     const v = await join('TestBot3')
+    await sleep(5000)     // erst ankommen lassen (Resourcepack, Spawn-Fall), sonst verfaelscht ein frischer Treffer die erste Messung
+    con('effect give TestBot3 instant_health 1 10')
+    await sleep(1500)
     const smashTest = async (attacker, label, maceItem, hearts, density) => {
       con(`gamemode survival ${attacker.username}`); con('gamemode survival TestBot3')
       con(`clear ${attacker.username}`); con(`give ${attacker.username} ${maceItem}`)
