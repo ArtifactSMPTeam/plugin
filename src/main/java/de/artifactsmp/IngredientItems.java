@@ -171,6 +171,10 @@ public final class IngredientItems implements Listener {
             if (!warned) plugin.getLogger().warning("Zwischen-Items konnten nicht stapelbar gemacht werden: " + t);
             warned = true;
         }
+        if (!warned && it.getMaxStackSize() != max) {
+            plugin.getLogger().warning("Zwischen-Items: Stapelgroesse ist " + it.getMaxStackSize() + " statt " + max + " (" + it.getClass().getSimpleName() + ")");
+            warned = true;
+        }
         return it;
     }
 

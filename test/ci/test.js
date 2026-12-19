@@ -430,6 +430,7 @@ async function main () {
       con('clear TestBot4'); con('a item give blood_infused_netherite TestBot4 20')
       await sleep(1500)
       const stacks = k.inventory.items().filter(i => /spear/.test(i.name)).map(i => i.count).sort((x, y) => y - x)
+      for (const l of fs.readFileSync(process.env.SERVER_LOG, 'utf8').split('\n').filter(l => /Zwischen-Items|\[Zutaten/.test(l))) results.push('     ' + l)
       ok('Zwischen-Items stapeln bis 16 (20 Stueck = 16 + 4)', stacks.length === 2 && stacks[0] === 16 && stacks[1] === 4, `Stapel: ${stacks.join(', ') || 'keine'}`)
       k.quit()
     }
