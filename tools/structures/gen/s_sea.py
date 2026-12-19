@@ -1,7 +1,7 @@
 """Versunkene Akropolis (Poseidons Dreizack) - nach dem Vorbild von Zoras Reich (Zelda: Breath of the Wild):
 runde Tempelstadt im Meer mit zwei Etagen um einen offenen Platz (Goldblock eben im Boden, freier Himmel fuer den
-Beacon-Strahl). Vier Tore mit Wegen zur Mitte und vier ueberdachten Bruecken nach aussen, Doppeltreppe zur oberen
-Etage mit Thron-Apsis (Muschel-Halbkuppel), Zora-Haeuser mit Kuppeln, eine Krone aus geschwungenen Flossen,
+Beacon-Strahl). Vier Tore mit Wegen zur Mitte, daran direkt anschliessend vier ueberdachte Bruecken nach aussen, Doppeltreppe zur oberen
+Etage mit vier Wasserbecken, Zora-Haeuser mit Kuppeln, eine Krone aus geschwungenen Flossen,
 versunkener Saeulenring und ein riesiger Dreizack. Grundflaeche 120 x 120 Bloecke."""
 import math
 
@@ -285,13 +285,13 @@ def build():
         a = 2 * math.pi * k / 16 + math.pi / 16
         x, z = polar(a, 16.0)
         x, z = int(round(x)), int(round(z))
-        if abs(x - CX) <= 9 and z < CZ:
+        if abs(x - CX) <= 8 and z < CZ - 10:       # Treppenabsatz
             continue
         v.box(x, S + 11, z, x, S + 12, z, WALLP)
         v.set(x, S + 13, z, "sea_lantern")
         v.set(x, S + 14, z, slab("dark_prismarine"))
-    # Wasserbecken im Osten/Westen/Sueden (ueber den Toren)
-    for a in (0.0, math.pi, math.pi / 2):
+    # Wasserbecken ueber den vier Toren
+    for a in AXES:
         x, z = polar(a, 22.0)
         x, z = int(round(x)), int(round(z))
         v.box(x - 3, S + 11, z - 3, x + 3, S + 11, z + 3, slab("prismarine_brick"))
@@ -332,86 +332,9 @@ def build():
         else:
             v.set(bx, S + 11, bz, "barrel[facing=up,open=false]")
 
-    # ------------------------------------------------------------------ Thron-Apsis (Nord): Muschel-Halbkuppel
-    TX, TZ = CX, CZ - 19              # Mitte der Vorderkante
-    RA = 9.3
-    FY = S + 11                       # Laufhoehe oben
-    v.fill((((v.X - TX) ** 2.0 + (v.Z - TZ) ** 2.0) <= (RA + 0.4) ** 2) & (v.Z <= TZ) & (v.Y == FY - 1), "smooth_quartz")
-    dsh = np.sqrt((v.X - TX) ** 2.0 + ((v.Y - FY) / 1.35) ** 2 + (v.Z - TZ) ** 2.0)
-    shell = (dsh <= RA) & (dsh >= RA - 1.3) & (v.Z <= TZ) & (v.Y >= FY)
-    az = np.arctan2(-(v.Z - TZ) + 0.0, v.X - TX + 0.0)          # 0..pi von Ost ueber Nord nach West
-    ribm = np.abs(((az / math.pi * 10) % 1.0) - 0.5) > 0.36
-    v.fill((dsh < RA - 1.3) & (v.Z <= TZ) & (v.Y >= FY), "air")
-    v.fill(shell & ~ribm, [("prismarine_bricks", 3), ("prismarine", 1)])
-    v.fill(shell & ribm, "dark_prismarine")
-    v.fill(shell & (v.Z == TZ), "chiseled_quartz_block")          # Bogen vorne
-    for k in range(1, 10):                                         # Leuchtsteine in den Rippen
-        a = math.pi * k / 10
-        for hh in (0.35, 0.7):
-            rr = (RA - 0.6) * math.cos(hh * math.pi / 2)
-            y = FY + (RA - 0.6) * math.sin(hh * math.pi / 2) * 1.35
-            v.set(TX + math.cos(a) * rr, y, TZ - math.sin(a) * rr, "sea_lantern")
-    # Rueckenflosse auf der Kuppel
-    crest = [np.array(p, float) for p in ((TX, FY + 12, TZ - 2), (TX, FY + 15, TZ - 4), (TX, FY + 16, TZ - 7), (TX, FY + 13, TZ - 9))]
-    for t in np.linspace(0, 1, 60):
-        p = bezier(crest, t)
-        x, y, z = int(round(p[0])), int(round(p[1])), int(round(p[2]))
-        col = v.a[x, :, z]
-        sh = [yy for yy in range(FY, y) if col[yy] > AIR]
-        y0 = (max(sh) + 1) if sh else y
-        v.box(x, y0, z, x, y, z, "dark_prismarine")
-        v.set(x, y, z, "prismarine")
-    v.set(*bezier(crest, 0.0), "sea_lantern")
-    # Saeulen vorne an der Apsis
-    for side in (-1, 1):
-        x = TX + side * 9
-        v.box(x, FY, TZ, x, FY + 3, TZ, "quartz_pillar[axis=y]")
-        v.set(x, FY + 4, TZ, "sea_lantern")
-    # Podest in zwei Stufen, Thron mit Faecherlehne, Flossen-Fackeln, Becken links/rechts
-    DX, DZ = TX, TZ - 5
-    for (rr, y) in ((5.6, FY), (3.6, FY + 1)):
-        m = (((v.X - DX) ** 2.0 + (v.Z - DZ) ** 2.0) <= rr ** 2) & (v.Y == y) & (v.Z <= TZ)
-        v.fill(m, "prismarine_bricks" if y == FY else "dark_prismarine")
-        for x in range(DX - 6, DX + 7):
-            for z in range(DZ - 6, DZ + 7):
-                d = math.hypot(x - DX, z - DZ)
-                if rr - 1.0 < d <= rr and DZ - 1 <= z <= TZ:
-                    v.set(x, y, z, stair("quartz", face_dir(DX - x, DZ - z)))
-    v.box(TX - 1, FY, TZ + 1, TX + 1, FY, TZ + 3, "light_blue_carpet")
-    v.set(TX, FY + 2, DZ - 1, stair("quartz", "north"))           # Sitz (Blick nach Sueden)
-    for side in (-1, 1):
-        v.set(TX + side, FY + 2, DZ - 1, "smooth_quartz")
-        v.set(TX + side, FY + 3, DZ - 1, slab("smooth_quartz"))
-    for x in range(TX - 4, TX + 5):                                 # Faecherlehne
-        for y in range(FY + 2, FY + 9):
-            d = math.hypot(x - TX, (y - (FY + 2)) * 0.9)
-            if d <= 4.4:
-                inner = "sea_lantern" if (x == TX and y == FY + 5) else "dark_prismarine"
-                v.set(x, y, DZ - 2, "chiseled_quartz_block" if d > 3.5 else inner)
-    for side in (-1, 1):
-        x = TX + side * 4
-        v.box(x, FY + 1, DZ, x, FY + 3, DZ, WALLP)
-        v.set(x, FY + 4, DZ, "sea_lantern")
-        bx_, bz_ = TX + side * 6, TZ - 2
-        for x2 in range(bx_ - 2, bx_ + 3):
-            for z2 in range(bz_ - 2, bz_ + 3):
-                d = math.hypot(x2 - bx_, z2 - bz_)
-                if d <= 1.6:
-                    v.set(x2, FY, z2, "water")
-                    v.set(x2, FY - 1, z2, "prismarine_bricks")
-                elif d <= 2.6:
-                    v.set(x2, FY, z2, "prismarine_bricks")
-        v.set(bx_, FY - 1, bz_, "sea_lantern")
-        v.set(bx_, FY, bz_, "sea_pickle[pickles=3,waterlogged=true]")
-    chests.append((TX + 2, FY + 2, DZ - 1, "south"))
-    v.set(TX - 2, FY + 2, DZ - 1, "barrel[facing=up,open=false]")
-
     # ------------------------------------------------------------------ Krone aus geschwungenen Flossen
     for k in range(16):                # zwischen Toren (0/90/180/270 Grad) und Zora-Haeusern (45/135/...)
         a = 2 * math.pi * k / 16 + math.pi / 16
-        deg = math.degrees(a) % 360
-        if 240 <= deg <= 300:          # Thron-Apsis
-            continue
         broken = k == 7
         c, s = math.cos(a), math.sin(a)
         pts = [np.array((CX + c * r, y, CZ + s * r)) for (r, y) in ((27.6, S + 11), (31.0, S + 24), (28.0, S + 36), (20.0, S + 41))]
@@ -435,13 +358,15 @@ def build():
     for bi, a in enumerate(AXES):
         c, s = round(math.cos(a)), round(math.sin(a))
         px, pz = -s, c
-        for rr in range(RI - 1, 50):
+        # Bruecke beginnt direkt an der Torstufe (r 28): ueberdachter Gang von der Haupthalle bis zum Turm.
+        # Ueber der Promenade (r < RI) offen zur Seite, damit man weiter rundherum laufen kann.
+        for rr in range(29, 50):
             for w in range(-3, 4):
                 x, z = CX + c * rr + px * w, CZ + s * rr + pz * w
                 v.box(x, S - 1, z, x, S, z, BASE)
                 v.set(x, S + 1, z, "dark_prismarine" if abs(w) == 3 else ("prismarine_bricks" if abs(w) == 2 else "smooth_quartz"))
                 v.box(x, S + 2, z, x, S + 6, z, "air")
-                if abs(w) == 3:
+                if abs(w) == 3 and rr >= RI:
                     v.set(x, S + 2, z, WALLP)
                     v.set(x, S + 6, z, "smooth_quartz")
                 v.set(x, S + 7, z, "prismarine_bricks")
@@ -467,7 +392,7 @@ def build():
                 x, z = CX + c * rr + px * w, CZ + s * rr + pz * w
                 v.box(x, S + 2, z, x, S + 5, z, "air")
                 v.set(x, S + 1, z, "smooth_quartz")
-        if bi in (0, 2):                               # Truhe im Ost- und Westturm
+        if bi in (0, 2, 3):                            # Truhe im Ost-, West- und Nordturm
             chests.append((tx + px * 2, S + 2, tz + pz * 2, face_dir(-px, -pz)))
 
     # ------------------------------------------------------------------ versunkener Saeulenring im Meer

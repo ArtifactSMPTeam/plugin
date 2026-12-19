@@ -6,7 +6,7 @@
 #  Aenderungen: /a load, dann die Waffe neu geben (/a waffe give ...).
 # ===================================================================
 # Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann in backups/ gesichert)
-config_version: 12
+config_version: 13
 
 item:
   material: NETHERITE_SWORD
@@ -36,21 +36,23 @@ faehigkeiten:
     cooldown: 100
     radius: 8.0
     duration: 10
-    slow: 0.75     # 0.75 = alle anderen 75 % langsamer (Springen bleibt normal hoch, nur in Zeitlupe)
+    slow: 0.85            # 0.85 = alle anderen 85 % langsamer (Laufen, Angreifen, Abbauen)
+    gravity_factor: 0.6   # Schwerkraft in der Zone (1.0 = normal). Nicht zu klein, sonst kann man darin "fliegen"
     include_mobs: true
     description:
-      en: "Creates a **time zone** with an **8 block** radius for **10 seconds**. Everyone else inside moves **75% slower** in **slow motion**, jumps included. Only you move normally."
-      de: "Erschafft **10 Sekunden** lang eine **Zeitzone** mit **8 Blöcken** Radius. Alle anderen darin bewegen sich in **Zeitlupe**, **75 % langsamer**, auch beim Springen. Nur du bist normal schnell."
-  zeitsprung:
+      en: "Creates a **time zone** with an **8 block** radius for **10 seconds**. Everyone else inside moves, attacks and mines **85% slower**. Only you move normally."
+      de: "Erschafft **10 Sekunden** lang eine **Zeitzone** mit **8 Blöcken** Radius. Alle anderen darin laufen, schlagen und bauen **85 % langsamer**. Nur du bist normal schnell."
+  zeitfessel:
     name:
-      en: "Time Warp"
-      de: "Zeitsprung"
+      en: "Time Lock"
+      de: "Zeitfessel"
     trigger: SNEAK_RIGHT_CLICK
-    cooldown: 180
-    seconds: 10             # so weit geht es in der Zeit zurueck
+    cooldown: 60
+    range: 16.0             # so weit darf der anvisierte Gegner weg sein (Bloecke)
+    duration_ticks: 50      # so lange ist er eingefroren (50 = 2.5 s)
     description:
-      en: "Teleports you back to the spot **where you were 10 seconds ago**."
-      de: "Teleportiert dich zurück an die Stelle, **an der du vor 10 Sekunden** warst."
+      en: "Aim at an enemy up to **16 blocks** away to **freeze them in time** for **2.5 seconds**. They can't move, attack, eat or use abilities."
+      de: "Visiere einen Gegner in bis zu **16 Blöcken** an und **friere ihn 2,5 Sekunden in der Zeit ein**. Er kann sich nicht bewegen, nicht angreifen, nicht essen und keine Fähigkeiten nutzen."
   zeitkette:
     name:
       en: "Time Chain"
@@ -64,13 +66,13 @@ faehigkeiten:
     hover_ticks: 20         # so lange schwebt man nach jedem Sprung (20 = 1 s)
     hover_height: 1.0       # man landet so viele Bloecke ueber dem Boden hinter dem Gegner
     description:
-      en: "Aim at an enemy: you **teleport behind them** instantly, deal **3 hearts** (ignores armor) and **float in the air** for a moment. Within **2 seconds** aim at **another enemy** and **right-click** to jump again, **up to 3 times**."
-      de: "Visiere einen Gegner an: Du **teleportierst dich sofort hinter ihn**, machst **3 Herzen** Schaden (geht durch Rüstung) und **schwebst kurz** in der Luft. Innerhalb von **2 Sekunden** einen **weiteren Gegner** anvisieren und **Rechtsklick**, dann springst du weiter, **bis zu 3 Mal**."
+      en: "Aim at an enemy to **teleport behind them** instantly. Each jump deals **3 hearts of damage** that goes **through armor**, then you **float in the air** for a moment. Aim at **another enemy** within **2 seconds** and **right-click** to jump again, **up to 3 jumps** for **9 hearts** in total."
+      de: "Visiere einen Gegner an und du **teleportierst dich sofort hinter ihn**. Jeder Sprung macht **3 Herzen Schaden**, der **durch Rüstung** geht, danach **schwebst du kurz** in der Luft. Visiere innerhalb von **2 Sekunden** einen **weiteren Gegner** an und drücke **Rechtsklick**, dann springst du weiter, **bis zu 3 Sprünge** mit insgesamt **9 Herzen**."
   deja_vu:
     name:
       en: "Déjà-vu"
       de: "Déjà-vu"
-    chance: 0.05
+    chance: 0.025
     description:
-      en: "**5% chance** that a hit on you is **rewound** and deals **no damage**."
-      de: "**5 % Chance**, dass ein Treffer auf dich **zurückgespult** wird und **keinen Schaden** macht."
+      en: "**2.5% chance** that a hit on you is **rewound** and deals **no damage**."
+      de: "**2,5 % Chance**, dass ein Treffer auf dich **zurückgespult** wird und **keinen Schaden** macht."

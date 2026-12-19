@@ -22,41 +22,184 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-/** Blutmond-Katana: Iaido-Schnitt (echter Dash), Parade, Blutmond-Rausch. */
+/** Blutmond-Katana: Iaido-Schnitt (echter Dash), Parade, Blutmond-Rausch, Blutung (Stufen per Blutritual). */
 public final class KatanaHandler extends BaseHandler {
 
     private static final TextColor C = TextColor.color(0xFF3B5C);
     private final Map<UUID, Long> parade = new HashMap<>();
-    private final Map<UUID, long[]> combos = new HashMap<>();   // [Treffer, Zeit des letzten Treffers]
     private final org.bukkit.NamespacedKey levelKey;
-    private final org.bukkit.NamespacedKey killsKey;
 
     public KatanaHandler(ArtifactSMP plugin) {
         super(plugin, WeaponType.BLUTMOND_KATANA);
-        this.levelKey = new org.bukkit.NamespacedKey(plugin, "bleeding_level");
-        this.killsKey = new org.bukkit.NamespacedKey(plugin, "bleeding_kills");
+        this.levelKey = new org.bukkit.NamespacedKey(plugin, "blood_level");
     }
 
-    // ------------------------------------------------------------------ Bleeding
+    // ------------------------------------------------------------------ Blutung: Stufen 0..max per Blutritual (Schleichen + F,
+    // nur ausserhalb vom Kampf). Jede Stufe +1 Angriffsschaden (normaler Treffer, Ruestung zaehlt). Fallenlassen kostet 2 Stufen.
 
-    private int startLevel() { return intv("bleeding", "start_level", 1); }
-    private int maxLevel() { return intv("bleeding", "max_level", 3); }
+    private int maxLevel() { return Math.max(1, intv("bleeding", "max_level", 5)); }
 
     private int level(org.bukkit.persistence.PersistentDataContainer pdc) {
-        return Math.max(1, Math.min(maxLevel(), pdc.getOrDefault(levelKey, org.bukkit.persistence.PersistentDataType.INTEGER, startLevel())));
+        return Math.max(0, Math.min(maxLevel(), pdc.getOrDefault(levelKey, org.bukkit.persistence.PersistentDataType.INTEGER, 0)));
     }
 
-    private int kills(org.bukkit.persistence.PersistentDataContainer pdc) {
-        return pdc.getOrDefault(killsKey, org.bukkit.persistence.PersistentDataType.INTEGER, 0);
+    private boolean debug() {
+        return plugin.getConfig().getBoolean("debug.blutung", true);
+    }
+
+    @Override
+    public double extraAttackDamage(org.bukkit.persistence.PersistentDataContainer pdc) {
+        return enabled("bleeding") ? level(pdc) * num("bleeding", "damage_per_level", 1.0) : 0.0;
     }
 
     @Override
     public java.util.List<String> extraEnchantLines(org.bukkit.persistence.PersistentDataContainer pdc, Lang lang) {
         if (!enabled("bleeding")) return java.util.List.of();
         int lvl = level(pdc);
-        String line = "<dark_red>" + Messages.t(lang, "bleeding_name") + " " + WeaponItems.roman(lvl);
-        if (lvl < maxLevel()) line += " <dark_gray>(" + Messages.t(lang, "bleeding_kills", kills(pdc), intv("bleeding", "kills_per_level", 4)) + ")";
-        return java.util.List.of(line);
+        java.util.List<String> out = new java.util.ArrayList<>();
+        String name = Messages.t(lang, "bleeding_name");
+        if (lvl > 0) out.add("<dark_red>" + name + " " + WeaponItems.roman(lvl) + " <gray>+" + fmt(lvl * num("bleeding", "damage_per_level", 1.0))
+                + " " + Messages.t(lang, "bleeding_damage"));
+        else out.add("<dark_red>" + name + " <dark_gray>- " + Messages.t(lang, "bleeding_none"));
+        if (lvl < maxLevel()) out.add("<dark_gray>" + Messages.t(lang, "bleeding_next", WeaponItems.roman(lvl + 1)) + " " + costText(lvl + 1, lang));
+        return out;
+    }
+
+    /** Kosten der Stufe: Material/custom:id -> Anzahl, in der Reihenfolge der Config. */
+    private java.util.LinkedHashMap<String, Integer> costs(int lvl) {
+        java.util.LinkedHashMap<String, Integer> m = new java.util.LinkedHashMap<>();
+        org.bukkit.configuration.ConfigurationSection sec = cfg().yaml().getConfigurationSection("faehigkeiten.bleeding.costs." + lvl);
+        if (sec != null) for (String k : sec.getKeys(false)) if (sec.getInt(k) > 0) m.put(k.toLowerCase(java.util.Locale.ROOT), sec.getInt(k));
+        return m;
+    }
+
+    private static String itemName(String key, Lang lang) {
+        if (key.startsWith("custom:")) {
+            IngredientItems.Def d = IngredientItems.DEFS.get(key.substring(7));
+            return d == null ? key : (lang == Lang.DE ? d.nameDe() : d.nameEn());
+        }
+        org.bukkit.Material mat = org.bukkit.Material.matchMaterial(key);
+        return mat == null ? key : "<lang:" + mat.translationKey() + ">";
+    }
+
+    private String costText(int lvl, Lang lang) {
+        java.util.List<String> parts = new java.util.ArrayList<>();
+        costs(lvl).forEach((k, n) -> parts.add(n + "x " + itemName(k, lang)));
+        return String.join(", ", parts);
+    }
+
+    private static boolean matches(ItemStack it, String key) {
+        if (it == null || it.getType().isAir()) return false;
+        if (key.startsWith("custom:")) return key.substring(7).equals(IngredientItems.idOf(it));
+        org.bukkit.Material mat = org.bukkit.Material.matchMaterial(key);
+        return mat != null && it.getType() == mat && !IngredientItems.isIngredient(it);
+    }
+
+    private static int count(Player p, String key) {
+        int n = 0;
+        for (ItemStack it : p.getInventory().getStorageContents()) if (matches(it, key)) n += it.getAmount();
+        ItemStack off = p.getInventory().getItemInOffHand();
+        if (matches(off, key)) n += off.getAmount();
+        return n;
+    }
+
+    private static void take(Player p, String key, int amount) {
+        org.bukkit.inventory.PlayerInventory inv = p.getInventory();
+        ItemStack[] st = inv.getStorageContents();
+        for (int i = 0; i < st.length && amount > 0; i++) {
+            if (!matches(st[i], key)) continue;
+            int t = Math.min(amount, st[i].getAmount());
+            st[i].setAmount(st[i].getAmount() - t);
+            if (st[i].getAmount() <= 0) st[i] = null;
+            amount -= t;
+        }
+        inv.setStorageContents(st);
+        ItemStack off = inv.getItemInOffHand();
+        if (amount > 0 && matches(off, key)) {
+            int t = Math.min(amount, off.getAmount());
+            off.setAmount(off.getAmount() - t);
+            inv.setItemInOffHand(off.getAmount() <= 0 ? null : off);
+        }
+    }
+
+    /** Blutritual: Opfergaben aus dem Inventar nehmen und die Blutung eine Stufe hoeher setzen. */
+    private void ritual(Player p) {
+        ItemStack it = p.getInventory().getItemInMainHand();
+        if (plugin.items().identify(it) != WeaponType.BLUTMOND_KATANA || !it.hasItemMeta()) return;
+        int lvl = level(it.getItemMeta().getPersistentDataContainer());
+        Lang lang = lang(p);
+        net.kyori.adventure.text.minimessage.MiniMessage mm = net.kyori.adventure.text.minimessage.MiniMessage.miniMessage();
+        if (lvl >= maxLevel()) {
+            p.sendActionBar(Component.text(msg(p, "bleeding_max", WeaponItems.roman(lvl)), C));
+            return;
+        }
+        int next = lvl + 1;
+        java.util.LinkedHashMap<String, Integer> need = costs(next);
+        java.util.List<String> missing = new java.util.ArrayList<>();
+        need.forEach((k, n) -> {
+            int have = count(p, k);
+            if (have < n) missing.add((n - have) + "x " + itemName(k, lang));
+        });
+        if (!missing.isEmpty()) {
+            p.sendMessage(mm.deserialize("<#ff3b5c>" + Messages.t(lang, "bleeding_missing", WeaponItems.roman(next)) + " <gray>" + String.join(", ", missing)));
+            Fx.sound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 0.8f, 0.6f);
+            if (debug()) plugin.getLogger().info("[Blutung-Debug] " + p.getName() + " Ritual fuer Stufe " + next + ": es fehlt " + String.join(", ", missing).replaceAll("<[^>]+>", "?"));
+            return;
+        }
+        need.forEach((k, n) -> take(p, k, n));
+        org.bukkit.inventory.meta.ItemMeta m = it.getItemMeta();
+        m.getPersistentDataContainer().set(levelKey, org.bukkit.persistence.PersistentDataType.INTEGER, next);
+        it.setItemMeta(m);
+        p.getInventory().setItemInMainHand(plugin.items().rebuild(it, lang));
+        p.sendMessage(Component.text(msg(p, "bleeding_up", WeaponItems.roman(next), fmt(next * num("bleeding", "damage_per_level", 1.0))), C));
+        ritualFx(p, next);
+        if (debug()) plugin.getLogger().info("[Blutung-Debug] " + p.getName() + " Ritual: Stufe " + lvl + " -> " + next);
+    }
+
+    /** Blutkreis am Boden, aufsteigende Blutsaeule, Herzschlag. */
+    private void ritualFx(Player p, int lvl) {
+        Pal pl = pal(p);
+        Location base = p.getLocation();
+        Fx.sound(base, Sound.ENTITY_WARDEN_HEARTBEAT, 1.2f, 0.7f);
+        Fx.sound(base, Sound.BLOCK_BEACON_POWER_SELECT, 0.8f, 0.5f);
+        Fx.sound(base, Sound.ENTITY_WITHER_AMBIENT, 0.4f, 0.6f);
+        new BukkitRunnable() {
+            int t = 0;
+
+            @Override
+            public void run() {
+                if (t++ >= 20 || !p.isOnline()) {
+                    cancel();
+                    return;
+                }
+                double r = 2.2 - t * 0.06;
+                ring(base.clone().add(0, 0.1, 0), r, pl.dark(), 1.4f);
+                for (int i = 0; i < lvl + 2; i++) {
+                    double a = t * 0.4 + i * 2 * Math.PI / (lvl + 2);
+                    dust(base.clone().add(Math.cos(a) * r, 0.1 + t * 0.1, Math.sin(a) * r), pl.main(), 1.3f, 1, 0);
+                }
+                if (t % 5 == 0) Fx.sound(base, Sound.ENTITY_WARDEN_HEARTBEAT, 0.9f, 0.8f);
+                if (t == 20) dust(p.getLocation().add(0, 1, 0), pl.accent(), 1.6f, 40, 0.6);
+            }
+        }.runTaskTimer(plugin, 0L, 1L);
+    }
+
+    private static String fmt(double d) {
+        return d == Math.rint(d) ? String.valueOf((long) d) : String.format(java.util.Locale.ROOT, "%.1f", d);
+    }
+
+    /** Katana faellt als Item auf den Boden: verliert drop_loss Stufen. Gibt dasselbe Objekt zurueck, wenn nichts zu tun ist. */
+    public ItemStack resetBleeding(ItemStack it) {
+        if (!it.hasItemMeta()) return it;
+        int lvl = level(it.getItemMeta().getPersistentDataContainer());
+        int to = Math.max(0, lvl - Math.max(0, intv("bleeding", "drop_loss", 2)));
+        if (to == lvl) return it;
+        ItemStack copy = it.clone();
+        org.bukkit.inventory.meta.ItemMeta m = copy.getItemMeta();
+        m.getPersistentDataContainer().set(levelKey, org.bukkit.persistence.PersistentDataType.INTEGER, to);
+        copy.setItemMeta(m);
+        if (debug()) plugin.getLogger().info("[Blutung-Debug] Katana fallen gelassen: Stufe " + lvl + " -> " + to);
+        return plugin.items().rebuild(copy, plugin.items().langOf(copy));
     }
 
     /** Partikelfarben: normal Blutrot, fuer "worthy_players" Rot-Weiss. */
@@ -75,70 +218,12 @@ public final class KatanaHandler extends BaseHandler {
         Fx.dust(l, c[0], c[1], c[2], size, count, spread);
     }
 
-    /** Combo: alle X Treffer in Folge +1 Angriffsschaden pro Bleeding-Stufe; bricht nach 1 s ohne Treffer ab. */
-    @Override
-    public void onHit(Player p, LivingEntity v, EntityDamageByEntityEvent e) {
-        if (!enabled("bleeding")) return;
-        long now = System.currentTimeMillis();
-        long[] c = combos.computeIfAbsent(p.getUniqueId(), k -> new long[2]);
-        if (now - c[1] > (long) (num("bleeding", "combo_window_seconds", 1.0) * 1000)) c[0] = 0;
-        c[0]++;
-        c[1] = now;
-        ItemStack it = p.getInventory().getItemInMainHand();
-        int lvl = it.hasItemMeta() ? level(it.getItemMeta().getPersistentDataContainer()) : startLevel();
-        long steps = c[0] / Math.max(1, intv("bleeding", "hits_per_step", 3));
-        double bonus = steps * lvl * num("bleeding", "damage_per_level", 1.0);
-        double cap = num("bleeding", "max_bonus", 0);
-        if (cap > 0) bonus = Math.min(bonus, cap);
-        if (bonus > 0) {
-            e.setDamage(e.getDamage() + bonus);
-            Pal pl = pal(p);
-            dust(v.getLocation().add(0, v.getHeight() * 0.6, 0), pl.accent(), 1.3f, (int) Math.min(30, 6 + bonus * 2), 0.3);
-            if (pl.worthy()) dust(v.getLocation().add(0, v.getHeight() * 0.6, 0), pl.main(), 0.9f, (int) Math.min(20, 4 + bonus), 0.35);
-        }
-        if (c[0] >= 2) p.sendActionBar(Component.text(msg(p, "bleeding_combo", c[0], fmt(bonus)), C));
-    }
-
-    private static String fmt(double d) {
-        return d == Math.rint(d) ? String.valueOf((long) d) : String.format(java.util.Locale.ROOT, "%.1f", d);
-    }
-
-    public void onKill(Player killer, LivingEntity victim) {
-        if (!enabled("bleeding")) return;
-        if (!(victim instanceof Player) && !flag("bleeding", "count_mobs", false)) return;
-        ItemStack it = killer.getInventory().getItemInMainHand();
-        org.bukkit.inventory.meta.ItemMeta m = it.getItemMeta();
-        int lvl = level(m.getPersistentDataContainer());
-        if (lvl >= maxLevel()) return;
-        int kills = kills(m.getPersistentDataContainer()) + 1;
-        if (kills >= intv("bleeding", "kills_per_level", 4)) {
-            lvl++;
-            kills = 0;
-            killer.sendMessage(Component.text(msg(killer, "bleeding_up", WeaponItems.roman(lvl)), C));
-            Fx.sound(killer.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 0.6f);
-        }
-        m.getPersistentDataContainer().set(levelKey, org.bukkit.persistence.PersistentDataType.INTEGER, lvl);
-        m.getPersistentDataContainer().set(killsKey, org.bukkit.persistence.PersistentDataType.INTEGER, kills);
-        it.setItemMeta(m);
-        killer.getInventory().setItemInMainHand(plugin.items().rebuild(it, lang(killer)));
-    }
-
-    /** Beim Fallenlassen zurueck auf die Startstufe. Gibt dasselbe Objekt zurueck, wenn nichts zu tun ist. */
-    public ItemStack resetBleeding(ItemStack it) {
-        if (!it.hasItemMeta()) return it;
-        org.bukkit.persistence.PersistentDataContainer pdc = it.getItemMeta().getPersistentDataContainer();
-        if (level(pdc) == startLevel() && kills(pdc) == 0) return it;
-        ItemStack copy = it.clone();
-        org.bukkit.inventory.meta.ItemMeta m = copy.getItemMeta();
-        m.getPersistentDataContainer().set(levelKey, org.bukkit.persistence.PersistentDataType.INTEGER, startLevel());
-        m.getPersistentDataContainer().set(killsKey, org.bukkit.persistence.PersistentDataType.INTEGER, 0);
-        copy.setItemMeta(m);
-        return plugin.items().rebuild(copy, plugin.items().langOf(copy));
-    }
-
     @Override
     public void onTrigger(Player p, Trigger t, ItemStack item) {
-        if (is(t, "iaido", Trigger.SNEAK_RIGHT_CLICK)) iaido(p);
+        // im Kampf zaehlt Schleichen beim F nicht: dann ist es ein normales F (kein Ritual mitten im Kampf)
+        if (t == Trigger.SNEAK_SWAP_HANDS && plugin.combat() != null && plugin.combat().inCombat(p)) t = Trigger.SWAP_HANDS;
+        if (is(t, "bleeding", Trigger.SNEAK_SWAP_HANDS)) ritual(p);
+        else if (is(t, "iaido", Trigger.SNEAK_RIGHT_CLICK)) iaido(p);
         else if (is(t, "parade", Trigger.RIGHT_CLICK)) parade(p);
         else if (is(t, "blutmond_rausch", Trigger.SWAP_HANDS)) rausch(p);
     }

@@ -1088,12 +1088,6 @@
     "artifactsmp:poseidons_trident"
    ],
    [
-    62,
-    57,
-    35,
-    "artifactsmp:poseidons_trident"
-   ],
-   [
     115,
     46,
     62,
@@ -1103,6 +1097,12 @@
     5,
     46,
     58,
+    "artifactsmp:poseidons_trident"
+   ],
+   [
+    62,
+    46,
+    5,
     "artifactsmp:poseidons_trident"
    ]
   ],

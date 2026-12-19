@@ -21,7 +21,7 @@ public final class Messages {
         put("chain_no_target", "{0}: aim at an enemy", "{0}: visiere einen Gegner an");
         put("chain_next", "{0} {1}/{2} - aim at the next enemy and right-click ({3} s)", "{0} {1}/{2} - nächsten Gegner anvisieren und Rechtsklick ({3} s)");
         put("chain_done", "{0}: {1} hits", "{0}: {1} Treffer");
-        put("warp_none", "{0}: no earlier position saved yet", "{0}: noch keine frühere Position gespeichert");
+        put("time_locked", "Frozen in time for {0} s", "{0} s in der Zeit eingefroren");
         put("dejavu", "Déjà-vu!", "Déjà-vu!");
         put("dejavu_sub", "The hit was rewound - no damage", "Der Treffer wurde zurückgespult - kein Schaden");
         put("dejavu_attacker", "Déjà-vu! {0} rewound your hit", "Déjà-vu! {0} hat deinen Treffer zurückgespult");
@@ -40,9 +40,12 @@ public final class Messages {
         put("trig_short_SNEAK_SWAP_HANDS", "Sneak+F", "Schleichen+F");
         put("pierce_note", "Abilities pierce armor", "Fähigkeiten durchdringen Rüstung");
         put("bleeding_name", "Bleeding", "Blutung");
-        put("bleeding_kills", "{0}/{1} kills", "{0}/{1} Kills");
-        put("bleeding_combo", "Combo x{0}  +{1} damage", "Combo x{0}  +{1} Schaden");
-        put("bleeding_up", "Bleeding rises to level {0}!", "Blutung steigt auf Stufe {0}!");
+        put("bleeding_damage", "attack damage", "Angriffsschaden");
+        put("bleeding_none", "no blood ritual yet", "noch kein Blutritual");
+        put("bleeding_next", "Ritual for {0}:", "Ritual für {0}:");
+        put("bleeding_up", "Blood ritual complete: Bleeding {0}, +{1} attack damage!", "Blutritual vollendet: Blutung {0}, +{1} Angriffsschaden!");
+        put("bleeding_missing", "Blood ritual for Bleeding {0} - missing:", "Blutritual für Blutung {0} - es fehlt:");
+        put("bleeding_max", "Bleeding {0} is the highest level", "Blutung {0} ist die höchste Stufe");
         // Streitkolben
         put("mace_number", "Mace {0} of {1}", "Streitkolben {0} von {1}");
         put("mace_first", "The first mace of this world", "Der erste Streitkolben dieser Welt");

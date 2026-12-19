@@ -69,9 +69,9 @@ public final class WeaponItems {
         return create(t, lang, null);
     }
 
-    /** Gespeicherte Werte (Rewind-ID, Bleeding-Level ...), die beim Neuaufbau eines Items erhalten bleiben. */
+    /** Gespeicherte Werte (Dreizack-Modus, Blutungs-Stufe ...), die beim Neuaufbau eines Items erhalten bleiben. */
     private static final String[] KEEP_STRING = {"rewind_uid", "trident_mode"};
-    private static final String[] KEEP_INT = {"bleeding_level", "bleeding_kills", "worthy"};
+    private static final String[] KEEP_INT = {"blood_level", "worthy"};
 
     /** Item neu bauen (neue Texte/Werte), gespeicherte Werte vom alten Item uebernehmen. */
     public ItemStack rebuild(ItemStack old, Lang lang) {
@@ -118,8 +118,10 @@ public final class WeaponItems {
         m.setUseCooldown(group);
 
         // Angriffswerte als Gesamtwerte (Spieler-Grundwerte: 1 Schaden, 4 Angriffe/s)
+        WeaponHandler wh = plugin.handler(t);
+        double extraDmg = wh == null ? 0.0 : wh.extraAttackDamage(m.getPersistentDataContainer());
         m.addAttributeModifier(Attribute.ATTACK_DAMAGE, new AttributeModifier(new NamespacedKey(plugin, t.id + "_damage"),
-                y.getDouble("item.attack_damage", 8.0) - 1.0, AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND));
+                y.getDouble("item.attack_damage", 8.0) - 1.0 + extraDmg, AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND));
         m.addAttributeModifier(Attribute.ATTACK_SPEED, new AttributeModifier(new NamespacedKey(plugin, t.id + "_speed"),
                 y.getDouble("item.attack_speed", 1.6) - 4.0, AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND));
 

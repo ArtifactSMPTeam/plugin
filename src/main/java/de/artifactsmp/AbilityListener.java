@@ -133,6 +133,22 @@ public final class AbilityListener implements Listener {
         if (t != null && p.hasPermission("artifactsmp.use")) plugin.handler(t).onHit(p, victim, e);
     }
 
+    /** Betaeubt / in der Zeit eingefroren: kein Essen, Trinken, Bogen, Perlen, Dreizack-Wurf ... */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onConsumeStunned(org.bukkit.event.player.PlayerItemConsumeEvent e) {
+        if (plugin.stun().isStunned(e.getPlayer())) e.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onUseStunned(PlayerInteractEvent e) {
+        if (e.getAction().isRightClick() && plugin.stun().isStunned(e.getPlayer())) e.setUseItemInHand(org.bukkit.event.Event.Result.DENY);
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onLaunchStunned(org.bukkit.event.entity.ProjectileLaunchEvent e) {
+        if (e.getEntity().getShooter() instanceof Player p && plugin.stun().isStunned(p)) e.setCancelled(true);
+    }
+
     @EventHandler(ignoreCancelled = true)
     public void onMove(PlayerMoveEvent e) {
         if (!plugin.stun().isStunned(e.getPlayer())) return;
@@ -146,16 +162,7 @@ public final class AbilityListener implements Listener {
         e.setTo(n);
     }
 
-    /** Kills mit dem Katana zaehlen (Bleeding-Level). */
-    @EventHandler(priority = EventPriority.MONITOR)
-    public void onKill(org.bukkit.event.entity.EntityDeathEvent e) {
-        Player killer = e.getEntity().getKiller();
-        if (killer == null || killer.equals(e.getEntity())) return;
-        if (plugin.items().identify(killer.getInventory().getItemInMainHand()) == WeaponType.BLUTMOND_KATANA
-                && plugin.handler(WeaponType.BLUTMOND_KATANA) instanceof KatanaHandler k) k.onKill(killer, e.getEntity());
-    }
-
-    /** Katana faellt als Item auf den Boden (Q, Tod, Ausloggen im Kampf ...) -> Bleeding zurueck auf Stufe I. */
+    /** Katana faellt als Item auf den Boden (Q, Tod, Ausloggen im Kampf ...) -> Blutung verliert 2 Stufen. */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onItemSpawn(org.bukkit.event.entity.ItemSpawnEvent e) {
         ItemStack it = e.getEntity().getItemStack();

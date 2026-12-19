@@ -26,7 +26,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-/** Chronos-Zepter: Zeitstopp (Zeitlupen-Zone), Zeitsprung, Zeitkette (Teleport-Kette), Deja-vu. */
+/** Chronos-Zepter: Zeitstopp (Zeitlupen-Zone), Zeitfessel (Gegner einfrieren), Zeitkette (Teleport-Kette), Deja-vu. */
 public final class ZepterHandler extends BaseHandler {
 
     private static final TextColor C = TextColor.color(0x4FE3FF);
@@ -75,7 +75,7 @@ public final class ZepterHandler extends BaseHandler {
             return;
         }
         if (is(t, "zeitstopp", Trigger.RIGHT_CLICK)) zeitstopp(p);
-        else if (is(t, "zeitsprung", Trigger.SNEAK_RIGHT_CLICK)) zeitsprung(p);
+        else if (is(t, "zeitfessel", Trigger.SNEAK_RIGHT_CLICK)) zeitfessel(p);
         else if (is(t, "zeitkette", Trigger.SWAP_HANDS)) zeitkette(p);
     }
 
@@ -134,9 +134,11 @@ public final class ZepterHandler extends BaseHandler {
         for (Attribute a : SLOWED) {
             AttributeInstance inst = le.getAttribute(a);
             if (inst == null || inst.getModifier(slowKey) != null) continue;
-            // Zeitlupe: alles laeuft mit Faktor f. Schwerkraft mit f*f, damit Spruenge trotzdem normal hoch sind (nur langsam)
+            // Zeitlupe: Laufen/Angreifen/Abbauen mit Faktor f. Schwerkraft nur leicht verringert (sonst schleudert jeder
+            // Stoss nach oben meterhoch = "fliegen"), Sprungkraft passend dazu, damit Spruenge normal hoch bleiben.
             double f = 1 - z.slow;
-            double factor = a == Attribute.GRAVITY ? f * f : f;
+            double g = Math.max(0.2, Math.min(1.0, num("zeitstopp", "gravity_factor", 0.6)));
+            double factor = a == Attribute.GRAVITY ? g : (a == Attribute.JUMP_STRENGTH ? Math.sqrt(g) : f);
             inst.addTransientModifier(new AttributeModifier(slowKey, factor - 1, AttributeModifier.Operation.MULTIPLY_SCALAR_1, EquipmentSlotGroup.ANY));
         }
         Fx.particle("END_ROD", le.getLocation().add(0, 1, 0), 8, 0.3, 0.5, 0.3, 0.01);
@@ -177,57 +179,58 @@ public final class ZepterHandler extends BaseHandler {
 
     // ------------------------------------------------------------------ weitere Faehigkeiten
 
-    // ------------------------------------------------------------------ Zeitsprung: zurueck an die Stelle von vor X Sekunden
+    // ------------------------------------------------------------------ Zeitfessel: anvisierten Gegner in der Zeit einfrieren
 
-    private record Spot(long time, Location loc) {
-    }
-
-    private final java.util.Map<UUID, java.util.ArrayDeque<Spot>> history = new java.util.HashMap<>();
-
-    private void zeitsprung(Player p) {
-        if (!ready(p, "zeitsprung", "Time Warp")) return;
-        long back = (long) (num("zeitsprung", "seconds", 10) * 1000);
-        java.util.ArrayDeque<Spot> h = history.get(p.getUniqueId());
-        Location target = null;
-        if (h != null) {
-            long goal = System.currentTimeMillis() - back;
-            for (Spot s : h) if (s.time() <= goal) target = s.loc();     // neuester Punkt, der alt genug ist
-            if (target == null && !h.isEmpty()) target = h.peekFirst().loc();
-        }
-        if (target == null || target.getWorld() != p.getWorld()) {
-            info(p, msg(p, "warp_none", title(p, "zeitsprung", "Time Warp")));
+    private void zeitfessel(Player p) {
+        if (!ready(p, "zeitfessel", "Time Lock")) return;
+        LivingEntity t = Fx.target(p, num("zeitfessel", "range", 16.0), 0.8);
+        if (t == null) {
+            info(p, msg(p, "chain_no_target", title(p, "zeitfessel", "Time Lock")));
             return;
         }
-        start(p, "zeitsprung", 60);
-        Location from = p.getLocation();
-        Fx.particle("REVERSE_PORTAL", from.clone().add(0, 1, 0), 60, 0.3, 0.8, 0.3, 0.05);
-        Fx.ring("END_ROD", from, 1.2, 20, 0.1);
-        Location dest = target.clone();
-        dest.setYaw(from.getYaw());
-        dest.setPitch(from.getPitch());
-        p.setFallDistance(0f);
-        plugin.fallGuard().add(p.getUniqueId(), 1500);
-        p.teleport(dest);
-        p.setVelocity(new org.bukkit.util.Vector(0, 0, 0));
-        Fx.particle("REVERSE_PORTAL", dest.clone().add(0, 1, 0), 60, 0.3, 0.8, 0.3, 0.05);
-        Fx.ring("END_ROD", dest, 1.2, 20, 0.1);
-        Fx.sound(from, Sound.BLOCK_BELL_RESONATE, 0.8f, 1.6f);
-        Fx.sound(dest, Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 0.7f);
-        used(p, "zeitsprung", "Time Warp", C);
+        int ticks = Math.max(1, intv("zeitfessel", "duration_ticks", 50));
+        start(p, "zeitfessel", 60);
+        plugin.stun().stun(t, ticks);
+        Location from = p.getEyeLocation();
+        org.bukkit.util.Vector d = t.getEyeLocation().toVector().subtract(from.toVector());
+        double len = d.length();
+        if (len > 0.1) {
+            d.normalize();
+            for (double s = 0.8; s < len; s += 0.5) Fx.dust(from.clone().add(d.clone().multiply(s)), 255, 210, 120, 1.0f, 1, 0);
+        }
+        Fx.sound(t.getLocation(), Sound.BLOCK_BELL_RESONATE, 1f, 1.3f);
+        Fx.sound(t.getLocation(), Sound.ENTITY_ILLUSIONER_CAST_SPELL, 1f, 0.6f);
+        if (t instanceof Player tp) tp.sendActionBar(Component.text(msg(tp, "time_locked", fmtSec(ticks / 20.0)), C));
+        // Uhr um den Gefesselten, solange er eingefroren ist
+        new org.bukkit.scheduler.BukkitRunnable() {
+            int k = 0;
+
+            @Override
+            public void run() {
+                if (k++ * 2 >= ticks || !t.isValid() || t.isDead()) {
+                    cancel();
+                    return;
+                }
+                Location c = t.getLocation().add(0, 0.1, 0);
+                double r = Math.max(0.8, t.getWidth() * 1.2);
+                for (int i = 0; i < 16; i++) {
+                    double a = 2 * Math.PI * i / 16;
+                    Fx.dust(c.clone().add(Math.cos(a) * r, 0, Math.sin(a) * r), 255, 200, 90, 1.1f, 1, 0);
+                }
+                double hand = -Math.PI / 2 + k * 0.35;
+                for (double s = 0; s <= r; s += 0.25) Fx.dust(c.clone().add(Math.cos(hand) * s, 0, Math.sin(hand) * s), 79, 227, 255, 1.0f, 1, 0);
+                for (int i = 0; i < 3; i++) {
+                    double a = k * 0.3 + i * 2 * Math.PI / 3;
+                    Fx.dust(t.getLocation().add(Math.cos(a) * r, 0.4 + (k % 10) * t.getHeight() / 10, Math.sin(a) * r), 255, 240, 200, 0.9f, 1, 0);
+                }
+            }
+        }.runTaskTimer(plugin, 0L, 2L);
+        used(p, "zeitfessel", "Time Lock", C);
+        if (debug()) plugin.getLogger().info("[Zeitfessel-Debug] " + p.getName() + " fesselt " + t.getName() + " fuer " + ticks + " Ticks");
     }
 
-    /** Alle 10 Ticks die Position jedes Spielers merken (fuer den Zeitsprung). */
-    @Override
-    public void tick() {
-        long now = System.currentTimeMillis();
-        long keep = (long) (num("zeitsprung", "seconds", 10) * 1000) + 5000;
-        for (Player p : Bukkit.getOnlinePlayers()) {
-            if (p.isDead()) continue;
-            java.util.ArrayDeque<Spot> h = history.computeIfAbsent(p.getUniqueId(), k -> new java.util.ArrayDeque<>());
-            h.addLast(new Spot(now, p.getLocation()));
-            while (!h.isEmpty() && now - h.peekFirst().time() > keep) h.pollFirst();
-        }
-        history.keySet().removeIf(id -> Bukkit.getPlayer(id) == null);
+    private static String fmtSec(double s) {
+        return s == Math.rint(s) ? String.valueOf((long) s) : String.format(java.util.Locale.ROOT, "%.1f", s);
     }
 
     // ------------------------------------------------------------------ Zeitkette: Teleport zum anvisierten Gegner, Schaden,

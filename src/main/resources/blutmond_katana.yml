@@ -6,7 +6,7 @@
 #  Aenderungen: /a load, dann die Waffe neu geben (/a waffe give ...).
 # ===================================================================
 # Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann in backups/ gesichert)
-config_version: 12
+config_version: 13
 
 item:
   material: NETHERITE_SWORD
@@ -74,14 +74,16 @@ faehigkeiten:
     name:
       en: "Bleeding"
       de: "Blutung"
-    start_level: 1          # Stufe nach dem Fallenlassen
-    max_level: 3
-    kills_per_level: 4      # so viele Kills bis zur naechsten Stufe
-    count_mobs: false       # true = auch Mob-Kills zaehlen
-    combo_window_seconds: 1.0   # Combo bricht ab, wenn so lange kein Treffer kommt
-    hits_per_step: 3        # alle X Treffer in Folge steigt der Bonus
-    damage_per_level: 1.0   # Bonus pro Schritt und Bleeding-Stufe (Angriffsschaden)
-    max_bonus: 0            # Obergrenze fuer den Bonus, 0 = keine
+    trigger: SNEAK_SWAP_HANDS   # Blutritual (nur ausserhalb vom Kampf; im Kampf ist Schleichen + F ein normales F)
+    max_level: 5
+    damage_per_level: 1.0   # +Angriffsschaden je Stufe (normaler Treffer, Ruestung zaehlt)
+    drop_loss: 2            # so viele Stufen verliert das Katana, wenn es auf den Boden faellt (Q, Tod ...)
+    costs:                  # was fuer die jeweilige Stufe geopfert wird (Material oder custom:<zutat>)
+      1: {player_head: 3, diamond_block: 4}
+      2: {player_head: 3, diamond_block: 6, netherite_ingot: 1}
+      3: {player_head: 4, diamond_block: 8, netherite_ingot: 2}
+      4: {player_head: 4, diamond_block: 8, netherite_ingot: 3, "custom:blood_infused_netherite": 1}
+      5: {player_head: 4, netherite_ingot: 4, nether_star: 1, "custom:blood_infused_netherite": 3}
     description:
-      en: "Every **3 hits in a row** make your strikes **stronger**, the combo breaks after **1 second** without a hit. Every **4 player kills** Bleeding rises one level (max **III**), dropping the katana resets it to **I**."
-      de: "Alle **3 Treffer in Folge** werden deine Schläge **stärker**, die Combo bricht nach **1 Sekunde** ohne Treffer ab. Alle **4 Spieler-Kills** steigt Bleeding eine Stufe (max. **III**), beim Wegwerfen fällt es auf **I** zurück."
+      en: "Out of combat, **sneak + F** performs a **blood ritual**: sacrifice the offerings from your inventory and Bleeding rises one level. Each level gives **+1 attack damage**, up to **level V**. Every level costs more. If the katana **drops**, it loses **2 levels**."
+      de: "Außerhalb vom Kampf startet **Schleichen + F** ein **Blutritual**: Du opferst die Gaben aus deinem Inventar und die Blutung steigt eine Stufe. Jede Stufe gibt **+1 Angriffsschaden**, bis **Stufe V**. Jede Stufe kostet mehr. Fällt das Katana auf den Boden, verliert es **2 Stufen**."

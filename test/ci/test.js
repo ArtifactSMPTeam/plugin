@@ -289,6 +289,21 @@ async function main () {
     const lg = fs.readFileSync(process.env.SERVER_LOG, 'utf8')
     const zl = lg.split('\n').filter(l => l.includes('[Zeitlupe-Debug]') && l.includes('TestBot3'))
     ok('Zeitstopp: Rueckstoss in der Zeitlupe nur waagerecht', zl.length > 0, zl.length ? zl[zl.length - 1].replace(/^.*\[Zeitlupe-Debug\] /, '') : 'kein Rueckstoss-Ereignis in der Zeitlupe gesehen')
+    ok('Zeitstopp: Getroffener fliegt nicht hoch', maxY - startY < 1.3, `hoechster Punkt ${(maxY - startY).toFixed(2)} Bloecke ueber dem Start`)
+    {
+      // Werte in der Zone: 85 % langsamer, Schwerkraft nur leicht verringert (kein "Fliegen"), Sprungkraft passend dazu
+      const attr = async (name) => {
+        a.chatLog.length = 0
+        await cmd(a, `attribute TestBot3 minecraft:${name} get`, 800)
+        const line = a.chatLog.find(m => /TestBot3/.test(m)) || ''
+        const m = /(-?\d+(?:\.\d+)?)\s*$/.exec(line.trim()) || /is (-?\d+(?:\.\d+)?)/.exec(line)
+        return { v: m ? parseFloat(m[1]) : NaN, line }
+      }
+      const sp = await attr('movement_speed')
+      ok('Zeitstopp: 85 % langsamer', Math.abs(sp.v - 0.1 * 0.15) < 0.002, sp.line)
+      const gr = await attr('gravity')
+      ok('Zeitstopp: Schwerkraft nur leicht verringert (kein Fliegen)', gr.v >= 0.04 && gr.v <= 0.06, gr.line)
+    }
     // ---------------------------------------------------------------- Chronos-Zepter: Zeitkette (3 Spruenge, 3 Herzen durch Ruestung)
     {
       const chainLog = () => fs.readFileSync(process.env.SERVER_LOG, 'utf8').split('\n').filter(l => l.includes('[Zeitkette-Debug]'))
@@ -331,6 +346,87 @@ async function main () {
       ok('Zeitkette: Sprung 3', lines.some(l => / Sprung 3\/3 zu /.test(l)), '')
       ok('Zeitkette: hoechstens 3 Spruenge', !lines.some(l => / Sprung 4\//.test(l)), '')
       con('kill @e[type=husk]')
+    }
+    // ---------------------------------------------------------------- Chronos-Zepter: Zeitfessel (Gegner einfrieren)
+    {
+      const lockLog = () => fs.readFileSync(process.env.SERVER_LOG, 'utf8').split('\n').filter(l => l.includes('[Zeitfessel-Debug]'))
+      const n0 = lockLog().length
+      con('effect clear TestBot3'); con('effect give TestBot3 instant_health 1 10')
+      con('tp TestBot3 30 -60 30'); con('tp TestBot 30 -60 38 180 0'); con('tp TestBot2 60 -60 60')
+      con('clear TestBot'); con('a waffe give chronos_zepter TestBot'); con('a cooldown aus TestBot')
+      await sleep(2500)
+      a.setQuickBarSlot(0)
+      await a.lookAt(v.entity.position.offset(0, 1.2, 0), true)
+      a.setControlState('sneak', true); await sleep(300)
+      a.activateItem(); await sleep(150); a.deactivateItem()
+      await sleep(300); a.setControlState('sneak', false)
+      await sleep(400)
+      const p0 = v.entity.position.clone()
+      v.setControlState('forward', true); v.setControlState('jump', true)
+      await sleep(1500)
+      v.setControlState('forward', false); v.setControlState('jump', false)
+      await sleep(500)
+      const moved = Math.hypot(v.entity.position.x - p0.x, v.entity.position.z - p0.z)
+      const ll = lockLog().slice(n0)
+      ok('Zeitfessel: anvisierter Gegner eingefroren', ll.some(l => /TestBot fesselt TestBot3 fuer 50 Ticks/.test(l)), ll.map(l => l.replace(/^.*\[Zeitfessel-Debug\] /, '')).join(' | ') || 'kein Zeitfessel-Ereignis')
+      ok('Zeitfessel: Gefesselter kommt nicht vom Fleck', moved < 1.0, `${moved.toFixed(2)} Bloecke bewegt`)
+      await sleep(1500)
+    }
+    // ---------------------------------------------------------------- Blutmond-Katana: Blutritual (Schleichen + F), Kosten, Kampf, Fallenlassen
+    {
+      const bloodLog = () => fs.readFileSync(process.env.SERVER_LOG, 'utf8').split('\n').filter(l => l.includes('[Blutung-Debug]'))
+      const k = await join('TestBot4')
+      await sleep(4000)
+      con('gamemode survival TestBot4'); con('clear TestBot4'); con('tp TestBot4 20 -60 20')
+      con('a waffe give blutmond_katana TestBot4')
+      con('give TestBot4 player_head 2'); con('give TestBot4 diamond_block 4')
+      await sleep(2000)
+      const katSlot = k.inventory.items().find(i => /sword|katana/i.test(i.name))
+      if (katSlot) await k.equip(katSlot, 'hand')
+      await sleep(400)
+      const ritual = async () => {
+        k.setControlState('sneak', true); await sleep(300)
+        k.swapHands ? k.swapHands() : k._client.write('block_dig', { status: 6, location: { x: 0, y: 0, z: 0 }, face: 0, sequence: 0 })
+        await sleep(300); k.setControlState('sneak', false)
+        await sleep(1200)
+      }
+      let n0 = bloodLog().length
+      await ritual()
+      let bl = bloodLog().slice(n0)
+      ok('Blutritual: fehlende Opfer werden genannt (1 Kopf fehlt)', bl.some(l => /TestBot4 Ritual fuer Stufe 1: es fehlt 1x/.test(l)), bl.map(l => l.replace(/^.*\[Blutung-Debug\] /, '')).join(' | ') || 'kein Ereignis')
+      con('give TestBot4 player_head 1')
+      await sleep(1000)
+      n0 = bloodLog().length
+      await ritual()
+      bl = bloodLog().slice(n0)
+      ok('Blutritual: Stufe 0 -> 1 mit 3 Koepfen und 4 Diamantbloecken', bl.some(l => /TestBot4 Ritual: Stufe 0 -> 1/.test(l)), bl.map(l => l.replace(/^.*\[Blutung-Debug\] /, '')).join(' | ') || 'kein Ereignis')
+      const left = k.inventory.items().filter(i => i.name === 'player_head' || i.name === 'diamond_block').map(i => `${i.count}x ${i.name}`)
+      ok('Blutritual: Opfer verbraucht', left.length === 0, left.join(', ') || 'nichts mehr da')
+      a.chatLog.length = 0
+      await cmd(a, 'attribute TestBot4 minecraft:attack_damage get', 1000)
+      const dl = a.chatLog.find(m => /TestBot4/.test(m)) || ''
+      const dm = /(\d+(?:\.\d+)?)\s*$/.exec(dl.trim())
+      ok('Blutung I: +1 Angriffsschaden (8 -> 9)', dm && Math.abs(parseFloat(dm[1]) - 9) < 0.01, dl)
+      // im Kampf: Schleichen + F ist kein Ritual
+      con('give TestBot4 player_head 3'); con('give TestBot4 diamond_block 6'); con('give TestBot4 netherite_ingot 1')
+      con('gamemode survival TestBot3'); con('effect clear TestBot3'); con('tp TestBot3 21 -60 20')
+      await sleep(1500)
+      const kt = v.players.TestBot4 && v.players.TestBot4.entity
+      if (kt) { await v.lookAt(kt.position.offset(0, 1.2, 0), true); v.attack(kt) }
+      await sleep(800)
+      n0 = bloodLog().length
+      await ritual()
+      bl = bloodLog().slice(n0)
+      ok('Blutritual: im Kampf nicht moeglich', !bl.some(l => /Ritual/.test(l)), bl.map(l => l.replace(/^.*\[Blutung-Debug\] /, '')).join(' | ') || 'kein Ritual (richtig)')
+      // Fallenlassen: verliert 2 Stufen (I -> 0)
+      con('tp TestBot3 30 -60 30')
+      n0 = bloodLog().length
+      if (k.heldItem) await k.tossStack(k.heldItem)
+      await sleep(1500)
+      bl = bloodLog().slice(n0)
+      ok('Blutmond-Katana fallen gelassen: verliert 2 Stufen (I -> 0)', bl.some(l => /Katana fallen gelassen: Stufe 1 -> 0/.test(l)), bl.map(l => l.replace(/^.*\[Blutung-Debug\] /, '')).join(' | ') || 'kein Ereignis')
+      con('kill @e[type=item]')
+      k.quit()
     }
     // ---------------------------------------------------------------- Shadow Blade: Markierung
     con('kill @e[type=slime]')

@@ -100,7 +100,8 @@ debug:
   shadow: true              # Shadow Blade: Markieren, Teleport, Mehrschaden auf Markierte
   mace: true                # jeder Smash-Treffer auf Spieler: Fallhoehe, Roh- und Endschaden
   resourcepack: true        # jeder Pack-Download (IP, Dauer, Fehler), jedes Senden, jeder Client-Status, Selbsttest beim Start
-  zeitkette: true           # Chronos-Zepter Zeitkette: jeder Sprung (Ziel, Leben vorher/nachher)
+  zeitkette: true           # Chronos-Zepter Zeitkette (jeder Sprung: Ziel, Leben vorher/nachher) und Zeitfessel (wer, wen, wie lange)
+  blutung: true             # Blutmond-Katana: Blutritual (Stufe, fehlende Opfer), Stufenverlust beim Fallenlassen
 
 # Hinweis im Chat beim Beitritt: nicht mit GUI-Skalierung 4 spielen (erzwingen kann der Server das nicht)
 join_hint:

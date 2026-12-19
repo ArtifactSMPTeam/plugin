@@ -74,8 +74,8 @@ inklusive neuem Resourcepack für alle Online-Spieler. Geht nur ab Version 1.15.
 | Waffe | Rechtsklick | Schleichen + Rechtsklick | F | Passiv |
 |---|---|---|---|---|
 | Bergspalter | Damage Immunity | Stun-Slam | Yeet | Zweihänder |
-| Blutmond-Katana | Parade | Iaido-Schnitt | Blutmond-Rausch | Bleeding (Combo, steigt mit Kills) |
-| Chronos-Zepter | Zeitstopp (Zeitlupen-Zone) | Zeitsprung | Zeitkette (Teleport zu bis zu 3 Gegnern) | Déjà-vu |
+| Blutmond-Katana | Parade | Iaido-Schnitt | Blutmond-Rausch | Blutung I–V (Blutritual mit Schleichen + F, je Stufe +1 Angriffsschaden) |
+| Chronos-Zepter | Zeitstopp (Zeitlupen-Zone, 85 % langsamer) | Zeitfessel (Gegner 2,5 s einfrieren) | Zeitkette (Teleport zu bis zu 3 Gegnern) | Déjà-vu (2,5 %) |
 | Frost-Scythe | Frost-Nova | Scythe-Throw | – | Cyclone-Spin |
 | Donnerhammer | Blitzschlag | Statische Ladung | – | Schockwelle, Donnerschlag |
 | Shadow-Blade | Dagger Slash | Shadow Leap | Schattenschritt | Backstab ×2 (gegen alle Lebewesen) |
@@ -175,7 +175,7 @@ auch nach einem Absturz/Neustart zurückgesetzt (`temp-blocks.yml`).
 ## Gebannt
 - **Speere** (ab 1.21.11): nicht craftbar, nicht im Loot, Mobs spawnen ohne Speer, aus Inventaren entfernt, Angriffe mit Speer zählen nicht.
 - **Lunge:** aus Truhen-Loot, Handel, Angeln, Mob-Drops und Zaubertisch entfernt. Stattdessen gibt es
-  **Bleeding I–III** als eigene Verzauberung, aber nur auf dem Blutmond-Katana.
+  **Blutung I–V** als eigene Verzauberung, aber nur auf dem Blutmond-Katana.
 Abschaltbar unter `bans:` in der `config.yml`.
 
 ## Vanilla-Streitkolben (Mace)

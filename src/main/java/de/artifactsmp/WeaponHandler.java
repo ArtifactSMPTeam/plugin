@@ -33,7 +33,12 @@ public interface WeaponHandler {
         return false;
     }
 
-    /** Zusaetzliche Zeilen im Tooltip unter den Verzauberungen (MiniMessage), z. B. Bleeding-Level. */
+    /** Zusaetzlicher Angriffsschaden des Items (z. B. Blutung des Katanas), steckt im Angriffsschaden-Attribut. */
+    default double extraAttackDamage(org.bukkit.persistence.PersistentDataContainer pdc) {
+        return 0.0;
+    }
+
+    /** Zusaetzliche Zeilen im Tooltip unter den Verzauberungen (MiniMessage), z. B. Blutungs-Stufe. */
     default java.util.List<String> extraEnchantLines(org.bukkit.persistence.PersistentDataContainer pdc, Lang lang) {
         return java.util.List.of();
     }
