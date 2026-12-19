@@ -17,18 +17,34 @@ ROOF = "deepslate_tile"
 PLASTER = "white_terracotta"
 
 
+def wood_path(v, p0, p1, block):
+    """Holz von p0 nach p1, jeder Block teilt eine FLAECHE mit dem vorigen (keine Diagonal-Spruenge, die im Spiel
+    wie abgerissene Staemme aussehen). Gibt den letzten Block zurueck."""
+    p0 = np.array(p0, float); p1 = np.array(p1, float)
+    n = max(1, int(np.abs(p1 - p0).max() * 4))
+    cur = [int(round(c)) for c in p0]
+    v.set(*cur, block)
+    for i in range(1, n + 1):
+        q = [int(round(c)) for c in p0 + (p1 - p0) * i / n]
+        for ax in (1, 0, 2):            # erst hoch, dann seitlich: jede Achse einzeln
+            while cur[ax] != q[ax]:
+                cur[ax] += 1 if q[ax] > cur[ax] else -1
+                v.set(*cur, block)
+    return tuple(cur)
+
+
 def cherry_tree(v, x, z, y, rng, size=1.0):
     h = int((6 + rng.integers(0, 4)) * size)
     lean = rng.random() * 2 * math.pi
     lx, lz = math.cos(lean), math.sin(lean)
-    for i in range(h):
-        v.set(x + lx * i * 0.25, y + i, z + lz * i * 0.25, "cherry_log[axis=y]")
-    tx, ty, tz = x + lx * h * 0.25, y + h, z + lz * h * 0.25
-    for b in range(3):          # Aeste
+    v.set(x, y - 1, z, "rooted_dirt")                      # Wurzel unter dem Stamm (kein Fliegen bei Gelaende-Kanten)
+    tx, ty, tz = wood_path(v, (x, y, z), (x + lx * h * 0.25, y + h - 1, z + lz * h * 0.25), "cherry_log[axis=y]")
+    ty += 1
+    for b in range(3):          # Aeste, direkt aus der Stammspitze
         a = lean + (b - 1) * 1.9 + rng.random() * 0.5
         ln = (3 + rng.random() * 3) * size
         ex, ey, ez = tx + math.cos(a) * ln, ty + 1 + rng.random() * 2, tz + math.sin(a) * ln
-        v.line((tx, ty - 1, tz), (ex, ey, ez), 0.5, "cherry_wood[axis=y]")
+        ex, ey, ez = wood_path(v, (tx, ty - 1, tz), (ex, ey, ez), "cherry_wood[axis=y]")
         r = (3.0 + rng.random() * 1.5) * size
         m = v.sphere(ex, ey + 1, ez, r, 0.6) & (v.a <= AIR)
         m &= np.random.default_rng(int(ex * 31 + ez)).random(v.a.shape) < 0.93

@@ -690,6 +690,34 @@ async function main () {
       const bl = a.blockAt(new V3(gx, gy, gz))
       const above = a.blockAt(new V3(gx, gy + 1, gz))
       ok(`Bot sieht Goldblock (${id})`, bl && bl.name === 'gold_block' && above && above.name.endsWith('air'), `${bl && bl.name} / darueber ${above && above.name}`)
+      // Baeume: jeder Stamm/Ast muss ueber Flaechen (nicht nur Ecken) mit dem Boden verbunden sein
+      await sleep(4000)
+      const isWood = n => /(_log|_wood|_stem|_hyphae)$/.test(n) && !/stripped/.test(n)
+      const woodPos = a.findBlocks({ point: new V3(gx, gy, gz), maxDistance: 75, count: 30000, matching: b => b && isWood(b.name) })
+      const key = p => `${p.x},${p.y},${p.z}`
+      const wood = new Set(woodPos.map(key))
+      const seen = new Set()
+      let groups = 0
+      const floating = []
+      const dirs = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]
+      for (const p0 of woodPos) {
+        if (seen.has(key(p0))) continue
+        groups++
+        const stack = [p0]; seen.add(key(p0))
+        let held = false, size = 0
+        while (stack.length) {
+          const p = stack.pop(); size++
+          for (const [dx, dy, dz] of dirs) {
+            const q = p.offset(dx, dy, dz)
+            if (wood.has(key(q))) { if (!seen.has(key(q))) { seen.add(key(q)); stack.push(q) } continue }
+            if (held) continue
+            const b = a.blockAt(q)
+            if (b && b.boundingBox === 'block' && !/leaves|air|petals/.test(b.name)) held = true
+          }
+        }
+        if (!held) floating.push(`${size}x bei ${key(p0)}`)
+      }
+      ok(`Baeume/Holz verbunden (${id})`, floating.length === 0, `${woodPos.length} Holzbloecke in ${groups} Gruppen, ohne Halt: ${floating.length}${floating.length ? ' - ' + floating.slice(0, 6).join('; ') : ''}`)
     }
     // Strukturen lassen sich nicht sprengen (TNT), normales Gelaende schon
     {
