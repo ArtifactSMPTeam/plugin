@@ -135,11 +135,11 @@ def build():
         for rr in range(7, 27, 4):
             x, z = polar(a, rr)
             v.set(x, S + 2, z, "sea_lantern")
-    # Altar eben im Boden: Ring aus dunklem Prismarin, Goldblock auf einem Quarzsockel (1 hoch)
+    # Altar eben im Boden: Ring aus dunklem Prismarin, Quarzrahmen und Goldblock buendig im Boden (kein Sockel)
     v.fill(v.cyl(CX, CZ, 4.4, S + 2, S + 2), "dark_prismarine")
     v.fill(v.cyl(CX, CZ, 3.3, S + 2, S + 2), "prismarine_bricks")
-    v.fill(v.cyl(CX, CZ, 1.6, S + 3, S + 3), "chiseled_quartz_block")
-    v.set(CX, S + 4, CZ, "gold_block")
+    v.fill(v.cyl(CX, CZ, 1.6, S + 2, S + 2), "chiseled_quartz_block")
+    v.set(CX, S + 2, CZ, "gold_block")
     for k in range(4):
         a = k * math.pi / 2 + math.pi / 4
         x, z = polar(a, 7.4)
@@ -456,4 +456,4 @@ def build():
             v.set(x, y - 1, z, "smooth_quartz")
         loot.append([int(x), int(y), int(z), "artifactsmp:poseidons_trident"])
     tour = [[CX, S + 2, 118], [CX, S + 2, 96], [CX, S + 3, CZ + 27], [CX, S + 3, CZ + 15], [CX, S + 3, CZ + 6]]
-    return v, dict(META, gold=(CX, S + 4, CZ), loot=loot, tour=tour)
+    return v, dict(META, gold=(CX, S + 2, CZ), loot=loot, tour=tour)
