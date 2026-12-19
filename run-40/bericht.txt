@@ -1,0 +1,86 @@
+Seed 380490239244: 8/8 Biome gefunden
+Benutzter Seed: 380490239244
+Strukturen fertig nach 86 s
+[ArtifactSMP-Structures] Cherry Blossom Shrine geplant bei -3588, -199 (Biom-Treffer 72%)
+[ArtifactSMP-Structures] Sunken Acropolis geplant bei 2242, 119 (Biom-Treffer 100%)
+[ArtifactSMP-Structures] Observatory of Time geplant bei -755, -3613 (Biom-Treffer 76%)
+[ArtifactSMP-Structures] Frost Citadel geplant bei 2889, -3082 (Biom-Treffer 96%)
+[ArtifactSMP-Structures] Dragon Volcano geplant bei 1306, -67 (Biom-Treffer 32%)
+[ArtifactSMP-Structures] Split Mountain geplant bei -475, 1238 (Biom-Treffer 92%)
+[ArtifactSMP-Structures] Sanctuary of Zeus geplant bei 1274, 3661 (Biom-Treffer 96%)
+[ArtifactSMP-Structures] Engulfed City geplant bei 2093, -2492 (Biom-Treffer 100%)
+[ArtifactSMP-Structures] Strukturbereich: von 1000 bis 3750 Bloecke vom Zentrum (0, 0), Weltgroesse laut Config 8000, World Border im Spiel 8000.
+[ArtifactSMP-Structures] Cherry Blossom Shrine: 5 Beutetruhen gefuellt.
+[ArtifactSMP-Structures] Cherry Blossom Shrine (Blood Moon Katana) fertig gebaut. Goldblock fuer den Altar: -3588 115 -197
+[ArtifactSMP-Structures] Sunken Acropolis: 8 Beutetruhen gefuellt.
+[ArtifactSMP-Structures] Sunken Acropolis (Poseidons Dreizack) fertig gebaut. Goldblock fuer den Altar: 2242 64 119
+[ArtifactSMP-Structures] Observatory of Time: 41 Beutetruhen gefuellt.
+[ArtifactSMP-Structures] Observatory of Time (Chronos Zepter) fertig gebaut. Goldblock fuer den Altar: -755 68 -3613
+[ArtifactSMP-Structures] Frost Citadel: 5 Beutetruhen gefuellt.
+[ArtifactSMP-Structures] Frost Citadel (Frostsense) fertig gebaut. Goldblock fuer den Altar: 2851 101 -3032
+[ArtifactSMP-Structures] Dragon Volcano: 10 Beutetruhen gefuellt.
+[ArtifactSMP-Structures] Dragon Volcano (Dragons Crossbow) fertig gebaut. Goldblock fuer den Altar: 1306 149 -67
+[ArtifactSMP-Structures] Split Mountain: 10 Beutetruhen gefuellt.
+[ArtifactSMP-Structures] Split Mountain (Bergspalter) fertig gebaut. Goldblock fuer den Altar: -475 65 1236
+[ArtifactSMP-Structures] Sanctuary of Zeus: 53 Beutetruhen gefuellt.
+[ArtifactSMP-Structures] Sanctuary of Zeus (Donnerhammer) fertig gebaut. Goldblock fuer den Altar: 1274 113 3653
+[ArtifactSMP-Structures] Engulfed City: 79 Beutetruhen gefuellt, davon 4 mit Bonus-Beute.
+[ArtifactSMP-Structures] Engulfed City (Shadow Blade) fertig gebaut. Goldblock fuer den Altar: 2093 -50 -2492
+CHECK frost_scythe gold=true sky=true area=true loot=5/5 chest 2862 100 -3073 at 2851 101 -3032
+CHECK dragons_crossbow gold=true sky=true area=true loot=10/10 chest 1301 149 -69 at 1306 149 -67
+CHECK poseidons_trident gold=true sky=true area=true loot=8/8 chest 2257 65 138 at 2242 64 119
+CHECK shadow_blade gold=true sky=true area=true loot=79/79 chest 2015 -49 -2521 at 2093 -50 -2492
+CHECK blood_moon_katana gold=true sky=true area=true loot=5/5 chest -3594 115 -231 at -3588 115 -197
+CHECK thunder_hammer gold=true sky=true area=true loot=53/53 chest 1270 114 3621 at 1274 113 3653
+CHECK chronos_zepter gold=true sky=true area=true loot=41/41 chest -721 63 -3624 at -755 68 -3613
+CHECK bergspalter gold=true sky=true area=true loot=10/10 chest -513 64 1215 at -475 65 1236
+CHECK invalid_states=0 protection_radius=7
+Client ist beigetreten
+Bild: 00_beigetreten.png (381 KB)
+Bild: 01_frost_scythe_a_uebersicht.png (1269 KB)
+Bild: 01_frost_scythe_b_andere_seite.png (1376 KB)
+Bild: 01_frost_scythe_c_altarplatz.png (1440 KB)
+Bild: 01_frost_scythe_d_halle.png (1906 KB)
+Bild: 02_dragons_crossbow_a_uebersicht.png (205 KB)
+Bild: 02_dragons_crossbow_b_andere_seite.png (589 KB)
+Bild: 02_dragons_crossbow_c_altarplatz.png (2252 KB)
+Bild: 02_dragons_crossbow_d_eingang_unten.png (2014 KB)
+Bild: 02_dragons_crossbow_e_tor.png (1592 KB)
+Bild: 02_dragons_crossbow_f_plattform.png (1153 KB)
+Bild: 03_poseidons_trident_a_uebersicht.png (1246 KB)
+Bild: 03_poseidons_trident_b_andere_seite.png (1357 KB)
+Bild: 03_poseidons_trident_c_altarplatz.png (2260 KB)
+Bild: 03_poseidons_trident_e_damm.png (1692 KB)
+Bild: 03_poseidons_trident_d_kuppel.png (1719 KB)
+Bild: 04_shadow_blade_a_oberflaeche.png (1593 KB)
+Bild: 04_shadow_blade_a2_turm_oben.png (2153 KB)
+Bild: 04_shadow_blade_a3_turm_trichter.png (1984 KB)
+Bild: 04_shadow_blade_a4_turm_innen.png (1188 KB)
+Bild: 04_shadow_blade_a5_turm_tor.png (1980 KB)
+Bild: 04_shadow_blade_b_stadt.png (2063 KB)
+Bild: 04_shadow_blade_c_portal.png (1321 KB)
+Bild: 04_shadow_blade_d_portal_nah.png (1857 KB)
+Bild: 05_blood_moon_katana_a_uebersicht.png (1482 KB)
+Bild: 05_blood_moon_katana_b_andere_seite.png (1701 KB)
+Bild: 05_blood_moon_katana_c_altarplatz.png (2394 KB)
+Bild: 05_blood_moon_katana_d_pagode_treppe.png (1669 KB)
+Bild: 05_blood_moon_katana_e_pagode_innen.png (772 KB)
+Bild: 05_blood_moon_katana_f_teehaus_innen.png (613 KB)
+Bild: 05_blood_moon_katana_g_teich.png (2400 KB)
+Bild: 06_thunder_hammer_a_uebersicht.png (1014 KB)
+Bild: 06_thunder_hammer_b_andere_seite.png (1211 KB)
+Bild: 06_thunder_hammer_c_altarplatz.png (2056 KB)
+Bild: 06_thunder_hammer_d_tempel_nah.png (1130 KB)
+Bild: 06_thunder_hammer_e_stadt.png (1346 KB)
+Bild: 06_thunder_hammer_f_statue.png (872 KB)
+Bild: 07_chronos_zepter_a_uebersicht.png (971 KB)
+Bild: 07_chronos_zepter_b_andere_seite.png (1141 KB)
+Bild: 07_chronos_zepter_c_altarplatz.png (1947 KB)
+Bild: 07_chronos_zepter_d_tempel_nah.png (972 KB)
+Bild: 07_chronos_zepter_e_dorf.png (1513 KB)
+Bild: 07_chronos_zepter_f_zentrum.png (1444 KB)
+Bild: 08_bergspalter_a_uebersicht.png (1385 KB)
+Bild: 08_bergspalter_b_andere_seite.png (1503 KB)
+Bild: 08_bergspalter_c_altarplatz.png (1915 KB)
+Bild: 08_bergspalter_d_axt.png (2169 KB)
+fertig
