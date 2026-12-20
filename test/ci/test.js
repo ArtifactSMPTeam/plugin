@@ -432,7 +432,14 @@ async function main () {
       const stacks = k.inventory.items().filter(i => /spear/.test(i.name)).map(i => i.count).sort((x, y) => y - x)
       for (const l of fs.readFileSync(process.env.SERVER_LOG, 'utf8').split('\n').filter(l => /Zwischen-Items|\[Zutaten/.test(l))) results.push('     ' + l)
       ok('Zwischen-Items stapeln bis 16 (20 Stueck = 16 + 4)', stacks.length === 2 && stacks[0] === 16 && stacks[1] === 4, `Stapel: ${stacks.join(', ') || 'keine'}`)
+      // Ausloggen im Kampf (TestBot3 hat TestBot4 eben getroffen): zaehlt als Tod durch TestBot3 -> PlayerHeads sieht Killer
+      const killLog = () => fs.readFileSync(process.env.SERVER_LOG, 'utf8').split('\n').filter(l => l.includes('[Kampf-Debug]'))
+      const nk = killLog().length
       k.quit()
+      await sleep(2000)
+      const kl = killLog().slice(nk)
+      ok('Ausloggen im Kampf = Tod durch den letzten Gegner (Kopf-Plugin sieht Killer)', kl.some(l => /Tod: TestBot4, Killer: TestBot3/.test(l)) && kl.some(l => /TestBot4 im Kampf ausgeloggt -> Tod durch TestBot3/.test(l)),
+        kl.map(l => l.replace(/^.*\[Kampf-Debug\] /, '')).join(' | ') || 'kein Eintrag')
     }
     // ---------------------------------------------------------------- gebannte Traenke: Gift / Schaden nicht braubar, aus dem Inventar weg
     {

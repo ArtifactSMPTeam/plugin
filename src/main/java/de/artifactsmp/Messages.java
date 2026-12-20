@@ -61,7 +61,7 @@ public final class Messages {
         put("combat_end", "You are no longer in combat.", "Du bist nicht mehr im Kampf.");
         put("combat_no_pearl", "No ender pearls while in combat!", "Im Kampf keine Enderperlen!");
         put("combat_no_elytra", "No elytra while in combat!", "Im Kampf keine Elytra!");
-        put("combat_logged_broadcast", "{0} logged out during combat and dropped all items.", "{0} hat sich im Kampf ausgeloggt und alle Items fallen gelassen.");
+        put("combat_logged_broadcast", "{0} logged out during combat - counts as a death.", "{0} hat sich im Kampf ausgeloggt - zählt als Tod.");
         put("combat_logged_join", "You logged out during combat: your items were dropped and you were sent back to your spawn.",
                 "Du hast dich im Kampf ausgeloggt: deine Items wurden fallen gelassen und du wurdest an deinen Spawn gebracht.");
         put("combat_tnt_dropped", "TNT minecarts dropped - not allowed in your hotbar during combat!", "TNT-Loren fallen gelassen - im Kampf nicht in der Hotbar erlaubt!");

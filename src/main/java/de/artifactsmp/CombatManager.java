@@ -49,6 +49,7 @@ public final class CombatManager implements Listener {
     private final Set<UUID> barShown = new HashSet<>();
     private final Map<UUID, Set<UUID>> opponents = new HashMap<>();  // gegen wen kaempft der Spieler gerade
     private final Set<UUID> kicked = new HashSet<>();
+    private final Map<UUID, UUID> lastAttacker = new HashMap<>();   // wer hat den Spieler zuletzt getroffen
     private final File file;
     private final YamlConfiguration loggers;
 
@@ -228,6 +229,7 @@ public final class CombatManager implements Listener {
             if (attacker.equals(victim)) return;
             tag(victim);
             tag(attacker);
+            lastAttacker.put(victim.getUniqueId(), attacker.getUniqueId());
             if (inCombat(victim) && inCombat(attacker)) {
                 opponents.computeIfAbsent(victim.getUniqueId(), k -> new HashSet<>()).add(attacker.getUniqueId());
                 opponents.computeIfAbsent(attacker.getUniqueId(), k -> new HashSet<>()).add(victim.getUniqueId());
@@ -239,6 +241,9 @@ public final class CombatManager implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onDeath(PlayerDeathEvent e) {
+        if (cfg().getBoolean("debug.kampf", true))
+            plugin.getLogger().info("[Kampf-Debug] Tod: " + e.getEntity().getName() + ", Killer: " + (e.getEntity().getKiller() == null ? "-" : e.getEntity().getKiller().getName()));
+        lastAttacker.remove(e.getEntity().getUniqueId());
         untag(e.getEntity(), false);
         if (cfg().getBoolean("combat.end_on_opponent_death", true)) opponentGone(e.getEntity().getUniqueId());
     }
@@ -285,14 +290,27 @@ public final class CombatManager implements Listener {
         Player p = e.getPlayer();
         boolean wasKicked = kicked.remove(p.getUniqueId());
         boolean fight = inCombat(p);
+        UUID lastHit = lastAttacker.remove(p.getUniqueId());
         untag(p, false);
         bars.remove(p.getUniqueId());
         opponentGone(p.getUniqueId());
         if (!enabled() || !fight || wasKicked || Bukkit.isStopping()) return;
         if (!cfg().getBoolean("combat.punish_combat_log", true)) return;
 
-        // alle Items fallen lassen
+        // Ausloggen zaehlt als Tod durch den letzten Gegner: normale Todesdrops, Todesnachricht, und Plugins wie
+        // Artifact-PlayerHeads sehen einen PvP-Tod mit Killer (Kopf droppt)
         Location loc = p.getLocation();
+        if (cfg().getBoolean("combat.combat_log_kill", true) && !p.isDead()) {
+            Player killer = lastHit == null ? null : Bukkit.getPlayer(lastHit);
+            try {
+                if (killer != null && !killer.equals(p)) p.setKiller(killer);
+                p.setHealth(0.0);
+            } catch (Throwable ex) {
+                plugin.getLogger().warning("Kampf-Log: Spieler konnte nicht getoetet werden: " + ex);
+            }
+            plugin.getLogger().info("[Kampf-Debug] " + p.getName() + " im Kampf ausgeloggt -> Tod durch " + (killer == null ? "-" : killer.getName()));
+        }
+        // was noch da ist (z. B. bei keepInventory) fallen lassen
         PlayerInventory inv = p.getInventory();
         for (ItemStack it : inv.getContents()) {
             if (it != null && !it.getType().isAir()) loc.getWorld().dropItemNaturally(loc, it);

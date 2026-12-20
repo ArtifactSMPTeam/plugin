@@ -50,12 +50,11 @@ combat:
   block_ender_pearls: true
   block_elytra: true
   punish_combat_log: true   # Ausloggen im Kampf: alle Items fallen, beim Wiederkommen Inventar leer + Spawn
+  combat_log_kill: true     # Ausloggen im Kampf zaehlt als Tod durch den letzten Gegner (Todesnachricht, Kopf von Artifact-PlayerHeads)
   punish_on_kick: false     # auch bestrafen, wenn ein Admin/Plugin den Spieler kickt
   tag_on_mob_damage: false  # auch Treffer von Monstern zaehlen
   end_on_opponent_death: true   # stirbt (oder geht) dein letzter Gegner, bist du sofort aus dem Kampf
   block_tnt_minecart_hotbar: true   # im Kampf keine TNT-Loren in Hotbar/Zweithand (werden beim Kampfbeginn fallen gelassen)
-  block_attribute_swapping: true    # kein "Attribute Swapping": Nahkampftreffer direkt nach Item-/Handwechsel zaehlen nicht (gilt immer, nicht nur im Kampf)
-  attribute_swap_ms: 150            # so lange (Millisekunden) nach einem Wechsel zaehlt ein Schlag nicht (50 = 1 Tick)
 
 trust:
   request_seconds: 120      # so lange bleibt eine /trust-Anfrage offen
@@ -110,6 +109,7 @@ debug:
   zeitkette: true           # Chronos-Zepter Zeitkette (jeder Sprung: Ziel, Leben vorher/nachher) und Zeitfessel (wer, wen, wie lange)
   blutung: true             # Blutmond-Katana: Blutritual (Stufe, fehlende Opfer), Stufenverlust beim Fallenlassen
   traenke: true             # gebannte Traenke: verhindertes Brauen, aus Inventaren entfernt
+  kampf: true               # Kampf: Tode mit Killer, Ausloggen im Kampf
 
 # Hinweis im Chat beim Beitritt: nicht mit GUI-Skalierung 4 spielen (erzwingen kann der Server das nicht)
 join_hint:
