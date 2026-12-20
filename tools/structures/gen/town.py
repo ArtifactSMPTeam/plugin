@@ -249,7 +249,13 @@ def stall(v, x0, z0, G, color, wood, rng, loot=None, pots=1, face="south"):
 def olive(v, x, z, G, rng, leaves="azalea_leaves", log="oak_log"):
     h = int(rng.integers(3, 5))
     v.box(x, G, z, x, G + h - 1, z, f"{log}[axis=y]")
-    bx = x + int(rng.integers(-1, 2)); bz = z + int(rng.integers(-1, 2))
+    # Krone leicht versetzt, aber der Ast haengt immer mit einer ganzen Seite am Stamm (nie nur ueber Eck)
+    bx, bz = x, z
+    k = int(rng.integers(0, 5))
+    if k < 4:
+        dx, dz = ((1, 0), (-1, 0), (0, 1), (0, -1))[k]
+        v.set(x + dx, G + h - 1, z + dz, f"{log}[axis={'x' if dx else 'z'}]")
+        bx, bz = x + dx, z + dz
     v.set(bx, G + h, bz, f"{log}[axis=y]")
     lv = f"{leaves}[distance=1,persistent=true,waterlogged=false]"
     for dx in range(-2, 3):
@@ -264,9 +270,14 @@ def olive(v, x, z, G, rng, leaves="azalea_leaves", log="oak_log"):
 def palm(v, x, z, G, rng):
     h = int(rng.integers(6, 9))
     lean = (rng.random() - 0.5) * 0.4
+    px = int(round(x))
     for i in range(h):
-        v.set(x + lean * i, G + i, z, "stripped_jungle_log[axis=y]")
-    tx, ty = x + lean * (h - 1), G + h
+        nx = int(round(x + lean * i))
+        if nx != px:                                 # Versatz: Block darunter auch setzen, damit der Stamm durchgehend ist
+            v.set(nx, G + i - 1, z, "stripped_jungle_log[axis=y]")
+        v.set(nx, G + i, z, "stripped_jungle_log[axis=y]")
+        px = nx
+    tx, ty = px, G + h
     lv = "jungle_leaves[distance=1,persistent=true,waterlogged=false]"
     v.set(tx, ty, z, lv)
     for (dx, dz) in ((1, 0), (-1, 0), (0, 1), (0, -1)):
@@ -287,9 +298,10 @@ def fountain(v, cx, cz, G, rim="smooth_quartz", center="quartz_pillar[axis=y]"):
 
 
 def well(v, cx, cz, G, block="cut_sandstone", depth=7):
+    depth = max(2, min(depth, G - 1))           # nie unter die Unterkante des Bauplans (sonst fehlt das Wasser)
     v.box(cx - 2, G - depth - 1, cz - 2, cx + 2, G, cz + 2, block)
     v.box(cx - 1, G - depth, cz - 1, cx + 1, G, cz + 1, "air")
-    v.box(cx - 1, G - depth, cz - 1, cx + 1, G - depth + 1, cz + 1, "water[level=0]")
+    v.box(cx - 1, G - depth, cz - 1, cx + 1, G - 1, cz + 1, "water[level=0]")
     for (px, pz) in ((cx - 2, cz - 2), (cx + 2, cz - 2), (cx - 2, cz + 2), (cx + 2, cz + 2)):
         v.box(px, G + 1, pz, px, G + 3, pz, "jungle_fence" if "sand" in block else "spruce_fence")
     v.box(cx - 2, G + 4, cz - 2, cx + 2, G + 4, cz + 2, slab("smooth_sandstone" if "sand" in block else "spruce", "bottom"))

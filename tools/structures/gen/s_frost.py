@@ -15,6 +15,203 @@ META = dict(id="frost_scythe", name="Frost Citadel", anchor="surface", ground=12
 STONE_GRAD = ["cobbled_deepslate", "deepslate_bricks", "tuff_bricks", "cracked_stone_bricks", "stone_bricks",
               "stone_bricks", "polished_andesite"]
 
+WALL = "stone_bricks"
+TRIM = "polished_andesite"
+
+
+def _opening(v, cx, cz, r, a, y0, h, w=1):
+    """Tuer/Durchgang durch eine runde Turmmauer in Richtung a (Breite 2*w+1)."""
+    px, pz = -math.sin(a), math.cos(a)
+    for rr in np.arange(r - 3.0, r + 1.6, 0.5):
+        for o in range(-w, w + 1):
+            x = cx + math.cos(a) * rr + px * o * 0.8
+            z = cz + math.sin(a) * rr + pz * o * 0.8
+            for y in range(y0, y0 + h):
+                v.set(x, y, z, "air")
+
+
+def _near(a, doors, tol=0.55):
+    return any(abs((a - d + math.pi) % (2 * math.pi) - math.pi) < tol for d in doors)
+
+
+def frost_tower(v, cx, cz, F, r, h, ground=None, walk=(), ladder=True, roof_h=None, furnish=None):
+    """Runder Mauerturm: Etagen auf F (Hof), F+11 (Wehrgang) und F+20, Kegeldach mit Spitze."""
+    rin = r - 2 + 0.2
+    v.fill(v.cyl(cx, cz, r, F - 4, F + h - 1), WALL)
+    v.fill(v.cyl(cx, cz, r + 1, F - 4, F + 1, r_in=r - 0.5), WALL)          # Sockel
+    v.fill(v.cyl(cx, cz, r + 1, F + 2, F + 2, r_in=r - 0.5), TRIM)
+    v.fill(v.cyl(cx, cz, rin, F, F + h - 1), "air")
+    v.fill(v.cyl(cx, cz, rin, F - 1, F - 1), "spruce_planks")
+    levels = [y for y in (F + 11, F + 20) if y < F + h - 4]
+    for y in levels:
+        v.fill(v.cyl(cx, cz, r + 0.6, y, y, r_in=r - 0.6), TRIM)
+        v.fill(v.cyl(cx, cz, rin, y, y), "spruce_planks")
+        v.set(cx, y - 1, cz, "soul_lantern[hanging=true,waterlogged=false]")
+    # Schiessscharten
+    for y in [F + 3] + [l + 3 for l in levels]:
+        for ang in range(0, 360, 60):
+            a = math.radians(ang + 30)
+            for rr in np.arange(rin, r + 0.6, 0.5):
+                v.box(int(round(cx + math.cos(a) * rr)), y, int(round(cz + math.sin(a) * rr)),
+                      int(round(cx + math.cos(a) * rr)), y + 2, int(round(cz + math.sin(a) * rr)), "air")
+    top = F + h
+    v.fill(v.cyl(cx, cz, r + 1, top - 2, top - 1, r_in=r - 0.6), TRIM)         # Kranzgesims
+    v.fill(v.cyl(cx, cz, rin, top - 1, top - 1), "spruce_planks")
+    rh = roof_h or int(r * 2.4)
+    for i in range(rh):
+        rr = (r + 1.6) * (1 - i / rh)
+        v.fill(v.cyl(cx, cz, rr, top + i, top + i, r_in=max(-1, rr - 1.6)), "deepslate_tiles")
+    v.set(cx, top + rh, cz, "lightning_rod")
+    v.set(cx, top + rh - 1, cz, "deepslate_tiles")
+    # Tueren
+    if ground is not None:
+        _opening(v, cx, cz, r, ground, F, 3)
+    for a in walk:
+        _opening(v, cx, cz, r, a, F + 12, 3)
+    if ladder:
+        lz = int(cz - rin) + 1
+        for y in range(F, top - 1):
+            v.set(cx - 1, y, lz, "ladder[facing=south,waterlogged=false]")
+    # Einrichtung
+    if furnish and r >= 6:
+        rng = np.random.default_rng(cx * 7 + cz)
+        doors = ([ground] if ground is not None else []) + list(walk)
+        ring = [(cx + int(round(math.cos(a) * (rin - 1))), cz + int(round(math.sin(a) * (rin - 1)))) for a in np.linspace(0, 2 * math.pi, 10, endpoint=False) if not _near(a, doors)]
+        stock = {"wache": ["barrel[facing=up,open=false]", "smithing_table", "grindstone[face=floor,facing=north]", "barrel[facing=up,open=false]"],
+                 "lager": ["barrel[facing=up,open=false]", "hay_block[axis=y]", "barrel[facing=up,open=false]", "composter[level=0]"],
+                 "schlaf": ["barrel[facing=up,open=false]", "cartography_table", "barrel[facing=up,open=false]", "loom[facing=north]"]}[furnish]
+        for k, (x, z) in enumerate(ring):
+            for y in (F, F + 12, F + 21):
+                if y >= top - 1 or v.a[x, y, z] > AIR or v.a[x, y - 1, z] <= AIR:
+                    continue
+                if (x, z) == (cx - 1, int(cz - rin) + 1) or k % 3 == 1:
+                    continue
+                v.set(x, y, z, stock[(k + y) % len(stock)])
+
+
+def keep(v, x0, z0, s, F, WALK):
+    """Bergfried: 6 eingerichtete Etagen, Leiter durch alle Boeden, Erker an den Ecken, Wehrgang mit Pechnasen,
+    steiles Walmdach. Tuer zum Hof (Sueden) und auf Wehrgang-Hoehe zur Nordmauer."""
+    x1, z1 = x0 + s - 1, z0 + s - 1
+    cx, czm = (x0 + x1) // 2, (z0 + z1) // 2
+    LV = [F, F + 12, F + 21, F + 30, F + 39, F + 48]          # Standhoehen der Etagen
+    top = F + 57                                              # Wehrgang oben
+    v.box(x0, F - 4, z0, x1, top - 1, z1, WALL)
+    v.box(x0 + 2, F, z0 + 2, x1 - 2, top - 1, z1 - 2, "air")
+    for y in LV:
+        v.box(x0 + 2, y - 1, z0 + 2, x1 - 2, y - 1, z1 - 2, "spruce_planks" if y > F else "polished_andesite")
+        if y > F:
+            v.box(x0 - 1, y - 1, z0 - 1, x1 + 1, y - 1, z1 + 1, TRIM)              # Gesims je Etage
+    # Strebepfeiler an den Ecken, nach aussen gestuft
+    for (bx, bz) in ((x0, z0), (x1, z0), (x0, z1), (x1, z1)):
+        sx = -1 if bx == x0 else 1; sz = -1 if bz == z0 else 1
+        for k, hh in enumerate((F + 30, F + 18, F + 8)):
+            x, z = bx + sx * (1 + k), bz + sz * (1 + k)
+            v.box(x, F - 4, z, x, hh, z, WALL)
+            v.set(x, hh + 1, z, "stone_brick_slab[type=bottom,waterlogged=false]")
+    # Fenster je Etage (Spitzbogen mit blauen Scheiben), auf jeder Seite zwei
+    for y in LV[1:]:
+        for o in (-3, 3):
+            for (wx, wz, axis, inw) in ((cx + o, z0, "x", 1), (cx + o, z1, "x", -1), (x0, czm + o, "z", 1), (x1, czm + o, "z", -1)):
+                gothic_window(v, wx, y + 1, wz, axis, w=1, h=5, depth=2, inward=inw, fill="air")
+                if axis == "x":
+                    for k in range(4):
+                        v.set(wx, y + 1 + k, wz, "light_blue_stained_glass_pane")
+                else:
+                    for k in range(4):
+                        v.set(wx, y + 1 + k, wz, "light_blue_stained_glass_pane")
+    # Tuer zum Hof (Sueden) mit Rahmen, Tuer zum Steg (Norden) auf Wehrgang-Hoehe
+    v.box(cx - 1, F, z1 - 1, cx + 1, F + 3, z1, "air")
+    v.box(cx - 2, F + 4, z1, cx + 2, F + 4, z1 + 1, "chiseled_stone_bricks")
+    v.box(cx - 2, F, z1 + 1, cx - 2, F + 3, z1 + 1, TRIM); v.box(cx + 2, F, z1 + 1, cx + 2, F + 3, z1 + 1, TRIM)
+    v.box(cx - 1, WALK, z0, cx + 1, WALK + 2, z0 + 1, "air")
+    # Leiter in der Nordwest-Ecke durch alle Boeden bis aufs Dach
+    for y in range(F, top + 1):
+        v.set(x0 + 2, y, z0 + 2, "ladder[facing=south,waterlogged=false]")
+    for y in LV:                                              # Licht
+        v.set(cx, y + 6, czm, "soul_lantern[hanging=true,waterlogged=false]")
+    # --- Einrichtung
+    B = lambda x, y, z, n: v.set(x, y, z, n) if v.a[x, y, z] <= AIR else None
+    xa, xb, za, zb = x0 + 2, x1 - 2, z0 + 2, z1 - 2
+    y = LV[0]                                                 # Eingangshalle / Wache
+    for z in range(za + 2, zb - 2, 2):
+        B(xb, y, z, "barrel[facing=west,open=false]")
+    B(xa, y, zb, "crafting_table"); B(xa + 1, y, zb, "furnace[facing=north,lit=false]")
+    for x in range(xa + 3, xb - 1):
+        B(x, y - 1 + 0, za, "red_carpet") if False else None
+    y = LV[1]                                                 # Ruestkammer
+    B(xb, y, za + 2, "smithing_table"); B(xb, y, za + 3, "grindstone[face=floor,facing=west]"); B(xb, y, za + 4, "anvil[facing=north]")
+    for z in range(za + 6, zb + 1, 2):
+        B(xb, y, z, "barrel[facing=west,open=false]")
+    for x in range(xa + 3, xb - 1):
+        B(x, y + 2, za, "iron_bars")
+    B(cx, y, czm, "decorated_pot")
+    y = LV[2]                                                 # Bibliothek
+    for z in range(za + 2, zb + 1):
+        if abs(z - czm) > 3:
+            v.box(xa, y, z, xa, y + 2, z, "bookshelf") if v.a[xa, y, z] <= AIR else None
+            v.box(xb, y, z, xb, y + 2, z, "bookshelf")
+    for x in range(xa + 2, xb):
+        if abs(x - cx) > 3:
+            v.box(x, y, zb, x, y + 2, zb, "bookshelf")
+    B(cx, y, czm, "lectern[facing=south,has_book=false,powered=false]"); B(cx, y, czm + 2, "spruce_slab[type=top,waterlogged=false]"); B(cx, y + 1, czm + 2, "candle[candles=4,lit=true,waterlogged=false]")
+    B(cx - 2, y, czm - 2, "chiseled_bookshelf[facing=south,slot_0_occupied=true,slot_1_occupied=false,slot_2_occupied=true,slot_3_occupied=true,slot_4_occupied=false,slot_5_occupied=true]")
+    y = LV[3]                                                 # Schlafgemach
+    v.set(xb, y, czm, "blue_bed[facing=east,occupied=false,part=head]"); v.set(xb - 1, y, czm, "blue_bed[facing=east,occupied=false,part=foot]")
+    v.set(xb, y, czm + 1, "blue_bed[facing=east,occupied=false,part=head]"); v.set(xb - 1, y, czm + 1, "blue_bed[facing=east,occupied=false,part=foot]")
+    for x in range(cx - 2, cx + 3):
+        for z in range(czm - 2, czm + 4):
+            B(x, y, z, "light_blue_carpet")
+    B(xb, y, czm - 1, "barrel[facing=up,open=false]"); B(xb, y, czm + 2, "barrel[facing=up,open=false]")
+    B(xa + 2, y, zb, "flower_pot")
+    y = LV[4]                                                 # Vorratskammer / Kueche
+    B(xb, y, za + 2, "smoker[facing=west,lit=false]"); B(xb, y, za + 3, "furnace[facing=west,lit=false]")
+    B(xb, y, za + 4, "water_cauldron[level=3]")
+    for z in range(za + 6, zb + 1):
+        B(xb, y, z, "barrel[facing=up,open=false]")
+    for x in range(xa + 2, xa + 5):
+        B(x, y, zb, "hay_block[axis=x]"); B(x, y + 1, zb, "hay_block[axis=x]") if x < xa + 4 else None
+    y = LV[5]                                                 # Kartenraum
+    v.box(cx - 2, y, czm - 1, cx + 2, y, czm, stair("spruce", "north", "top"))
+    for x in range(cx - 2, cx + 3):
+        v.set(x, y, czm, stair("spruce", "south", "top"))
+    B(cx - 1, y + 1, czm, "candle[candles=2,lit=true,waterlogged=false]")
+    B(xb, y, za + 2, "cartography_table"); B(xb, y, za + 3, "loom[facing=west]")
+    # --- Krone: Pechnasen (Kragsteine), Zinnen, Eck-Erker mit Kegeldach, steiles Walmdach in der Mitte
+    for x in range(x0 - 1, x1 + 2):
+        for z in range(z0 - 1, z1 + 2):
+            edge = x in (x0 - 1, x1 + 1) or z in (z0 - 1, z1 + 1)
+            if edge:
+                f = "north" if z == z0 - 1 else "south" if z == z1 + 1 else "west" if x == x0 - 1 else "east"
+                v.set(x, top - 2, z, stair("stone_brick", {"north": "south", "south": "north", "west": "east", "east": "west"}[f], "top"))
+                v.set(x, top - 1, z, WALL)
+                if (x + z) % 2 == 0:
+                    v.set(x, top, z, WALL)
+    v.box(x0, top - 1, z0, x1, top - 1, z1, TRIM)
+    v.box(x0 + 2, top - 1, z0 + 2, x0 + 2, top - 1, z0 + 2, "ladder[facing=south,waterlogged=false]")
+    for (bx, bz) in ((x0 - 2, z0 - 2), (x1 + 2, z0 - 2), (x0 - 2, z1 + 2), (x1 + 2, z1 + 2)):
+        v.fill(v.cyl(bx, bz, 1.8, top - 6, top + 3), WALL)
+        v.fill(v.cyl(bx, bz, 2.6, top - 7, top - 7), TRIM)
+        v.box(bx, top - 6, bz, bx, top - 6, bz, "stone_brick_wall")
+        for i in range(6):
+            rr = 3.0 * (1 - i / 6)
+            v.fill(v.cyl(bx, bz, rr, top + 4 + i, top + 4 + i, r_in=max(-1, rr - 1.4)), "deepslate_tiles")
+        v.set(bx, top + 10, bz, "lightning_rod")
+    # Walmdach (hohl), Wehrgang ringsum frei
+    ra, rb, rza, rzb = x0 + 3, x1 - 3, z0 + 3, z1 - 3
+    i = 0
+    while ra + i <= rb - i and rza + i <= rzb - i:
+        yy = top + i
+        for x in range(ra + i, rb - i + 1):
+            v.set(x, yy, rza + i, stair("deepslate_tile", "south")); v.set(x, yy, rzb - i, stair("deepslate_tile", "north"))
+        for z in range(rza + i, rzb - i + 1):
+            v.set(ra + i, yy, z, stair("deepslate_tile", "east")); v.set(rb - i, yy, z, stair("deepslate_tile", "west"))
+        i += 1
+    for k in range(5):                                         # steile Spitze
+        v.set(cx, top + i + k, czm, "deepslate_tiles" if k < 3 else "lightning_rod")
+    # Dachgauben-Licht
+    v.set(cx, top, czm, "soul_lantern[hanging=false,waterlogged=false]") if False else None
+
 
 def build():
     W = L = 180; H = 172; g = 12
@@ -73,32 +270,62 @@ def build():
     # ------------------------------------------------------------------ Burg auf dem Plateau
     F = P + 1
     v.fill(v.ybetween(F, H - 1) & (np.broadcast_to(e[:, None, :] <= 0.97, v.a.shape)) & (v.a > AIR) & np.broadcast_to((hm <= P + 2)[:, None, :], v.a.shape), "air")
-    # Hofpflaster
+    # Hofboden: Schnee mit etwas Pflaster, Wege kommen spaeter darueber
     court = (e <= 0.97)
+    # Luft ueber dem Hof fest vorgeben (sonst bleibt dort hoeheres Gelaende der Welt stehen und versperrt Tueren)
+    v.fill(v.ybetween(F, F + 30) & np.broadcast_to(court[:, None, :], v.a.shape) & (v.a == 0), "air")
     for x, z in zip(*np.nonzero(court & (hm <= P + 2))):
-        v.a[x, P, z] = v.b(["stone_bricks", "cobblestone", "andesite", "snow_block", "snow_block", "cracked_stone_bricks", "gravel", "snow_block"][int(np.random.default_rng(x * 999 + z).integers(8))])
+        v.a[x, P, z] = v.b(("snow_block" if np.random.default_rng(x * 999 + z).random() < 0.9 else "polished_andesite"))
 
-    # Wehrmauer (Rechteck im Plateau) mit Ecktuermen
+    # Wehrmauer (Rechteck im Plateau) mit Wehrgang (begehbar auf F+12)
     X0, X1, Z0, Z1 = 52, 128, 86, 140
+    WALK = F + 12
     wall_seg(v, X0, Z1, X1, Z1, F, 12, wall="stone_bricks")
     wall_seg(v, X0, Z0, X0, Z1, F, 12, wall="stone_bricks")
     wall_seg(v, X1, Z0, X1, Z1, F, 12, wall="stone_bricks")
     wall_seg(v, X0, Z0, X1, Z0, F, 12, wall="stone_bricks")
-    for (tx, tz) in ((X0, Z0), (X1, Z0), (X1, Z1)):
-        round_tower(v, tx, tz, F, 24, 6, roof=None)
-    # Torhaus (Sueden)
+    E, S, Wd, N = 0.0, math.pi / 2, math.pi, -math.pi / 2
+    # Ecktuerme: unten Tuer zum Hof, auf Wehrgang-Hoehe Tueren zu beiden Mauern, Leiter, Kegeldach
+    frost_tower(v, X0, Z0, F, 7, 28, ground=math.pi / 4, walk=(E, S), furnish="wache")
+    frost_tower(v, X1, Z0, F, 7, 28, ground=3 * math.pi / 4, walk=(Wd, S), furnish="lager")
+    frost_tower(v, X1, Z1, F, 7, 28, ground=-3 * math.pi / 4, walk=(Wd, N), furnish="schlaf")
+    # Torhaus (Sueden): zwei Tuerme, ueber dem Tor laeuft der Wehrgang weiter
     for sx in (-7, 7):
-        round_tower(v, PX + sx, Z1, F, 18, 4, roof=None, ladder=False)
-    v.box(PX - 3, F, Z1 - 3, PX + 3, F + 7, Z1 + 3, "air")
-    v.box(PX - 4, F + 8, Z1 - 3, PX + 4, F + 9, Z1 + 3, "stone_bricks")
-    for k in range(-3, 4):
-        v.set(PX + k, F + 7, Z1 - 3, "iron_bars"); v.set(PX + k, F + 7, Z1 + 3, "iron_bars")
+        frost_tower(v, PX + sx, Z1, F, 4, 20, ground=N, walk=(E, Wd), ladder=False, roof_h=8)
+    v.box(PX - 2, F, Z1 - 3, PX + 2, F + 6, Z1 + 3, "air")
+    v.box(PX - 3, F + 7, Z1 - 2, PX + 3, F + 10, Z1 + 2, "stone_bricks")
+    v.box(PX - 3, F + 11, Z1 - 3, PX + 3, F + 11, Z1 + 3, "polished_andesite")
+    for k in range(-2, 3):
+        v.set(PX + k, F + 6, Z1 - 3, "iron_bars"); v.set(PX + k, F + 6, Z1 + 3, "iron_bars")
+    for k in (-2, 2):                                    # Torbogen
+        v.set(PX + k, F + 6, Z1 - 2, stair("stone_brick", "east" if k < 0 else "west", "top"))
+        v.set(PX + k, F + 6, Z1 + 2, stair("stone_brick", "east" if k < 0 else "west", "top"))
+    for x in range(PX - 3, PX + 4):
+        if x % 2 == 0:
+            v.set(x, WALK, Z1 - 3, "stone_bricks"); v.set(x, WALK, Z1 + 3, "stone_bricks")
+    # Treppen vom Hof auf den Wehrgang (Sued- und Ostmauer)
+    for i in range(12):
+        x = 106 + i
+        v.box(x, F, Z1 - 4, x, F + i - 1, Z1 - 3, "stone_bricks") if i > 0 else None
+        v.box(x, F + i, Z1 - 4, x, F + i, Z1 - 3, stair("stone_brick", "east"))
+        v.box(x, F + i + 1, Z1 - 4, x, F + i + 4, Z1 - 3, "air")
+        z = 108 + i
+        v.box(X1 - 4, F, z, X1 - 3, F + i - 1, z, "stone_bricks") if i > 0 else None
+        v.box(X1 - 4, F + i, z, X1 - 3, F + i, z, stair("stone_brick", "south"))
+        v.box(X1 - 4, F + i + 1, z, X1 - 3, F + i + 4, z, "air")
+    for (x, z) in ((117, Z1 - 2), (X1 - 2, 119)):       # Durchgang in den Zinnen am Treppenende
+        v.box(x, WALK, z, x, WALK + 2, z, "air")
 
-    # Bergfried (intakter Hauptturm) im Nordosten, an den Fels gebaut
-    square_tower(v, 102, 90, 15, F, 62, roof=None)
+    # Bergfried (Hauptturm) im Nordosten: jede Etage eingerichtet, Tuer zum Hof und Steg zur Nordmauer
+    keep(v, 102, 90, 15, F, WALK)
+    v.box(108, F + 11, Z0 + 2, 110, F + 11, 89, "polished_andesite")          # Steg Bergfried <-> Wehrgang
+    v.box(108, WALK, Z0 + 2, 110, WALK + 2, 89, "air")
+    for z in (Z0 + 2, 89):
+        v.set(107, WALK, z, "stone_brick_wall"); v.set(111, WALK, z, "stone_brick_wall")
 
-    # Grosse Halle
-    HX0, HX1, HZ0, HZ1 = 60, 98, 96, 120
+    # Grosse Halle mit Spitzbogengewoelbe
+    HX0, HX1, HZ0, HZ1 = 65, 99, 96, 120
+    cz = (HZ0 + HZ1) // 2
     v.box(HX0, F - 1, HZ0, HX1, F + 17, HZ1, "stone_bricks")
     v.box(HX0 + 2, F, HZ0 + 2, HX1 - 2, F + 17, HZ1 - 2, "air")
     v.box(HX0 + 2, F - 1, HZ0 + 2, HX1 - 2, F - 1, HZ1 - 2, "polished_andesite")
@@ -106,27 +333,58 @@ def build():
         for z in range(HZ0 + 2, HZ1 - 1):
             if (x + z) % 2 == 0:
                 v.set(x, F - 1, z, "polished_diorite")
-    v.box(HX0 + 4, F - 1, (HZ0 + HZ1) // 2 - 1, HX1 - 4, F - 1, (HZ0 + HZ1) // 2 + 1, "blue_ice")   # Eisteppich
+    v.box(HX0 + 4, F - 1, cz - 1, HX1 - 4, F - 1, cz + 1, "blue_ice")   # Eisteppich
     # Strebepfeiler + Spitzbogenfenster
     for x in range(HX0 + 4, HX1 - 2, 6):
         for zz, sgn in ((HZ0, -1), (HZ1, 1)):
             v.box(x, F - 3, zz + sgn, x, F + 13, zz + sgn * 2, "stone_bricks")
             v.set(x, F + 14, zz + sgn, stair("stone_brick", "north" if sgn < 0 else "south"))
-            gothic_window(v, x + 3, F + 4, zz, "x", w=2, h=8, depth=2, inward=-sgn)
-    # Galerie (Holzempore) und Saeulen
-    for x in range(HX0 + 6, HX1 - 4, 6):
-        for z in (HZ0 + 6, HZ1 - 6):
-            v.box(x, F, z, x, F + 16, z, "polished_deepslate")
-            v.set(x, F + 10, z, "soul_lantern[hanging=false]") if False else None
-            v.set(x, F + 11, z + (1 if z < (HZ0 + HZ1) // 2 else -1), "soul_lantern[hanging=true]")
-    # Tafeln, Thron
-    cz = (HZ0 + HZ1) // 2
-    for row in (cz - 4, cz + 4):
-        table(v, HX0 + 8, row - 1, HX1 - 10, row + 1, F, top="dark_oak_slab[type=top,waterlogged=false]", leg="dark_oak_fence[waterlogged=false]")
-        chairs_along(v, HX0 + 8, HX1 - 10, row - 2, F, "south", "dark_oak")
-        chairs_along(v, HX0 + 8, HX1 - 10, row + 2, F, "north", "dark_oak")
-        for x in range(HX0 + 9, HX1 - 10, 5):
-            v.set(x, F + 2, row, "candle[candles=3,lit=true,waterlogged=false]")
+            gothic_window(v, x + 3, F + 3, zz, "x", w=2, h=8, depth=2, inward=-sgn)
+    # Gewoelbe: Spitzbogen quer zur Halle, Gurtboegen ueber jeder Saeule, Firstrippe, Kronleuchter
+    half = (HZ1 - HZ0 - 4) / 2 + 0.5
+    def vault_y(z):
+        d = min(1.0, abs(z - cz) / half)
+        return int(round(F + 12 + 9 * (1 - d ** 1.7)))
+    PILLAR_Z = (HZ0 + 4, HZ1 - 4)
+    PILLAR_X = list(range(HX0 + 5, HX1 - 3, 6))
+    for x in range(HX0 + 2, HX1 - 1):
+        for z in range(HZ0 + 2, HZ1 - 1):
+            c = vault_y(z)
+            v.box(x, c, z, x, c + 1, z, "deepslate_bricks")
+            v.box(x, c + 2, z, x, F + 22, z, "air")
+    for x in PILLAR_X:                                   # Gurtboegen
+        for z in range(HZ0 + 2, HZ1 - 1):
+            v.set(x, vault_y(z) - 1, z, "polished_andesite")
+    for x in range(HX0 + 2, HX1 - 1):                    # Firstrippe
+        v.set(x, vault_y(cz) - 1, cz, "chiseled_stone_bricks" if x in PILLAR_X else "polished_andesite")
+    for x in PILLAR_X:                                   # Saeulen bis ans Gewoelbe (verbunden)
+        for z in PILLAR_Z:
+            top = vault_y(z) - 2
+            v.box(x, F, z, x, top, z, "polished_deepslate")
+            v.set(x, F, z, "chiseled_stone_bricks"); v.set(x, top, z, "chiseled_stone_bricks")
+            for (dx, dz, f) in ((1, 0, "west"), (-1, 0, "east"), (0, 1, "north"), (0, -1, "south")):
+                v.set(x + dx, top, z + dz, stair("polished_deepslate", f, "top"))     # Kapitell
+    for x in PILLAR_X[:-1]:                              # Kronleuchter zwischen den Gurtboegen
+        xm = x + 3
+        for y in range(F + 13, vault_y(cz) - 1):
+            v.set(xm, y, cz, "iron_chain[axis=y,waterlogged=false]")
+        v.set(xm, F + 12, cz, "soul_lantern[hanging=true,waterlogged=false]")
+        for (dx, dz) in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            v.set(xm + dx, F + 13, cz + dz, "soul_lantern[hanging=false,waterlogged=false]") if False else None
+    # Tafeln: Tischplatte aus umgedrehten Treppen (sieht nach Tisch mit Zarge aus, nichts schwebt), Stuehle mit
+    # der Lehne vom Tisch weg
+    for zt in (cz - 5, cz + 4):
+        x0t, x1t = HX0 + 8, HX1 - 10
+        v.box(x0t, F, zt, x1t, F, zt, stair("dark_oak", "north", "top"))
+        v.box(x0t, F, zt + 1, x1t, F, zt + 1, stair("dark_oak", "south", "top"))
+        v.set(x0t - 1, F, zt, stair("dark_oak", "west", "top")); v.set(x0t - 1, F, zt + 1, stair("dark_oak", "west", "top"))
+        v.set(x1t + 1, F, zt, stair("dark_oak", "east", "top")); v.set(x1t + 1, F, zt + 1, stair("dark_oak", "east", "top"))
+        for x in range(x0t, x1t + 1, 2):
+            v.set(x, F, zt - 1, stair("dark_oak", "north"))
+            v.set(x, F, zt + 2, stair("dark_oak", "south"))
+        for x in range(x0t + 1, x1t, 4):
+            v.set(x, F + 1, zt + (x // 4) % 2, "candle[candles=3,lit=true,waterlogged=false]")
+    # Thron
     v.box(HX1 - 6, F, cz - 3, HX1 - 3, F, cz + 3, "polished_blackstone")
     v.box(HX1 - 4, F + 1, cz - 2, HX1 - 3, F + 1, cz + 2, "polished_blackstone")
     v.set(HX1 - 4, F + 2, cz, stair("polished_blackstone", "east"))
@@ -134,23 +392,42 @@ def build():
     v.set(HX1 - 3, F + 7, cz, "soul_lantern[hanging=false]")
     for z in (cz - 3, cz + 3):
         v.set(HX1 - 5, F + 1, z, "soul_campfire[lit=true,signal_fire=false,waterlogged=false,facing=north]")
-    # Dach (teilweise eingestuerzt)
-    # geschlossenes, aber hohles Satteldach (nur eine Lage Dachziegel), Giebelwaende gemauert, innen sichtbarer
-    # Dachstuhl mit Zugbalken
-    top = gable_roof(v, HX0, HZ0, HX1, HZ1, F + 18, "deepslate_tile", axis="x", overhang=1, fill_gable="stone_bricks", hollow=True)
-    for x in range(HX0 + 2, HX1 - 1, 5):
-        v.box(x, F + 18, HZ0 + 1, x, F + 18, HZ1 - 1, "stripped_dark_oak_log[axis=z]")
-        v.box(x, F + 19, (HZ0 + HZ1) // 2, x, top - 1, (HZ0 + HZ1) // 2, "dark_oak_fence")
-    # Eingang zur Halle
-    v.box(78, F, HZ1 - 1, 80, F + 5, HZ1 + 1, "air")
+    # Satteldach ueber dem Gewoelbe
+    gable_roof(v, HX0, HZ0, HX1, HZ1, F + 18, "deepslate_tile", axis="x", overhang=1, fill_gable="stone_bricks", hollow=True)
+    # Eingang zur Halle (Sueden) mit Vordach
+    HDX = (HX0 + HX1) // 2
+    v.box(HDX - 1, F, HZ1 - 1, HDX + 1, F + 4, HZ1 + 1, "air")
+    v.box(HDX - 2, F + 5, HZ1 + 1, HDX + 2, F + 5, HZ1 + 2, "polished_andesite")
+    for k in (-2, 2):
+        v.box(HDX + k, F, HZ1 + 2, HDX + k, F + 4, HZ1 + 2, "stone_brick_wall")
 
-    # Gefangenentrakt an der Westmauer (Zellen mit Gittern)
-    for i, z in enumerate(range(92, 132, 6)):
+    # Gefangenentrakt an der Westmauer (Zellen mit Gittern zum Gang)
+    for i, z in enumerate(range(96, 132, 6)):
         v.box(X0 + 2, F, z, X0 + 8, F + 5, z + 5, "stone_bricks")
         v.box(X0 + 3, F, z + 1, X0 + 7, F + 4, z + 4, "air")
         v.box(X0 + 8, F, z + 1, X0 + 8, F + 3, z + 4, "iron_bars")
         v.set(X0 + 4, F + 4, z + 2, "soul_lantern[hanging=true]") if i % 2 == 0 else v.set(X0 + 3, F, z + 1, "cobweb")
         v.set(X0 + 5, F, z + 3, "bone_block[axis=x]" if i % 3 == 0 else "cobweb")
+
+    # Wege im Hof: verbinden Tor, Halle, Bergfried, alle Tuerme, Treppen, Zellen und den eingestuerzten Turm
+    PATH = [("stone_bricks", 4), ("cracked_stone_bricks", 2), ("polished_andesite", 2), ("cobblestone", 1), ("andesite", 1)]
+    def path(x0, z0, x1, z1, w=1):
+        for x in range(min(x0, x1) - w, max(x0, x1) + w + 1):
+            for z in range(min(z0, z1) - w, max(z0, z1) + w + 1):
+                if 0 <= x < W and 0 <= z < L and v.a[x, P, z] > AIR and v.a[x, F, z] <= AIR and court[x, z]:
+                    v.a[x, P, z] = v.pick(PATH, 1)[0]
+    MZ = 128                                               # Hauptweg Ost-West
+    path(62, MZ, 121, MZ)
+    path(PX, MZ, PX, Z1 - 4)                               # Tor
+    path(HDX, HZ1 + 2, HDX, MZ)                            # Halle
+    path(109, 105, 109, MZ)                                # Bergfried
+    path(62, 92, 62, 137)                                  # Westgang: NW-Turm, Zellen, Bresche
+    path(57, 92, 62, 92)
+    path(121, 92, 121, 136)                                # Ostgang: NE-Turm, Mauertreppe, SE-Turm
+    path(121, 92, 124, 92); path(121, 135, 124, 135)
+    path(PX - 7, MZ, PX - 7, Z1 - 5); path(PX + 7, MZ, PX + 7, Z1 - 5)   # Torhaustuerme
+    path(103, MZ, 106, Z1 - 4)                             # Sued-Mauertreppe
+    path(103, MZ, 103, Z1 - 4)
 
     # ------------------------------------------------------------------ Eingestuerzter Turm (Altarplatz)
     TX, TZ, TR = X0, Z1, 9
@@ -179,9 +456,9 @@ def build():
     underpin(v, P - 6, [("stone_bricks", 3), ("cobbled_deepslate", 2), ("andesite", 1)], region=(e < 1.5))
 
     # Truemmer des eingestuerzten Turms liegen im Hof und am Hang (aufliegend, nichts schwebt)
-    for (rx, rz, rr) in ((TX + 10, TZ - 6, 7), (TX - 4, TZ + 10, 6), (TX - 12, TZ + 14, 5), (TX + 2, TZ + 18, 5)):
+    for (rx, rz, rr) in ((72, 135, 5), (TX - 4, TZ + 10, 6), (TX - 12, TZ + 14, 5), (TX + 2, TZ + 18, 5)):
         rubble_pile(v, rx, rz, rr, ["cobblestone", "cracked_stone_bricks", "stone_bricks", "andesite", "tuff_bricks"], seed=rx + rz, max_h=4)
-    rubble_pile(v, TX + 8, TZ - 8, 6, ["cobblestone", "cracked_stone_bricks", "stone_bricks", "andesite", "snow_block"], seed=9)
+    rubble_pile(v, 70, 123, 4, ["cobblestone", "cracked_stone_bricks", "stone_bricks", "andesite", "snow_block"], seed=9)
 
     # ------------------------------------------------------------------ Weg nach unten (Treppe vom Tor nach Sueden)
     for i in range(0, 44):
@@ -208,21 +485,10 @@ def build():
     v.box(PX - 2, P, Z1 + 1, PX + 2, P, Z1 + 4, "stone_bricks")
 
     # ------------------------------------------------------------------ Verfall, Gradient, Schnee, Eis
-    for (x, y, z, r) in ((X0, F + 8, 100, 4), (X0, F + 10, 126, 3), (100, F + 10, Z0, 4), (X1, F + 6, 108, 3)):
-        v.ruin(x, y, z, r, seed=x + z, rubble=0.3, floor_y=F)
-    build = np.isin(v.a, [v.b(b) for b in ("stone_bricks", "cracked_stone_bricks")]) & (v.Y >= P - 32)
+    for (x, y, z, r) in ((X0 - 1, F + 5, 112, 3), (X0 - 1, F + 5, 126, 3), (96, F + 5, Z0 - 1, 3), (X1 + 1, F + 5, 100, 3)):
+        v.ruin(x, y, z, r, seed=x + z, rubble=0.3, floor_y=F)      # nur unten in der Aussenmauer, Wehrgang bleibt heil
+    build = np.isin(v.a, [v.b(b) for b in ("stone_bricks", "cracked_stone_bricks")]) & (v.Y >= P - 32) & (v.Y != P)
     v.texture(build, STONE_GRAD, seed=21, scale=5, jitter=0.12, y0=P - 6, y1=P + 50)
-    # Moos/Eis an den unteren Mauern
-    low = np.isin(v.a, [v.b("cobbled_deepslate"), v.b("deepslate_bricks")]) & (v.noise3(4, 30) > 0.8)
-    v.a[low] = v.b("packed_ice")
-    # Eiszapfen (Packeis) unter den Kragen der Tuerme
-    for (tx, tz) in ((X0, Z0), (X1, Z0), (X1, Z1)):
-        for a in range(0, 360, 40):
-            ar = math.radians(a)
-            x, z = tx + math.cos(ar) * 7, tz + math.sin(ar) * 7
-            ln = int(rng.integers(1, 4))
-            for k in range(ln):
-                v.set(x, F + 22 - k, z, "packed_ice")
     # Eisspitzen am Bergfuss (wie im Ice-Spikes-Biom)
     for k in range(14):
         a = rng.random() * 2 * math.pi; rr = 60 + rng.random() * 22
@@ -235,16 +501,15 @@ def build():
             r = 1.8 * (1 - i / hh) + 0.2
             v.fill(v.cyl(x, z, r, base + i, base + i), "packed_ice")
     # Fackeln/Lichter im Hof
-    for (x, z) in ((70, 130), (96, 130), (70, 92), (112, 120)):
+    for (x, z) in ((70, 131), (96, 131), (64, 94), (118, 120)):
         v.box(x, F, z, x, F + 2, z, "stone_brick_wall[east=none,north=none,south=none,west=none,up=true,waterlogged=false]")
         v.set(x, F + 3, z, "soul_lantern[hanging=false]")
     # Truhen: Halle (hinter den Tafeln), Gefangenenzelle, Bergfried
     v.allow.add("chest")
     CH = []
-    for (x, y, z, f) in ((HX0 + 3, F, HZ0 + 3, "south"), (X0 + 3, F, 93, "east"), (104, F + 1, 92, "south"),
+    for (x, y, z, f) in ((HX0 + 3, F, HZ0 + 3, "south"), (X0 + 3, F, 98, "east"), (114, F + 48, 102, "west"),
                          (HX0 + 3, F, HZ1 - 3, "north"), (HX1 - 3, F, HZ0 + 3, "south")):
-        new = (x, z) in ((HX0 + 3, HZ1 - 3), (HX1 - 3, HZ0 + 3))
-        if v.a[x, y - 1, z] > AIR and (not new or (v.a[x, y, z] <= AIR and v.a[x, y + 1, z] <= AIR)):
+        if v.a[x, y - 1, z] > AIR and v.a[x, y, z] <= AIR and v.a[x, y + 1, z] <= AIR:
             v.set(x, y, z, f"chest[facing={f},type=single,waterlogged=false]")
             CH.append([x, y, z, "artifactsmp:frost_scythe"])
     gold_check = (TX, F + 1, TZ)

@@ -471,7 +471,9 @@ def build():
     # Schaedel mit offenem Maul, Zaehnen, gluehenden Augen und Hoernern
     _, hx, hz, T, N = frames[-1]
     Lv = np.array([-T[1], T[0]])
-    hy = gnd(hx, hz) + 2
+    # Schaedel liegt auf dem tiefsten Punkt seiner Grundflaeche auf (bergseitig im Fels) - keine Stuetzsaeulen
+    foot = [gnd(hx + T[0] * f_ + Lv[0] * l_, hz + T[1] * f_ + Lv[1] * l_) for f_ in range(-1, 9) for l_ in range(-2, 3)]
+    hy = min(foot) + 3
     skull = {}
     for f_ in range(-1, 4):
         for l_ in range(-2, 3):
@@ -502,18 +504,14 @@ def build():
                 nm = skull.get((f_, l_, h_))
                 if nm:
                     bset(xx, hy + h_, zz, nm)
-            if any((f_, l_, h_) in skull and skull[(f_, l_, h_)] != "air" for h_ in range(-2, 3)):
-                lowest = min(h_ for h_ in range(-2, 3) if (f_, l_, h_) in skull)
-                for yy in range(gnd(xx, zz) + 1, hy + lowest):     # Aschehaufen unter dem Schaedel
-                    bset(xx, yy, zz, "gravel" if (xx + zz) % 3 else "tuff")
     for l_ in (-2, 2):                                 # Hoerner nach hinten-oben
         base3 = np.array([hx, hy + 2, hz]) + np.r_[(-T * 1 + Lv * l_)[0], 0, (-T * 1 + Lv * l_)[1]]
         mid = base3 + np.r_[(-T * 3 + Lv * np.sign(l_))[0], 2, (-T * 3 + Lv * np.sign(l_))[1]]
         tip = mid + np.r_[(-T * 3)[0], 2, (-T * 3)[1]]
         bone_line(base3, mid)
         bone_line(mid, tip)
-    # Hort neben dem Kopf (bergseitig)
-    hcx, hcz = hx - N[0] * 3.5 - T[0] * 1, hz - N[1] * 3.5 - T[1] * 1
+    # Hort vor dem offenen Maul, auf dem Boden
+    hcx, hcz = hx + T[0] * 10, hz + T[1] * 10
     hoard = (int(round(hcx)), gnd(hcx, hcz) + 1, int(round(hcz)))
     # Asche um das Skelett
     rng2 = np.random.default_rng(17)
@@ -535,11 +533,14 @@ def build():
     CH = "chest[facing=%s,type=single,waterlogged=false]"
     chests = [(C - 5, LAKE + 2, C - 2, "east"), (C + 5, LAKE + 2, C - 2, "west"), (C + 5, gy, zp1 - 1, "west"),
               (int(round(C + ex * (rp - 3) - ez * 3)), yb, int(round(C + ez * (rp - 3) + ex * 3)), "north")]
-    chests += rest_chests + [(hoard[0], hoard[1], hoard[2], face_dir(N[0], N[1]))]
+    chests += rest_chests + [(hoard[0], hoard[1], hoard[2], face_dir(-T[0], -T[1]))]
     v.allow.add("chest")
     loot = []
+    FRONT = {"north": (0, -1), "south": (0, 1), "west": (-1, 0), "east": (1, 0)}
     for (x, y, z, f) in chests:
-        if v.a[x, y - 1, z] > AIR:
+        fx, fz = x + FRONT[f][0], z + FRONT[f][1]
+        # nur auf festem Boden, nicht im Fels und mit freier Vorderseite (sonst sitzt die Truhe komisch im Hang)
+        if v.a[x, y - 1, z] > AIR and "bone" not in v.pal[v.a[x, y, z]] and v.a[fx, y, fz] <= AIR and v.a[fx, y + 1, fz] <= AIR:
             v.set(x, y, z, CH % f)
             v.box(x, y + 1, z, x, y + 2, z, "air")
             loot.append([int(x), int(y), int(z), "artifactsmp:dragons_crossbow"])

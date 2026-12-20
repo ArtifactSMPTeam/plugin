@@ -20,7 +20,7 @@
   "weapon": "Frostsense",
   "loot": [
    [
-    63,
+    68,
     45,
     99,
     "artifactsmp:frost_scythe"
@@ -28,23 +28,23 @@
    [
     55,
     45,
+    98,
+    "artifactsmp:frost_scythe"
+   ],
+   [
+    114,
     93,
+    102,
     "artifactsmp:frost_scythe"
    ],
    [
-    104,
-    46,
-    92,
-    "artifactsmp:frost_scythe"
-   ],
-   [
-    63,
+    68,
     45,
     117,
     "artifactsmp:frost_scythe"
    ],
    [
-    95,
+    96,
     45,
     99,
     "artifactsmp:frost_scythe"
@@ -177,9 +177,9 @@
     "artifactsmp:dragons_crossbow"
    ],
    [
-    124,
-    75,
-    81,
+    130,
+    62,
+    91,
     "artifactsmp:dragons_crossbow"
    ]
   ],
@@ -2571,13 +2571,13 @@
    [
     40,
     11,
-    55,
+    54,
     "artifactsmp:bergspalter"
    ],
    [
     40,
     11,
-    104,
+    105,
     "artifactsmp:bergspalter"
    ],
    [
@@ -2601,13 +2601,13 @@
    [
     48,
     11,
-    55,
+    54,
     "artifactsmp:bergspalter"
    ],
    [
     48,
     11,
-    104,
+    105,
     "artifactsmp:bergspalter"
    ],
    [

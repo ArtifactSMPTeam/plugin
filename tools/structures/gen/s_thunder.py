@@ -400,6 +400,16 @@ def build():
     occ[AX0:AX1 + 1, AZ0:AZ1 + 1] = True
     occ[MX - 3:MX + 4, OZ + 48:L] = True
     occ[:, 63:67] = True
+    # Hauptstrasse durchgehend (ohne Loecher) vom Suedtor quer ueber die Agora bis zur Tempeltreppe
+    road_z0 = OZ + 44
+    while road_z0 < L and v.a[MX, G, road_z0] > AIR:      # bis direkt an die Stufen des Heiligtums
+        road_z0 += 1
+    for z in range(road_z0, L - 1):
+        for x in range(MX - 3, MX + 4):
+            if abs(x - MX) <= 2 and abs(z - (AZ0 + AZ1) // 2) <= 3:
+                continue                                    # Brunnen in der Mitte bleibt
+            v.set(x, G - 1, z, "smooth_quartz" if abs(x - MX) == 3 else "polished_diorite")
+    occ[MX - 3:MX + 4, road_z0:L] = True
     # ------------------------------------------------------------------ Theater (Nordosten): Halbrund, Sitzreihen steigen nach Norden an
     TX, TZ = W - 14, 34
     for i in range(7):
@@ -461,7 +471,7 @@ def build():
     # Verfall: Sand auf den Strassen, tote Bueschel, Spinnweben in den Haeusern
     for k in range(500):
         x, z = int(rng.integers(1, W - 1)), int(rng.integers(1, L - 1))
-        if occ[x, z] and not (OX <= x < OX + sv.W and OZ <= z < OZ + sv.L) and v.a[x, G, z] <= AIR and v.a[x, G - 1, z] > AIR \
+        if occ[x, z] and abs(x - MX) > 3 and not (OX <= x < OX + sv.W and OZ <= z < OZ + sv.L) and v.a[x, G, z] <= AIR and v.a[x, G - 1, z] > AIR \
                 and "water" not in v.pal[v.a[x, G - 1, z]] and rng.random() < 0.3:
             v.set(x, G, z, "red_sand") if rng.random() < 0.15 else None
     v.scatter((v.Y == G) & ((v.X < OX) | (v.X >= OX + sv.W) | (v.Z >= OZ + sv.L)), "dead_bush", 0.006, seed=12)

@@ -25,7 +25,11 @@ def build():
     hm = g + 92 * np.clip(1 - d / 74, 0, 1) ** 1.25 + (n2 - 0.5) * 6
     # zwei Gipfel links/rechts der Spalte
     hm += 14 * np.exp(-(((xs - C + 18) ** 2 + (zs - C + 20) ** 2) / 300.0)) + 12 * np.exp(-(((xs - C - 22) ** 2 + (zs - C - 22 + 40) ** 2) / 300.0))
-    foot = hm > g + 4.5
+    # weicher Uebergang: am Rand des Fussabdrucks laeuft der Berg flach auf Bodenhoehe aus (keine Klippe zum Gelaende)
+    rim = np.clip((74 - d) / 18.0, 0, 1)
+    rim = rim * rim * (3 - 2 * rim)
+    hm = g + (hm - g) * rim
+    foot = hm > g + 0.5
     hi = np.round(hm).astype(int)
     v.fill((v.Y <= hi[:, None, :]) & foot[:, None, :], "stone")
     nn = v.noise3(9, 4)
@@ -42,7 +46,7 @@ def build():
             y = hi[x, z]
             if y > g + 78:
                 v.a[x, y, z] = v.b("snow_block")
-            elif slope[x, z] < 1.0 and y < g + 45:
+            elif (slope[x, z] < 1.0 and y < g + 45) or y < g + 10:          # flacher Fuss: Wiese wie das Gelaende
                 v.a[x, y, z] = v.b("grass_block[snowy=false]")
                 if y - 1 >= 0:
                     v.a[x, y - 1, z] = v.b("dirt")
@@ -57,8 +61,11 @@ def build():
     n3 = v.noise3(5, 11)
     for x in range(W):
         cz = C + wig[x]
+        hw_prev = 0.0
         for y in range(FL, H):
             hw = 6 + (y - FL) * 0.13 + (n3[x, min(y, H - 1), int(cz)] - 0.5) * 4
+            hw = max(hw, hw_prev)                   # nach oben nie schmaler -> keine ueberhaengenden Felsen
+            hw_prev = hw
             z0, z1 = int(cz - hw), int(cz + hw)
             z0, z1 = max(0, z0), min(L - 1, z1)
             seg = v.a[x, y, z0:z1 + 1]
@@ -128,15 +135,18 @@ def build():
                     continue          # kein Fels in der Naehe -> nichts auffuellen
                 zz = fz0 + side
                 for _ in range(n):
-                    v.a[xx, yy, zz] = v.b(["stone", "andesite", "stone", "cobblestone", "tuff"][(xx * 7 + yy * 3 + zz) % 5])
+                    if yy == FL - 1 or v.a[xx, yy - 1, zz] > AIR:          # nur auf Halt -> keine Ueberhaenge
+                        v.a[xx, yy, zz] = v.b(["stone", "andesite", "stone", "cobblestone", "tuff"][(xx * 7 + yy * 3 + zz) % 5])
                     zz += side
         # Halle in den Fels
         depth = 22
         za, zb = (wz, wz + side * depth)
         z0, z1 = sorted((za, zb))
         v.box(x - 5, FL - 1, z0, x + 5, FL + 9, z1, DWARF)
-        v.box(x - 4, FL, z0, x + 4, FL + 7, z1 - (1 if side > 0 else 0) if side > 0 else z1, "air")
-        if side < 0:
+        # Innenraum: vorne offen, Rueckwand (Tiefenschiefer) bleibt auf beiden Seiten stehen
+        if side > 0:
+            v.box(x - 4, FL, z0, x + 4, FL + 7, z1 - 1, "air")
+        else:
             v.box(x - 4, FL, z0 + 1, x + 4, FL + 7, z1, "air")
         v.box(x - 4, FL - 1, z0, x + 4, FL - 1, z1, "polished_deepslate")
         v.box(x - 1, FL - 1, z0, x + 1, FL - 1, z1, "deepslate_tiles")
@@ -158,8 +168,9 @@ def build():
         fz = wz - side * 1
         v.box(x - 7, FL - 1, fz, x + 7, FL + 14, fz, DWARF)
         v.box(x - 3, FL, fz, x + 3, FL + 7, fz, "air")
-        for i in range(4):
-            v.box(x - 3 + i, FL + 8 + i, fz, x + 3 - i, FL + 8 + i, fz, "air") if i < 3 else None
+        for i in range(3):
+            v.box(x - 3 + i, FL + 8 + i, fz, x + 3 - i, FL + 8 + i, fz, "air")
+            v.box(x - 3 + i, FL + 8 + i, fz + side, x + 3 - i, FL + 8 + i, fz + side, "polished_deepslate")   # Nische
         for xx in (x - 6, x - 5, x + 5, x + 6):
             v.box(xx, FL - 1, fz - side, xx, FL + 13, fz - side, "polished_deepslate" if xx in (x - 6, x + 6) else "deepslate_tiles")
         v.box(x - 7, FL + 15, fz, x + 7, FL + 15, fz, "polished_blackstone_bricks")

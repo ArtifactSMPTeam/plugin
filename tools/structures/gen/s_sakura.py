@@ -253,6 +253,8 @@ def build():
             v.box(a0 + 1, G + 4, b0, a0 + 1, G + 4, b1, stair(ROOF, "west"))
         for i in range(0, max(a1 - a0, b1 - b0) + 1, 8):
             v.box(a0 + (i if b0 == b1 else 0), G, b0 + (i if a0 == a1 else 0), a0 + (i if b0 == b1 else 0), G + 3, b0 + (i if a0 == a1 else 0), "dark_oak_log[axis=y]")
+            # Laterne oben auf jedem Mauerpfeiler (steht auf dem Mauerfirst)
+            v.set(a0 + (i if b0 == b1 else 0), G + 5, b0 + (i if a0 == a1 else 0), "lantern[hanging=false,waterlogged=false]")
     # Tore
     for (gx, gz, ax) in ((C, Z1, "x"), (C, Z0, "x"), (X0, C, "z"), (X1, C, "z")):
         if ax == "x":

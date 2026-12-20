@@ -131,7 +131,11 @@ def observatory():
         v.box(TX0 + 2, y - 1, TZ0 + 2, TX0 + 3, y - 1, TZ0 + 3, "air")
     for y in range(G, G + TH - 8):
         v.set(TX0 + 2, y, TZ0 + 2, "ladder[facing=south,waterlogged=false]")
-    v.box(C - 2, G, TZ0 + TS - 1, C + 2, G + 5, TZ0 + TS - 1, "air")
+    # Eingang durch die ganze (2 Bloecke dicke) Mauer, Rahmen aussen
+    v.box(C - 2, G, TZ0 + TS - 2, C + 2, G + 5, TZ0 + TS - 1, "air")
+    v.box(C - 3, G + 6, TZ0 + TS - 1, C + 3, G + 6, TZ0 + TS - 1, "chiseled_sandstone")
+    # Erdgeschoss: Leiter-Ecke frei, etwas Einrichtung
+    v.box(TX0 + 2, G - 1, TZ0 + 2, TX0 + TS - 3, G - 1, TZ0 + TS - 3, "smooth_sandstone")
     # Zifferblatt (Sueden) mit Zeigern
     FC, FY, FR = C, G + 30, 6
     fz = TZ0 + TS - 1
@@ -175,7 +179,7 @@ def observatory():
         y = G
         while y < H - 1 and v.a[x, y, z] > AIR:
             y += 1
-        if y < G + 3 and math.hypot(x - C, z - C) > PR + 4:
+        if y < G + 3 and math.hypot(x - C, z - C) > PR + 4 and not (abs(x - C) <= 4 and z < TZ0 + TS + 8):
             v.set(x, y, z, ["cut_sandstone", "sandstone", "chiseled_sandstone", "smooth_sandstone"][int(rng.integers(4))])
 
     # ------------------------------------------------------------------ Tempel der Stunden (Osten), aegyptisch:
