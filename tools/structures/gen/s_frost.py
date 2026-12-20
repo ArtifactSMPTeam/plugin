@@ -105,7 +105,7 @@ def keep(v, x0, z0, s, F, WALK):
     # Strebepfeiler an den Ecken, nach aussen gestuft
     for (bx, bz) in ((x0, z0), (x1, z0), (x0, z1), (x1, z1)):
         sx = -1 if bx == x0 else 1; sz = -1 if bz == z0 else 1
-        for k, hh in enumerate((F + 30, F + 18, F + 8)):
+        for k, hh in enumerate((F + 49, F + 18, F + 8)):        # innerster traegt oben den Eck-Erker
             x, z = bx + sx * (1 + k), bz + sz * (1 + k)
             v.box(x, F - 4, z, x, hh, z, WALL)
             v.set(x, hh + 1, z, "stone_brick_slab[type=bottom,waterlogged=false]")
@@ -114,12 +114,8 @@ def keep(v, x0, z0, s, F, WALK):
         for o in (-3, 3):
             for (wx, wz, axis, inw) in ((cx + o, z0, "x", 1), (cx + o, z1, "x", -1), (x0, czm + o, "z", 1), (x1, czm + o, "z", -1)):
                 gothic_window(v, wx, y + 1, wz, axis, w=1, h=5, depth=2, inward=inw, fill="air")
-                if axis == "x":
-                    for k in range(4):
-                        v.set(wx, y + 1 + k, wz, "light_blue_stained_glass_pane")
-                else:
-                    for k in range(4):
-                        v.set(wx, y + 1 + k, wz, "light_blue_stained_glass_pane")
+                for k in range(5):                                   # ganze Oeffnung verglast
+                    v.set(wx, y + 1 + k, wz, "light_blue_stained_glass_pane")
     # Tuer zum Hof (Sueden) mit Rahmen, Tuer zum Steg (Norden) auf Wehrgang-Hoehe
     v.box(cx - 1, F, z1 - 1, cx + 1, F + 3, z1, "air")
     v.box(cx - 2, F + 4, z1, cx + 2, F + 4, z1 + 1, "chiseled_stone_bricks")
@@ -189,10 +185,12 @@ def keep(v, x0, z0, s, F, WALK):
                     v.set(x, top, z, WALL)
     v.box(x0, top - 1, z0, x1, top - 1, z1, TRIM)
     v.box(x0 + 2, top - 1, z0 + 2, x0 + 2, top - 1, z0 + 2, "ladder[facing=south,waterlogged=false]")
-    for (bx, bz) in ((x0 - 2, z0 - 2), (x1 + 2, z0 - 2), (x0 - 2, z1 + 2), (x1 + 2, z1 + 2)):
-        v.fill(v.cyl(bx, bz, 1.8, top - 6, top + 3), WALL)
-        v.fill(v.cyl(bx, bz, 2.6, top - 7, top - 7), TRIM)
-        v.box(bx, top - 6, bz, bx, top - 6, bz, "stone_brick_wall")
+    # Eck-Erker sitzen auf dem innersten Strebepfeiler, darunter ein Kragkegel (nichts schwebt)
+    for (bx, bz) in ((x0 - 1, z0 - 1), (x1 + 1, z0 - 1), (x0 - 1, z1 + 1), (x1 + 1, z1 + 1)):
+        v.fill(v.cyl(bx, bz, 0.6, top - 9, top - 9), TRIM)
+        v.fill(v.cyl(bx, bz, 1.2, top - 8, top - 8), TRIM)
+        v.fill(v.cyl(bx, bz, 1.8, top - 7, top + 3), WALL)
+        v.fill(v.cyl(bx, bz, 1.9, top - 7, top - 7), TRIM)
         for i in range(6):
             rr = 3.0 * (1 - i / 6)
             v.fill(v.cyl(bx, bz, rr, top + 4 + i, top + 4 + i, r_in=max(-1, rr - 1.4)), "deepslate_tiles")
@@ -326,6 +324,7 @@ def build():
     # Grosse Halle mit Spitzbogengewoelbe
     HX0, HX1, HZ0, HZ1 = 65, 99, 96, 120
     cz = (HZ0 + HZ1) // 2
+    HDX = HX0 + 4 + 6 * 2 + 3          # Eingang mittig zwischen zwei Strebepfeilern (nicht vor einer Saeule)
     v.box(HX0, F - 1, HZ0, HX1, F + 17, HZ1, "stone_bricks")
     v.box(HX0 + 2, F, HZ0 + 2, HX1 - 2, F + 17, HZ1 - 2, "air")
     v.box(HX0 + 2, F - 1, HZ0 + 2, HX1 - 2, F - 1, HZ1 - 2, "polished_andesite")
@@ -340,6 +339,8 @@ def build():
             v.box(x, F - 3, zz + sgn, x, F + 13, zz + sgn * 2, "stone_bricks")
             v.set(x, F + 14, zz + sgn, stair("stone_brick", "north" if sgn < 0 else "south"))
             gothic_window(v, x + 3, F + 3, zz, "x", w=2, h=8, depth=2, inward=-sgn)
+            if not (zz == HZ1 and x + 3 == HDX):                     # verglast (ausser ueber dem Eingang)
+                gothic_window(v, x + 3, F + 3, zz, "x", w=2, h=7, depth=1, inward=-sgn, fill="light_blue_stained_glass_pane")
     # Gewoelbe: Spitzbogen quer zur Halle, Gurtboegen ueber jeder Saeule, Firstrippe, Kronleuchter
     half = (HZ1 - HZ0 - 4) / 2 + 0.5
     def vault_y(z):
@@ -395,8 +396,8 @@ def build():
     # Satteldach ueber dem Gewoelbe
     gable_roof(v, HX0, HZ0, HX1, HZ1, F + 18, "deepslate_tile", axis="x", overhang=1, fill_gable="stone_bricks", hollow=True)
     # Eingang zur Halle (Sueden) mit Vordach
-    HDX = (HX0 + HX1) // 2
     v.box(HDX - 1, F, HZ1 - 1, HDX + 1, F + 4, HZ1 + 1, "air")
+    gothic_window(v, HDX, F + 5, HZ1, "x", w=2, h=5, depth=1, inward=-1, fill="light_blue_stained_glass_pane")   # Oberlicht
     v.box(HDX - 2, F + 5, HZ1 + 1, HDX + 2, F + 5, HZ1 + 2, "polished_andesite")
     for k in (-2, 2):
         v.box(HDX + k, F, HZ1 + 2, HDX + k, F + 4, HZ1 + 2, "stone_brick_wall")
