@@ -120,8 +120,7 @@ public final class MaceManager implements Listener {
     private boolean enchantBlocked(ItemStack it) {
         if (it == null || it.getType().isAir()) return false;
         if (plugin.items().identify(it) != null) return !plugin.getConfig().getBoolean("custom_items_enchantable", false);
-        Integer nr = maceNumber(it);
-        return nr != null && nr > 1;
+        return it.getType() == Material.MACE;           // Streitkolben nie verzaubern (die Nummerierten haben feste Verzauberungen)
     }
 
     // ------------------------------------------------------------------ Craften
@@ -130,7 +129,8 @@ public final class MaceManager implements Listener {
         MiniMessage mm = MiniMessage.miniMessage();
         List<Component> lore = new ArrayList<>();
         lore.add(mm.deserialize("<!italic><gray>" + Messages.t(lang, "mace_number", "<white>" + nr + "</white>", limit())));
-        lore.add(mm.deserialize("<!italic>" + (nr == 1 ? "<gold>" + Messages.t(lang, "mace_first") : "<red>" + Messages.t(lang, "mace_no_enchant"))));
+        if (nr == 1) lore.add(mm.deserialize("<!italic><gold>" + Messages.t(lang, "mace_first")));
+        lore.add(mm.deserialize("<!italic><red>" + Messages.t(lang, "mace_no_enchant")));
         return lore;
     }
 
@@ -143,7 +143,8 @@ public final class MaceManager implements Listener {
             Integer nr = maceNumber(it);
             if (nr == null) continue;
             ItemMeta m = it.getItemMeta();
-            if (lang.code.equals(m.getPersistentDataContainer().get(langKey, PersistentDataType.STRING))) continue;
+            boolean fixed = applyEnchants(m, nr);          // feste Verzauberungen erzwingen (nicht mehr, nicht weniger)
+            if (!fixed && lang.code.equals(m.getPersistentDataContainer().get(langKey, PersistentDataType.STRING))) continue;
             m.lore(lore(nr, lang));
             m.getPersistentDataContainer().set(langKey, PersistentDataType.STRING, lang.code);
             it.setItemMeta(m);
@@ -156,17 +157,32 @@ public final class MaceManager implements Listener {
         ItemMeta m = it.getItemMeta();
         m.getPersistentDataContainer().set(numberKey, PersistentDataType.INTEGER, nr);
         m.getPersistentDataContainer().set(langKey, PersistentDataType.STRING, lang.code);
-        if (nr == 1) {
-            ConfigurationSection ench = plugin.getConfig().getConfigurationSection("mace.first_enchantments");
-            if (ench != null) for (String key : ench.getKeys(false)) {
-                Enchantment e = Registry.ENCHANTMENT.get(NamespacedKey.minecraft(key.toLowerCase(Locale.ROOT)));
-                if (e != null && ench.getInt(key) > 0) m.addEnchant(e, ench.getInt(key), true);
-                else plugin.getLogger().warning("config.yml mace.first_enchantments: unbekannte Verzauberung '" + key + "'");
-            }
-        }
+        applyEnchants(m, nr);
         m.lore(lore(nr, lang));
         it.setItemMeta(m);
         return it;
+    }
+
+    /** Soll-Verzauberungen: Nr. 1 = mace.first_enchantments, Nr. 2+ = mace.other_enchantments. */
+    private java.util.Map<Enchantment, Integer> wanted(int nr) {
+        String path = nr == 1 ? "mace.first_enchantments" : "mace.other_enchantments";
+        java.util.Map<Enchantment, Integer> out = new java.util.HashMap<>();
+        ConfigurationSection ench = plugin.getConfig().getConfigurationSection(path);
+        if (ench != null) for (String key : ench.getKeys(false)) {
+            Enchantment e = Registry.ENCHANTMENT.get(NamespacedKey.minecraft(key.toLowerCase(Locale.ROOT)));
+            if (e != null && ench.getInt(key) > 0) out.put(e, ench.getInt(key));
+            else if (e == null) plugin.getLogger().warning("config.yml " + path + ": unbekannte Verzauberung '" + key + "'");
+        }
+        return out;
+    }
+
+    /** Setzt genau die Soll-Verzauberungen. true = es wurde etwas geaendert. */
+    private boolean applyEnchants(ItemMeta m, int nr) {
+        java.util.Map<Enchantment, Integer> want = wanted(nr);
+        if (m.getEnchants().equals(want)) return false;
+        for (Enchantment e : java.util.List.copyOf(m.getEnchants().keySet())) m.removeEnchant(e);
+        want.forEach((e, lvl) -> m.addEnchant(e, lvl, true));
+        return true;
     }
 
     /** Ergebnis im Werkbank-Feld ausblenden, wenn das Limit erreicht ist. */
@@ -224,6 +240,12 @@ public final class MaceManager implements Listener {
     public void onAnvil(PrepareAnvilEvent e) {
         ItemStack first = e.getInventory().getFirstItem();
         ItemStack second = e.getInventory().getSecondItem();
+        if (first != null && first.getType() == Material.MACE && plugin.items().identify(first) == null) {
+            // Streitkolben: Reparieren/Umbenennen ja, aber keine Verzauberung dazu (Ergebnis muss dieselben haben)
+            ItemStack res = e.getResult();
+            if (res != null && !res.getEnchantments().equals(first.getEnchantments())) e.setResult(null);
+            return;
+        }
         if (enchantBlocked(first) || (plugin.items().identify(second) != null && enchantBlocked(second))) e.setResult(null);
     }
 

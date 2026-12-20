@@ -84,12 +84,17 @@ mace:
     enchanted_hearts_at_8_blocks: 6.0   # Mace #1 / Maces mit Dichte
     normal_hearts_at_8_blocks: 2.5      # alle anderen
     reference_fall_distance: 6.6        # Fallstrecke im Moment des Treffers, wenn man aus 8 Bloecken Hoehe faellt
-  first_enchantments:       # der erste gecraftete Streitkolben; die weiteren sind nicht verzauberbar
+  # Streitkolben lassen sich nie verzaubern (Zaubertisch/Amboss). Die nummerierten haben genau diese Verzauberungen:
+  first_enchantments:       # der erste gecraftete Streitkolben
     density: 3
     wind_burst: 1
     fire_aspect: 2
     unbreaking: 3
     mending: 1
+  other_enchantments:       # Streitkolben 2 und 3
+    unbreaking: 3
+    mending: 1
+    breach: 2
 
 # Schaden von Faehigkeiten ignoriert Ruestung und Schutz-Verzauberungen
 # (3 Herzen im Tooltip = 3 Herzen beim Gegner; Resistenz-Effekt und Absorption zaehlen weiter)

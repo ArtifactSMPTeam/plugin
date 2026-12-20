@@ -229,6 +229,7 @@ async function main () {
         con(`item replace entity TestBot3 armor.${slot} with ${it}[enchantments={protection:4}]`)
       }
       con('effect give TestBot3 instant_health 1 10')
+      con('effect give TestBot3 fire_resistance 30 0 true')     // Mace #1 hat Verbrennung: Feuer soll die Messung nicht verfaelschen
       await sleep(2500)
       attacker.setQuickBarSlot(0)
       const before = v.health
@@ -267,6 +268,24 @@ async function main () {
     await smashTest(a, 'Normaler Mace', 'mace', 2.5, 0)
     const c2 = await join('TestBot2')
     await smashTest(c2, 'Verzauberter Mace #1', 'mace[custom_data={PublicBukkitValues:{"artifactsmp-plugin:mace_nr":1}},enchantments={density:3}]', 6.0, 3)
+    // Mace-Verzauberungen sind fest: Nr. 1 wie im Bild, Nr. 2/3 nur Haltbarkeit III, Reparatur, Bresche II (zu viel wird entfernt)
+    {
+      const enchOf = async (who) => {
+        a.chatLog.length = 0
+        await cmd(a, `data get entity ${who} SelectedItem.components."minecraft:enchantments"`, 1000)
+        return a.chatLog.find(m => /has the following|enchant/i.test(m)) || a.chatLog.join(' ')
+      }
+      con('clear TestBot2'); con('give TestBot2 mace[custom_data={PublicBukkitValues:{"artifactsmp-plugin:mace_nr":2}},enchantments={density:5,breach:4,sharpness:5}]')
+      c2.setQuickBarSlot(0)
+      await sleep(3000)
+      const e2 = await enchOf('TestBot2')
+      ok('Mace #2: genau Haltbarkeit III, Reparatur, Bresche II', /breach":\s*2/.test(e2) && /unbreaking":\s*3/.test(e2) && /mending":\s*1/.test(e2) && !/density|sharpness/.test(e2), e2.slice(0, 200))
+      con('clear TestBot2'); con('give TestBot2 mace[custom_data={PublicBukkitValues:{"artifactsmp-plugin:mace_nr":1}}]')
+      await sleep(3000)
+      const e1 = await enchOf('TestBot2')
+      ok('Mace #1: Dichte III, Windstoss I, Verbrennung II, Haltbarkeit III, Reparatur', /density":\s*3/.test(e1) && /wind_burst":\s*1/.test(e1) && /fire_aspect":\s*2/.test(e1) && /unbreaking":\s*3/.test(e1) && /mending":\s*1/.test(e1) && !/breach/.test(e1), e1.slice(0, 200))
+      con('clear TestBot2')
+    }
 
     // ---------------------------------------------------------------- Zeitstopp: Rueckstoss nur waagerecht
     con('effect clear TestBot3'); con('effect give TestBot3 instant_health 1 10')
