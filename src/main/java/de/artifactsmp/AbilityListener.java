@@ -144,6 +144,15 @@ public final class AbilityListener implements Listener {
             }
             if (e.isApplicable(m)) e.setDamage(m, 0);
         }
+        // Absorption neu berechnen: Bukkit hat sie fuer den (durch Ruestung) verringerten Schaden ausgerechnet.
+        // Ohne das wuerde fast alles an den Absorptionsherzen vorbei direkt aufs Leben gehen.
+        if (e.isApplicable(EntityDamageEvent.DamageModifier.ABSORPTION) && e.getEntity() instanceof LivingEntity le) {
+            double before = 0;
+            for (EntityDamageEvent.DamageModifier m : EntityDamageEvent.DamageModifier.values()) {
+                if (m != EntityDamageEvent.DamageModifier.ABSORPTION && e.isApplicable(m)) before += e.getDamage(m);
+            }
+            e.setDamage(EntityDamageEvent.DamageModifier.ABSORPTION, -Math.min(le.getAbsorptionAmount(), Math.max(0, before)));
+        }
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)

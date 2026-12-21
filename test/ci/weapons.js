@@ -78,7 +78,8 @@ async function main () {
     con('effect give TestBot2 instant_health 1 10 true')
     con('effect give TestBot2 resistance 600 1 true')            // Resistenz II: Faehigkeiten muessen durch
     con('effect give TestBot2 absorption 600 1 true')            // 4 Absorptionsherzen: muessen zuerst abfangen
-    con(`tp TestBot2 ${ARENA[0] + 0.5 + dx} ${ARENA[1]} ${ARENA[2] + 0.5 + dist} 180 0`)
+    pinAt = `${ARENA[0] + 0.5 + dx} ${ARENA[1]} ${ARENA[2] + 0.5 + dist} 180 0`
+    con(`tp TestBot2 ${pinAt}`)
     await sleep(1200)
   }
   const resetAttacker = async (weapon) => {
@@ -91,6 +92,8 @@ async function main () {
     if (!it) { const w = a.inventory.items()[0]; if (w) await a.equip(w, 'hand') }
     await sleep(300)
   }
+  let pinAt = null
+  const pin = () => { if (pinAt) con(`tp TestBot2 ${pinAt}`) }
   const victimEntity = () => a.players.TestBot2 && a.players.TestBot2.entity
   const aimVictim = async (dy = 1.2) => { const e = victimEntity(); if (e) await a.lookAt(e.position.offset(0, dy, 0), true); await sleep(150) }
   const trigger = async (kind) => {
@@ -124,7 +127,7 @@ async function main () {
   const checkCooldown = async (label, key, kind, seconds, from) => {
     const u = usedLines(from, key)
     const m = u.length ? /Abklingzeit (\d+) s/.exec(u[0]) : null
-    ok(`${label}: Abklingzeit ${seconds} s`, !!m && +m[1] === seconds, u[0] ? u[0].replace(/^.*\[Faehigkeit-Debug\] /, '') : 'nicht ausgeloest')
+    ok(`${label}: Abklingzeit ${seconds} s`, !!m && +m[1] === seconds, u[0] ? u[0].replace(/^.*\[Faehigkeit-Debug\] /, '') : 'nicht ausgeloest; im Log: ' + log().slice(from).filter(l => /Faehigkeit-Debug/.test(l)).map(l => l.replace(/^.*\[Faehigkeit-Debug\] /, '')).slice(0, 4).join(' | '))
     const n = log().length
     await trigger(kind)
     await sleep(800)
@@ -159,9 +162,6 @@ async function main () {
     const st = stunLines(from, 'TestBot2')
     ok(`donnerhammer/blitzschlag: betaeubt ${all.blitzschlag.stun_ticks} Ticks`, st.includes(all.blitzschlag.stun_ticks), st.join(', ') || 'keine Betaeubung')
   }])
-  T.push(['shadow_blade', 'dagger_slash', 'R', 6, 2500, s => [s.damage], 1, async (from, all) => {
-    checkEffect('shadow_blade/dagger_slash', await effectsOf('TestBot2'), 'blindness', 0, all.dagger_slash.blind_seconds * 20, 80)
-  }])
   T.push(['poseidons_trident', 'flutwelle', 'R', 5, 2500, s => [s.damage], 1, async (from, all) => {
     const e = await effectsOf('TestBot2')
     ok('poseidons_trident/flutwelle: verlangsamt', !!e.slowness, e.slowness ? `Stufe ${e.slowness.amp + 1}, noch ${e.slowness.dur} Ticks (Vorgabe ${all.flutwelle.slow_seconds} s)` : 'keine Verlangsamung')
@@ -188,6 +188,10 @@ async function main () {
       e.slowness ? `Stufe ${e.slowness.amp + 1}, noch ${e.slowness.dur} Ticks` : 'keine Verlangsamung')
   }])
   T.push(['frost_scythe', 'scythe_throw', 'SR', 5, 5000, s => [s.damage]])
+  // zuletzt: markiert das Ziel 15 s (+10 % Schaden), das wuerde die anderen Messungen verfaelschen
+  T.push(['shadow_blade', 'dagger_slash', 'R', 6, 2500, s => [s.damage], 1, async (from, all) => {
+    checkEffect('shadow_blade/dagger_slash', await effectsOf('TestBot2'), 'blindness', 0, all.dagger_slash.blind_seconds * 20, 80)
+  }])
 
   for (const [w, key, kind, dist, wait, dmgFn, minHits = 1, extra = null, dy = 1.2, noCdRetry = false] of T) {
     const all = spec(w).ab
@@ -199,6 +203,7 @@ async function main () {
     const from = log().length
     await trigger(kind)
     await sleep(wait)
+    for (const l of log().slice(from).filter(l => /-Debug\]/.test(l)).slice(0, 12)) results.push('     ' + l.replace(/^.*?\]: /, '').slice(0, 180))
     if (dmgFn) checkHits(label, dmgLines(from), dmgFn(s, all), minHits)
     if (extra) await extra(from, all)
     if (!noCdRetry) await checkCooldown(label, `${w}:${key}`, kind, s.cooldown, from)
@@ -260,7 +265,7 @@ async function main () {
     if (key === 'statische_ladung') {
       // naechste 3 normale Treffer bekommen den Bonus
       const n = log().length
-      for (let i = 0; i < 4; i++) { await aimVictim(); a.attack(victimEntity()); await sleep(1300) }
+      for (let i = 0; i < 4; i++) { pin(); await sleep(250); await aimVictim(); a.attack(victimEntity()); await sleep(1050) }
       const bonus = log().slice(n).filter(l => /\[Faehigkeit-Debug\] TestBot statische_ladung Bonus \+([\d.]+)/.test(l))
       const val = bonus.length ? +/Bonus \+([\d.]+)/.exec(bonus[0])[1] : NaN
       ok(`donnerhammer/statische_ladung: ${all.statische_ladung.hits} Treffer mit +${all.statische_ladung.bonus_damage}`, bonus.length === all.statische_ladung.hits && val === all.statische_ladung.bonus_damage, `${bonus.length} Bonus-Treffer, +${val}`)
@@ -273,16 +278,16 @@ async function main () {
     const cs = all.cyclone_spin
     await resetAttacker('frost_scythe'); await resetVictim(2.2)
     let from = log().length
-    for (let i = 0; i < cs.combo; i++) { await aimVictim(); a.attack(victimEntity()); await sleep(650) }
+    for (let i = 0; i < cs.combo; i++) { pin(); await sleep(200); await aimVictim(); a.attack(victimEntity()); await sleep(450) }
     await sleep(600)
     let spin = dmgLines(from).filter(h => Math.abs(h.soll - cs.damage) < 0.01)
     ok(`frost_scythe/cyclone_spin: nach ${cs.combo} Treffern Wirbel mit ${cs.damage} Schaden`, spin.length >= 1, `${spin.length} Wirbel-Treffer`)
     if (spin.length) checkHits('frost_scythe/cyclone_spin', spin, [cs.damage])
     await resetVictim(2.2)
     from = log().length
-    for (let i = 0; i < cs.combo - 1; i++) { await aimVictim(); a.attack(victimEntity()); await sleep(650) }
+    for (let i = 0; i < cs.combo - 1; i++) { pin(); await sleep(200); await aimVictim(); a.attack(victimEntity()); await sleep(450) }
     await sleep(cs.combo_window_seconds * 1000 + 600)            // Combo verfaellt
-    await aimVictim(); a.attack(victimEntity()); await sleep(900)
+    pin(); await sleep(200); await aimVictim(); a.attack(victimEntity()); await sleep(900)
     spin = dmgLines(from).filter(h => Math.abs(h.soll - cs.damage) < 0.01)
     ok(`frost_scythe/cyclone_spin: Combo nach ${cs.combo_window_seconds} s weg`, spin.length === 0, `${spin.length} Wirbel-Treffer (erwartet 0)`)
   }
