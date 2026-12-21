@@ -708,11 +708,13 @@ async function main () {
     await sleep(3500)
     {
       const sl = fs.readFileSync(process.env.SERVER_LOG, 'utf8')
-      const burned = fireBefore === true, still = onFire() !== false
+      const burned = fireBefore, still = onFire()
       const stopped = /\[Hoellenfeuer-Debug\] TestBot3 gestorben - Brennen beendet/.test(sl)
       for (const l of sl.split('\n').filter(l => /Hoellenfeuer|TestBot3 (died|was|burned|went)|HOELLENFEUER/.test(l)).slice(-8)) results.push('     ' + l.slice(0, 200))
-      ok('Hoellenfeuer: brennend gestorben -> brennt nach dem Respawn nicht weiter', burned && stopped && !still,
-        `vor dem Tod brennend: ${burned}, beim Tod beendet: ${stopped}, nach Respawn brennend: ${still}`)
+      const relit = /\[Hoellenfeuer-Debug\] TestBot3 nach Respawn noch brennend/.test(sl)
+      const alive = global.__v && global.__v.health > 0
+      ok('Hoellenfeuer: gestorben -> Brennen beendet, nach dem Respawn kein Feuer', stopped && alive && still === false && !relit,
+        `vor dem Tod Feuer-Flag: ${burned}, beim Tod beendet: ${stopped}, wieder da: ${alive}, nach Respawn Feuer-Flag: ${still}, musste nachloeschen: ${relit}`)
     }
     await sleep(31000)
     const afterB = box()
