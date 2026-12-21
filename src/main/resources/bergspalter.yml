@@ -6,7 +6,7 @@
 #  Aenderungen: /a load, dann die Waffe neu geben (/a waffe give ...).
 # ===================================================================
 # Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann in backups/ gesichert)
-config_version: 10
+config_version: 11
 
 item:
   material: NETHERITE_SWORD
@@ -45,7 +45,7 @@ faehigkeiten:
       en: "Stun Slam"
       de: "Stun-Slam"
     trigger: SNEAK_RIGHT_CLICK
-    cooldown: 600
+    cooldown: 150
     min_fall: 0             # 0 = jederzeit; >0 = nur nach Sturz aus so vielen Bloecken
     radius: 5.0
     damage: 6.0

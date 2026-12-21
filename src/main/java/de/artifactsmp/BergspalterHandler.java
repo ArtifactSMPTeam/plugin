@@ -50,7 +50,7 @@ public final class BergspalterHandler extends BaseHandler {
             info(p, msg(p, "stun_slam_fall", title(p, "stun_slam", "Stun-Slam"), (int) minFall));
             return;
         }
-        start(p, "stun_slam", 600);
+        start(p, "stun_slam", 150);
         if (ground) {                       // am Boden: sofort einschlagen
             used(p, "stun_slam", "Stun-Slam", C);
             impact(p);
