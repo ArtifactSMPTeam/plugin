@@ -6,7 +6,7 @@
 #  Aenderungen: /a load, dann die Waffe neu geben (/a waffe give ...).
 # ===================================================================
 # Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann in backups/ gesichert)
-config_version: 13
+config_version: 14
 
 item:
   material: NETHERITE_SWORD
@@ -56,10 +56,10 @@ faehigkeiten:
     trigger: RIGHT_CLICK
     cooldown: 80
     duration: 5
-    stun_ticks: 40
+    stun_ticks: 10          # 0,5 s
     description:
-      en: "Raise your blade and **block all damage** for **5 seconds**. Anyone who hits you meanwhile is **stunned for 2 seconds**."
-      de: "Hebe deine Klinge und **blocke 5 Sekunden** lang **jeden Schaden**. Wer dich in der Zeit trifft, ist **2 Sekunden betäubt**."
+      en: "Raise your blade and **block all damage** for **5 seconds**. Anyone who hits you meanwhile is **stunned for 0.5 seconds**. While parrying you **can't attack**."
+      de: "Hebe deine Klinge und **blocke 5 Sekunden** lang **jeden Schaden**. Wer dich in der Zeit trifft, ist **0,5 Sekunden betäubt**. Während der Parade kannst du **nicht angreifen**."
   blutmond_rausch:
     name:
       en: "Blood Moon Frenzy"

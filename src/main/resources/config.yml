@@ -98,7 +98,7 @@ mace:
     breach: 1
 
 # Schaden von Faehigkeiten ignoriert Ruestung und Schutz-Verzauberungen
-# (3 Herzen im Tooltip = 3 Herzen beim Gegner; Resistenz-Effekt und Absorption zaehlen weiter)
+# (3 Herzen im Tooltip = 3 Herzen beim Gegner; geht auch durch den Resistenz-Effekt, nur Absorption zaehlt weiter)
 ability_damage_pierces_armor: true
 
 # ArtifactSMP-Waffen im Zaubertisch / Amboss verzaubern
@@ -119,6 +119,7 @@ debug:
   blutung: true             # Blutmond-Katana: Blutritual (Stufe, fehlende Opfer), Stufenverlust beim Fallenlassen
   traenke: true             # gebannte Traenke: verhindertes Brauen, aus Inventaren entfernt
   kampf: true               # Kampf: Tode mit Killer, Ausloggen im Kampf
+  hoellenfeuer: true        # Drachen-Armbrust: Brennen beim Tod beendet
 
 # Hinweis im Chat beim Beitritt: nicht mit GUI-Skalierung 4 spielen (erzwingen kann der Server das nicht)
 join_hint:

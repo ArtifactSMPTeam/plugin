@@ -6,7 +6,7 @@
 #  Aenderungen: /a load, dann die Waffe neu geben (/a waffe give ...).
 # ===================================================================
 # Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann in backups/ gesichert)
-config_version: 14
+config_version: 15
 
 item:
   material: NETHERITE_SWORD
@@ -20,7 +20,7 @@ item:
     de:
       - "Wer es hält, gebietet über die Zeit."
   unbreakable: true
-  attack_damage: 8.0
+  attack_damage: 7.5
   attack_speed: 1.6
   enchantments:
     sharpness: 6
@@ -60,7 +60,7 @@ faehigkeiten:
     trigger: SWAP_HANDS
     cooldown: 180
     range: 16.0             # so weit darf der anvisierte Gegner weg sein (Bloecke)
-    damage: 6.0             # je Sprung (6.0 = 3 Herzen), geht durch Ruestung
+    damage: 5.5             # je Sprung (5.5 = 2,75 Herzen), geht durch Ruestung
     hits: 3                 # Spruenge pro Kette
     window_seconds: 2.0     # so lange hat man nach jedem Sprung Zeit fuer den naechsten (Rechtsklick)
     hover_ticks: 20         # so lange schwebt man nach jedem Sprung (20 = 1 s)

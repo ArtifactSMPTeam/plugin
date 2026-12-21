@@ -6,7 +6,7 @@
 #  Aenderungen: /a load, dann die Waffe neu geben (/a waffe give ...).
 # ===================================================================
 # Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann in backups/ gesichert)
-config_version: 11
+config_version: 12
 
 item:
   material: NETHERITE_SWORD
@@ -60,10 +60,10 @@ faehigkeiten:
       en: "Cyclone Spin"
       de: "Cyclone-Spin"
     combo: 5
-    combo_window_seconds: 3.0
+    combo_window_seconds: 1.5   # danach ist die Combo weg
     spins: 1
     damage: 4.0
     radius: 3.5
     description:
-      en: "After **5 hits in a row** (within **3 seconds** each) you spin **360°** and hit everything within **3.5 blocks**."
-      de: "Nach **5 Treffern in Folge** (je innerhalb von **3 Sekunden**) drehst du dich um **360°** und triffst alles im Umkreis von **3,5 Blöcken**."
+      en: "After **5 hits in a row** (each within **1.5 seconds**, otherwise the combo is gone) you spin **360°** and hit everything within **3.5 blocks**."
+      de: "Nach **5 Treffern in Folge** (je innerhalb von **1,5 Sekunden**, sonst ist die Combo weg) drehst du dich um **360°** und triffst alles im Umkreis von **3,5 Blöcken**."

@@ -1,8 +1,10 @@
 package de.artifactsmp;
 
+import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
@@ -108,19 +110,44 @@ public final class AbilityListener implements Listener {
         if (t != null) plugin.handler(t).onDamaged(p, e);
     }
 
-    /** Faehigkeiten-Schaden durchdringt Ruestung und Schutz-Verzauberungen: 3 Herzen an der Waffe = 3 Herzen beim Gegner. */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onDeathStopBurn(org.bukkit.event.entity.EntityDeathEvent e) {
+        if (plugin.handler(WeaponType.DRAGONS_CROSSBOW) instanceof CrossbowHandler ch) ch.stopBurn(e.getEntity());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onRespawnStopBurn(org.bukkit.event.player.PlayerRespawnEvent e) {
+        Player p = e.getPlayer();
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            p.setVisualFire(false);
+            p.setFireTicks(0);
+        });
+    }
+
+    /** Faehigkeiten-Schaden durchdringt Ruestung, Schutz-Verzauberungen und den Resistenz-Effekt (Absorption zaehlt weiter). */
     @SuppressWarnings({"deprecation", "removal"})
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onAbilityDamage(EntityDamageEvent e) {
         if (!Dmg.active() || !plugin.getConfig().getBoolean("ability_damage_pierces_armor", true)) return;
         for (EntityDamageEvent.DamageModifier m : new EntityDamageEvent.DamageModifier[]{
-                EntityDamageEvent.DamageModifier.ARMOR, EntityDamageEvent.DamageModifier.MAGIC}) {
+                EntityDamageEvent.DamageModifier.ARMOR, EntityDamageEvent.DamageModifier.MAGIC, EntityDamageEvent.DamageModifier.RESISTANCE}) {
+            // Ausnahme: echte Unverwundbarkeit (Resistenz V+, z. B. Bergspalter-Schadensimmunitaet) bleibt bestehen
+            if (m == EntityDamageEvent.DamageModifier.RESISTANCE && e.getEntity() instanceof LivingEntity le) {
+                org.bukkit.potion.PotionEffect r = le.getPotionEffect(org.bukkit.potion.PotionEffectType.RESISTANCE);
+                if (r != null && r.getAmplifier() >= 4) continue;
+            }
             if (e.isApplicable(m)) e.setDamage(m, 0);
         }
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onHit(EntityDamageByEntityEvent e) {
+        // Waehrend der Katana-Parade kann man nicht angreifen (auch nicht mit Pfeilen)
+        Entity src = e.getDamager() instanceof org.bukkit.entity.Projectile pr && pr.getShooter() instanceof Player sh ? sh : e.getDamager();
+        if (src instanceof Player pp && !Dmg.active() && plugin.handler(WeaponType.BLUTMOND_KATANA) instanceof KatanaHandler kh && kh.parrying(pp)) {
+            e.setCancelled(true);
+            return;
+        }
         if (!(e.getDamager() instanceof Player p)) return;
         if (plugin.stun().isStunned(p)) {
             e.setCancelled(true);

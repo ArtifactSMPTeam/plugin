@@ -403,6 +403,7 @@ async function main () {
         con(`item replace entity TestBot3 armor.${slot} with ${it}[enchantments={protection:4}]`)
       }
       con('effect give TestBot3 instant_health 1 10'); con('effect give TestBot2 instant_health 1 10')
+      con('effect give TestBot3 resistance 30 1 true')     // Faehigkeiten gehen auch durch Resistenz
       con('tp TestBot3 30 -60 30'); con('tp TestBot2 40 -60 30'); con('tp TestBot 30 -60 40 180 0')
       con('summon husk 35 -60 42 {NoAI:1b,Silent:1b,PersistenceRequired:1b}')
       con('clear TestBot'); con('a waffe give chronos_zepter TestBot'); con('a cooldown aus TestBot')
@@ -429,7 +430,7 @@ async function main () {
       const s1 = lines.find(l => / Sprung 1\/3 zu TestBot3/.test(l)) || ''
       const m1 = /Leben ([\d.]+) -> ([\d.]+), Abstand ([\d.]+)/.exec(s1)
       ok('Zeitkette: Sprung 1 zum anvisierten Gegner', !!m1 && parseFloat(m1[3]) <= 3.0, s1.replace(/^.*\[Zeitkette-Debug\] /, '') || 'kein Sprung')
-      ok('Zeitkette: 3 Herzen Schaden durch volle Diamant-Ruestung Schutz IV', !!m1 && Math.abs(parseFloat(m1[1]) - parseFloat(m1[2]) - 6) < 0.6,
+      ok('Zeitkette: 2,75 Herzen durch Diamant-Ruestung Schutz IV UND Resistenz II', !!m1 && Math.abs(parseFloat(m1[1]) - parseFloat(m1[2]) - 5.5) < 0.3,
         m1 ? `Leben ${m1[1]} -> ${m1[2]}` : '')
       ok('Zeitkette: Sprung 2 per Rechtsklick zum naechsten Gegner', lines.some(l => / Sprung 2\/3 zu TestBot2/.test(l)), lines.join(' | ').replace(/\[[^\]]*\] /g, ''))
       ok('Zeitkette: Sprung 3', lines.some(l => / Sprung 3\/3 zu /.test(l)), '')
@@ -507,6 +508,20 @@ async function main () {
       await ritual()
       bl = bloodLog().slice(n0)
       ok('Blutritual: im Kampf nicht moeglich', !bl.some(l => /Ritual/.test(l)), bl.map(l => l.replace(/^.*\[Blutung-Debug\] /, '')).join(' | ') || 'kein Ritual (richtig)')
+      // Parade: waehrend man pariert, kann man nicht angreifen
+      {
+        con('a cooldown aus TestBot4'); con('effect clear TestBot3'); con('effect give TestBot3 instant_health 1 10')
+        await sleep(1200)
+        k.activateItem(); await sleep(150); k.deactivateItem()      // Rechtsklick = Parade
+        await sleep(1200)
+        const hp0 = v.health
+        const kv = k.players.TestBot3 && k.players.TestBot3.entity
+        if (kv) { await k.lookAt(kv.position.offset(0, 1.2, 0), true); k.attack(kv) }
+        await sleep(1000)
+        ok('Parade: man kann waehrend der Parade nicht angreifen', !!kv && v.health >= hp0, `Leben TestBot3 ${hp0} -> ${v.health}`)
+        con('a cooldown an TestBot4')
+        await sleep(4000)                                            // Parade (5 s) vorbei
+      }
       // Fallenlassen: verliert 2 Stufen (I -> 0)
       con('tp TestBot3 30 -60 30')
       n0 = bloodLog().length
@@ -665,6 +680,7 @@ async function main () {
     const V3 = require('vec3')
     con('gamemode creative TestBot'); con('clear TestBot'); con('a waffe give dragons_crossbow TestBot'); con('a cooldown aus TestBot')
     con('tp TestBot 100.5 -60 100.5 -90 20')
+    con('gamemode survival TestBot3'); con('effect clear TestBot3'); con('clear TestBot3'); con('tp TestBot3 107.5 -60 100.5'); con('effect give TestBot3 instant_health 1 10')
     await sleep(4000)
     const box = () => {
       const out = []
@@ -679,10 +695,24 @@ async function main () {
     await a.lookAt(new V3(107, -61, 100.5), true)
     await sleep(300)
     a._client.write('block_dig', { status: 6, location: { x: 0, y: 0, z: 0 }, face: 0, sequence: 0 })
-    await sleep(3000)
+    await sleep(700)
+    // Hoellenfeuer: wer brennend stirbt, brennt nach dem Respawn nicht weiter
+    con('execute if entity TestBot3[nbt={HasVisualFire:1b}] run say HOELLENFEUER_BRENNT')
+    con('kill TestBot3')
+    await sleep(2300)
     const during = box()
     const lava = during.filter(n => ['magma_block', 'netherrack', 'obsidian', 'lava'].includes(n)).length
     ok('Meteor: Krater entsteht', lava > 5, `${lava} Kraterbloecke`)
+    await sleep(2000)
+    con('execute if entity TestBot3[nbt={HasVisualFire:1b}] run say HOELLENFEUER_NACH_TOD')
+    await sleep(1500)
+    {
+      const sl = fs.readFileSync(process.env.SERVER_LOG, 'utf8')
+      const burned = /HOELLENFEUER_BRENNT/.test(sl), still = /HOELLENFEUER_NACH_TOD/.test(sl)
+      const stopped = /\[Hoellenfeuer-Debug\] TestBot3 gestorben - Brennen beendet/.test(sl)
+      ok('Hoellenfeuer: brennend gestorben -> brennt nach dem Respawn nicht weiter', burned && stopped && !still,
+        `vor dem Tod brennend: ${burned}, beim Tod beendet: ${stopped}, nach Respawn brennend: ${still}`)
+    }
     await sleep(31000)
     const afterB = box()
     const diff = afterB.filter((n, i) => n !== before[i]).length

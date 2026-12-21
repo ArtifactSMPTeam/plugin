@@ -181,7 +181,7 @@ public final class ScytheHandler extends BaseHandler {
         if (!enabled("cyclone_spin")) return;
         Combo c = combos.computeIfAbsent(p.getUniqueId(), k -> new Combo());
         long now = System.currentTimeMillis();
-        if (now - c.last > (long) (num("cyclone_spin", "combo_window_seconds", 3.0) * 1000)) c.count = 0;
+        if (now - c.last > (long) (num("cyclone_spin", "combo_window_seconds", 1.5) * 1000)) c.count = 0;
         c.count++;
         c.last = now;
         if (c.count < intv("cyclone_spin", "combo", 5)) return;

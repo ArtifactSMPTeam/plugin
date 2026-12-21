@@ -38,7 +38,7 @@ public final class Messages {
         put("trig_short_SNEAK_RIGHT_CLICK", "Sneak+Right-click", "Schleichen+Rechtsklick");
         put("trig_short_SWAP_HANDS", "F", "F");
         put("trig_short_SNEAK_SWAP_HANDS", "Sneak+F", "Schleichen+F");
-        put("pierce_note", "Abilities pierce armor", "Fähigkeiten durchdringen Rüstung");
+        put("pierce_note", "Abilities pierce armor and Resistance", "Fähigkeiten durchdringen Rüstung und Resistenz");
         put("bleeding_name", "Bleeding", "Blutung");
         put("bleeding_damage", "attack damage", "Angriffsschaden");
         put("bleeding_none", "no blood ritual yet", "noch kein Blutritual");

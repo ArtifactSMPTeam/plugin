@@ -172,10 +172,20 @@ public final class CrossbowHandler extends BaseHandler implements Listener {
         Bukkit.getScheduler().runTask(plugin, () -> burn(le, p));
     }
 
+    /** Tod: Hoellenfeuer sofort beenden (kein Weiterbrennen nach dem Respawn). */
+    public void stopBurn(LivingEntity le) {
+        BukkitTask t = burns.remove(le.getUniqueId());
+        if (t != null) t.cancel();
+        le.setVisualFire(false);
+        le.setFireTicks(0);
+        if (t != null && plugin.getConfig().getBoolean("debug.hoellenfeuer", true))
+            plugin.getLogger().info("[Hoellenfeuer-Debug] " + le.getName() + " gestorben - Brennen beendet");
+    }
+
     /** Brennen, das Feuerresistenz ignoriert: eigener Schaden pro Sekunde + Feuer-Optik. */
     private void burn(LivingEntity le, Player source) {
         if (!enabled("hoellenfeuer") || !le.isValid()) return;
-        int secs = Math.max(1, intv("hoellenfeuer", "seconds", 3));
+        int secs = Math.max(1, intv("hoellenfeuer", "seconds", 2));
         double dps = num("hoellenfeuer", "damage_per_second", 1.0);
         BukkitTask old = burns.remove(le.getUniqueId());
         if (old != null) old.cancel();
@@ -187,7 +197,7 @@ public final class CrossbowHandler extends BaseHandler implements Listener {
             @Override
             public void run() {
                 if (!le.isValid() || le.isDead() || n++ >= secs) {
-                    if (le.isValid()) le.setVisualFire(false);
+                    le.setVisualFire(false);                 // auch bei Toten, sonst brennt der Spieler nach dem Respawn weiter
                     burns.remove(le.getUniqueId());
                     cancel();
                     return;

@@ -8,7 +8,7 @@
 #  Aenderungen: /a load, dann die Waffe neu geben (/a waffe give ...).
 # ===================================================================
 # Wird vom Plugin hochgezaehlt, wenn sich Faehigkeiten aendern (alte Datei wird dann in backups/ gesichert)
-config_version: 10
+config_version: 11
 
 item:
   material: CROSSBOW
@@ -62,11 +62,11 @@ faehigkeiten:
     name:
       en: "Hellfire"
       de: "Höllenfeuer"
-    seconds: 3
+    seconds: 2
     damage_per_second: 1.0
     description:
-      en: "All your arrows set targets on fire for **3 seconds**. This fire **ignores Fire Resistance**."
-      de: "Alle deine Pfeile setzen Ziele **3 Sekunden** in Brand. Dieses Feuer **ignoriert Feuerresistenz**."
+      en: "All your arrows set targets on fire for **2 seconds**. This fire **ignores Fire Resistance**."
+      de: "Alle deine Pfeile setzen Ziele **2 Sekunden** in Brand. Dieses Feuer **ignoriert Feuerresistenz**."
   ueberhitzung:
     name:
       en: "Overheat"

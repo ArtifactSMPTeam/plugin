@@ -403,6 +403,12 @@ public final class KatanaHandler extends BaseHandler {
         used(p, "blutmond_rausch", "Blutmond-Rausch", C);
     }
 
+    /** Pariert der Spieler gerade? (dann kann er selbst nicht angreifen) */
+    public boolean parrying(Player p) {
+        Long until = parade.get(p.getUniqueId());
+        return until != null && until > System.currentTimeMillis();
+    }
+
     /** Parade: jeden Schaden blocken, Angreifer betaeuben. */
     @Override
     public boolean absorbs(Player victim, EntityDamageEvent e) {
@@ -415,7 +421,7 @@ public final class KatanaHandler extends BaseHandler {
         if (e instanceof EntityDamageByEntityEvent be) {
             Entity d = be.getDamager();
             if (d instanceof Projectile pr && pr.getShooter() instanceof LivingEntity shooter) d = shooter;
-            if (d instanceof LivingEntity att && !att.equals(victim) && !TrustManager.trusted(victim, att)) plugin.stun().stun(att, intv("parade", "stun_ticks", 40));
+            if (d instanceof LivingEntity att && !att.equals(victim) && !TrustManager.trusted(victim, att)) plugin.stun().stun(att, intv("parade", "stun_ticks", 10));
         }
         Fx.sound(victim.getLocation(), Sound.ITEM_SHIELD_BLOCK, 1f, 1f);
         Fx.sound(victim.getLocation(), Sound.BLOCK_ANVIL_PLACE, 0.4f, 1.8f);
