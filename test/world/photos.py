@@ -259,6 +259,14 @@ for i, sid in enumerate(ORDER, 1):
     if sid == "frost_scythe":
         tp((cx - 36, gy + 32, cz + 43), (cx - 11, gy + 12, cz + 18))
         shot(tag + "_d_halle", 25)
+        # Bergfried: Mitte lokal (109, 97), Wehrgang auf F+57 = Goldblock-Hoehe + 56
+        kx, kz, ky = cx + 19.5, cz + 7.5, gy + 56
+        tp((kx + 30, ky + 12, kz + 28), (kx, ky + 6, kz))
+        shot(tag + "_e_bergfried_dach", 25)
+        tp((kx - 32, ky - 4, kz + 22), (kx, ky + 4, kz))
+        shot(tag + "_f_bergfried_seite", 25)
+        tp((kx - 3, ky + 1.2, kz - 2), (kx + 4, ky, kz + 1))
+        shot(tag + "_g_turmzimmer", 25)
 
 client.kill(); xvfb.kill()
 stop_server()

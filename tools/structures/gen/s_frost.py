@@ -216,7 +216,7 @@ def keep(v, x0, z0, s, F, WALK):
     v.box(cx, base + rh + 1, czm, cx, base + rh + 2, czm, "lightning_rod")
     # Kronleuchter unter der Spitze
     for y in range(base + 3, base + rh - 3):
-        v.set(cx, y, czm, "chain[axis=y,waterlogged=false]")
+        v.set(cx, y, czm, "iron_chain[axis=y,waterlogged=false]")
     v.set(cx, base + 2, czm, "soul_lantern[hanging=true,waterlogged=false]")
     for (dx, dz) in ((2, 0), (-2, 0), (0, 2), (0, -2)):
         v.set(cx + dx, top + H, czm + dz, "soul_lantern[hanging=true,waterlogged=false]")
