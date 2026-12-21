@@ -710,6 +710,7 @@ async function main () {
       const sl = fs.readFileSync(process.env.SERVER_LOG, 'utf8')
       const burned = /HOELLENFEUER_BRENNT/.test(sl), still = /HOELLENFEUER_NACH_TOD/.test(sl)
       const stopped = /\[Hoellenfeuer-Debug\] TestBot3 gestorben - Brennen beendet/.test(sl)
+      for (const l of sl.split('\n').filter(l => /Hoellenfeuer|TestBot3 (died|was|burned|went)|HOELLENFEUER/.test(l)).slice(-8)) results.push('     ' + l.slice(0, 200))
       ok('Hoellenfeuer: brennend gestorben -> brennt nach dem Respawn nicht weiter', burned && stopped && !still,
         `vor dem Tod brennend: ${burned}, beim Tod beendet: ${stopped}, nach Respawn brennend: ${still}`)
     }

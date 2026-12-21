@@ -113,15 +113,21 @@ public final class AbilityListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onDeathStopBurn(org.bukkit.event.entity.EntityDeathEvent e) {
         if (plugin.handler(WeaponType.DRAGONS_CROSSBOW) instanceof CrossbowHandler ch) ch.stopBurn(e.getEntity());
+        else e.getEntity().setVisualFire(false);
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onRespawnStopBurn(org.bukkit.event.player.PlayerRespawnEvent e) {
         Player p = e.getPlayer();
-        Bukkit.getScheduler().runTask(plugin, () -> {
-            p.setVisualFire(false);
-            p.setFireTicks(0);
-        });
+        for (long d : new long[]{1L, 10L}) {
+            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                if (!p.isOnline()) return;
+                if (plugin.getConfig().getBoolean("debug.hoellenfeuer", true) && (p.isVisualFire() || p.getFireTicks() > 0))
+                    plugin.getLogger().info("[Hoellenfeuer-Debug] " + p.getName() + " nach Respawn noch brennend (sichtbar " + p.isVisualFire() + ", Ticks " + p.getFireTicks() + ") - geloescht");
+                p.setVisualFire(false);
+                p.setFireTicks(0);
+            }, d);
+        }
     }
 
     /** Faehigkeiten-Schaden durchdringt Ruestung, Schutz-Verzauberungen und den Resistenz-Effekt (Absorption zaehlt weiter). */

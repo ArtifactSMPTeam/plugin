@@ -178,8 +178,8 @@ public final class CrossbowHandler extends BaseHandler implements Listener {
         if (t != null) t.cancel();
         le.setVisualFire(false);
         le.setFireTicks(0);
-        if (t != null && plugin.getConfig().getBoolean("debug.hoellenfeuer", true))
-            plugin.getLogger().info("[Hoellenfeuer-Debug] " + le.getName() + " gestorben - Brennen beendet");
+        if (le instanceof Player && plugin.getConfig().getBoolean("debug.hoellenfeuer", true))
+            plugin.getLogger().info("[Hoellenfeuer-Debug] " + le.getName() + " gestorben - Brennen beendet" + (t == null ? " (lief nicht mehr)" : ""));
     }
 
     /** Brennen, das Feuerresistenz ignoriert: eigener Schaden pro Sekunde + Feuer-Optik. */
