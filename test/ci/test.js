@@ -268,6 +268,14 @@ async function main () {
     await smashTest(a, 'Normaler Mace', 'mace', 2.5, 0)
     const c2 = await join('TestBot2')
     await smashTest(c2, 'Verzauberter Mace #1', 'mace[custom_data={PublicBukkitValues:{"artifactsmp-plugin:mace_nr":1}},enchantments={density:3}]', 6.0, 3)
+    // Bergspalter: Stun-Slam Abklingzeit 150 s (Datei auf dem Server)
+    try {
+      const yml = fs.readFileSync(require('path').join(require('path').dirname(process.env.SERVER_LOG), 'plugins', 'ArtifactSMP-plugin', 'bergspalter.yml'), 'utf8')
+      const m = /stun_slam:[\s\S]*?cooldown:\s*(\d+)/.exec(yml)
+      ok('Bergspalter: Stun-Slam Abklingzeit 150 s', m && m[1] === '150', m ? `cooldown ${m[1]}` : 'nicht gefunden')
+    } catch (err) {
+      ok('Bergspalter: Stun-Slam Abklingzeit 150 s', false, err.message)
+    }
     // Waehrend der Abklingzeit (TestBot2 hat eben gesmasht) macht der Mace gar keinen Schaden
     {
       con('effect give TestBot3 instant_health 1 10'); con('tp TestBot2 31 -60 30')
