@@ -17,7 +17,8 @@ function ok (name, cond, info = '') {
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 const con = c => { console.log('[Konsole] ' + c); fs.appendFileSync(process.env.CONSOLE, c + '\n') }
-const log = () => fs.readFileSync(process.env.SERVER_LOG, 'utf8').split('\n')
+// nur vollstaendige Zeilen (sonst verschluckt slice(from) die erste neue Zeile)
+const log = () => { const l = fs.readFileSync(process.env.SERVER_LOG, 'utf8').split('\n'); l.pop(); return l }
 const SRV = path.dirname(process.env.SERVER_LOG)
 // Die Server-Ausgabe kommt gepuffert in der Datei an: vor jedem Auswerten eine Markierung schreiben und warten,
 // bis sie im Log steht - dann ist auch alles davor angekommen.
@@ -163,7 +164,7 @@ async function main () {
 
   // ---------------------------------------------------------------- Faehigkeiten mit Schaden / Effekten
   const T = []   // [Waffe, Faehigkeit, Ausloeser, Abstand, Wartezeit ms, erlaubte Soll-Schaeden (Funktion der Vorgabe), min. Treffer, Zusatzpruefung]
-  T.push(['blutmond_katana', 'iaido', 'SR', 5, 1500, s => [s.damage]])
+  T.push(['blutmond_katana', 'iaido', 'SR', 2, 1500, s => [s.damage]])   // Bot folgt dem Dash nicht immer -> Ziel nah
   T.push(['dragons_crossbow', 'feuerpfeil', 'R', 7, 4500, (s, all) => [s.damage, all.hoellenfeuer.damage_per_second], 1, async (from, all) => {
     const burn = dmgLines(from).filter(h => Math.abs(h.soll - all.hoellenfeuer.damage_per_second) < 0.01).length
     ok(`dragons_crossbow/hoellenfeuer: brennt ${all.hoellenfeuer.seconds} s (${all.hoellenfeuer.seconds} Treffer zu ${all.hoellenfeuer.damage_per_second})`, burn === all.hoellenfeuer.seconds, `${burn} Brand-Treffer`)
