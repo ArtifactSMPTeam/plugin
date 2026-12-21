@@ -567,10 +567,12 @@ async function main () {
     {
       con('a rules off')
       await sleep(1000)
-      con('clear TestBot'); con('gamemode survival TestBot'); con('give TestBot iron_spear 1'); con('give TestBot mace 1')
+      con('clear TestBot'); con('gamemode survival TestBot'); con('give TestBot iron_sword 1'); con('give TestBot iron_spear 1'); con('give TestBot mace 1')
       con('gamemode survival TestBot3'); con('effect clear TestBot3'); con('effect give TestBot3 instant_health 1 10')
       con('tp TestBot3 50 -60 50'); con('tp TestBot 51 -60 50')
       await sleep(1500)
+      a.setQuickBarSlot(0)
+      await sleep(1200)                                  // volle Schlagkraft
       a.chatLog.length = 0
       const hp0 = v.health
       let hpMin = hp0
