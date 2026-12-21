@@ -87,7 +87,7 @@ public final class StructuresPlugin implements TabExecutor {
         }
     }
 
-    static final int LOOT_VERSION = 6;
+    static final int LOOT_VERSION = 7;
 
     private void saveDefaultConfig() {
         dataFolder.mkdirs();
@@ -194,7 +194,39 @@ public final class StructuresPlugin implements TabExecutor {
             long open = defs.keySet().stream().filter(id -> enabled(id) && (!sites.containsKey(id) || !sites.get(id).built)).count();
             if (open > 0) getLogger().info(open + " Strukturen noch nicht gebaut. Bauen: /astructure place <id> [x z] oder alle automatisch: /astructure place auto");
             queueUnfinished();
+            rerollOnce();
         }, 100L);
+    }
+
+    /** Einmalige Neuverteilung der Beute (bei einem Update gewuenscht), gemerkt in structures/migrations.yml. */
+    private static final String[][] REROLLS = {{"shadow_blade", "shadow_blade_reroll_2_0_30"}};
+
+    private void rerollOnce() {
+        File f = new File(dataFolder, "migrations.yml");
+        YamlConfiguration y = YamlConfiguration.loadConfiguration(f);
+        boolean changed = false;
+        for (String[] r : REROLLS) {
+            if (y.getBoolean(r[1], false)) continue;
+            Site s = sites.get(r[0]);
+            if (s != null && s.built && defs.containsKey(r[0])) {
+                int n = reroll(defs.get(r[0]), s);
+                getLogger().info(defs.get(r[0]).name + ": Beute einmalig neu ausgewuerfelt (" + n + " Truhen).");
+            }
+            y.set(r[1], true);
+            changed = true;
+        }
+        if (changed) {
+            try { y.save(f); } catch (java.io.IOException e) { log.warning("migrations.yml konnte nicht gespeichert werden: " + e.getMessage()); }
+        }
+    }
+
+    /** Alle Beutetruhen einer gebauten Struktur leeren und neu fuellen. */
+    int reroll(StructureDef d, Site s) {
+        World sw = Bukkit.getWorld(s.world);
+        if (sw == null) return 0;
+        int px = s.x - d.sizeX / 2 + (d.pieces.isEmpty() ? 0 : d.pieces.get(0).dx);
+        int pz = s.z - d.sizeZ / 2 + (d.pieces.isEmpty() ? 0 : d.pieces.get(0).dz);
+        return loot.fillStructure(sw, d, px, j0(s, d), pz, new java.util.Random(), new LootPools.State());
     }
 
     /** Strukturen, deren Bau beim letzten Stopp unterbrochen wurde (geplant per Befehl, aber nicht fertig), weiterbauen. */
@@ -481,7 +513,7 @@ public final class StructuresPlugin implements TabExecutor {
                     int[] e = d.extent();
                     int ox = s.x - d.sizeX / 2, oz = s.z - d.sizeZ / 2;
                     boolean inArea = new Planner(this).inArea(ox + e[0], oz + e[1], ox + e[2], oz + e[3]);
-                    int lootOk = 0;
+                    int lootOk = 0, opApples = 0, opChests = 0;
                     String firstLoot = "";
                     for (Object o : d.loot) {
                         if (!(o instanceof List<?> l) || l.size() < 4) continue;
@@ -489,13 +521,20 @@ public final class StructuresPlugin implements TabExecutor {
                         org.bukkit.block.BlockState st = sw.getBlockAt(lx, ly, lz).getState();
                         boolean filled = st instanceof org.bukkit.loot.Lootable lt && lt.getLootTable() != null;
                         if (!filled && st instanceof org.bukkit.block.Container cont) filled = !cont.getInventory().isEmpty();
+                        if (st instanceof org.bukkit.block.Container cont) {
+                            int op = 0;
+                            for (org.bukkit.inventory.ItemStack it : cont.getInventory().getContents())
+                                if (it != null && it.getType() == Material.ENCHANTED_GOLDEN_APPLE) op += it.getAmount();
+                            opApples += op;
+                            if (op > 0) opChests++;
+                        }
                         if (filled) {
                             lootOk++;
                             if (firstLoot.isEmpty()) firstLoot = " chest " + lx + " " + ly + " " + lz;
                         }
                     }
                     sender.sendMessage("CHECK " + d.id + " gold=" + gold + " sky=" + sky + " area=" + (s.score < 0 ? "manual" : inArea)
-                            + " loot=" + lootOk + "/" + d.loot.size() + firstLoot + " at " + s.goldX + " " + s.goldY + " " + s.goldZ);
+                            + " loot=" + lootOk + "/" + d.loot.size() + " op=" + opApples + "/" + opChests + firstLoot + " at " + s.goldX + " " + s.goldY + " " + s.goldZ);
                 }
                 sender.sendMessage("CHECK invalid_states=" + invalidStates + " protection_radius=" + getConfig().getInt("protection.radius", 7));
             }
@@ -517,10 +556,11 @@ public final class StructuresPlugin implements TabExecutor {
                 long slots = 0, items = 0;
                 int minS = Integer.MAX_VALUE, maxS = 0, gapChestMax = 0;
                 LootPools.State st = new LootPools.State();
+                java.util.Set<Integer> spec = java.util.Set.of();
                 for (int i = 0; i < n; i++) {
-                    if (i % per == 0) st = new LootPools.State();
+                    if (i % per == 0) { st = new LootPools.State(); spec = loot.pickGuaranteed(pool, per, r); }
                     org.bukkit.inventory.Inventory inv = Bukkit.createInventory(null, 27);
-                    loot.fill(inv, pool, r, st);
+                    loot.fill(inv, pool, r, st, spec.contains(i % per));
                     java.util.Set<String> seen = new java.util.HashSet<>();
                     int used = 0, gaps = 0;
                     for (org.bukkit.inventory.ItemStack it : inv.getContents()) {
@@ -543,16 +583,24 @@ public final class StructuresPlugin implements TabExecutor {
                 }
                 // ganze Strukturen: Goldaepfel je Struktur
                 int runs = Math.max(40, Math.min(300, 4000 / per)), gapStructMax = 0;
+                int opMin = Integer.MAX_VALUE, opMax = 0, opChestMin = Integer.MAX_VALUE, opChestMax = 0;
                 long gapSum = 0;
                 for (int k = 0; k < runs; k++) {
                     LootPools.State s2 = new LootPools.State();
-                    int g = 0;
+                    java.util.Set<Integer> sp2 = loot.pickGuaranteed(pool, per, r);
+                    int g = 0, op = 0, opChests = 0;
                     for (int i = 0; i < per; i++) {
                         org.bukkit.inventory.Inventory inv = Bukkit.createInventory(null, 27);
-                        loot.fill(inv, pool, r, s2);
-                        for (org.bukkit.inventory.ItemStack it : inv.getContents())
+                        loot.fill(inv, pool, r, s2, sp2.contains(i));
+                        boolean hasOp = false;
+                        for (org.bukkit.inventory.ItemStack it : inv.getContents()) {
                             if (it != null && (it.getType() == Material.GOLDEN_APPLE || it.getType() == Material.ENCHANTED_GOLDEN_APPLE)) g += it.getAmount();
+                            if (it != null && it.getType() == Material.ENCHANTED_GOLDEN_APPLE) { op += it.getAmount(); hasOp = true; }
+                        }
+                        if (hasOp) opChests++;
                     }
+                    opMin = Math.min(opMin, op); opMax = Math.max(opMax, op);
+                    opChestMin = Math.min(opChestMin, opChests); opChestMax = Math.max(opChestMax, opChests);
                     gapSum += g;
                     gapStructMax = Math.max(gapStructMax, g);
                 }
@@ -561,7 +609,8 @@ public final class StructuresPlugin implements TabExecutor {
                 msg(sender, "LOOTTEST " + pool + " truhen=" + n + " truhen_je_struktur=" + per + " slots_avg=" + String.format(Locale.ROOT, "%.1f", slots / (double) n)
                         + " slots_min=" + minS + " slots_max=" + maxS + " items_avg=" + String.format(Locale.ROOT, "%.1f", items / (double) n)
                         + " gaps_truhe_max=" + gapChestMax + " gaps_struktur_avg=" + String.format(Locale.ROOT, "%.1f", gapSum / (double) runs)
-                        + " gaps_struktur_max=" + gapStructMax);
+                        + " gaps_struktur_max=" + gapStructMax + " op_struktur_min=" + opMin + " op_struktur_max=" + opMax
+                        + " op_truhen_min=" + opChestMin + " op_truhen_max=" + opChestMax);
                 StringBuilder eb = new StringBuilder("LOOTENCH " + pool);
                 ench.forEach((k, lv) -> eb.append(' ').append(k).append('=').append(lv));
                 msg(sender, eb.toString());
@@ -569,12 +618,20 @@ public final class StructuresPlugin implements TabExecutor {
                     msg(sender, "LOOT " + e.getKey() + " gesamt=" + e.getValue()[1] + " in_truhen=" + e.getValue()[0]
                             + " schnitt=" + String.format(Locale.ROOT, "%.2f", e.getValue()[1] / (double) n));
             }
+            case "reroll" -> {
+                // /astructure reroll <id>: Beute der gebauten Struktur neu auswuerfeln (alte Truheninhalte werden ersetzt)
+                if (args.length < 2 || !defs.containsKey(args[1])) { sender.sendMessage(ChatColor.RED + "/astructure reroll <id>"); return true; }
+                Site s = sites.get(args[1]);
+                if (s == null || !s.built) { sender.sendMessage(ChatColor.RED + defs.get(args[1]).name + " ist noch nicht gebaut."); return true; }
+                int n = reroll(defs.get(args[1]), s);
+                sender.sendMessage(ChatColor.GREEN + defs.get(args[1]).name + ": Beute in " + n + " Truhen neu ausgewuerfelt.");
+            }
             case "reload" -> {
                 reloadConfig();
                 loadDefinitions();
                 sender.sendMessage(ChatColor.GREEN + "Config und Strukturen neu geladen.");
             }
-            default -> sender.sendMessage(ChatColor.GRAY + "/astructure list | status | plan | build [id|all] [force] | place <id> [x z] | remove <id> | relocate <id> | tp <id> | check [id] | reload | loottest <pool> [anzahl]");
+            default -> sender.sendMessage(ChatColor.GRAY + "/astructure list | status | plan | build [id|all] [force] | place <id> [x z] | remove <id> | relocate <id> | tp <id> | check [id] | reload | reroll <id> | loottest <pool> [anzahl]");
         }
         return true;
     }
@@ -589,7 +646,7 @@ public final class StructuresPlugin implements TabExecutor {
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         List<String> out = new ArrayList<>();
         if (args.length == 1) {
-            for (String s : List.of("list", "status", "plan", "build", "place", "remove", "relocate", "tp", "check", "reload", "loottest"))
+            for (String s : List.of("list", "status", "plan", "build", "place", "remove", "relocate", "tp", "check", "reload", "reroll", "loottest"))
                 if (s.startsWith(args[0].toLowerCase(Locale.ROOT))) out.add(s);
         } else if (args.length == 2 && !args[0].equalsIgnoreCase("list")) {
             for (String id : defs.keySet()) if (id.startsWith(args[1])) out.add(id);

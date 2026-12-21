@@ -105,7 +105,7 @@ def keep(v, x0, z0, s, F, WALK):
     # Strebepfeiler an den Ecken, nach aussen gestuft
     for (bx, bz) in ((x0, z0), (x1, z0), (x0, z1), (x1, z1)):
         sx = -1 if bx == x0 else 1; sz = -1 if bz == z0 else 1
-        for k, hh in enumerate((F + 49, F + 18, F + 8)):        # innerster traegt oben den Eck-Erker
+        for k, hh in enumerate((top - 3, F + 18, F + 8)):        # innerster reicht bis unter die Pechnasen
             x, z = bx + sx * (1 + k), bz + sz * (1 + k)
             v.box(x, F - 4, z, x, hh, z, WALL)
             v.set(x, hh + 1, z, "stone_brick_slab[type=bottom,waterlogged=false]")
@@ -173,7 +173,7 @@ def keep(v, x0, z0, s, F, WALK):
         v.set(x, y, czm, stair("spruce", "south", "top"))
     B(cx - 1, y + 1, czm, "candle[candles=2,lit=true,waterlogged=false]")
     B(xb, y, za + 2, "cartography_table"); B(xb, y, za + 3, "loom[facing=west]")
-    # --- Krone: Pechnasen (Kragsteine), Zinnen, Eck-Erker mit Kegeldach, steiles Walmdach in der Mitte
+    # --- Krone: Pechnasen (Kragsteine) und Zinnen um den Wehrgang, darauf ein runder Turmaufsatz mit Kegeldach
     for x in range(x0 - 1, x1 + 2):
         for z in range(z0 - 1, z1 + 2):
             edge = x in (x0 - 1, x1 + 1) or z in (z0 - 1, z1 + 1)
@@ -183,32 +183,60 @@ def keep(v, x0, z0, s, F, WALK):
                 v.set(x, top - 1, z, WALL)
                 if (x + z) % 2 == 0:
                     v.set(x, top, z, WALL)
-    v.box(x0, top - 1, z0, x1, top - 1, z1, TRIM)
-    v.box(x0 + 2, top - 1, z0 + 2, x0 + 2, top - 1, z0 + 2, "ladder[facing=south,waterlogged=false]")
-    # Eck-Erker sitzen auf dem innersten Strebepfeiler, darunter ein Kragkegel (nichts schwebt)
     for (bx, bz) in ((x0 - 1, z0 - 1), (x1 + 1, z0 - 1), (x0 - 1, z1 + 1), (x1 + 1, z1 + 1)):
-        v.fill(v.cyl(bx, bz, 0.6, top - 9, top - 9), TRIM)
-        v.fill(v.cyl(bx, bz, 1.2, top - 8, top - 8), TRIM)
-        v.fill(v.cyl(bx, bz, 1.8, top - 7, top + 3), WALL)
-        v.fill(v.cyl(bx, bz, 1.9, top - 7, top - 7), TRIM)
-        for i in range(6):
-            rr = 3.0 * (1 - i / 6)
-            v.fill(v.cyl(bx, bz, rr, top + 4 + i, top + 4 + i, r_in=max(-1, rr - 1.4)), "deepslate_tiles")
-        v.set(bx, top + 10, bz, "lightning_rod")
-    # Walmdach (hohl), Wehrgang ringsum frei
-    ra, rb, rza, rzb = x0 + 3, x1 - 3, z0 + 3, z1 - 3
-    i = 0
-    while ra + i <= rb - i and rza + i <= rzb - i:
-        yy = top + i
-        for x in range(ra + i, rb - i + 1):
-            v.set(x, yy, rza + i, stair("deepslate_tile", "south")); v.set(x, yy, rzb - i, stair("deepslate_tile", "north"))
-        for z in range(rza + i, rzb - i + 1):
-            v.set(ra + i, yy, z, stair("deepslate_tile", "east")); v.set(rb - i, yy, z, stair("deepslate_tile", "west"))
-        i += 1
-    for k in range(5):                                         # steile Spitze
-        v.set(cx, top + i + k, czm, "deepslate_tiles" if k < 3 else "lightning_rod")
-    # Dachgauben-Licht
-    v.set(cx, top, czm, "soul_lantern[hanging=false,waterlogged=false]") if False else None
+        v.box(bx, top - 2, bz, bx, top, bz, WALL)                             # volle Eckzinnen
+    v.box(x0, top - 1, z0, x1, top - 1, z1, TRIM)
+    v.set(x0 + 2, top - 1, z0 + 2, "ladder[facing=south,waterlogged=false]")
+    # Turmzimmer: runder Aufsatz (Radius 5.5) mitten auf dem Wehrgang, Tuer zur Leiter (Nordwesten), Fenster
+    R, rin = 5.5, 4.2
+    H = 8                                                     # Wandhoehe
+    v.fill(v.cyl(cx, czm, R, top, top + H - 1), WALL)
+    v.fill(v.cyl(cx, czm, rin, top, top + H + 20), "air")
+    v.fill(v.cyl(cx, czm, rin, top - 1, top - 1), "spruce_planks")
+    v.fill(v.cyl(cx, czm, R + 0.6, top, top, r_in=R - 0.6), TRIM)             # Sockel
+    v.fill(v.cyl(cx, czm, R + 0.6, top + H - 1, top + H - 1, r_in=R - 0.6), TRIM)   # Gesims unter dem Dach
+    door = math.atan2(-1, -1)                                 # Richtung Leiter (Nordwest-Ecke)
+    _opening(v, cx, czm, R, door, top, 3, w=0)
+    v.set(cx + int(round(math.cos(door) * R)), top + 3, czm + int(round(math.sin(door) * R)), "chiseled_stone_bricks")
+    for ang in range(0, 360, 60):                             # sechs schmale Fenster mit blauem Glas
+        a = math.radians(ang + 15)
+        if _near(a, [door], 0.5):
+            continue
+        for rr in np.arange(rin + 0.2, R + 0.6, 0.4):
+            x, z = int(round(cx + math.cos(a) * rr)), int(round(czm + math.sin(a) * rr))
+            v.box(x, top + 2, z, x, top + 4, z, "light_blue_stained_glass_pane")
+    # Kegeldach: steil, ragt ueber den Wehrgang, hohl (das Zimmer ist bis unter die Spitze offen)
+    rh = 16
+    base = top + H
+    for k in range(rh):
+        rr = (R + 1.6) * (1 - k / rh)
+        v.fill(v.cyl(cx, czm, rr, base + k, base + k, r_in=max(-1, rr - 1.6)), "deepslate_tiles")
+    v.fill(v.cyl(cx, czm, R + 1.6, base, base, r_in=R + 0.6), "deepslate_tile_slab[type=bottom,waterlogged=false]")   # Traufe
+    v.set(cx, base + rh, czm, "deepslate_tiles")
+    v.box(cx, base + rh + 1, czm, cx, base + rh + 2, czm, "lightning_rod")
+    # Kronleuchter unter der Spitze
+    for y in range(base + 3, base + rh - 3):
+        v.set(cx, y, czm, "chain[axis=y,waterlogged=false]")
+    v.set(cx, base + 2, czm, "soul_lantern[hanging=true,waterlogged=false]")
+    for (dx, dz) in ((2, 0), (-2, 0), (0, 2), (0, -2)):
+        v.set(cx + dx, top + H, czm + dz, "soul_lantern[hanging=true,waterlogged=false]")
+    # Einrichtung: Schreibtisch des Burgherrn, Bett, Buecher, Truhe (Beute)
+    T = lambda x, z, n, y=top: v.set(x, y, z, n) if v.a[x, y, z] <= AIR else None
+    v.fill(v.cyl(cx, czm, 2.2, top, top), "light_blue_carpet")
+    table(v, cx - 1, czm, cx + 1, czm, top - 1)               # Tisch (Fuesse auf dem Boden, Platte auf Hoehe top)
+    v.box(cx - 1, top, czm, cx + 1, top, czm, "spruce_slab[type=top,waterlogged=false]")
+    v.set(cx - 1, top + 1, czm, "candle[candles=3,lit=true,waterlogged=false]")
+    v.set(cx + 1, top + 1, czm, "flower_pot")
+    v.set(cx, top, czm - 1, stair("spruce", "south")); v.set(cx, top, czm + 1, stair("spruce", "north"))
+    v.set(cx + 4, top, czm - 1, "blue_bed[facing=east,occupied=false,part=head]"); v.set(cx + 3, top, czm - 1, "blue_bed[facing=east,occupied=false,part=foot]")
+    T(cx + 4, czm + 1, "barrel[facing=up,open=false]")
+    for (x, z) in ((cx - 1, czm + 4), (cx, czm + 4), (cx + 1, czm + 4)):
+        v.box(x, top, z, x, top + 2, z, "bookshelf")
+    T(cx + 2, czm + 3, "lectern[facing=north,has_book=false,powered=false]")
+    T(cx - 3, czm + 3, "brewing_stand[has_bottle_0=false,has_bottle_1=false,has_bottle_2=false]")
+    T(cx + 3, czm - 3, "anvil[facing=east]")
+    T(cx - 4, czm + 1, "cartography_table")
+    return [(cx + 4, top, czm, "west")]                       # Beutetruhe im Turmzimmer (zwischen Bett und Fass)
 
 
 def build():
@@ -315,7 +343,7 @@ def build():
         v.box(x, WALK, z, x, WALK + 2, z, "air")
 
     # Bergfried (Hauptturm) im Nordosten: jede Etage eingerichtet, Tuer zum Hof und Steg zur Nordmauer
-    keep(v, 102, 90, 15, F, WALK)
+    keep_chests = keep(v, 102, 90, 15, F, WALK)
     v.box(108, F + 11, Z0 + 2, 110, F + 11, 89, "polished_andesite")          # Steg Bergfried <-> Wehrgang
     v.box(108, WALK, Z0 + 2, 110, WALK + 2, 89, "air")
     for z in (Z0 + 2, 89):
@@ -509,7 +537,7 @@ def build():
     v.allow.add("chest")
     CH = []
     for (x, y, z, f) in ((HX0 + 3, F, HZ0 + 3, "south"), (X0 + 3, F, 98, "east"), (114, F + 48, 102, "west"),
-                         (HX0 + 3, F, HZ1 - 3, "north"), (HX1 - 3, F, HZ0 + 3, "south")):
+                         (HX0 + 3, F, HZ1 - 3, "north"), (HX1 - 3, F, HZ0 + 3, "south"), *keep_chests):
         if v.a[x, y - 1, z] > AIR and v.a[x, y, z] <= AIR and v.a[x, y + 1, z] <= AIR:
             v.set(x, y, z, f"chest[facing={f},type=single,waterlogged=false]")
             CH.append([x, y, z, "artifactsmp:frost_scythe"])

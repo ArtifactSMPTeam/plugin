@@ -21,6 +21,8 @@ import java.util.Random;
  * extras                { item, chance, ... }  unabhaengige Zusatz-Ziehung je Truhe
  * bonus                 { item, chance, factor } Chance je Truhe, sinkt nach jedem Treffer in derselben Struktur
  * caps                  { items: [..], per_chest: 2, per_structure: 8 }  harte Obergrenzen (Ueberschuss wird entfernt)
+ * guaranteed            { item, chests: 4, amount: 2 }  genau so viele zufaellige Truhen der Struktur bekommen dieses Item
+ *                       (z. B. 4 Truhen mit je 2 verzauberten Goldaepfeln); sonst taucht es dort nirgends auf
  * min_slots             so viele Plaetze werden mindestens belegt: Stapel werden wie in Vanilla aufgeteilt,
  *                       reicht das nicht, kommen Fuell-Items aus filler dazu (Gold-Nuggets, Barren ...)
  * </pre>
@@ -59,6 +61,57 @@ final class LootPools {
     }
 
     void fill(Inventory inv, String pool, Random rnd, State st) {
+        fill(inv, pool, rnd, st, false);
+    }
+
+    /** Fuer Tests (/astructure loottest): welche der per Truhen einer Struktur die garantierten Items bekommen. */
+    java.util.Set<Integer> pickGuaranteed(String pool, int per, Random rnd) {
+        List<Integer> idx = new ArrayList<>();
+        for (int i = 0; i < per; i++) idx.add(i);
+        java.util.Collections.shuffle(idx, rnd);
+        int n = plugin.getConfig().getInt("loot_pools." + pool + ".guaranteed.chests", 0);
+        return new java.util.HashSet<>(idx.subList(0, Math.min(n, per)));
+    }
+
+    /** Alle Beutetruhen einer gebauten Struktur (neu) fuellen. px/y0/pz = Ursprung des ersten Bauteils. */
+    int fillStructure(org.bukkit.World world, StructureDef def, int px, int y0, int pz, Random rnd, State st) {
+        // welche Truhen bekommen die garantierten Items? (je Pool zufaellig ausgewaehlt)
+        Map<String, List<Integer>> byPool = new HashMap<>();
+        for (int i = 0; i < def.loot.size(); i++)
+            if (def.loot.get(i) instanceof List<?> l && l.size() >= 4 && String.valueOf(l.get(3)).startsWith("artifactsmp:"))
+                byPool.computeIfAbsent(String.valueOf(l.get(3)).substring("artifactsmp:".length()), k -> new ArrayList<>()).add(i);
+        java.util.Set<Integer> special = new java.util.HashSet<>();
+        for (Map.Entry<String, List<Integer>> e : byPool.entrySet()) {
+            int n = plugin.getConfig().getInt("loot_pools." + e.getKey() + ".guaranteed.chests", 0);
+            List<Integer> idx = new ArrayList<>(e.getValue());
+            java.util.Collections.shuffle(idx, rnd);
+            special.addAll(idx.subList(0, Math.min(n, idx.size())));
+        }
+        int ok = 0;
+        for (int i = 0; i < def.loot.size(); i++) {
+            if (!(def.loot.get(i) instanceof List<?> l) || l.size() < 4) continue;
+            int x = px + ((Number) l.get(0)).intValue(), y = y0 + ((Number) l.get(1)).intValue(), z = pz + ((Number) l.get(2)).intValue();
+            String key = String.valueOf(l.get(3));
+            org.bukkit.block.BlockState bs = world.getBlockAt(x, y, z).getState();
+            if (key.startsWith("artifactsmp:") && bs instanceof org.bukkit.block.Container cont) {
+                fill(cont.getInventory(), key.substring("artifactsmp:".length()), rnd, st, special.contains(i));
+                ok++;
+                continue;
+            }
+            org.bukkit.loot.LootTable table = Bukkit.getLootTable(org.bukkit.NamespacedKey.fromString(key));
+            if (table != null && bs instanceof org.bukkit.loot.Lootable lt) {
+                if (bs instanceof org.bukkit.block.Container cont) cont.getInventory().clear();
+                lt.setLootTable(table, rnd.nextLong());
+                bs.update(true, false);
+                ok++;
+            } else {
+                plugin.getLogger().warning(def.name + ": Beutetruhe bei " + x + " " + y + " " + z + " nicht gesetzt (" + key + ")");
+            }
+        }
+        return ok;
+    }
+
+    void fill(Inventory inv, String pool, Random rnd, State st, boolean special) {
         ConfigurationSection sec = plugin.getConfig().getConfigurationSection("loot_pools." + pool);
         if (sec == null) {
             plugin.getLogger().warning("Beutepool '" + pool + "' fehlt in der config.yml");
@@ -80,6 +133,7 @@ final class LootPools {
         }
         bonus(inv, pool, sec, rnd, st);
         applyCaps(inv, pool, sec, st);
+        guaranteed(inv, sec, rnd, special);
         spread(inv, sec, rnd);
     }
 
@@ -106,6 +160,27 @@ final class LootPools {
         st.bonusChance.put(pool, ch * b.getDouble("factor", 0.5));
         put(inv, new ItemStack(m), rnd);
         st.bonusGiven++;
+    }
+
+    /** Garantiertes Item: in ausgewaehlten Truhen genau amount Stueck, in allen anderen gar nicht. */
+    private void guaranteed(Inventory inv, ConfigurationSection sec, Random rnd, boolean special) {
+        ConfigurationSection g = sec.getConfigurationSection("guaranteed");
+        if (g == null) return;
+        Material m = Material.matchMaterial(g.getString("item", "enchanted_golden_apple"));
+        if (m == null || forbidden(m)) return;
+        for (int i = 0; i < inv.getSize(); i++) {
+            ItemStack it = inv.getItem(i);
+            if (it != null && it.getType() == m) inv.setItem(i, null);
+        }
+        if (!special) return;
+        // Platz fuer die garantierten Items: Goldaepfel derselben Obergrenze weichen (max. 2 Aepfel je Truhe bleibt)
+        int amount = Math.max(1, g.getInt("amount", 2));
+        if (m == Material.ENCHANTED_GOLDEN_APPLE)
+            for (int i = 0; i < inv.getSize(); i++) {
+                ItemStack it = inv.getItem(i);
+                if (it != null && it.getType() == Material.GOLDEN_APPLE) inv.setItem(i, null);
+            }
+        put(inv, new ItemStack(m, Math.min(amount, m.getMaxStackSize())), rnd);
     }
 
     /** Obergrenzen je Truhe und je Struktur, z. B. hoechstens 2 Goldaepfel pro Truhe und 8 pro Struktur. */

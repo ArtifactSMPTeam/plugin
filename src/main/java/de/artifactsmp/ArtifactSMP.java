@@ -1,5 +1,7 @@
 package de.artifactsmp;
 
+import org.bukkit.Material;
+
 import org.bukkit.command.PluginCommand;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -51,6 +53,10 @@ public final class ArtifactSMP extends JavaPlugin {
         crystals = new CrystalLimit(this);
         getServer().getPluginManager().registerEvents(crystals, this);
         getServer().getScheduler().runTaskTimer(this, () -> crystals.sweep(), 40L, 40L);
+        // hoechstens 4 verzauberte Goldaepfel (OP-Gapples) im Inventar
+        ItemLimit gaps = new ItemLimit(this, Material.ENCHANTED_GOLDEN_APPLE, "enchanted_golden_apples.max_in_inventory", 4, "gap_limit");
+        getServer().getPluginManager().registerEvents(gaps, this);
+        getServer().getScheduler().runTaskTimer(this, gaps::sweep, 40L, 40L);
         tracker = new WeaponTracker(this);
         getServer().getPluginManager().registerEvents(tracker, this);
         tracker.load();

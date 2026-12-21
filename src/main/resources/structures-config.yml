@@ -48,11 +48,13 @@ structures:
 # Eintrag: item, min, max (Anzahl), weight (Gewicht), enchants (feste Verzauberungen, Stufen auch als Bereich 1-3),
 # potion (bei Traenken). extras: Zusatz-Items mit eigener Chance je Truhe (0.05 = 5 %).
 # bonus: Zusatz-Item je Truhe mit Startchance, die nach jedem Treffer mit factor multipliziert wird (0.16 -> 0.08 ...).
+# guaranteed: genau <chests> zufaellige Truhen der Struktur bekommen <amount> Stueck dieses Items, alle anderen keins.
+# Beute einer fertigen Struktur neu auswuerfeln: /astructure reroll <id>
 # Nie in Truhen (auch wenn hier eingetragen): Ruestung, Enderperlen, Totems, Speere, Streitkolben, Endkristalle, Elytren, Netherit.
 # Selbst testen: /astructure loottest <pool> [anzahl]
-loot_version: 6
+loot_version: 7
 loot_pools:
-  frost_scythe:   # Frost Citadel - Eis und Schnee (5 Truhen)
+  frost_scythe:   # Frost Citadel - Eis und Schnee (6 Truhen)
     rolls_min: 6
     rolls_max: 8
     min_slots: 18
@@ -165,8 +167,8 @@ loot_pools:
     rolls_max: 8
     min_slots: 18
     caps:
-      - { items: [enchanted_golden_apple, golden_apple], per_chest: 2, per_structure: 8 }
-    bonus: {item: enchanted_golden_apple, chance: 0.16, factor: 0.5}   # 1. Goetterapfel 16 %, jeder weitere halb so wahrscheinlich
+      - { items: [golden_apple], per_chest: 2, per_structure: 8 }
+    guaranteed: {item: enchanted_golden_apple, chests: 4, amount: 2}   # genau 4 Truhen mit je 2 OP-Gapples (= 8), sonst keine
     entries:
       - { item: coal, weight: 7, min: 6, max: 15 }
       - { item: bone, weight: 5, min: 1, max: 15 }

@@ -751,7 +751,21 @@ async function main () {
     await place(137, 140)
     const c3 = crystals()
     ok('Endkristalle: nach 5 s wieder setzbar', c3 === 2, `${c3}`)
-    con('tp @e[type=minecraft:end_crystal] 0 -300 0'); con('clear TestBot'); con('gamemode creative TestBot')
+    con('tp @e[type=minecraft:end_crystal] 0 -300 0'); con('clear TestBot')
+    // OP-Gapples: hoechstens 4 im Inventar
+    con('give TestBot enchanted_golden_apple 10')
+    await sleep(3500)
+    const opg = () => a.inventory.items().filter(i => i.name === 'enchanted_golden_apple').reduce((n, i) => n + i.count, 0)
+    ok('OP-Gapples: hoechstens 4 im Inventar', opg() === 4, `${opg()} im Inventar`)
+    const dropped = Object.values(a.entities).filter(e => e.name === 'item' && e.position.distanceTo(a.entity.position) < 4).length
+    ok('OP-Gapples: Ueberzaehlige fallen auf den Boden', dropped >= 1, `${dropped} Items am Boden`)
+    await sleep(3500)
+    ok('OP-Gapples: Ueberzaehlige werden nicht wieder aufgehoben', opg() === 4, `${opg()} im Inventar`)
+    con('kill @e[type=minecraft:item]'); con('give TestBot golden_apple 20')
+    await sleep(2500)
+    const gold = () => a.inventory.items().filter(i => i.name === 'golden_apple').reduce((n, i) => n + i.count, 0)
+    ok('OP-Gapples: normale Goldaepfel ohne Limit', gold() === 20, `${gold()} normale Goldaepfel`)
+    con('clear TestBot'); con('gamemode creative TestBot')
     await sleep(1000)
   }
 
@@ -786,6 +800,18 @@ async function main () {
     const sb = lines.find(m => m.startsWith('CHECK shadow_blade ')) || ''
     const lm = sb.match(/loot=(\d+)\/(\d+)/)
     ok('Uralte Stadt: alle Beutetruhen mit Vanilla-Beutetabelle', !!lm && lm[1] === lm[2] && Number(lm[2]) >= 20, sb)
+    const om = sb.match(/op=(\d+)\/(\d+)/)
+    ok('Uralte Stadt: genau 4 Truhen mit je 2 OP-Gapples', !!om && om[1] === '8' && om[2] === '4', sb)
+    {
+      // Beute neu auswuerfeln: wieder genau 4 Truhen mit je 2 OP-Gapples
+      a.chatLog.length = 0
+      await cmd(a, 'astructure reroll shadow_blade', 4000)
+      const rr = a.chatLog.find(m => /Beute in \d+ Truhen neu/.test(m)) || ''
+      await cmd(a, 'astructure check shadow_blade', 3000)
+      const sb2 = a.chatLog.find(m => m.startsWith('CHECK shadow_blade ')) || ''
+      const om2 = sb2.match(/op=(\d+)\/(\d+)/)
+      ok('Uralte Stadt: /astructure reroll wuerfelt die Beute neu (wieder 4 x 2 OP-Gapples)', rr !== '' && !!om2 && om2[1] === '8' && om2[2] === '4', rr + ' | ' + sb2)
+    }
     for (const id of ['bergspalter', 'frost_scythe', 'dragons_crossbow', 'poseidons_trident', 'blood_moon_katana', 'thunder_hammer', 'chronos_zepter']) {
       const bs = lines.find(m => m.startsWith('CHECK ' + id + ' ')) || ''
       const bm = bs.match(/loot=(\d+)\/(\d+)/)
@@ -963,9 +989,17 @@ async function main () {
       ok(`Beute ${pool}: 100 Truhen getestet`, head !== '' && rows.length > 8, head)
       ok(`Beute ${pool}: jede Truhe mind. 18 Plaetze belegt`, num('slots_min') >= 18, 'slots_min=' + num('slots_min'))
       ok(`Beute ${pool}: max. 2 Goldaepfel je Truhe`, num('gaps_truhe_max') >= 0 && num('gaps_truhe_max') <= 2, 'gaps_truhe_max=' + num('gaps_truhe_max'))
+      if (pool === 'shadow_blade') {
+        // Engulfed City: genau 4 Truhen mit je 2 OP-Gapples, dazu hoechstens 8 normale Goldaepfel
+        ok(`Beute ${pool}: genau 4 Truhen mit je 2 OP-Gapples`, num('op_struktur_min') === 8 && num('op_struktur_max') === 8 && num('op_truhen_min') === 4 && num('op_truhen_max') === 4,
+          `OP ${num('op_struktur_min')}-${num('op_struktur_max')} in ${num('op_truhen_min')}-${num('op_truhen_max')} Truhen`)
+        ok(`Beute ${pool}: max. 8 OP + 8 normale Goldaepfel je Struktur`, num('gaps_struktur_max') >= 8 && num('gaps_struktur_max') <= 16,
+          'gaps_struktur_avg=' + num('gaps_struktur_avg') + ' max=' + num('gaps_struktur_max'))
+      } else {
       ok(`Beute ${pool}: max. 8 Goldaepfel je Struktur`, num('gaps_struktur_max') >= 0 && num('gaps_struktur_max') <= 8,
         'gaps_struktur_avg=' + num('gaps_struktur_avg') + ' max=' + num('gaps_struktur_max'))
       ok(`Beute ${pool}: im Schnitt 3-7 Goldaepfel je Struktur`, num('gaps_struktur_avg') >= 3 && num('gaps_struktur_avg') <= 7, 'gaps_struktur_avg=' + num('gaps_struktur_avg'))
+      }
       const bad = rows.filter(r => BAD_ITEM.test(r.split(' ')[1]))
       ok(`Beute ${pool}: keine Ruestung/Perlen/Totems/gebannten Items`, bad.length === 0, bad.join(' | '))
       const pots = rows.filter(r => /^LOOT (splash_|lingering_)?potion\(/.test(r))

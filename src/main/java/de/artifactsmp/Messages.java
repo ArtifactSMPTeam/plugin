@@ -96,8 +96,8 @@ public final class Messages {
         put("player_not_found", "Player not found.", "Spieler nicht gefunden.");
         put("usage", "/a weapon give <weapon> [player] | list | where [weapon] | pack [player] | resetcd [player]", "/a waffe give <waffe> [spieler] | list | wo [waffe] | pack [spieler] | resetcd [spieler]");
         put("artifact_help", "/a weapon … | weapon where [weapon] | menu | item give <item> [player] [amount] | item list | altar … | cooldown on|off|show|status [player|all] | rules on|off | load", "/a waffe … | waffe wo [waffe] | menu | item give <item> [spieler] [anzahl] | item list | altar … | cooldown an|aus|show|status [spieler|all] | rules an|aus | load");
-        put("rules_on", "Server rules are ON again: bans, crystal limit, mace rules and combat mode apply.", "Server-Regeln sind wieder AN: Bans, Kristall-Limit, Streitkolben-Regeln und Kampfmodus gelten.");
-        put("rules_off", "Server rules are OFF: no bans, no crystal limit, no mace rules, no combat mode.", "Server-Regeln sind AUS: keine Bans, kein Kristall-Limit, keine Streitkolben-Regeln, kein Kampfmodus.");
+        put("rules_on", "Server rules are ON again: bans, crystal and golden apple limit, mace rules and combat mode apply.", "Server-Regeln sind wieder AN: Bans, Kristall- und Gapple-Limit, Streitkolben-Regeln und Kampfmodus gelten.");
+        put("rules_off", "Server rules are OFF: no bans, no crystal or golden apple limit, no mace rules, no combat mode.", "Server-Regeln sind AUS: keine Bans, kein Kristall- oder Gapple-Limit, keine Streitkolben-Regeln, kein Kampfmodus.");
         put("rules_status_on", "Server rules: ON (/a rules off to disable)", "Server-Regeln: AN (/a rules aus zum Abschalten)");
         put("rules_status_off", "Server rules: OFF (/a rules on to enable)", "Server-Regeln: AUS (/a rules an zum Einschalten)");
         put("cd_usage", "/a cooldown off [player|all] = no ability cooldowns | on [player|all] = normal again | show [player] = boss bars | status", "/a cooldown aus [spieler|all] = keine Abklingzeiten | an [spieler|all] = wieder normal | show [spieler] = Bossbars | status");
@@ -156,6 +156,7 @@ public final class Messages {
         // Endkristalle
         put("crystal_cooldown", "End crystal: wait {0} s", "Endkristall: noch {0} s");
         put("crystal_bedrock", "End crystals can only be placed on bedrock", "Endkristalle gehen nur auf Grundgestein");
+        put("gap_limit", "You can carry at most {0} enchanted golden apples", "Du kannst höchstens {0} OP-Goldäpfel tragen");
         put("crystal_limit", "You can carry at most {0} end crystals", "Du kannst höchstens {0} Endkristalle tragen");
         // Waffen-Ortung / Admin-Menue / Rezepte
         put("where_title", "Where are the weapons?", "Wo sind die Waffen?");

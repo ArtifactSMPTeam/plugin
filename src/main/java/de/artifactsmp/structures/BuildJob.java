@@ -746,27 +746,7 @@ final class BuildJob {
 
     private Task lootTask(int px, int y0, int pz) {
         return deadline -> {
-            int ok = 0;
-            for (Object o : def.loot) {
-                if (!(o instanceof List<?> l) || l.size() < 4) continue;
-                int x = px + ((Number) l.get(0)).intValue(), y = y0 + ((Number) l.get(1)).intValue(), z = pz + ((Number) l.get(2)).intValue();
-                String key = String.valueOf(l.get(3));
-                org.bukkit.block.BlockState st = world.getBlockAt(x, y, z).getState();
-                if (key.startsWith("artifactsmp:") && st instanceof org.bukkit.block.Container cont) {
-                    String pool = key.substring("artifactsmp:".length());
-                    plugin.loot().fill(cont.getInventory(), pool, rnd, lootState);
-                    ok++;
-                    continue;
-                }
-                org.bukkit.loot.LootTable table = org.bukkit.Bukkit.getLootTable(org.bukkit.NamespacedKey.fromString(key));
-                if (table != null && st instanceof org.bukkit.loot.Lootable lt) {
-                    lt.setLootTable(table, rnd.nextLong());
-                    st.update(true, false);
-                    ok++;
-                } else {
-                    plugin.getLogger().warning(def.name + ": Beutetruhe bei " + x + " " + y + " " + z + " nicht gesetzt (" + key + ")");
-                }
-            }
+            int ok = plugin.loot().fillStructure(world, def, px, y0, pz, rnd, lootState);
             plugin.getLogger().info(def.name + ": " + ok + " Beutetruhen gefuellt" + (lootState.bonusGiven > 0 ? ", davon " + lootState.bonusGiven + " mit Bonus-Beute." : "."));
             return true;
         };
