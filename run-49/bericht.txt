@@ -1,0 +1,39 @@
+Seed 380490239244: 8/8 Biome gefunden
+Benutzter Seed: 380490239244
+Strukturen fertig nach 32 s
+[ArtifactSMP-Structures] Cherry Blossom Shrine geplant bei -3588, -199 (Biom-Treffer 72%)
+[ArtifactSMP-Structures] Sunken Acropolis geplant bei 2242, 119 (Biom-Treffer 100%)
+[ArtifactSMP-Structures] Observatory of Time geplant bei -755, -3613 (Biom-Treffer 76%)
+[ArtifactSMP-Structures] Frost Citadel geplant bei 2889, -3082 (Biom-Treffer 96%)
+[ArtifactSMP-Structures] Dragon Volcano geplant bei 1306, -67 (Biom-Treffer 32%)
+[ArtifactSMP-Structures] Split Mountain geplant bei -475, 1238 (Biom-Treffer 92%)
+[ArtifactSMP-Structures] Sanctuary of Zeus geplant bei 1274, 3661 (Biom-Treffer 96%)
+[ArtifactSMP-Structures] Engulfed City geplant bei 2093, -2492 (Biom-Treffer 100%)
+[ArtifactSMP-Structures] Strukturbereich: von 1000 bis 3750 Bloecke vom Zentrum (0, 0), Weltgroesse laut Config 8000, World Border im Spiel 8000.
+[ArtifactSMP-Structures] Cherry Blossom Shrine: 5 Beutetruhen gefuellt.
+[ArtifactSMP-Structures] Cherry Blossom Shrine (Blood Moon Katana) fertig gebaut. Goldblock fuer den Altar: -3588 115 -197
+[ArtifactSMP-Structures] Sunken Acropolis: 8 Beutetruhen gefuellt.
+[ArtifactSMP-Structures] Sunken Acropolis (Poseidons Dreizack) fertig gebaut. Goldblock fuer den Altar: 2242 64 119
+[ArtifactSMP-Structures] Observatory of Time: 41 Beutetruhen gefuellt.
+[ArtifactSMP-Structures] Observatory of Time (Chronos Zepter) fertig gebaut. Goldblock fuer den Altar: -755 68 -3613
+[ArtifactSMP-Structures] Frost Citadel: 6 Beutetruhen gefuellt.
+[ArtifactSMP-Structures] Frost Citadel (Frostsense) fertig gebaut. Goldblock fuer den Altar: 2851 101 -3032
+CHECK frost_scythe gold=true sky=true area=true loot=6/6 op=0/0 chest 2867 100 -3073 at 2851 101 -3032
+CHECK dragons_crossbow nicht gebaut
+CHECK poseidons_trident gold=true sky=true area=true loot=8/8 op=0/0 chest 2257 65 138 at 2242 64 119
+CHECK shadow_blade nicht gebaut
+CHECK blood_moon_katana gold=true sky=true area=true loot=5/5 op=0/0 chest -3594 115 -231 at -3588 115 -197
+CHECK thunder_hammer nicht gebaut
+CHECK chronos_zepter gold=true sky=true area=true loot=41/41 op=0/0 chest -721 63 -3624 at -755 68 -3613
+CHECK bergspalter nicht gebaut
+CHECK invalid_states=0 protection_radius=7
+Client ist beigetreten
+Bild: 00_beigetreten.png (372 KB)
+Bild: 01_frost_scythe_a_uebersicht.png (1272 KB)
+Bild: 01_frost_scythe_b_andere_seite.png (1384 KB)
+Bild: 01_frost_scythe_c_altarplatz.png (1445 KB)
+Bild: 01_frost_scythe_d_halle.png (2039 KB)
+Bild: 01_frost_scythe_e_bergfried_dach.png (974 KB)
+Bild: 01_frost_scythe_f_bergfried_seite.png (822 KB)
+Bild: 01_frost_scythe_g_turmzimmer.png (1030 KB)
+fertig

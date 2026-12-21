@@ -1,0 +1,209 @@
+Downloading mojang_26.2.jar
+Applying patches
+Starting org.bukkit.craftbukkit.Main
+2026-12-21T23:47:34.587073719Z ServerMain WARN Advanced terminal features are not available in this environment
+[23:47:34 INFO]: [bootstrap] Running Java 25 (OpenJDK 64-Bit Server VM 25.0.5.1+2-LTS; Eclipse Adoptium Temurin-25.0.5.1+2) on Linux 7.0.0-1021-aws (amd64)
+[23:47:34 INFO]: [bootstrap] Loading Purpur 26.2-2633-HEAD@3f5d9c0 (2026-09-12T02:46:11Z) for Minecraft 26.2
+[23:47:35 INFO]: [PluginInitializerManager] Initializing plugins...
+[23:47:35 INFO]: [PluginInitializerManager] Initialized 1 plugin
+[23:47:35 INFO]: [PluginInitializerManager] Bukkit plugins (1):
+ - ArtifactSMP-plugin (2.0.0-dev)
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.joml.MemUtil$MemUtilUnsafe (file:/home/runner/work/plugin/plugin/test/world/server/libraries/org/joml/joml/1.10.8/joml-1.10.8.jar)
+WARNING: Please consider reporting this to the maintainers of class org.joml.MemUtil$MemUtilUnsafe
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+[23:47:38 INFO]: [ca.spottedleaf.dataconverter.minecraft.datatypes.MCTypeRegistry] Initialising converters for DataConverter...
+[23:47:38 INFO]: Environment: Environment[sessionHost=https://sessionserver.mojang.com, servicesHost=https://api.minecraftservices.com, profilesHost=https://api.mojang.com, name=PROD]
+[23:47:38 INFO]: [ca.spottedleaf.dataconverter.minecraft.datatypes.MCTypeRegistry] Finished initialising converters for DataConverter in 374.1ms
+[23:47:38 INFO]: Found new data pack paper, loading it automatically
+[23:47:39 INFO]: No existing world data, creating new world
+[23:47:40 INFO]: Loaded 1585 recipes
+[23:47:40 INFO]: Loaded 1688 advancements
+[23:47:40 INFO]: Starting minecraft server version 26.2
+[23:47:40 INFO]: Loading properties
+[23:47:40 INFO]: This server is running Purpur version 26.2-2633-HEAD@3f5d9c0 (2026-09-12T02:46:11Z) (Implementing API version 26.2.build.2633-stable)
+[23:47:40 INFO]: [spark] This server bundles the spark profiler. For more information please visit https://docs.papermc.io/paper/profiling
+[23:47:40 INFO]: Server Ping Player Sample Count: 12
+[23:47:40 INFO]: Using 4 threads for Netty based IO
+[23:47:40 INFO]: [MoonriseCommon] Paper is using 1 worker threads, 1 I/O threads
+[23:47:40 INFO]: Default game type: SURVIVAL
+[23:47:40 INFO]: Generating keypair
+[23:47:40 INFO]: Starting Minecraft server on *:25565
+[23:47:40 INFO]: Paper: Using libdeflate (Linux x86_64) compression from Velocity.
+[23:47:40 INFO]: Paper: Using OpenSSL 3.x.x (Linux x86_64) cipher from Velocity.
+[23:47:41 INFO]: [ArtifactSMP-plugin] Loading server plugin ArtifactSMP-plugin v2.0.0-dev
+[23:47:41 WARN]: **** SERVER IS RUNNING IN OFFLINE/INSECURE MODE!
+[23:47:41 WARN]: The server will make no attempt to authenticate usernames. Beware.
+[23:47:41 WARN]: While this makes the game possible to play without internet access, it also opens up the ability for hackers to connect with any username they choose.
+[23:47:41 WARN]: To change this, set "online-mode" to "true" in the server.properties file.
+[23:47:41 INFO]: Preparing level "world"
+[23:47:41 INFO]: Selecting spawn point for level 'minecraft:overworld'...
+[23:47:47 INFO]: Selecting spawn point for level 'minecraft:the_nether'...
+[23:47:48 INFO]: Selecting spawn point for level 'minecraft:the_end'...
+[23:47:48 INFO]: Loading 0 persistent chunks for level 'minecraft:overworld'...
+[23:47:48 INFO]: Preparing spawn area: 100%
+[23:47:48 INFO]: Prepared spawn area in 6937 ms
+[23:47:48 INFO]: Loading 0 persistent chunks for level 'minecraft:the_nether'...
+[23:47:48 INFO]: Preparing spawn area: 100%
+[23:47:48 INFO]: Prepared spawn area in 800 ms
+[23:47:48 INFO]: Loading 0 persistent chunks for level 'minecraft:the_end'...
+[23:47:48 INFO]: Preparing spawn area: 100%
+[23:47:48 INFO]: Prepared spawn area in 163 ms
+[23:47:48 INFO]: Done preparing level "world" (7.367s)
+[23:47:48 INFO]: [ArtifactSMP-plugin] Enabling ArtifactSMP-plugin v2.0.0-dev
+[23:47:48 INFO]: [ArtifactSMP-Structures] 8 Strukturen geladen, ungueltige Blockzustaende: 0
+[23:47:48 INFO]: [ArtifactSMP-plugin] ArtifactSMP aktiv - 8 Waffen geladen.
+[23:47:49 INFO]: [spark] Starting background profiler...
+[23:47:49 INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
+[23:47:49 INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_nether
+[23:47:49 INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_end
+[23:47:49 INFO]: ThreadedAnvilChunkStorage (world): All chunks are saved
+[23:47:49 INFO]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[23:47:49 INFO]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+[23:47:49 INFO]: ThreadedAnvilChunkStorage: All dimensions are saved
+[23:47:49 INFO]: Running delayed init tasks
+[23:47:49 INFO]: Done (15.640s)! For help, type "help"
+[23:47:49 INFO]: *************************************************************************************
+[23:47:49 INFO]: This is the first time you're starting this server.
+[23:47:49 INFO]: It's recommended you read our 'Getting Started' documentation for guidance.
+[23:47:49 INFO]: View this and more helpful information here: https://docs.papermc.io/paper/next-steps
+[23:47:49 INFO]: *************************************************************************************
+[23:47:50 INFO]: Set the world border to 8000.0 block(s) wide
+[23:47:51 INFO]: Cherry Blossom Shrine geplant bei -3588, -199 (Biom-Treffer 72%)
+[23:47:51 INFO]: [ArtifactSMP-Structures] Cherry Blossom Shrine geplant bei -3588, -199 (Biom-Treffer 72%)
+[23:47:51 INFO]: Sunken Acropolis geplant bei 2242, 119 (Biom-Treffer 100%)
+[23:47:51 INFO]: [ArtifactSMP-Structures] Sunken Acropolis geplant bei 2242, 119 (Biom-Treffer 100%)
+[23:47:52 INFO]: Observatory of Time geplant bei -755, -3613 (Biom-Treffer 76%)
+[23:47:52 INFO]: [ArtifactSMP-Structures] Observatory of Time geplant bei -755, -3613 (Biom-Treffer 76%)
+[23:47:52 INFO]: Frost Citadel geplant bei 2889, -3082 (Biom-Treffer 96%)
+[23:47:52 INFO]: [ArtifactSMP-Structures] Frost Citadel geplant bei 2889, -3082 (Biom-Treffer 96%)
+[23:47:52 INFO]: Dragon Volcano geplant bei 1306, -67 (Biom-Treffer 32%)
+[23:47:52 INFO]: [ArtifactSMP-Structures] Dragon Volcano geplant bei 1306, -67 (Biom-Treffer 32%)
+[23:47:52 INFO]: Split Mountain geplant bei -475, 1238 (Biom-Treffer 92%)
+[23:47:52 INFO]: [ArtifactSMP-Structures] Split Mountain geplant bei -475, 1238 (Biom-Treffer 92%)
+[23:47:52 INFO]: Sanctuary of Zeus geplant bei 1274, 3661 (Biom-Treffer 96%)
+[23:47:52 INFO]: [ArtifactSMP-Structures] Sanctuary of Zeus geplant bei 1274, 3661 (Biom-Treffer 96%)
+[23:47:52 INFO]: Engulfed City geplant bei 2093, -2492 (Biom-Treffer 100%)
+[23:47:52 INFO]: [ArtifactSMP-Structures] Engulfed City geplant bei 2093, -2492 (Biom-Treffer 100%)
+[23:47:54 INFO]: Cherry Blossom Shrine wird gebaut ...
+[23:47:54 INFO]: [ArtifactSMP-Structures] Cherry Blossom Shrine wird gebaut ...
+[23:47:54 INFO]: Sunken Acropolis wird gebaut ...
+[23:47:54 INFO]: [ArtifactSMP-Structures] Sunken Acropolis wird gebaut ...
+[23:47:54 INFO]: Observatory of Time wird gebaut ...
+[23:47:54 INFO]: [ArtifactSMP-Structures] Observatory of Time wird gebaut ...
+[23:47:54 INFO]: Frost Citadel wird gebaut ...
+[23:47:54 INFO]: [ArtifactSMP-Structures] Frost Citadel wird gebaut ...
+[23:47:54 INFO]: Dragon Volcano wird gebaut ...
+[23:47:54 INFO]: [ArtifactSMP-Structures] Dragon Volcano wird gebaut ...
+[23:47:54 INFO]: Split Mountain wird gebaut ...
+[23:47:54 INFO]: [ArtifactSMP-Structures] Split Mountain wird gebaut ...
+[23:47:54 INFO]: Sanctuary of Zeus wird gebaut ...
+[23:47:54 INFO]: [ArtifactSMP-Structures] Sanctuary of Zeus wird gebaut ...
+[23:47:54 INFO]: Engulfed City wird gebaut ...
+[23:47:54 INFO]: [ArtifactSMP-Structures] Engulfed City wird gebaut ...
+[23:47:54 INFO]: [ArtifactSMP-Structures] Baue Cherry Blossom Shrine bei -3588, -199 ...
+[23:47:55 INFO]: [ArtifactSMP-Structures] Strukturbereich: von 1000 bis 3750 Bloecke vom Zentrum (0, 0), Weltgroesse laut Config 8000, World Border im Spiel 8000.
+[23:47:55 INFO]: [ArtifactSMP-Structures] 8 Strukturen noch nicht gebaut. Bauen: /astructure place <id> [x z] oder alle automatisch: /astructure place auto
+[23:48:03 INFO]: [ArtifactSMP-Structures] Cherry Blossom Shrine: 326 schwebende Gelaendebloecke entfernt.
+[23:48:03 INFO]: [ArtifactSMP-Structures] Cherry Blossom Shrine: 5 Beutetruhen gefuellt.
+[23:48:03 INFO]: [ArtifactSMP-Structures] Cherry Blossom Shrine (Blood Moon Katana) fertig gebaut. Goldblock fuer den Altar: -3588 115 -197
+[23:48:03 INFO]: [ArtifactSMP-Structures] Baue Sunken Acropolis bei 2242, 119 ...
+[23:48:07 INFO]: [ArtifactSMP-Structures] Sunken Acropolis: 38 schwebende Gelaendebloecke entfernt.
+[23:48:07 INFO]: [ArtifactSMP-Structures] Sunken Acropolis: 8 Beutetruhen gefuellt.
+[23:48:07 INFO]: [ArtifactSMP-Structures] Sunken Acropolis (Poseidons Dreizack) fertig gebaut. Goldblock fuer den Altar: 2242 64 119
+[23:48:07 INFO]: [ArtifactSMP-Structures] Baue Observatory of Time bei -755, -3613 ...
+[23:48:16 INFO]: [ArtifactSMP-Structures] Observatory of Time: 9 schwebende Gelaendebloecke entfernt.
+[23:48:16 INFO]: [ArtifactSMP-Structures] Observatory of Time: 41 Beutetruhen gefuellt.
+[23:48:16 INFO]: [ArtifactSMP-Structures] Observatory of Time: 8 herumliegende Items entfernt.
+[23:48:16 INFO]: [ArtifactSMP-Structures] Observatory of Time (Chronos Zepter) fertig gebaut. Goldblock fuer den Altar: -755 68 -3613
+[23:48:16 INFO]: [ArtifactSMP-Structures] Baue Frost Citadel bei 2889, -3082 ...
+[23:48:26 INFO]: [ArtifactSMP-Structures] Frost Citadel: 1110 schwebende Gelaendebloecke entfernt.
+[23:48:26 INFO]: [ArtifactSMP-Structures] Frost Citadel: 6 Beutetruhen gefuellt.
+[23:48:26 INFO]: [ArtifactSMP-Structures] Frost Citadel (Frostsense) fertig gebaut. Goldblock fuer den Altar: 2851 101 -3032
+[23:48:26 INFO]: [ArtifactSMP-Structures] Baue Dragon Volcano bei 1306, -67 ...
+[23:48:27 INFO]: CHECK frost_scythe gold=true sky=true area=true loot=6/6 op=0/0 chest 2867 100 -3073 at 2851 101 -3032
+[23:48:27 INFO]: CHECK dragons_crossbow nicht gebaut
+[23:48:27 INFO]: CHECK poseidons_trident gold=true sky=true area=true loot=8/8 op=0/0 chest 2257 65 138 at 2242 64 119
+[23:48:27 INFO]: CHECK shadow_blade nicht gebaut
+[23:48:27 INFO]: CHECK blood_moon_katana gold=true sky=true area=true loot=5/5 op=0/0 chest -3594 115 -231 at -3588 115 -197
+[23:48:27 INFO]: CHECK thunder_hammer nicht gebaut
+[23:48:27 INFO]: CHECK chronos_zepter gold=true sky=true area=true loot=41/41 op=0/0 chest -721 63 -3624 at -755 68 -3613
+[23:48:27 INFO]: CHECK bergspalter nicht gebaut
+[23:48:27 INFO]: CHECK invalid_states=0 protection_radius=7
+[23:48:33 INFO]: [ArtifactSMP-Structures] Dragon Volcano: 12 schwebende Gelaendebloecke entfernt.
+[23:48:33 INFO]: [ArtifactSMP-Structures] Dragon Volcano: 10 Beutetruhen gefuellt.
+[23:48:33 INFO]: [ArtifactSMP-Structures] Dragon Volcano: 1 herumliegende Items entfernt.
+[23:48:33 INFO]: [ArtifactSMP-Structures] Dragon Volcano (Dragons Crossbow) fertig gebaut. Goldblock fuer den Altar: 1306 149 -67
+[23:48:33 INFO]: [ArtifactSMP-Structures] Baue Split Mountain bei -475, 1238 ...
+[23:48:42 INFO]: [ArtifactSMP-Structures] Split Mountain: 1770 schwebende Gelaendebloecke entfernt.
+[23:48:42 INFO]: [ArtifactSMP-Structures] Split Mountain: 10 Beutetruhen gefuellt.
+[23:48:42 INFO]: [ArtifactSMP-Structures] Split Mountain: 2 herumliegende Items entfernt.
+[23:48:42 INFO]: [ArtifactSMP-Structures] Split Mountain (Bergspalter) fertig gebaut. Goldblock fuer den Altar: -475 65 1236
+[23:48:42 INFO]: [ArtifactSMP-Structures] Baue Sanctuary of Zeus bei 1274, 3661 ...
+[23:48:51 INFO]: [ArtifactSMP-Structures] Sanctuary of Zeus: 6 schwebende Gelaendebloecke entfernt.
+[23:48:51 INFO]: [ArtifactSMP-Structures] Sanctuary of Zeus: 53 Beutetruhen gefuellt.
+[23:48:51 INFO]: [ArtifactSMP-Structures] Sanctuary of Zeus (Donnerhammer) fertig gebaut. Goldblock fuer den Altar: 1274 113 3653
+[23:48:51 INFO]: [ArtifactSMP-Structures] Baue Engulfed City bei 2093, -2492 ...
+[23:48:58 INFO]: UUID of player Fotograf is b3a29798-6171-344e-8d39-e26a5f03927c
+[23:49:03 INFO]: Fotograf joined the game
+[23:49:03 INFO]: Fotograf[/127.0.0.1:44550] logged in with entity id 709 at ([minecraft:overworld]183.5, 71.0, -165.5)
+[23:49:03 INFO]: Made Fotograf a server operator
+[23:49:03 INFO]: Set Fotograf's game mode to Spectator Mode
+[23:49:04 INFO]: Set minecraft:overworld to 6000 tick(s)
+[23:49:04 INFO]: Incorrect argument for command
+gamerule doDaylightCycle false<--[HERE]
+[23:49:05 INFO]: Set the weather to clear
+[23:49:05 INFO]: Incorrect argument for command
+gamerule doWeatherCycle false<--[HERE]
+[23:49:05 INFO]: Applied effect Night Vision to Fotograf
+[23:49:13 WARN]: Tried to load a DUMMY block entity @ BlockPos{x=2104, y=-31, z=-2400} but found not block entity block Block{minecraft:deepslate}[axis=y] at location
+[23:49:13 WARN]: Tried to load a block entity for block Block{minecraft:deepslate}[axis=y] but failed at location BlockPos{x=2104, y=-31, z=-2400}
+[23:49:14 INFO]: [ArtifactSMP-Structures] Engulfed City: Turm in der Mitte bis y=124 gebaut (Oberflaeche ~91).
+[23:49:14 INFO]: [ArtifactSMP-Structures] Engulfed City: Sculk um den Trichter verbreitet (5869 Bloecke).
+[23:49:14 INFO]: [ArtifactSMP-Structures] Engulfed City: 79 Beutetruhen gefuellt.
+[23:49:14 INFO]: [ArtifactSMP-Structures] Engulfed City: 63 herumliegende Items entfernt.
+[23:49:14 INFO]: [ArtifactSMP-Structures] Engulfed City (Shadow Blade) fertig gebaut. Goldblock fuer den Altar: 2093 -50 -2492
+[23:49:14 INFO]: [ArtifactSMP-Structures] Alle Strukturen fertig.
+[23:49:32 INFO]: Teleported Fotograf to 2777.400000, 219.300000, -2970.400000
+[23:50:17 INFO]: Teleported Fotograf to 2988.000000, 194.100000, -3163.000000
+[23:50:53 INFO]: Teleported Fotograf to 2856.900000, 114.500000, -3038.700000
+[23:51:24 INFO]: Teleported Fotograf to 2853.000000, 133.500000, -3039.000000
+[23:51:50 INFO]: Teleported Fotograf to 2938.500000, 169.500000, -3046.500000
+[23:52:16 INFO]: Teleported Fotograf to 2876.500000, 153.500000, -3052.500000
+[23:52:41 INFO]: Teleported Fotograf to 2905.500000, 158.700000, -3076.500000
+[23:53:08 INFO]: Stopping the server
+[23:53:08 INFO]: Stopping server
+[23:53:08 INFO]: [ArtifactSMP-plugin] Disabling ArtifactSMP-plugin v2.0.0-dev
+[23:53:08 INFO]: Saving players
+[23:53:08 INFO]: Fotograf lost connection: Disconnected
+[23:53:08 INFO]: Fotograf left the game
+[23:53:08 INFO]: Saving worlds
+[23:53:08 INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
+[23:53:08 INFO]: [ChunkHolderManager] Waiting 60s for chunk system to halt for world 'minecraft:overworld'
+[23:53:08 INFO]: [ChunkHolderManager] Halted chunk system for world 'minecraft:overworld'
+[23:53:08 INFO]: [ChunkHolderManager] Saving all chunkholders for world 'minecraft:overworld'
+[23:53:11 INFO]: [ChunkHolderManager] Saved 2181 block chunks, 1449 entity chunks, 13 poi chunks in world 'minecraft:overworld' in 2.72s
+[23:53:11 INFO]: [ChunkHolderManager] Waiting 60s for chunk I/O to halt for world 'minecraft:overworld'
+[23:53:11 INFO]: [ChunkHolderManager] Halted I/O scheduler for world 'minecraft:overworld'
+[23:53:11 INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_nether
+[23:53:11 INFO]: [ChunkHolderManager] Waiting 60s for chunk system to halt for world 'minecraft:the_nether'
+[23:53:11 INFO]: [ChunkHolderManager] Halted chunk system for world 'minecraft:the_nether'
+[23:53:11 INFO]: [ChunkHolderManager] Saving all chunkholders for world 'minecraft:the_nether'
+[23:53:11 INFO]: [ChunkHolderManager] Saved 0 block chunks, 0 entity chunks, 0 poi chunks in world 'minecraft:the_nether' in 0.00s
+[23:53:11 INFO]: [ChunkHolderManager] Waiting 60s for chunk I/O to halt for world 'minecraft:the_nether'
+[23:53:11 INFO]: [ChunkHolderManager] Halted I/O scheduler for world 'minecraft:the_nether'
+[23:53:11 INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_end
+[23:53:11 INFO]: [ChunkHolderManager] Waiting 60s for chunk system to halt for world 'minecraft:the_end'
+[23:53:11 INFO]: [ChunkHolderManager] Halted chunk system for world 'minecraft:the_end'
+[23:53:11 INFO]: [ChunkHolderManager] Saving all chunkholders for world 'minecraft:the_end'
+[23:53:11 INFO]: [ChunkHolderManager] Saved 0 block chunks, 0 entity chunks, 0 poi chunks in world 'minecraft:the_end' in 0.00s
+[23:53:11 INFO]: [ChunkHolderManager] Waiting 60s for chunk I/O to halt for world 'minecraft:the_end'
+[23:53:11 INFO]: [ChunkHolderManager] Halted I/O scheduler for world 'minecraft:the_end'
+[23:53:11 INFO]: ThreadedAnvilChunkStorage (world): All chunks are saved
+[23:53:11 INFO]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[23:53:11 INFO]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+[23:53:11 INFO]: ThreadedAnvilChunkStorage: All dimensions are saved
+[23:53:11 INFO]: Waiting for all RegionFile I/O tasks to complete...
+[23:53:11 INFO]: All RegionFile I/O tasks to complete
+[23:53:11 INFO]: [MoonriseCommon] Awaiting termination of worker pool for up to 60s...
+[23:53:11 INFO]: [MoonriseCommon] Awaiting termination of I/O pool for up to 60s...
