@@ -572,12 +572,17 @@ async function main () {
       con('tp TestBot3 50 -60 50'); con('tp TestBot 51 -60 50')
       await sleep(1500)
       a.chatLog.length = 0
+      const hp0 = v.health
+      let hpMin = hp0
+      const onHp = () => { hpMin = Math.min(hpMin, v.health) }
+      v.on('health', onHp)
       const t3 = a.players.TestBot3 && a.players.TestBot3.entity
       if (t3) { await a.lookAt(t3.position.offset(0, 1.2, 0), true); a.attack(t3) }
       await sleep(3500)
+      v.removeListener('health', onHp)
       const names = a.inventory.items().map(i => i.name)
       ok('Regeln aus: Speer und Streitkolben ohne Nummer bleiben', names.includes('iron_spear') && names.includes('mace'), names.join(', ') || 'leer')
-      ok('Regeln aus: kein Kampfmodus', !a.chatLog.some(m => /in combat|im Kampf/i.test(m)), a.chatLog.filter(m => /kampf|combat/i.test(m)).join(' | ') || 'kein Kampf-Hinweis')
+      ok('Regeln aus: Treffer trotzdem, aber kein Kampfmodus', hpMin < hp0 && !a.chatLog.some(m => /in combat|im Kampf/i.test(m)), `Leben ${hp0} -> ${hpMin}; ` + (a.chatLog.filter(m => /kampf|combat/i.test(m)).join(' | ') || 'kein Kampf-Hinweis'))
       con('a rules on')
       await sleep(4000)
       const names2 = a.inventory.items().map(i => i.name)
