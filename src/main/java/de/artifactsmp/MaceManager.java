@@ -4,6 +4,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.Material;
+import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
 import org.bukkit.configuration.ConfigurationSection;
@@ -54,6 +55,19 @@ public final class MaceManager implements Listener {
         this.langKey = new NamespacedKey(plugin, "lang");
         this.dataFile = new File(plugin.getDataFolder(), "data.yml");
         this.data = YamlConfiguration.loadConfiguration(dataFile);
+        // Umstellung 2.0.25: Streitkolben 2/3 haben Bresche I statt II (nur einmal, eigene Aenderungen danach bleiben)
+        if (!data.getBoolean("migrations.mace_breach_1", false)) {
+            if (plugin.getConfig().getInt("mace.other_enchantments.breach", 1) == 2) {
+                plugin.getConfig().set("mace.other_enchantments.breach", 1);
+                plugin.saveConfig();
+                plugin.getLogger().info("config.yml: mace.other_enchantments.breach 2 -> 1");
+            }
+            data.set("migrations.mace_breach_1", true);
+            try {
+                data.save(dataFile);
+            } catch (IOException ignored) {
+            }
+        }
     }
 
     private int crafted() {
@@ -236,17 +250,34 @@ public final class MaceManager implements Listener {
         if (enchantBlocked(e.getItem())) e.setCancelled(true);
     }
 
-    @EventHandler(priority = EventPriority.HIGH)
+    @EventHandler(priority = EventPriority.HIGHEST)
     public void onAnvil(PrepareAnvilEvent e) {
         ItemStack first = e.getInventory().getFirstItem();
         ItemStack second = e.getInventory().getSecondItem();
         if (first != null && first.getType() == Material.MACE && plugin.items().identify(first) == null) {
-            // Streitkolben: Reparieren/Umbenennen ja, aber keine Verzauberung dazu (Ergebnis muss dieselben haben)
+            // Streitkolben: Reparieren/Umbenennen ja, aber keine Verzauberung dazu -> "Zu teuer!"
             ItemStack res = e.getResult();
-            if (res != null && !res.getEnchantments().equals(first.getEnchantments())) e.setResult(null);
+            boolean book = second != null && (second.getType() == Material.ENCHANTED_BOOK || second.getType() == Material.MACE);
+            if (book || (res != null && !res.getEnchantments().equals(first.getEnchantments()))) tooExpensive(e);
             return;
         }
-        if (enchantBlocked(first) || (plugin.items().identify(second) != null && enchantBlocked(second))) e.setResult(null);
+        if (enchantBlocked(first) || (plugin.items().identify(second) != null && enchantBlocked(second))) tooExpensive(e);
+    }
+
+    /** Amboss zeigt "Zu teuer!" (Kosten 40) und gibt kein Ergebnis. */
+    private void tooExpensive(PrepareAnvilEvent e) {
+        e.setResult(null);
+        try {
+            e.getView().setRepairCost(40);
+        } catch (Throwable ignored) {
+        }
+        org.bukkit.inventory.view.AnvilView view = e.getView();
+        Bukkit.getScheduler().runTask(plugin, () -> {      // nach Vanilla-Neuberechnung nochmal setzen
+            try {
+                if (view.getTopInventory().getItem(2) == null || view.getTopInventory().getItem(2).getType().isAir()) view.setRepairCost(40);
+            } catch (Throwable ignored) {
+            }
+        });
     }
 
     // ------------------------------------------------------------------ Cooldown nach Smash
@@ -257,6 +288,16 @@ public final class MaceManager implements Listener {
         ItemStack hand = p.getInventory().getItemInMainHand();
         if (!vanillaMace(hand)) return;
         boolean vsPlayer = e.getEntity() instanceof Player;
+        // Waehrend der Abklingzeit macht der Streitkolben gar nichts: kein Schaden, kein Windstoss, keine Effekte
+        long nowMs = System.currentTimeMillis();
+        Long cd = cooldownUntil.get(p.getUniqueId());
+        if (cd != null && cd > nowMs) {
+            e.setCancelled(true);
+            p.sendActionBar(Component.text(Messages.t(plugin.languages().of(p), "mace_cooldown", (cd - nowMs + 999) / 1000), NamedTextColor.RED));
+            if (plugin.getConfig().getBoolean("debug.mace", true))
+                plugin.getLogger().info("[Mace-Debug] Abklingzeit: Treffer von " + p.getName() + " auf " + e.getEntity().getName() + " abgeblockt");
+            return;
+        }
         boolean smash = p.getFallDistance() > 1.5f;
         // Smash-Schaden gegen Spieler fest einstellen (gemessen an voller Diamant-Ruestung mit Schutz IV)
         Integer nr = maceNumber(hand);
@@ -283,15 +324,6 @@ public final class MaceManager implements Listener {
         boolean counts = smash || "any".equalsIgnoreCase(plugin.getConfig().getString("mace.cooldown_on", "smash"));
         if (!counts) return;
         long now = System.currentTimeMillis();
-        Long until = cooldownUntil.get(p.getUniqueId());
-        if (until != null && until > now) {
-            // Waehrend der Abklingzeit: kein Smash-Bonus, aber der Schlag zaehlt als normaler Treffer (statt gar kein Schaden)
-            org.bukkit.attribute.AttributeInstance atk = p.getAttribute(org.bukkit.attribute.Attribute.ATTACK_DAMAGE);
-            double normal = (atk == null ? 6.0 : atk.getValue()) * Math.max(0.2, p.getAttackCooldown());
-            if (e.getDamage() > normal) e.setDamage(normal);
-            p.sendActionBar(Component.text(Messages.t(plugin.languages().of(p), "mace_cooldown", (until - now + 999) / 1000), NamedTextColor.RED));
-            return;
-        }
         cooldownUntil.put(p.getUniqueId(), now + seconds * 1000L);
         p.setCooldown(hand, seconds * 20);
     }

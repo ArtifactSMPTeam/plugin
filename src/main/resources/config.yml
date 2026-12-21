@@ -75,7 +75,7 @@ end_crystals:
   max_in_inventory: 8         # hoechstens so viele im Inventar (inkl. Zweithand und Buendel; 0 = kein Limit)
 # Vanilla-Streitkolben (der Donnerhammer ist davon ausgenommen)
 mace:
-  cooldown_seconds: 60      # 0 = kein Cooldown
+  cooldown_seconds: 60      # 0 = kein Cooldown; waehrend der Abklingzeit macht der Streitkolben gar keinen Schaden (auch kein Windstoss)
   cooldown_on: smash        # smash = nur Smash-Treffer im Fallen | any = jeder Treffer
   cooldown_players_only: true   # nur Treffer auf Spieler starten die Abklingzeit (Mobs nie)
   craft_limit: 3            # serverweit; Zaehler steht in data.yml
@@ -94,7 +94,7 @@ mace:
   other_enchantments:       # Streitkolben 2 und 3
     unbreaking: 3
     mending: 1
-    breach: 2
+    breach: 1
 
 # Schaden von Faehigkeiten ignoriert Ruestung und Schutz-Verzauberungen
 # (3 Herzen im Tooltip = 3 Herzen beim Gegner; Resistenz-Effekt und Absorption zaehlen weiter)

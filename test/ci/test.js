@@ -268,7 +268,42 @@ async function main () {
     await smashTest(a, 'Normaler Mace', 'mace', 2.5, 0)
     const c2 = await join('TestBot2')
     await smashTest(c2, 'Verzauberter Mace #1', 'mace[custom_data={PublicBukkitValues:{"artifactsmp-plugin:mace_nr":1}},enchantments={density:3}]', 6.0, 3)
-    // Mace-Verzauberungen sind fest: Nr. 1 wie im Bild, Nr. 2/3 nur Haltbarkeit III, Reparatur, Bresche II (zu viel wird entfernt)
+    // Waehrend der Abklingzeit (TestBot2 hat eben gesmasht) macht der Mace gar keinen Schaden
+    {
+      con('effect give TestBot3 instant_health 1 10'); con('tp TestBot2 31 -60 30')
+      await sleep(1500)
+      const hb = v.health
+      const tv = c2.players.TestBot3 && c2.players.TestBot3.entity
+      if (tv) { await c2.lookAt(tv.position.offset(0, 1.2, 0), true); c2.attack(tv) }
+      await sleep(1000)
+      const cl = fs.readFileSync(process.env.SERVER_LOG, 'utf8').split('\n').filter(l => /\[Mace-Debug\] Abklingzeit: Treffer von TestBot2 auf TestBot3 abgeblockt/.test(l))
+      ok('Mace in der Abklingzeit: kein Schaden, kein Windstoss', cl.length > 0 && v.health >= hb, `Leben ${hb} -> ${v.health}, ${cl.length ? 'Treffer abgeblockt' : 'kein Abblock-Eintrag'}`)
+    }
+    // Amboss: Buch auf Streitkolben -> "Zu teuer!" (Kosten 40, kein Ergebnis)
+    try {
+      con('gamemode survival TestBot2'); con('clear TestBot2'); con('tp TestBot2 36 -60 36')
+      con('setblock 36 -60 38 anvil[facing=north]')
+      con('give TestBot2 mace[custom_data={PublicBukkitValues:{"artifactsmp-plugin:mace_nr":2}}]')
+      con('give TestBot2 enchanted_book[stored_enchantments={sharpness:5}]')
+      con('experience add TestBot2 100 levels')
+      await sleep(2000)
+      let cost = -1
+      const onProp = (pk) => { if (pk.property === 0) cost = pk.value }
+      c2._client.on('craft_progress_bar', onProp); c2._client.on('window_data', onProp)
+      const win = await c2.openBlock(c2.blockAt(new (require('vec3'))(36, -60, 38)))
+      const slotOf = (name) => win.slots.findIndex((it, i) => i >= 3 && it && it.name === name)
+      await c2.moveSlotItem(slotOf('mace'), 0)
+      await c2.moveSlotItem(slotOf('enchanted_book'), 1)
+      await sleep(1500)
+      const result = win.slots[2]
+      ok('Amboss: Buch auf Streitkolben zeigt "Zu teuer!"', cost >= 40 && !result, `Kosten ${cost}, Ergebnis ${result ? result.name : 'keins'}`)
+      c2.closeWindow(win)
+      c2._client.removeListener('craft_progress_bar', onProp); c2._client.removeListener('window_data', onProp)
+      con('setblock 36 -60 38 air'); con('clear TestBot2')
+    } catch (err) {
+      ok('Amboss: Buch auf Streitkolben zeigt "Zu teuer!"', false, 'Fehler: ' + err.message)
+    }
+    // Mace-Verzauberungen sind fest: Nr. 1 wie im Bild, Nr. 2/3 nur Haltbarkeit III, Reparatur, Bresche I (zu viel wird entfernt)
     {
       const enchOf = async (who) => {
         a.chatLog.length = 0
@@ -279,7 +314,7 @@ async function main () {
       c2.setQuickBarSlot(0)
       await sleep(3000)
       const e2 = await enchOf('TestBot2')
-      ok('Mace #2: genau Haltbarkeit III, Reparatur, Bresche II', /breach":\s*2/.test(e2) && /unbreaking":\s*3/.test(e2) && /mending":\s*1/.test(e2) && !/density|sharpness/.test(e2), e2.slice(0, 200))
+      ok('Mace #2: genau Haltbarkeit III, Reparatur, Bresche I', /breach":\s*1/.test(e2) && /unbreaking":\s*3/.test(e2) && /mending":\s*1/.test(e2) && !/density|sharpness/.test(e2), e2.slice(0, 200))
       con('clear TestBot2'); con('give TestBot2 mace[custom_data={PublicBukkitValues:{"artifactsmp-plugin:mace_nr":1}}]')
       await sleep(3000)
       const e1 = await enchOf('TestBot2')

@@ -183,8 +183,9 @@ Einstellbar unter `mace:` in der `config.yml` (der Donnerhammer ist ausgenommen)
 - **Cooldown:** nach einem Smash-Treffer 60 s, bis der nächste Smash-Treffer zählt.
 - **Craft-Limit:** serverweit 3 Stück (Zähler in `data.yml`).
 - **Der erste** gecraftete Streitkolben ist automatisch verzaubert: Dichte III, Windstoß I,
-  Verbrennung II, Haltbarkeit III, Reparatur. **Nr. 2 und 3:** Haltbarkeit III, Reparatur, Bresche II.
-- Streitkolben lassen sich **nicht verzaubern** (Zaubertisch und Amboss); Reparieren/Umbenennen geht.
+  Verbrennung II, Haltbarkeit III, Reparatur. **Nr. 2 und 3:** Haltbarkeit III, Reparatur, Bresche I.
+- Streitkolben lassen sich **nicht verzaubern** (Zaubertisch; am Amboss steht „Zu teuer!“); Reparieren/Umbenennen geht.
+- Während der Abklingzeit macht der Streitkolben **keinen Schaden** und löst keinen Windstoß aus.
 
 ## Entwicklung
 - Bauen: Java 21 + Maven, `mvn package` → `target/ArtifactSMP-plugin-*.jar`.
