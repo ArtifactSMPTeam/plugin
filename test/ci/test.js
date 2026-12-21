@@ -563,6 +563,27 @@ async function main () {
       for (const x of [40, 42, 44]) con(`setblock ${x} -60 40 air`)
       con('kill @e[type=item]')
     }
+    // ---------------------------------------------------------------- /a rules off: keine Beschraenkungen, kein Kampfmodus
+    {
+      con('a rules off')
+      await sleep(1000)
+      con('clear TestBot'); con('gamemode survival TestBot'); con('give TestBot iron_spear 1'); con('give TestBot mace 1')
+      con('gamemode survival TestBot3'); con('effect clear TestBot3'); con('effect give TestBot3 instant_health 1 10')
+      con('tp TestBot3 50 -60 50'); con('tp TestBot 51 -60 50')
+      await sleep(1500)
+      a.chatLog.length = 0
+      const t3 = a.players.TestBot3 && a.players.TestBot3.entity
+      if (t3) { await a.lookAt(t3.position.offset(0, 1.2, 0), true); a.attack(t3) }
+      await sleep(3500)
+      const names = a.inventory.items().map(i => i.name)
+      ok('Regeln aus: Speer und Streitkolben ohne Nummer bleiben', names.includes('iron_spear') && names.includes('mace'), names.join(', ') || 'leer')
+      ok('Regeln aus: kein Kampfmodus', !a.chatLog.some(m => /in combat|im Kampf/i.test(m)), a.chatLog.filter(m => /kampf|combat/i.test(m)).join(' | ') || 'kein Kampf-Hinweis')
+      con('a rules on')
+      await sleep(4000)
+      const names2 = a.inventory.items().map(i => i.name)
+      ok('Regeln wieder an: Speer und Streitkolben ohne Nummer entfernt', !names2.includes('iron_spear') && !names2.includes('mace'), names2.join(', ') || 'leer')
+      con('clear TestBot')
+    }
     // ---------------------------------------------------------------- Shadow Blade: Markierung
     con('kill @e[type=slime]')
     const shadowLog = () => fs.readFileSync(process.env.SERVER_LOG, 'utf8').split('\n').filter(l => l.includes('[Shadow-Debug]'))

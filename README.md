@@ -49,6 +49,7 @@ Quellen der Bauten: `tools/structures/gen` (Python), Ergebnis in `src/main/resou
 | `/a waffe resetcd [spieler]` – alle Abklingzeiten zurücksetzen | `artifactsmp.admin` |
 | `/a cooldown show [spieler]` – Bossbar für jede laufende Abklingzeit an/aus (bleibt gespeichert) | `artifactsmp.admin` |
 | `/a cooldown aus [spieler\|all]` – Fähigkeiten ohne Abklingzeit (auch Armbrust-Überhitzung); `an` stellt es zurück, `status` zeigt, für wen es aus ist. Bleibt nach Neustart erhalten (`cooldowns.yml`) | `artifactsmp.admin` |
+| `/a rules aus` – **alle Beschränkungen aus**: keine Bans (Speere, Lunge, Gift-/Schadenstränke), kein Kristall-Limit, keine Streitkolben-Regeln (Limit, Nummern, Abklingzeit, Verzauber-Sperre), kein Kampfmodus. `an` stellt alles wieder her, `status` zeigt den Stand. Bleibt nach Neustart (`rules_enabled` in der `config.yml`) | `artifactsmp.admin` |
 | `/language <en\|de>` (Alias `/sprache`) – Sprache der Waffen-Texte | – |
 | `/trust <spieler>` – Trust-Anfrage (der andere nimmt per Klick an), `/trust list` | – |
 | `/untrust <spieler>` – Trust sofort für beide beenden | – |

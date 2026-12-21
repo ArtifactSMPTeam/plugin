@@ -104,6 +104,9 @@ ability_damage_pierces_armor: true
 # ArtifactSMP-Waffen im Zaubertisch / Amboss verzaubern
 custom_items_enchantable: false
 
+# Alle Beschraenkungen an/aus (Bans, Kristall-Limit, Streitkolben-Regeln, Kampfmodus) - auch mit /a rules on|off
+rules_enabled: true
+
 # So viele Zwischen-Items (Essenzen, Blood Infused Netherite ...) passen auf einen Stapel. Waffen bleiben einzeln.
 ingredient_max_stack: 16
 

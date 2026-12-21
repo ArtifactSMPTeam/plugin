@@ -261,6 +261,18 @@ public final class ArtifactSMP extends JavaPlugin {
     }
 
     /** Waffen- und Streitkolben-Texte im Inventar an die Sprache des Spielers anpassen. */
+    /** Regeln/Beschraenkungen an (Bans, Kristall-Limit, Streitkolben-Regeln, Kampfmodus). /a rules on|off */
+    public boolean rulesOn() {
+        return getConfig().getBoolean("rules_enabled", true);
+    }
+
+    public void setRules(boolean on) {
+        getConfig().set("rules_enabled", on);
+        saveConfig();
+        if (!on && combat != null) combat.untagAll();
+        getLogger().info("[Regeln] Beschraenkungen " + (on ? "AN" : "AUS"));
+    }
+
     public void relocalize(org.bukkit.entity.Player p) {
         if (items != null) items.relocalize(p);
         if (maces != null) maces.relocalize(p);

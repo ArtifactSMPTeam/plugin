@@ -78,12 +78,21 @@ public final class CombatManager implements Listener {
     }
 
     private void tag(Player p) {
+        if (!plugin.rulesOn()) return;                 // /a rules off: kein Kampfmodus
         if (p.getGameMode() == org.bukkit.GameMode.CREATIVE || p.getGameMode() == org.bukkit.GameMode.SPECTATOR) return;
         boolean was = inCombat(p);
         until.put(p.getUniqueId(), System.currentTimeMillis() + cfg().getInt("combat.duration_seconds", 20) * 1000L);
         if (!was) p.sendMessage(Component.text(t(p, "combat_tagged"), NamedTextColor.RED));
         dropHotbarTnt(p);
         if (cfg().getBoolean("combat.block_elytra", true) && p.isGliding()) p.setGliding(false);
+    }
+
+    /** Alle aus dem Kampf nehmen (z. B. /a rules off). */
+    public void untagAll() {
+        for (Player p : Bukkit.getOnlinePlayers()) untag(p, true);
+        until.clear();
+        opponents.clear();
+        lastAttacker.clear();
     }
 
     private void untag(Player p, boolean message) {

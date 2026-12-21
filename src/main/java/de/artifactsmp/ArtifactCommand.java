@@ -62,6 +62,7 @@ public final class ArtifactCommand implements CommandExecutor, TabCompleter {
                 s.sendMessage(Component.text(Messages.t(lang(s), on ? "debug_on" : "debug_off"), on ? NamedTextColor.YELLOW : NamedTextColor.GREEN));
             }
             case "load", "reload" -> plugin.reloadAll(s);
+            case "rules", "regeln", "rule" -> rules(s, rest);
             case "menu", "menue", "gui" -> {
                 if (s instanceof Player p) plugin.adminMenu().open(p);
                 else s.sendMessage(Component.text("Only for players.", NamedTextColor.RED));
@@ -69,6 +70,25 @@ public final class ArtifactCommand implements CommandExecutor, TabCompleter {
             default -> s.sendMessage(Component.text(Messages.t(lang(s), "artifact_help"), NamedTextColor.GRAY));
         }
         return true;
+    }
+
+    /** /a rules on|off|status: alle Beschraenkungen (Bans, Kristall-Limit, Streitkolben-Regeln, Kampfmodus) an/aus. */
+    private void rules(CommandSender s, String[] a) {
+        Lang l = lang(s);
+        String mode = a.length >= 1 ? a[0].toLowerCase(Locale.ROOT) : "status";
+        Boolean on = switch (mode) {
+            case "on", "an", "enable", "true" -> true;
+            case "off", "aus", "disable", "false" -> false;
+            default -> null;
+        };
+        if (on == null) {
+            s.sendMessage(Component.text(Messages.t(l, plugin.rulesOn() ? "rules_status_on" : "rules_status_off"), plugin.rulesOn() ? NamedTextColor.GREEN : NamedTextColor.YELLOW));
+            return;
+        }
+        plugin.setRules(on);
+        for (Player p : Bukkit.getOnlinePlayers())
+            p.sendMessage(Component.text(Messages.t(plugin.languages().of(p), on ? "rules_on" : "rules_off"), on ? NamedTextColor.GREEN : NamedTextColor.YELLOW));
+        if (!(s instanceof Player)) s.sendMessage(Component.text(Messages.t(l, on ? "rules_on" : "rules_off")));
     }
 
     private void cooldown(CommandSender s, String[] a) {
@@ -162,7 +182,7 @@ public final class ArtifactCommand implements CommandExecutor, TabCompleter {
         if (!s.hasPermission("artifactsmp.admin")) return List.of();
         List<String> out = new ArrayList<>();
         if (args.length == 1) {
-            for (String o : List.of("waffe", "item", "altar", "cooldown", "menu", "debug", "load")) if (o.startsWith(args[0].toLowerCase(Locale.ROOT))) out.add(o);
+            for (String o : List.of("waffe", "item", "altar", "cooldown", "rules", "menu", "debug", "load")) if (o.startsWith(args[0].toLowerCase(Locale.ROOT))) out.add(o);
             return out;
         }
         String[] rest = Arrays.copyOfRange(args, 1, args.length);
@@ -174,8 +194,8 @@ public final class ArtifactCommand implements CommandExecutor, TabCompleter {
             case "altar", "altare", "altars" -> {
                 return plugin.altars().onTabComplete(s, cmd, alias, rest);
             }
-            case "debug" -> {
-                if (rest.length == 1) for (String o : List.of("an", "aus", "on", "off")) if (o.startsWith(rest[0].toLowerCase(Locale.ROOT))) out.add(o);
+            case "debug", "rules", "regeln" -> {
+                if (rest.length == 1) for (String o : List.of("an", "aus", "on", "off", "status")) if (o.startsWith(rest[0].toLowerCase(Locale.ROOT))) out.add(o);
             }
             case "cooldown", "cooldowns", "cd" -> {
                 if (rest.length == 1) {

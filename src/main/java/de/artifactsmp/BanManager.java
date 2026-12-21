@@ -122,6 +122,7 @@ public final class BanManager implements Listener {
     /** Braustand: gebannter Trank als Ergebnis -> Brauen abbrechen, Zutat wieder ausgeben, Spieler in der Naehe informieren. */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onBrew(org.bukkit.event.inventory.BrewEvent e) {
+        if (!plugin.rulesOn()) return;                 // /a rules off: keine Beschraenkungen
         boolean bad = false;
         for (ItemStack r : e.getResults()) if (bannedPotion(r)) { bad = true; break; }
         if (!bad) return;
@@ -157,21 +158,25 @@ public final class BanManager implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onPrepareCraft(PrepareItemCraftEvent e) {
+        if (!plugin.rulesOn()) return;                 // /a rules off: keine Beschraenkungen
         if (spear(e.getInventory().getResult())) e.getInventory().setResult(null);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onCraft(CraftItemEvent e) {
+        if (!plugin.rulesOn()) return;                 // /a rules off: keine Beschraenkungen
         if (spear(e.getRecipe().getResult())) e.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onCrafter(CrafterCraftEvent e) {
+        if (!plugin.rulesOn()) return;                 // /a rules off: keine Beschraenkungen
         if (spear(e.getResult())) e.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onSmithing(PrepareSmithingEvent e) {
+        if (!plugin.rulesOn()) return;                 // /a rules off: keine Beschraenkungen
         if (spear(e.getResult())) e.setResult(null);
     }
 
@@ -179,6 +184,7 @@ public final class BanManager implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onLoot(LootGenerateEvent e) {
+        if (!plugin.rulesOn()) return;                 // /a rules off: keine Beschraenkungen
         List<ItemStack> loot = new java.util.ArrayList<>(e.getLoot());
         clean(loot);
         e.setLoot(loot);
@@ -186,6 +192,7 @@ public final class BanManager implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onTrade(VillagerAcquireTradeEvent e) {
+        if (!plugin.rulesOn()) return;                 // /a rules off: keine Beschraenkungen
         ItemStack res = e.getRecipe().getResult();
         if (spear(res) || stripLunge(res.clone()) == null) {
             e.setCancelled(true);
@@ -205,6 +212,7 @@ public final class BanManager implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onFish(PlayerFishEvent e) {
+        if (!plugin.rulesOn()) return;                 // /a rules off: keine Beschraenkungen
         if (e.getState() != PlayerFishEvent.State.CAUGHT_FISH || !(e.getCaught() instanceof Item item)) return;
         ItemStack s = item.getItemStack();
         if (spear(s)) {
@@ -218,12 +226,14 @@ public final class BanManager implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onDeath(EntityDeathEvent e) {
+        if (!plugin.rulesOn()) return;                 // /a rules off: keine Beschraenkungen
         clean(e.getDrops());
     }
 
     /** Mobs (z. B. Zombies, Husks) spawnen ohne Speer. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onSpawn(CreatureSpawnEvent e) {
+        if (!plugin.rulesOn()) return;                 // /a rules off: keine Beschraenkungen
         if (!spearsBanned()) return;
         LivingEntity le = e.getEntity();
         Bukkit.getScheduler().runTask(plugin, () -> {
@@ -238,6 +248,7 @@ public final class BanManager implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onPickup(EntityPickupItemEvent e) {
+        if (!plugin.rulesOn()) return;                 // /a rules off: keine Beschraenkungen
         ItemStack s = e.getItem().getItemStack();
         if (spear(s) || bannedPotion(s)) {
             e.setCancelled(true);
@@ -258,6 +269,7 @@ public final class BanManager implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onUse(PlayerInteractEvent e) {
+        if (!plugin.rulesOn()) return;                 // /a rules off: keine Beschraenkungen
         if (e.getAction() == Action.PHYSICAL || !spear(e.getItem())) return;
         e.setCancelled(true);
         e.getPlayer().getInventory().remove(e.getItem().getType());
@@ -266,6 +278,7 @@ public final class BanManager implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onHit(EntityDamageByEntityEvent e) {
+        if (!plugin.rulesOn()) return;                 // /a rules off: keine Beschraenkungen
         if (e.getDamager() instanceof LivingEntity d && d.getEquipment() != null && spear(d.getEquipment().getItemInMainHand())) {
             e.setCancelled(true);
             if (d instanceof Player p) tell(p, "spear_banned");
@@ -276,6 +289,7 @@ public final class BanManager implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onPrepareEnchant(PrepareItemEnchantEvent e) {
+        if (!plugin.rulesOn()) return;                 // /a rules off: keine Beschraenkungen
         if (spear(e.getItem())) {
             e.setCancelled(true);
             return;
@@ -287,6 +301,7 @@ public final class BanManager implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onEnchant(EnchantItemEvent e) {
+        if (!plugin.rulesOn()) return;                 // /a rules off: keine Beschraenkungen
         if (!lungeBanned()) return;
         e.getEnchantsToAdd().remove(lunge);
         if (e.getEnchantsToAdd().isEmpty()) e.setCancelled(true);
@@ -294,6 +309,7 @@ public final class BanManager implements Listener {
 
     /** Speere aus Inventaren entfernen, Lunge von Items entfernen (alle 2 s). */
     private void sweepPlayers() {
+        if (!plugin.rulesOn()) return;                 // /a rules off: keine Beschraenkungen
         for (Player p : Bukkit.getOnlinePlayers()) {
             PlayerInventory inv = p.getInventory();
             ItemStack[] contents = inv.getContents();

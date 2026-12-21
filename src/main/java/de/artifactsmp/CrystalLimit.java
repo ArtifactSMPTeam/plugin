@@ -64,6 +64,7 @@ public final class CrystalLimit implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onPlace(EntityPlaceEvent e) {
+        if (!plugin.rulesOn()) return;                 // /a rules off: keine Beschraenkungen
         if (!(e.getEntity() instanceof EnderCrystal) || e.getPlayer() == null) return;
         Player p = e.getPlayer();
         // nur auf Grundgestein (nicht auf Obsidian)
@@ -88,6 +89,7 @@ public final class CrystalLimit implements Listener {
 
     @EventHandler
     public void onQuit(PlayerQuitEvent e) {
+        if (!plugin.rulesOn()) return;                 // /a rules off: keine Beschraenkungen
         lastPlace.remove(e.getPlayer().getUniqueId());
     }
 
@@ -182,6 +184,7 @@ public final class CrystalLimit implements Listener {
     }
 
     public void sweep() {
+        if (!plugin.rulesOn()) return;                 // /a rules off: keine Beschraenkungen
         if (max() <= 0) return;
         for (Player p : Bukkit.getOnlinePlayers()) enforce(p);
     }
@@ -192,6 +195,7 @@ public final class CrystalLimit implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onPickup(EntityPickupItemEvent e) {
+        if (!plugin.rulesOn()) return;                 // /a rules off: keine Beschraenkungen
         if (!(e.getEntity() instanceof Player p) || exempt(p)) return;
         int max = max();
         if (max <= 0) return;
@@ -219,16 +223,19 @@ public final class CrystalLimit implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onClick(InventoryClickEvent e) {
+        if (!plugin.rulesOn()) return;                 // /a rules off: keine Beschraenkungen
         if (e.getWhoClicked() instanceof Player p) later(p);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onDrag(InventoryDragEvent e) {
+        if (!plugin.rulesOn()) return;                 // /a rules off: keine Beschraenkungen
         if (e.getWhoClicked() instanceof Player p) later(p);
     }
 
     @EventHandler
     public void onJoin(PlayerJoinEvent e) {
+        if (!plugin.rulesOn()) return;                 // /a rules off: keine Beschraenkungen
         later(e.getPlayer());
     }
 }
