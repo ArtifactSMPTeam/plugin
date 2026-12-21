@@ -19,6 +19,14 @@ const sleep = ms => new Promise(r => setTimeout(r, ms))
 const con = c => { console.log('[Konsole] ' + c); fs.appendFileSync(process.env.CONSOLE, c + '\n') }
 const log = () => fs.readFileSync(process.env.SERVER_LOG, 'utf8').split('\n')
 const SRV = path.dirname(process.env.SERVER_LOG)
+// Die Server-Ausgabe kommt gepuffert in der Datei an: vor jedem Auswerten eine Markierung schreiben und warten,
+// bis sie im Log steht - dann ist auch alles davor angekommen.
+let syncN = 0
+async function sync () {
+  const id = `WAFFENTEST_SYNC_${++syncN}`
+  con(`say ${id}`)
+  for (let i = 0; i < 60; i++) { if (fs.readFileSync(process.env.SERVER_LOG, 'utf8').includes(id)) return; await sleep(200) }
+}
 
 function join (name) {
   return new Promise((resolve, reject) => {
@@ -125,12 +133,15 @@ async function main () {
     ok(`${label}: Absorptionsherzen fangen zuerst ab`, h.ab0 > 0 && absorbFirst, `Absorption ${h.ab0} -> ${h.ab1}, Leben ${h.hp0} -> ${h.hp1}`)
   }
   const checkCooldown = async (label, key, kind, seconds, from) => {
+    await sync()
     const u = usedLines(from, key)
     const m = u.length ? /Abklingzeit (\d+) s/.exec(u[0]) : null
     ok(`${label}: Abklingzeit ${seconds} s`, !!m && +m[1] === seconds, u[0] ? u[0].replace(/^.*\[Faehigkeit-Debug\] /, '') : 'nicht ausgeloest; im Log: ' + log().slice(from).filter(l => /Faehigkeit-Debug/.test(l)).map(l => l.replace(/^.*\[Faehigkeit-Debug\] /, '')).slice(0, 4).join(' | '))
+    await sync()
     const n = log().length
     await trigger(kind)
     await sleep(800)
+    await sync()
     ok(`${label}: in der Abklingzeit nicht nochmal nutzbar`, usedLines(n, key).length === 0, `${usedLines(n, key).length} weitere Nutzungen`)
   }
   const checkEffect = (label, effs, id, amp, ticks, tol = 30) => {
@@ -203,11 +214,13 @@ async function main () {
     const from = log().length
     await trigger(kind)
     await sleep(wait)
+    await sync()
     for (const l of log().slice(from).filter(l => /-Debug\]/.test(l)).slice(0, 12)) results.push('     ' + l.replace(/^.*?\]: /, '').slice(0, 180))
     if (dmgFn) checkHits(label, dmgLines(from), dmgFn(s, all), minHits)
     if (extra) await extra(from, all)
     if (!noCdRetry) await checkCooldown(label, `${w}:${key}`, kind, s.cooldown, from)
     else {
+      await sync()
       const u = usedLines(from, `${w}:${key}`); const m = u.length ? /Abklingzeit (\d+) s/.exec(u[0]) : null
       ok(`${label}: Abklingzeit ${s.cooldown} s`, !!m && +m[1] === s.cooldown, u[0] ? u[0].replace(/^.*\[Faehigkeit-Debug\] /, '') : 'nicht ausgeloest')
     }
@@ -237,6 +250,7 @@ async function main () {
     if (ae) { await b.lookAt(ae.position.offset(0, 1.2, 0), true); b.attack(ae) }
     await sleep(800)
     ok('blutmond_katana/parade: Treffer wird geblockt', a.health >= hpA, `Leben ${hpA} -> ${a.health}`)
+    await sync()
     const st = stunLines(from, 'TestBot2')
     ok(`blutmond_katana/parade: Angreifer ${all.parade.stun_ticks} Ticks betaeubt`, st.includes(all.parade.stun_ticks), st.join(', ') || 'keine Betaeubung')
     const hpB = b.health
@@ -266,6 +280,7 @@ async function main () {
       // naechste 3 normale Treffer bekommen den Bonus
       const n = log().length
       for (let i = 0; i < 4; i++) { pin(); await sleep(250); await aimVictim(); a.attack(victimEntity()); await sleep(1050) }
+      await sync()
       const bonus = log().slice(n).filter(l => /\[Faehigkeit-Debug\] TestBot statische_ladung Bonus \+([\d.]+)/.test(l))
       const val = bonus.length ? +/Bonus \+([\d.]+)/.exec(bonus[0])[1] : NaN
       ok(`donnerhammer/statische_ladung: ${all.statische_ladung.hits} Treffer mit +${all.statische_ladung.bonus_damage}`, bonus.length === all.statische_ladung.hits && val === all.statische_ladung.bonus_damage, `${bonus.length} Bonus-Treffer, +${val}`)
@@ -280,6 +295,7 @@ async function main () {
     let from = log().length
     for (let i = 0; i < cs.combo; i++) { pin(); await sleep(200); await aimVictim(); a.attack(victimEntity()); await sleep(450) }
     await sleep(600)
+    await sync()
     let spin = dmgLines(from).filter(h => Math.abs(h.soll - cs.damage) < 0.01)
     ok(`frost_scythe/cyclone_spin: nach ${cs.combo} Treffern Wirbel mit ${cs.damage} Schaden`, spin.length >= 1, `${spin.length} Wirbel-Treffer`)
     if (spin.length) checkHits('frost_scythe/cyclone_spin', spin, [cs.damage])
@@ -288,6 +304,7 @@ async function main () {
     for (let i = 0; i < cs.combo - 1; i++) { pin(); await sleep(200); await aimVictim(); a.attack(victimEntity()); await sleep(450) }
     await sleep(cs.combo_window_seconds * 1000 + 600)            // Combo verfaellt
     pin(); await sleep(200); await aimVictim(); a.attack(victimEntity()); await sleep(900)
+    await sync()
     spin = dmgLines(from).filter(h => Math.abs(h.soll - cs.damage) < 0.01)
     ok(`frost_scythe/cyclone_spin: Combo nach ${cs.combo_window_seconds} s weg`, spin.length === 0, `${spin.length} Wirbel-Treffer (erwartet 0)`)
   }
