@@ -136,8 +136,49 @@ jobs:
             test/ci/results.txt
             test/ci/server/server.log
 
+  # Waffen-Test im Spiel (ohne Strukturen): alle Faehigkeiten gegen die Vorgaben der Waffen-Dateien
+  weapon-test:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: ArtifactSMP-${{ needs.build.outputs.version }}
+          path: dist
+      - name: Purpur-Server starten und alle Waffen im Spiel testen
+        env:
+          MC_VERSION: '26.2'
+          BOT_VERSION: '26.1'
+          TEST_FILE: weapons.js
+        run: |
+          cd test/ci && npm install --silent --no-audit --no-fund && cd ../..
+          test/ci/run.sh dist/ArtifactSMP-plugin-*.jar dist/resourcepack.zip
+      - name: Testergebnis
+        if: always()
+        run: |
+          echo '### Waffen-Test' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          cat test/ci/results.txt >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || echo "keine Ergebnisse" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: weapon-test-${{ needs.build.outputs.version }}
+          path: |
+            test/ci/results.txt
+            test/ci/server/server.log
+
   release:
-    needs: [build, ingame-test]
+    needs: [build, ingame-test, weapon-test]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:

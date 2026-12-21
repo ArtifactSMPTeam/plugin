@@ -51,7 +51,10 @@ abstract class BaseHandler implements WeaponHandler {
     }
 
     protected void start(Player p, String a, int defSeconds) {
-        plugin.cooldowns().start(p, key(a), cfg().integer(a, "cooldown", defSeconds));
+        int secs = cfg().integer(a, "cooldown", defSeconds);
+        plugin.cooldowns().start(p, key(a), secs);
+        if (plugin.getConfig().getBoolean("debug.faehigkeiten", false))
+            plugin.getLogger().info("[Faehigkeit-Debug] " + p.getName() + " nutzt " + key(a) + " (Abklingzeit " + secs + " s)");
     }
 
     protected void info(Player p, String msg) {

@@ -46,6 +46,8 @@ public final class StunManager {
     private void apply(LivingEntity e, int ticks) {
         if (!e.isValid() || ticks <= 0) return;
         until.put(e.getUniqueId(), System.currentTimeMillis() + ticks * 50L);
+        if (plugin.getConfig().getBoolean("debug.faehigkeiten", false))
+            plugin.getLogger().info("[Stun-Debug] " + e.getName() + " betaeubt fuer " + ticks + " Ticks");
         e.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, ticks, 6, false, false, true));
         if (e instanceof Mob mob) {
             mob.setAware(false);

@@ -90,6 +90,8 @@ public final class DonnerhammerHandler extends BaseHandler {
             e.setDamage(e.getDamage() + num("statische_ladung", "bonus_damage", 2.0));
             Fx.particle("ELECTRIC_SPARK", v.getLocation().add(0, 1, 0), 20, 0.3, 0.5, 0.3, 0.1);
             if (--c.hits <= 0) charges.remove(p.getUniqueId());
+            if (plugin.getConfig().getBoolean("debug.faehigkeiten", false))
+                plugin.getLogger().info("[Faehigkeit-Debug] " + p.getName() + " statische_ladung Bonus +" + num("statische_ladung", "bonus_damage", 2.0) + " (noch " + Math.max(0, c.hits) + ")");
         }
         // Donnerschlag: jeder Smash-Treffer im Fallen ruft einen Blitz auf das Ziel
         if (enabled("donnerschlag") && smash) {

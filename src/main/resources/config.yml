@@ -119,6 +119,8 @@ debug:
   blutung: true             # Blutmond-Katana: Blutritual (Stufe, fehlende Opfer), Stufenverlust beim Fallenlassen
   traenke: true             # gebannte Traenke: verhindertes Brauen, aus Inventaren entfernt
   kampf: true               # Kampf: Tode mit Killer, Ausloggen im Kampf
+  schaden: false            # jeder Faehigkeiten-Treffer: Soll-Schaden, Leben und Absorption vorher/nachher (viel Text)
+  faehigkeiten: false       # jede genutzte Faehigkeit mit Abklingzeit
   hoellenfeuer: true        # Drachen-Armbrust: Brennen beim Tod beendet
 
 # Hinweis im Chat beim Beitritt: nicht mit GUI-Skalierung 4 spielen (erzwingen kann der Server das nicht)

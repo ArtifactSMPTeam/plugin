@@ -54,6 +54,9 @@ cp "$PACK" plugins/ArtifactSMP-plugin/resourcepack.zip
 cat > plugins/ArtifactSMP-plugin/config.yml <<'YML'
 resourcepack:
   public_address: 127.0.0.1
+debug:
+  schaden: true
+  faehigkeiten: true
 YML
 echo "eula=true" > eula.txt
 cat > server.properties <<'PROPS'
@@ -93,7 +96,7 @@ echo "Server laeuft."
 cd "$HERE"
 [ -d node_modules ] || npm install --silent --no-audit --no-fund
 set +e
-PACK_ZIP="$PACK" MC_VERSION="${BOT_VERSION:-$MC}" CONSOLE="$SRV/console.in" SERVER_LOG="$SRV/server.log" node test.js
+PACK_ZIP="$PACK" MC_VERSION="${BOT_VERSION:-$MC}" CONSOLE="$SRV/console.in" SERVER_LOG="$SRV/server.log" node "${TEST_FILE:-test.js}"
 RESULT=$?
 set -e
 
