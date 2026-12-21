@@ -181,8 +181,9 @@ Abschaltbar unter `bans:` in der `config.yml`.
 ## Vanilla-Streitkolben (Mace)
 Einstellbar unter `mace:` in der `config.yml` (der Donnerhammer ist ausgenommen):
 - **Cooldown:** nach einem Smash-Treffer 60 s, bis der nächste Smash-Treffer zählt.
-- **Craft-Limit:** serverweit 3 Stück (Zähler in `data.yml`).
-- **Der erste** gecraftete Streitkolben ist automatisch verzaubert: Dichte III, Windstoß I,
+- **Craft-Limit:** serverweit 3 Stück (Zähler in `data.yml`), jeder Klick craftet genau einen (auch Shift-Klick).
+- Jeder Streitkolben trägt seine Nummer (1–3). **Streitkolben ohne Nummer werden entfernt** (Inventar, Behälter, Boden).
+- **Der erste** gecraftete Streitkolben ist automatisch verzaubert: Dichte V, Windstoß I,
   Verbrennung II, Haltbarkeit III, Reparatur. **Nr. 2 und 3:** Haltbarkeit III, Reparatur, Bresche I.
 - Streitkolben lassen sich **nicht verzaubern** (Zaubertisch; am Amboss steht „Zu teuer!“); Reparieren/Umbenennen geht.
 - Während der Abklingzeit macht der Streitkolben **keinen Schaden** und löst keinen Windstoß aus.

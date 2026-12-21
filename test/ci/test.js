@@ -212,7 +212,8 @@ async function main () {
   const con = c => { console.log('[Konsole] ' + c); fs.appendFileSync(process.env.CONSOLE, c + '\n') }
   const raw8 = fin => { let lo = 0, hi = 2000; for (let i = 0; i < 80; i++) { const m = (lo + hi) / 2; const ar = Math.min(20, Math.max(4, 20 - m / 4)); (m * (1 - ar / 25) * 0.36 < fin) ? lo = m : hi = m } return (lo + hi) / 2 }
   const curve = (f, d) => 9 + (f <= 3 ? 4 * f : f <= 8 ? 12 + 2 * (f - 3) : 22 + (f - 8)) + d * 0.5 * f
-  const after = raw => raw * (1 - Math.min(20, Math.max(4, 20 - raw / 4)) / 25) * 0.36
+  // Bresche senkt die Ruestungswirkung um 0,15 je Stufe (abgezogen vom Ruestungsanteil)
+  const after = (raw, breach = 0) => raw * (1 - Math.max(0, Math.min(20, Math.max(4, 20 - raw / 4)) / 25 - 0.15 * breach)) * 0.36
   if (process.env.CONSOLE) {
     // Superflach-Welt: Schleime spawnen und stoeren die Messungen (Unverwundbarkeits-Zeit, Tod)
     con('gamerule doMobSpawning false'); con('gamerule spawn_mobs false'); con('kill @e[type=slime]')
@@ -220,7 +221,7 @@ async function main () {
     await sleep(5000)     // erst ankommen lassen (Resourcepack, Spawn-Fall), sonst verfaelscht ein frischer Treffer die erste Messung
     con('effect give TestBot3 instant_health 1 10')
     await sleep(1500)
-    const smashTest = async (attacker, label, maceItem, hearts, density) => {
+    const smashTest = async (attacker, label, maceItem, hearts, density, breach = 0) => {
       con(`gamemode survival ${attacker.username}`); con('gamemode survival TestBot3')
       con(`clear ${attacker.username}`); con(`give ${attacker.username} ${maceItem}`)
       con(`effect give ${attacker.username} resistance 30 4 true`)
@@ -260,14 +261,15 @@ async function main () {
       const last = log[log.length - 1] || ''
       const m = /Fall ([\d.]+)/.exec(last)
       const fall = m ? parseFloat(m[1]) : NaN
-      const expected = after(raw8(hearts * 2) * curve(fall, density) / curve(6.6, density))
+      const expected = after(raw8(hearts * 2) * curve(fall, density) / curve(6.6, density), breach)
       ok(`${label}: Treffer registriert`, hit && log.length > 0, last.replace(/^.*\[Mace-Debug\] /, ''))
       ok(`${label}: Schaden passt zur Formel (Fall ${isNaN(fall) ? '?' : fall.toFixed(2)})`, Math.abs(dealt - expected) < 0.6,
         `gemessen ${(dealt / 2).toFixed(2)} Herzen, erwartet ${(expected / 2).toFixed(2)} Herzen; Ziel bei 8 Bloecken Hoehe: ${hearts} Herzen`)
     }
-    await smashTest(a, 'Normaler Mace', 'mace', 2.5, 0)
+    // nur nummerierte Streitkolben gibt es: Nr. 2 (Haltbarkeit III, Reparatur, Bresche I)
+    await smashTest(a, 'Mace #2 (Bresche I)', 'mace[custom_data={PublicBukkitValues:{"artifactsmp-plugin:mace_nr":2}},enchantments={unbreaking:3,mending:1,breach:1}]', 2.5, 0, 1)
     const c2 = await join('TestBot2')
-    await smashTest(c2, 'Verzauberter Mace #1', 'mace[custom_data={PublicBukkitValues:{"artifactsmp-plugin:mace_nr":1}},enchantments={density:3}]', 6.0, 3)
+    await smashTest(c2, 'Verzauberter Mace #1', 'mace[custom_data={PublicBukkitValues:{"artifactsmp-plugin:mace_nr":1}},enchantments={density:5,wind_burst:1,fire_aspect:2,unbreaking:3,mending:1}]', 6.0, 5)
     // Bergspalter: Stun-Slam Abklingzeit 150 s (Datei auf dem Server)
     try {
       const yml = fs.readFileSync(require('path').join(require('path').dirname(process.env.SERVER_LOG), 'plugins', 'ArtifactSMP-plugin', 'bergspalter.yml'), 'utf8')
@@ -311,6 +313,31 @@ async function main () {
     } catch (err) {
       ok('Amboss: Buch auf Streitkolben zeigt "Zu teuer!"', false, 'Fehler: ' + err.message)
     }
+    // Streitkolben ohne Nummer verschwinden; Shift-Klick mit 3 Kernen craftet genau EINEN nummerierten
+    try {
+      con('clear TestBot2'); con('give TestBot2 mace 1')
+      await sleep(2500)
+      ok('Streitkolben ohne Nummer wird entfernt', !c2.inventory.items().some(i => i.name === 'mace'), c2.inventory.items().map(i => i.name).join(', ') || 'Inventar leer')
+      con('clear TestBot2'); con('tp TestBot2 36 -60 36'); con('setblock 36 -60 38 crafting_table')
+      con('give TestBot2 heavy_core 3'); con('give TestBot2 breeze_rod 3')
+      await sleep(2000)
+      const win = await c2.openBlock(c2.blockAt(new (require('vec3'))(36, -60, 38)))
+      const slotOf = (name) => win.slots.findIndex((it, i) => i >= 10 && it && it.name === name)
+      await c2.moveSlotItem(slotOf('heavy_core'), 2)
+      await c2.moveSlotItem(slotOf('breeze_rod'), 5)
+      await sleep(1000)
+      await c2.clickWindow(0, 0, 1)                       // Shift-Klick auf das Ergebnis
+      await sleep(1500)
+      c2.closeWindow(win)
+      await sleep(1500)
+      const maces = c2.inventory.items().filter(i => i.name === 'mace')
+      const cores = c2.inventory.items().filter(i => i.name === 'heavy_core').reduce((n, i) => n + i.count, 0)
+      const cl = fs.readFileSync(process.env.SERVER_LOG, 'utf8').split('\n').filter(l => /\[Mace-Debug\] TestBot2 craftet Streitkolben Nr\. 1 \(Shift-Klick\)/.test(l))
+      ok('Shift-Klick mit 3 Kernen: genau 1 Streitkolben (Nr. 1)', maces.length === 1 && maces[0].count === 1 && cl.length === 1, `${maces.length} Streitkolben, ${cores} Kerne zurueck, Log: ${cl.length}`)
+      con('setblock 36 -60 38 air'); con('clear TestBot2')
+    } catch (err) {
+      ok('Shift-Klick mit 3 Kernen: genau 1 Streitkolben (Nr. 1)', false, 'Fehler: ' + err.message)
+    }
     // Mace-Verzauberungen sind fest: Nr. 1 wie im Bild, Nr. 2/3 nur Haltbarkeit III, Reparatur, Bresche I (zu viel wird entfernt)
     {
       const enchOf = async (who) => {
@@ -326,7 +353,7 @@ async function main () {
       con('clear TestBot2'); con('give TestBot2 mace[custom_data={PublicBukkitValues:{"artifactsmp-plugin:mace_nr":1}}]')
       await sleep(3000)
       const e1 = await enchOf('TestBot2')
-      ok('Mace #1: Dichte III, Windstoss I, Verbrennung II, Haltbarkeit III, Reparatur', /density":\s*3/.test(e1) && /wind_burst":\s*1/.test(e1) && /fire_aspect":\s*2/.test(e1) && /unbreaking":\s*3/.test(e1) && /mending":\s*1/.test(e1) && !/breach/.test(e1), e1.slice(0, 200))
+      ok('Mace #1: Dichte V, Windstoss I, Verbrennung II, Haltbarkeit III, Reparatur', /density":\s*5/.test(e1) && /wind_burst":\s*1/.test(e1) && /fire_aspect":\s*2/.test(e1) && /unbreaking":\s*3/.test(e1) && /mending":\s*1/.test(e1) && !/breach/.test(e1), e1.slice(0, 200))
       con('clear TestBot2')
     }
 

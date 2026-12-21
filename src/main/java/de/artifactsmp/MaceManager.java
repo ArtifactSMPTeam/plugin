@@ -63,6 +63,15 @@ public final class MaceManager implements Listener {
                 plugin.getLogger().info("config.yml: mace.other_enchantments.breach 2 -> 1");
             }
             data.set("migrations.mace_breach_1", true);
+        }
+        // Umstellung 2.0.26: Streitkolben 1 hat Dichte V statt III
+        if (!data.getBoolean("migrations.mace_density_5", false)) {
+            if (plugin.getConfig().getInt("mace.first_enchantments.density", 5) == 3) {
+                plugin.getConfig().set("mace.first_enchantments.density", 5);
+                plugin.saveConfig();
+                plugin.getLogger().info("config.yml: mace.first_enchantments.density 3 -> 5");
+            }
+            data.set("migrations.mace_density_5", true);
             try {
                 data.save(dataFile);
             } catch (IOException ignored) {
@@ -155,6 +164,11 @@ public final class MaceManager implements Listener {
         for (int i = 0; i < contents.length; i++) {
             ItemStack it = contents[i];
             Integer nr = maceNumber(it);
+            if (nr == null && vanillaMace(it) && clearUnnumbered()) {
+                p.getInventory().setItem(i, null);
+                logCleared(p.getName() + " (Inventar)");
+                continue;
+            }
             if (nr == null) continue;
             ItemMeta m = it.getItemMeta();
             boolean fixed = applyEnchants(m, nr);          // feste Verzauberungen erzwingen (nicht mehr, nicht weniger)
@@ -164,6 +178,47 @@ public final class MaceManager implements Listener {
             it.setItemMeta(m);
             p.getInventory().setItem(i, it);
         }
+    }
+
+    // ------------------------------------------------------------------ Nur nummerierte Streitkolben (1..Limit) gibt es
+
+    private boolean clearUnnumbered() {
+        return plugin.getConfig().getBoolean("mace.clear_unnumbered", true);
+    }
+
+    private boolean illegal(ItemStack it) {
+        return clearUnnumbered() && vanillaMace(it) && maceNumber(it) == null;
+    }
+
+    private void logCleared(String where) {
+        if (plugin.getConfig().getBoolean("debug.mace", true))
+            plugin.getLogger().info("[Mace-Debug] Streitkolben ohne Nummer entfernt: " + where);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onOpenClear(org.bukkit.event.inventory.InventoryOpenEvent e) {
+        org.bukkit.inventory.Inventory inv = e.getInventory();
+        for (int i = 0; i < inv.getSize(); i++) {
+            if (illegal(inv.getItem(i))) {
+                inv.setItem(i, null);
+                logCleared("Behaelter bei " + e.getPlayer().getName());
+            }
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onPickupClear(org.bukkit.event.entity.EntityPickupItemEvent e) {
+        if (!illegal(e.getItem().getItemStack())) return;
+        e.setCancelled(true);
+        e.getItem().remove();
+        logCleared("aufgehoben von " + e.getEntity().getName());
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onSpawnClear(org.bukkit.event.entity.ItemSpawnEvent e) {
+        if (!illegal(e.getEntity().getItemStack())) return;
+        e.setCancelled(true);
+        logCleared("als Item bei " + e.getLocation().getBlockX() + " " + e.getLocation().getBlockY() + " " + e.getLocation().getBlockZ());
     }
 
     private ItemStack numbered(ItemStack base, int nr, Lang lang) {
@@ -215,13 +270,30 @@ public final class MaceManager implements Listener {
             p.sendMessage(Component.text(Messages.t(plugin.languages().of(p), "mace_limit", limit()), NamedTextColor.RED));
             return;
         }
+        // Immer selbst craften, genau EINEN pro Klick: sonst macht Shift-Klick mit mehreren Kernen
+        // gleich mehrere (unnummerierte) Streitkolben auf einmal
+        e.setCancelled(true);
         if (e.getAction() == InventoryAction.NOTHING) return;
-        if (e.isShiftClick() && p.getInventory().firstEmpty() == -1) return;
+        ItemStack cursor = e.getView().getCursor();
+        boolean toCursor = !e.isShiftClick() && (cursor == null || cursor.getType().isAir());
+        if (!toCursor && p.getInventory().firstEmpty() == -1) return;
+        org.bukkit.inventory.CraftingInventory ci = e.getInventory();
+        ItemStack[] matrix = ci.getMatrix();
+        for (int i = 0; i < matrix.length; i++) {
+            if (matrix[i] == null || matrix[i].getType().isAir()) continue;
+            int left = matrix[i].getAmount() - 1;
+            if (left <= 0) matrix[i] = null;
+            else matrix[i].setAmount(left);
+        }
+        ci.setMatrix(matrix);
         int nr = crafted() + 1;
-        ItemStack out = numbered(res, nr, plugin.languages().of(p));
-        e.getInventory().setResult(out);
-        e.setCurrentItem(out);
+        ItemStack out = numbered(new ItemStack(Material.MACE), nr, plugin.languages().of(p));
         setCrafted(nr);
+        if (toCursor) e.getView().setCursor(out);
+        else p.getInventory().addItem(out).values().forEach(rest -> p.getWorld().dropItem(p.getLocation(), rest));
+        Bukkit.getScheduler().runTask(plugin, p::updateInventory);
+        if (plugin.getConfig().getBoolean("debug.mace", true))
+            plugin.getLogger().info("[Mace-Debug] " + p.getName() + " craftet Streitkolben Nr. " + nr + (e.isShiftClick() ? " (Shift-Klick)" : ""));
         p.sendMessage(Component.text(Messages.t(plugin.languages().of(p), nr == 1 ? "mace_crafted_first" : "mace_crafted", nr, limit()),
                 NamedTextColor.GOLD));
     }
