@@ -1,0 +1,606 @@
+Starting org.bukkit.craftbukkit.Main
+2026-12-22T20:30:42.786118367Z ServerMain WARN Advanced terminal features are not available in this environment
+[20:30:43 INFO]: [bootstrap] Running Java 25 (OpenJDK 64-Bit Server VM 25.0.5.1+2-LTS; Eclipse Adoptium Temurin-25.0.5.1+2) on Linux 7.0.0-1024-azure (amd64)
+[20:30:43 INFO]: [bootstrap] Loading Purpur 26.2-2633-HEAD@3f5d9c0 (2026-09-12T02:46:11Z) for Minecraft 26.2
+[20:30:43 INFO]: [PluginInitializerManager] Initializing plugins...
+[20:30:43 INFO]: [PluginInitializerManager] Initialized 2 plugins
+[20:30:43 INFO]: [PluginInitializerManager] Bukkit plugins (2):
+ - ArtifactSMP-plugin (2.0.0-dev), ViaVersion (5.13.2)
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by org.joml.MemUtil$MemUtilUnsafe (file:/home/runner/work/plugin/plugin/test/clients/server/libraries/org/joml/joml/1.10.8/joml-1.10.8.jar)
+WARNING: Please consider reporting this to the maintainers of class org.joml.MemUtil$MemUtilUnsafe
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+[20:30:47 INFO]: [ca.spottedleaf.dataconverter.minecraft.datatypes.MCTypeRegistry] Initialising converters for DataConverter...
+[20:30:47 INFO]: Environment: Environment[sessionHost=https://sessionserver.mojang.com, servicesHost=https://api.minecraftservices.com, profilesHost=https://api.mojang.com, name=PROD]
+[20:30:48 INFO]: [ca.spottedleaf.dataconverter.minecraft.datatypes.MCTypeRegistry] Finished initialising converters for DataConverter in 756.2ms
+[20:30:50 INFO]: Loaded 1585 recipes
+[20:30:50 INFO]: Loaded 1688 advancements
+[20:30:50 INFO]: Starting minecraft server version 26.2
+[20:30:50 INFO]: Loading properties
+[20:30:50 INFO]: This server is running Purpur version 26.2-2633-HEAD@3f5d9c0 (2026-09-12T02:46:11Z) (Implementing API version 26.2.build.2633-stable)
+[20:30:50 INFO]: [spark] This server bundles the spark profiler. For more information please visit https://docs.papermc.io/paper/profiling
+[20:30:50 INFO]: Server Ping Player Sample Count: 12
+[20:30:50 INFO]: Using 4 threads for Netty based IO
+[20:30:51 INFO]: [MoonriseCommon] Paper is using 1 worker threads, 1 I/O threads
+[20:30:51 INFO]: Default game type: SURVIVAL
+[20:30:51 INFO]: Generating keypair
+[20:30:51 INFO]: Starting Minecraft server on *:25565
+[20:30:51 INFO]: Paper: Using libdeflate (Linux x86_64) compression from Velocity.
+[20:30:51 INFO]: Paper: Using OpenSSL 3.x.x (Linux x86_64) cipher from Velocity.
+[20:30:52 INFO]: [ViaVersion] Loading server plugin ViaVersion v5.13.2
+[20:30:52 INFO]: [ViaVersion] ViaVersion 5.13.2 is now loaded. Registering protocol transformers and injecting...
+[20:30:53 INFO]: [ArtifactSMP-plugin] Loading server plugin ArtifactSMP-plugin v2.0.0-dev
+[20:30:53 WARN]: **** SERVER IS RUNNING IN OFFLINE/INSECURE MODE!
+[20:30:53 WARN]: The server will make no attempt to authenticate usernames. Beware.
+[20:30:53 WARN]: While this makes the game possible to play without internet access, it also opens up the ability for hackers to connect with any username they choose.
+[20:30:53 WARN]: To change this, set "online-mode" to "true" in the server.properties file.
+[20:30:53 INFO]: Preparing level "world"
+[20:30:53 INFO]: Loading 0 persistent chunks for level 'minecraft:overworld'...
+[20:30:53 INFO]: Preparing spawn area: 100%
+[20:30:53 INFO]: Prepared spawn area in 2 ms
+[20:30:53 INFO]: Loading 0 persistent chunks for level 'minecraft:the_nether'...
+[20:30:53 INFO]: Prepared spawn area in 1 ms
+[20:30:53 INFO]: Loading 0 persistent chunks for level 'minecraft:the_end'...
+[20:30:53 INFO]: Prepared spawn area in 0 ms
+[20:30:53 INFO]: Done preparing level "world" (0.665s)
+[20:30:53 INFO]: [ViaVersion] Enabling ViaVersion v5.13.2
+[20:30:53 INFO]: [ViaVersion] ViaVersion detected server version: 26.2 (776)
+[20:30:53 INFO]: [ArtifactSMP-plugin] Enabling ArtifactSMP-plugin v2.0.0-dev
+[20:30:54 INFO]: [ArtifactSMP-Structures] 8 Strukturen geladen, ungueltige Blockzustaende: 0
+[20:30:54 WARN]: [ArtifactSMP-plugin] Resourcepack fuer ConNite: ArtifactSMP-ConNite.zip fehlt in plugins/ArtifactSMP-plugin - es wird das normale Pack geschickt.
+[20:30:54 WARN]: [ArtifactSMP-plugin] Resourcepack fuer worthy_players: ArtifactSMP-ConNite.zip fehlt in plugins/ArtifactSMP-plugin - es wird das normale Pack geschickt.
+[20:30:54 INFO]: [ArtifactSMP-plugin] [Pack-Debug] HTTP-Server laeuft auf 0.0.0.0:8163 (oeffentlich: 127.0.0.1)
+[20:30:54 INFO]: [ArtifactSMP-plugin] Resourcepack bereit: http://127.0.0.1:8163/artifactsmp-01376c3b59.zip (SHA-1 01376c3b59280a04a783808e0c5fd3c7a544165e)
+[20:30:54 INFO]: [ArtifactSMP-plugin] [Pack-Debug] resourcepack.zip: 2732335 Bytes, SHA-1 01376c3b59280a04a783808e0c5fd3c7a544165e, id 65cad22f-8a44-3354-978a-2b4aeadd7746, pack.mcmeta = { "pack": { "description": "SMP Waffen (animiert) - Bergspalter, Blutmond-Katana, Chronos-Zepter, Frost-Scythe, Donnerhammer, Shadow-Dagger", "pack_format": 46, "supported_formats": [ 46, 64 ], "min_format": 46, "max_format": 97 } }
+[20:30:54 INFO]: [ArtifactSMP-plugin] Neuere Minecraft-Versionen: ViaVersion 5.13.2 ist installiert.
+[20:30:54 INFO]: [ArtifactSMP-plugin] ArtifactSMP aktiv - 8 Waffen geladen.
+[20:30:54 INFO]: [spark] Starting background profiler...
+[20:30:54 INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
+[20:30:54 INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_nether
+[20:30:54 INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_end
+[20:30:54 INFO]: ThreadedAnvilChunkStorage (world): All chunks are saved
+[20:30:54 INFO]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[20:30:54 INFO]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+[20:30:54 INFO]: ThreadedAnvilChunkStorage: All dimensions are saved
+[20:30:54 INFO]: Running delayed init tasks
+[20:30:54 INFO]: [ArtifactSMP-plugin] [Pack-Debug] DNS: 127.0.0.1 -> 127.0.0.1
+[20:30:54 INFO]: [ViaVersion] Finished mapping loading, shutting down loader executor.
+[20:30:55 INFO]: Done (12.792s)! For help, type "help"
+[20:30:55 INFO]: [ArtifactSMP-plugin] [Pack-Debug] HTTP GET /artifactsmp-01376c3b59.zip von 127.0.0.1 (Java/25.0.5.1) -> 200, 2732335 Bytes in 28 ms
+[20:30:55 INFO]: [ArtifactSMP-plugin] [Pack-Debug] Selbsttest http://127.0.0.1:8163/artifactsmp-01376c3b59.zip: HTTP 200, 2732335 Bytes, SHA-1 stimmt, 43 ms
+[20:30:55 INFO]: [ArtifactSMP-plugin] [Pack-Debug] HTTP GET /artifactsmp-01376c3b59.zip von 127.0.0.1 (Java/25.0.5.1) -> 200, 2732335 Bytes in 1 ms
+[20:30:55 INFO]: [ArtifactSMP-plugin] [Pack-Debug] Selbsttest http://127.0.0.1:8163/artifactsmp-01376c3b59.zip: HTTP 200, 2732335 Bytes, SHA-1 stimmt, 6 ms
+[20:30:59 INFO]: [ArtifactSMP-Structures] Strukturbereich: von 1000 bis 1900 Bloecke vom Zentrum (0, 0), Weltgroesse laut Config 4000, World Border im Spiel 59999968.
+[20:30:59 INFO]: [ArtifactSMP-Structures] 8 Strukturen noch nicht gebaut. Bauen: /astructure place <id> [x z] oder alle automatisch: /astructure place auto
+[20:31:26 INFO]: UUID of player Client26_2 is 28b8e317-3e3a-353e-8151-95e57e1930a5
+[20:31:29 INFO]: Client26_2 joined the game
+[20:31:29 INFO]: Client26_2[/127.0.0.1:50054] logged in with entity id 1 at ([minecraft:overworld]-2.5, -60.0, 5.5)
+[20:31:30 INFO]: [ArtifactSMP-plugin] [Pack-Debug] Sende an Client26_2 (Client-Protokoll 776, vanilla): resourcepack.zip -> http://127.0.0.1:8163/artifactsmp-01376c3b59.zip SHA-1 01376c3b59280a04a783808e0c5fd3c7a544165e id 65cad22f-8a44-3354-978a-2b4aeadd7746 (Pflicht)
+[20:31:30 INFO]: [ArtifactSMP-plugin] [Pack-Debug] Status von Client26_2: ACCEPTED (Pack 65cad22f-8a44-3354-978a-2b4aeadd7746) nach 564 ms
+[20:31:30 INFO]: [ArtifactSMP-plugin] [Pack-Debug] HTTP GET /artifactsmp-01376c3b59.zip von 127.0.0.1 (Minecraft Java/26.2) -> 200, 2732335 Bytes in 60 ms
+[20:31:31 INFO]: [ArtifactSMP-plugin] [Pack-Debug] Status von Client26_2: DOWNLOADED (Pack 65cad22f-8a44-3354-978a-2b4aeadd7746) nach 1560 ms
+[20:31:34 INFO]: [ArtifactSMP-plugin] [Pack-Debug] Status von Client26_2: SUCCESSFULLY_LOADED (Pack 65cad22f-8a44-3354-978a-2b4aeadd7746) nach 4587 ms
+[20:31:35 INFO]: Made Client26_2 a server operator
+[20:31:36 INFO]: Set minecraft:overworld to 6000 tick(s)
+[20:31:36 INFO]: No items were found on player Client26_2
+[20:31:36 INFO]: Successfully filled 384 block(s)
+[20:31:37 INFO]: No entity was found
+[20:31:37 INFO]: bergspalter given to Client26_2.
+[20:31:38 INFO]: blutmond_katana given to Client26_2.
+[20:31:38 INFO]: chronos_zepter given to Client26_2.
+[20:31:39 INFO]: frost_scythe given to Client26_2.
+[20:31:39 INFO]: donnerhammer given to Client26_2.
+[20:31:40 INFO]: shadow_blade given to Client26_2.
+[20:31:41 INFO]: dragons_crossbow given to Client26_2.
+[20:31:41 INFO]: poseidons_trident given to Client26_2.
+[20:31:42 INFO]: Teleported Client26_2 to 0.500000, -60.000000, 0.500000
+[20:31:42 INFO]: Summoned new Iron Golem
+[20:32:06 INFO]: Cooldowns of Client26_2 reset.
+[20:32:06 INFO]: Teleported Client26_2 to 0.500000, -60.000000, 0.500000
+[20:32:06 INFO]: Applied effect Instant Health to Client26_2
+[20:32:06 INFO]: No entity was found
+[20:32:07 INFO]: [ArtifactSMP-plugin] [Faehigkeit-Debug] Client26_2 nutzt bergspalter:damage_immunity (Abklingzeit 90 s)
+[20:32:10 INFO]: Cooldowns of Client26_2 reset.
+[20:32:10 INFO]: Teleported Client26_2 to 0.500000, -60.000000, 0.500000
+[20:32:10 INFO]: Applied effect Instant Health to Client26_2
+[20:32:10 INFO]: No entity was found
+[20:32:11 INFO]: [ArtifactSMP-plugin] [Faehigkeit-Debug] Client26_2 nutzt bergspalter:stun_slam (Abklingzeit 150 s)
+[20:32:12 INFO]: [ArtifactSMP-plugin] [Stun-Debug] Iron Golem betaeubt fuer 60 Ticks
+[20:32:14 INFO]: Cooldowns of Client26_2 reset.
+[20:32:14 INFO]: Teleported Client26_2 to 0.500000, -60.000000, 0.500000
+[20:32:14 INFO]: Applied effect Instant Health to Client26_2
+[20:32:14 INFO]: No entity was found
+[20:32:15 INFO]: [ArtifactSMP-plugin] [Faehigkeit-Debug] Client26_2 nutzt bergspalter:yeet (Abklingzeit 60 s)
+[20:32:17 INFO]: Cooldowns of Client26_2 reset.
+[20:32:17 INFO]: Teleported Client26_2 to 0.500000, -60.000000, 0.500000
+[20:32:17 INFO]: Applied effect Instant Health to Client26_2
+[20:32:17 INFO]: No entity was found
+[20:32:21 INFO]: Cooldowns of Client26_2 reset.
+[20:32:21 INFO]: Teleported Client26_2 to 0.500000, -60.000000, 0.500000
+[20:32:21 INFO]: Applied effect Instant Health to Client26_2
+[20:32:21 INFO]: No entity was found
+[20:32:22 INFO]: [ArtifactSMP-plugin] [Faehigkeit-Debug] Client26_2 nutzt blutmond_katana:parade (Abklingzeit 80 s)
+[20:32:25 INFO]: Cooldowns of Client26_2 reset.
+[20:32:25 INFO]: Teleported Client26_2 to 0.500000, -60.000000, 0.500000
+[20:32:25 INFO]: Applied effect Instant Health to Client26_2
+[20:32:25 INFO]: No entity was found
+[20:32:26 INFO]: [ArtifactSMP-plugin] [Faehigkeit-Debug] Client26_2 nutzt blutmond_katana:iaido (Abklingzeit 50 s)
+[20:32:28 INFO]: Cooldowns of Client26_2 reset.
+[20:32:29 INFO]: Teleported Client26_2 to 0.500000, -60.000000, 0.500000
+[20:32:29 INFO]: Applied effect Instant Health to Client26_2
+[20:32:29 INFO]: No entity was found
+[20:32:30 INFO]: [ArtifactSMP-plugin] [Faehigkeit-Debug] Client26_2 nutzt blutmond_katana:blutmond_rausch (Abklingzeit 120 s)
+[20:32:32 INFO]: Cooldowns of Client26_2 reset.
+[20:32:32 INFO]: Teleported Client26_2 to 0.500000, -60.000000, 0.500000
+[20:32:32 INFO]: Applied effect Instant Health to Client26_2
+[20:32:32 INFO]: No entity was found
+[20:32:33 INFO]: [ArtifactSMP-plugin] [Blutung-Debug] Client26_2 Ritual fuer Stufe 1: es fehlt 3x ?, 4x ?
+[20:32:36 INFO]: Cooldowns of Client26_2 reset.
+[20:32:36 INFO]: Teleported Client26_2 to 0.500000, -60.000000, 0.500000
+[20:32:36 INFO]: Applied effect Instant Health to Client26_2
+[20:32:36 INFO]: No entity was found
+[20:32:37 INFO]: [ArtifactSMP-plugin] [Faehigkeit-Debug] Client26_2 nutzt chronos_zepter:zeitstopp (Abklingzeit 100 s)
+[20:32:39 INFO]: Cooldowns of Client26_2 reset.
+[20:32:39 INFO]: Teleported Client26_2 to 0.500000, -60.000000, 0.500000
+[20:32:40 INFO]: Applied effect Instant Health to Client26_2
+[20:32:40 INFO]: No entity was found
+[20:32:41 INFO]: [ArtifactSMP-plugin] [Faehigkeit-Debug] Client26_2 nutzt chronos_zepter:zeitfessel (Abklingzeit 60 s)
+[20:32:41 INFO]: [ArtifactSMP-plugin] [Stun-Debug] Iron Golem betaeubt fuer 50 Ticks
+[20:32:41 INFO]: [ArtifactSMP-plugin] [Zeitfessel-Debug] Client26_2 fesselt Iron Golem fuer 50 Ticks
+[20:32:43 INFO]: Cooldowns of Client26_2 reset.
+[20:32:43 INFO]: Teleported Client26_2 to 0.500000, -60.000000, 0.500000
+[20:32:43 INFO]: Applied effect Instant Health to Client26_2
+[20:32:44 INFO]: No entity was found
+[20:32:44 INFO]: [ArtifactSMP-plugin] [Faehigkeit-Debug] Client26_2 nutzt chronos_zepter:zeitkette (Abklingzeit 180 s)
+[20:32:44 INFO]: [ArtifactSMP-plugin] [Zeitkette-Debug] Client26_2 Sprung 1/3 zu Iron Golem, Leben 976.00 -> 970.50, Abstand 1.9
+[20:32:47 INFO]: Cooldowns of Client26_2 reset.
+[20:32:47 INFO]: Teleported Client26_2 to 0.500000, -60.000000, 0.500000
+[20:32:47 INFO]: Applied effect Instant Health to Client26_2
+[20:32:47 INFO]: No entity was found
+[20:32:51 INFO]: Cooldowns of Client26_2 reset.
+[20:32:51 INFO]: Teleported Client26_2 to 0.500000, -60.000000, 0.500000
+[20:32:51 INFO]: Applied effect Instant Health to Client26_2
+[20:32:51 INFO]: No entity was found
+[20:32:52 INFO]: [ArtifactSMP-plugin] [Faehigkeit-Debug] Client26_2 nutzt frost_scythe:frost_nova (Abklingzeit 45 s)
+[20:32:54 INFO]: Cooldowns of Client26_2 reset.
+[20:32:54 INFO]: Teleported Client26_2 to 0.500000, -60.000000, 0.500000
+[20:32:54 INFO]: Applied effect Instant Health to Client26_2
+[20:32:54 INFO]: No entity was found
+[20:32:56 INFO]: [ArtifactSMP-plugin] [Faehigkeit-Debug] Client26_2 nutzt frost_scythe:scythe_throw (Abklingzeit 60 s)
+[20:32:58 INFO]: Cooldowns of Client26_2 reset.
+[20:32:58 INFO]: Teleported Client26_2 to 0.500000, -60.000000, 0.500000
+[20:32:58 INFO]: Applied effect Instant Health to Client26_2
+[20:32:58 INFO]: No entity was found
+[20:33:02 INFO]: Cooldowns of Client26_2 reset.
+[20:33:02 INFO]: Teleported Client26_2 to 0.500000, -60.000000, 0.500000
+[20:33:02 INFO]: Applied effect Instant Health to Client26_2
+[20:33:02 INFO]: No entity was found
+[20:33:06 INFO]: Cooldowns of Client26_2 reset.
+[20:33:06 INFO]: Teleported Client26_2 to 0.500000, -60.000000, 0.500000
+[20:33:06 INFO]: Applied effect Instant Health to Client26_2
+[20:33:06 INFO]: No entity was found
+[20:33:07 INFO]: [ArtifactSMP-plugin] [Faehigkeit-Debug] Client26_2 nutzt donnerhammer:blitzschlag (Abklingzeit 120 s)
+[20:33:07 INFO]: [ArtifactSMP-plugin] [Stun-Debug] Iron Golem betaeubt fuer 40 Ticks
+[20:33:09 INFO]: Cooldowns of Client26_2 reset.
+[20:33:09 INFO]: Teleported Client26_2 to 0.500000, -60.000000, 0.500000
+[20:33:09 INFO]: Applied effect Instant Health to Client26_2
+[20:33:10 INFO]: No entity was found
+[20:33:11 INFO]: [ArtifactSMP-plugin] [Faehigkeit-Debug] Client26_2 nutzt donnerhammer:statische_ladung (Abklingzeit 45 s)
+[20:33:13 INFO]: Cooldowns of Client26_2 reset.
+[20:33:13 INFO]: Teleported Client26_2 to 0.500000, -60.000000, 0.500000
+[20:33:13 INFO]: Applied effect Instant Health to Client26_2
+[20:33:14 INFO]: No entity was found
+[20:33:17 INFO]: Cooldowns of Client26_2 reset.
+[20:33:17 INFO]: Teleported Client26_2 to 0.500000, -60.000000, 0.500000
+[20:33:17 INFO]: Applied effect Instant Health to Client26_2
+[20:33:17 INFO]: No entity was found
+[20:33:21 INFO]: Cooldowns of Client26_2 reset.
+[20:33:21 INFO]: Teleported Client26_2 to 0.500000, -60.000000, 0.500000
+[20:33:21 INFO]: Applied effect Instant Health to Client26_2
+[20:33:21 INFO]: No entity was found
+[20:33:22 INFO]: [ArtifactSMP-plugin] [Faehigkeit-Debug] Client26_2 nutzt shadow_blade:dagger_slash (Abklingzeit 45 s)
+[20:33:24 INFO]: Cooldowns of Client26_2 reset.
+[20:33:24 INFO]: Teleported Client26_2 to 0.500000, -60.000000, 0.500000
+[20:33:24 INFO]: Applied effect Instant Health to Client26_2
+[20:33:24 INFO]: No entity was found
+[20:33:26 INFO]: [ArtifactSMP-plugin] [Faehigkeit-Debug] Client26_2 nutzt shadow_blade:shadow_leap (Abklingzeit 60 s)
+[20:33:28 INFO]: Cooldowns of Client26_2 reset.
+[20:33:28 INFO]: Teleported Client26_2 to 0.500000, -60.000000, 0.500000
+[20:33:28 INFO]: Applied effect Instant Health to Client26_2
+[20:33:28 INFO]: No entity was found
+[20:33:29 INFO]: [ArtifactSMP-plugin] [Faehigkeit-Debug] Client26_2 nutzt shadow_blade:schattenschritt (Abklingzeit 60 s)
+[20:33:32 INFO]: Cooldowns of Client26_2 reset.
+[20:33:32 INFO]: Teleported Client26_2 to 0.500000, -60.000000, 0.500000
+[20:33:32 INFO]: Applied effect Instant Health to Client26_2
+[20:33:32 INFO]: No entity was found
+[20:33:35 INFO]: Cooldowns of Client26_2 reset.
+[20:33:35 INFO]: Teleported Client26_2 to 0.500000, -60.000000, 0.500000
+[20:33:36 INFO]: Applied effect Instant Health to Client26_2
+[20:33:36 INFO]: No entity was found
+[20:33:37 INFO]: [ArtifactSMP-plugin] [Faehigkeit-Debug] Client26_2 nutzt dragons_crossbow:feuerpfeil (Abklingzeit 10 s)
+[20:33:39 INFO]: Cooldowns of Client26_2 reset.
+[20:33:39 INFO]: Teleported Client26_2 to 0.500000, -60.000000, 0.500000
+[20:33:39 INFO]: Applied effect Instant Health to Client26_2
+[20:33:39 INFO]: No entity was found
+[20:33:43 INFO]: Cooldowns of Client26_2 reset.
+[20:33:43 INFO]: Teleported Client26_2 to 0.500000, -60.000000, 0.500000
+[20:33:43 INFO]: Applied effect Instant Health to Client26_2
+[20:33:43 INFO]: No entity was found
+[20:33:44 INFO]: [ArtifactSMP-plugin] [Faehigkeit-Debug] Client26_2 nutzt dragons_crossbow:meteor (Abklingzeit 90 s)
+[20:33:46 INFO]: Cooldowns of Client26_2 reset.
+[20:33:46 INFO]: Teleported Client26_2 to 0.500000, -60.000000, 0.500000
+[20:33:47 INFO]: Applied effect Instant Health to Client26_2
+[20:33:47 INFO]: No entity was found
+[20:33:50 INFO]: [ArtifactSMP-plugin] [Hoellenfeuer-Debug] Client26_2 gestorben - Brennen beendet (lief nicht mehr)
+[20:33:50 INFO]: [ArtifactSMP-plugin] [Kampf-Debug] Tod: Client26_2, Killer: -
+[20:33:50 INFO]: Client26_2 was slain by Slime
+[20:33:50 INFO]: Cooldowns of Client26_2 reset.
+[20:33:50 INFO]: Teleported Client26_2 to 0.500000, -60.000000, 0.500000
+[20:33:50 INFO]: Applied effect Instant Health to Client26_2
+[20:33:50 INFO]: Client26_2 has made the advancement [Monster Hunter]
+[20:33:50 INFO]: No entity was found
+[20:33:51 WARN]: [ArtifactSMP-plugin] Waffe verloren: donnerhammer (fire) bei world 0 -60 -1
+[20:33:51 WARN]: [ArtifactSMP-plugin] Waffe verloren: dragons_crossbow (fire) bei world -1 -60 -2
+[20:33:54 INFO]: Cooldowns of Client26_2 reset.
+[20:33:54 INFO]: Teleported Client26_2 to 0.500000, -60.000000, 0.500000
+[20:33:54 INFO]: Applied effect Instant Health to Client26_2
+[20:33:54 INFO]: No entity was found
+[20:33:58 INFO]: Cooldowns of Client26_2 reset.
+[20:33:58 INFO]: Teleported Client26_2 to 0.500000, -60.000000, 0.500000
+[20:33:58 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:33:58 INFO]: No entity was found
+[20:34:01 INFO]: Cooldowns of Client26_2 reset.
+[20:34:01 INFO]: Teleported Client26_2 to 0.500000, -60.000000, 0.500000
+[20:34:01 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:34:01 INFO]: No entity was found
+[20:34:07 INFO]: No items were found on player Client26_2
+[20:34:07 INFO]: Client26_2 lost connection: Disconnected
+[20:34:07 INFO]: Client26_2 left the game
+[20:34:39 INFO]: UUID of player Client26_3 is 9cc33c0e-abd3-34da-9f81-1a98058592ef
+[20:34:40 INFO]: Client26_3 joined the game
+[20:34:40 INFO]: Client26_3[/127.0.0.1:42194] logged in with entity id 351 at ([minecraft:overworld]1.5, -60.0, 0.5)
+[20:34:41 INFO]: [ArtifactSMP-plugin] [Pack-Debug] Sende an Client26_3 (Client-Protokoll 776, vanilla): resourcepack.zip -> http://127.0.0.1:8163/artifactsmp-01376c3b59.zip SHA-1 01376c3b59280a04a783808e0c5fd3c7a544165e id 65cad22f-8a44-3354-978a-2b4aeadd7746 (Pflicht)
+[20:34:42 INFO]: [ArtifactSMP-plugin] [Pack-Debug] Status von Client26_3: ACCEPTED (Pack 65cad22f-8a44-3354-978a-2b4aeadd7746) nach 756 ms
+[20:34:42 INFO]: [ArtifactSMP-plugin] [Pack-Debug] Status von Client26_3: DOWNLOADED (Pack 65cad22f-8a44-3354-978a-2b4aeadd7746) nach 1471 ms
+[20:34:46 INFO]: [ArtifactSMP-plugin] [Pack-Debug] Status von Client26_3: SUCCESSFULLY_LOADED (Pack 65cad22f-8a44-3354-978a-2b4aeadd7746) nach 4711 ms
+[20:34:47 INFO]: Made Client26_3 a server operator
+[20:34:47 INFO]: Set minecraft:overworld to 6000 tick(s)
+[20:34:47 INFO]: Removed 1 item(s) from player Client26_3
+[20:34:48 INFO]: No blocks were filled
+[20:34:48 INFO]: Killed Iron Golem
+[20:34:48 INFO]: bergspalter given to Client26_3.
+[20:34:49 INFO]: blutmond_katana given to Client26_3.
+[20:34:50 INFO]: chronos_zepter given to Client26_3.
+[20:34:50 INFO]: frost_scythe given to Client26_3.
+[20:34:51 INFO]: donnerhammer given to Client26_3.
+[20:34:51 INFO]: shadow_blade given to Client26_3.
+[20:34:52 INFO]: dragons_crossbow given to Client26_3.
+[20:34:53 INFO]: poseidons_trident given to Client26_3.
+[20:34:53 INFO]: Teleported Client26_3 to 0.500000, -60.000000, 0.500000
+[20:34:53 INFO]: Summoned new Iron Golem
+[20:35:03 INFO]: [ArtifactSMP-plugin] [Hoellenfeuer-Debug] Client26_3 gestorben - Brennen beendet (lief nicht mehr)
+[20:35:03 INFO]: [ArtifactSMP-plugin] [Kampf-Debug] Tod: Client26_3, Killer: -
+[20:35:03 INFO]: Client26_3 was slain by Slime
+[20:35:18 INFO]: Cooldowns of Client26_3 reset.
+[20:35:18 INFO]: Teleported Client26_3 to 0.500000, -60.000000, 0.500000
+[20:35:18 INFO]: Applied effect Instant Health to Client26_3
+[20:35:19 INFO]: No entity was found
+[20:35:22 INFO]: Cooldowns of Client26_3 reset.
+[20:35:22 INFO]: Teleported Client26_3 to 0.500000, -60.000000, 0.500000
+[20:35:22 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:35:22 INFO]: No entity was found
+[20:35:26 INFO]: Cooldowns of Client26_3 reset.
+[20:35:26 INFO]: Teleported Client26_3 to 0.500000, -60.000000, 0.500000
+[20:35:26 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:35:26 INFO]: No entity was found
+[20:35:29 INFO]: Cooldowns of Client26_3 reset.
+[20:35:29 INFO]: Teleported Client26_3 to 0.500000, -60.000000, 0.500000
+[20:35:29 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:35:30 INFO]: No entity was found
+[20:35:33 INFO]: Cooldowns of Client26_3 reset.
+[20:35:33 INFO]: Teleported Client26_3 to 0.500000, -60.000000, 0.500000
+[20:35:33 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:35:33 INFO]: No entity was found
+[20:35:37 INFO]: Cooldowns of Client26_3 reset.
+[20:35:37 INFO]: Teleported Client26_3 to 0.500000, -60.000000, 0.500000
+[20:35:37 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:35:37 INFO]: No entity was found
+[20:35:41 INFO]: Cooldowns of Client26_3 reset.
+[20:35:41 INFO]: Teleported Client26_3 to 0.500000, -60.000000, 0.500000
+[20:35:41 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:35:41 INFO]: No entity was found
+[20:35:44 INFO]: Cooldowns of Client26_3 reset.
+[20:35:44 INFO]: Teleported Client26_3 to 0.500000, -60.000000, 0.500000
+[20:35:44 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:35:44 INFO]: No entity was found
+[20:35:48 INFO]: Cooldowns of Client26_3 reset.
+[20:35:48 INFO]: Teleported Client26_3 to 0.500000, -60.000000, 0.500000
+[20:35:48 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:35:48 INFO]: No entity was found
+[20:35:51 INFO]: Cooldowns of Client26_3 reset.
+[20:35:52 INFO]: Teleported Client26_3 to 0.500000, -60.000000, 0.500000
+[20:35:52 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:35:52 INFO]: No entity was found
+[20:35:55 INFO]: Cooldowns of Client26_3 reset.
+[20:35:55 INFO]: Teleported Client26_3 to 0.500000, -60.000000, 0.500000
+[20:35:56 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:35:56 INFO]: No entity was found
+[20:35:59 INFO]: Cooldowns of Client26_3 reset.
+[20:35:59 INFO]: Teleported Client26_3 to 0.500000, -60.000000, 0.500000
+[20:35:59 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:35:59 INFO]: No entity was found
+[20:36:03 INFO]: Cooldowns of Client26_3 reset.
+[20:36:03 INFO]: Teleported Client26_3 to 0.500000, -60.000000, 0.500000
+[20:36:03 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:36:03 INFO]: No entity was found
+[20:36:06 INFO]: Cooldowns of Client26_3 reset.
+[20:36:06 INFO]: Teleported Client26_3 to 0.500000, -60.000000, 0.500000
+[20:36:06 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:36:07 INFO]: No entity was found
+[20:36:10 INFO]: Cooldowns of Client26_3 reset.
+[20:36:10 INFO]: Teleported Client26_3 to 0.500000, -60.000000, 0.500000
+[20:36:10 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:36:10 INFO]: No entity was found
+[20:36:14 INFO]: Cooldowns of Client26_3 reset.
+[20:36:14 INFO]: Teleported Client26_3 to 0.500000, -60.000000, 0.500000
+[20:36:14 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:36:14 INFO]: No entity was found
+[20:36:18 INFO]: Cooldowns of Client26_3 reset.
+[20:36:18 INFO]: Teleported Client26_3 to 0.500000, -60.000000, 0.500000
+[20:36:18 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:36:18 INFO]: No entity was found
+[20:36:21 INFO]: Cooldowns of Client26_3 reset.
+[20:36:22 INFO]: Teleported Client26_3 to 0.500000, -60.000000, 0.500000
+[20:36:22 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:36:22 INFO]: No entity was found
+[20:36:25 INFO]: Cooldowns of Client26_3 reset.
+[20:36:26 INFO]: Teleported Client26_3 to 0.500000, -60.000000, 0.500000
+[20:36:26 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:36:26 INFO]: No entity was found
+[20:36:29 INFO]: Cooldowns of Client26_3 reset.
+[20:36:29 INFO]: Teleported Client26_3 to 0.500000, -60.000000, 0.500000
+[20:36:29 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:36:29 INFO]: No entity was found
+[20:36:33 INFO]: Cooldowns of Client26_3 reset.
+[20:36:33 INFO]: Teleported Client26_3 to 0.500000, -60.000000, 0.500000
+[20:36:33 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:36:33 INFO]: No entity was found
+[20:36:36 INFO]: Cooldowns of Client26_3 reset.
+[20:36:36 INFO]: Teleported Client26_3 to 0.500000, -60.000000, 0.500000
+[20:36:36 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:36:37 INFO]: No entity was found
+[20:36:40 INFO]: Cooldowns of Client26_3 reset.
+[20:36:40 INFO]: Teleported Client26_3 to 0.500000, -60.000000, 0.500000
+[20:36:40 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:36:41 INFO]: No entity was found
+[20:36:44 INFO]: Cooldowns of Client26_3 reset.
+[20:36:44 INFO]: Teleported Client26_3 to 0.500000, -60.000000, 0.500000
+[20:36:44 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:36:44 INFO]: No entity was found
+[20:36:48 INFO]: Cooldowns of Client26_3 reset.
+[20:36:48 INFO]: Teleported Client26_3 to 0.500000, -60.000000, 0.500000
+[20:36:48 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:36:48 INFO]: No entity was found
+[20:36:51 INFO]: Cooldowns of Client26_3 reset.
+[20:36:51 INFO]: Teleported Client26_3 to 0.500000, -60.000000, 0.500000
+[20:36:51 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:36:51 INFO]: No entity was found
+[20:36:55 INFO]: Cooldowns of Client26_3 reset.
+[20:36:55 INFO]: Teleported Client26_3 to 0.500000, -60.000000, 0.500000
+[20:36:55 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:36:55 INFO]: No entity was found
+[20:36:59 INFO]: Cooldowns of Client26_3 reset.
+[20:36:59 INFO]: Teleported Client26_3 to 0.500000, -60.000000, 0.500000
+[20:36:59 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:36:59 INFO]: No entity was found
+[20:37:02 INFO]: Cooldowns of Client26_3 reset.
+[20:37:02 INFO]: Teleported Client26_3 to 0.500000, -60.000000, 0.500000
+[20:37:03 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:37:03 INFO]: No entity was found
+[20:37:06 INFO]: Cooldowns of Client26_3 reset.
+[20:37:06 INFO]: Teleported Client26_3 to 0.500000, -60.000000, 0.500000
+[20:37:06 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:37:06 INFO]: No entity was found
+[20:37:10 INFO]: Cooldowns of Client26_3 reset.
+[20:37:10 INFO]: Teleported Client26_3 to 0.500000, -60.000000, 0.500000
+[20:37:10 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:37:10 INFO]: No entity was found
+[20:37:13 INFO]: Cooldowns of Client26_3 reset.
+[20:37:13 INFO]: Teleported Client26_3 to 0.500000, -60.000000, 0.500000
+[20:37:14 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:37:14 INFO]: No entity was found
+[20:37:19 INFO]: No items were found on player Client26_3
+[20:37:20 INFO]: Client26_3 lost connection: Disconnected
+[20:37:20 INFO]: Client26_3 left the game
+[20:37:52 INFO]: UUID of player Client26_4_1 is 0f55d614-26e6-336f-8b74-4e55e24ff153
+[20:37:53 INFO]: Client26_4_1 joined the game
+[20:37:53 INFO]: Client26_4_1[/127.0.0.1:56382] logged in with entity id 514 at ([minecraft:overworld]-8.5, -60.0, -6.5)
+[20:37:54 INFO]: [ArtifactSMP-plugin] [Pack-Debug] Sende an Client26_4_1 (Client-Protokoll 776, vanilla): resourcepack.zip -> http://127.0.0.1:8163/artifactsmp-01376c3b59.zip SHA-1 01376c3b59280a04a783808e0c5fd3c7a544165e id 65cad22f-8a44-3354-978a-2b4aeadd7746 (Pflicht)
+[20:37:54 INFO]: [ArtifactSMP-plugin] [Pack-Debug] Status von Client26_4_1: ACCEPTED (Pack 65cad22f-8a44-3354-978a-2b4aeadd7746) nach 529 ms
+[20:37:55 INFO]: [ArtifactSMP-plugin] [Pack-Debug] Status von Client26_4_1: DOWNLOADED (Pack 65cad22f-8a44-3354-978a-2b4aeadd7746) nach 1063 ms
+[20:37:57 INFO]: [ArtifactSMP-plugin] [Pack-Debug] Status von Client26_4_1: SUCCESSFULLY_LOADED (Pack 65cad22f-8a44-3354-978a-2b4aeadd7746) nach 3647 ms
+[20:37:58 INFO]: Made Client26_4_1 a server operator
+[20:37:58 INFO]: Set minecraft:overworld to 6000 tick(s)
+[20:37:58 INFO]: No items were found on player Client26_4_1
+[20:37:59 INFO]: No blocks were filled
+[20:37:59 INFO]: Killed Iron Golem
+[20:37:59 INFO]: bergspalter given to Client26_4_1.
+[20:38:00 INFO]: blutmond_katana given to Client26_4_1.
+[20:38:01 INFO]: chronos_zepter given to Client26_4_1.
+[20:38:01 INFO]: frost_scythe given to Client26_4_1.
+[20:38:02 INFO]: donnerhammer given to Client26_4_1.
+[20:38:02 INFO]: shadow_blade given to Client26_4_1.
+[20:38:03 INFO]: dragons_crossbow given to Client26_4_1.
+[20:38:04 INFO]: poseidons_trident given to Client26_4_1.
+[20:38:04 INFO]: Teleported Client26_4_1 to 0.500000, -60.000000, 0.500000
+[20:38:04 INFO]: Summoned new Iron Golem
+[20:38:25 INFO]: [ArtifactSMP-plugin] [Hoellenfeuer-Debug] Client26_4_1 gestorben - Brennen beendet (lief nicht mehr)
+[20:38:25 INFO]: [ArtifactSMP-plugin] [Kampf-Debug] Tod: Client26_4_1, Killer: -
+[20:38:25 INFO]: Client26_4_1 was slain by Slime
+[20:38:28 INFO]: Cooldowns of Client26_4_1 reset.
+[20:38:29 INFO]: Teleported Client26_4_1 to 0.500000, -60.000000, 0.500000
+[20:38:29 INFO]: Applied effect Instant Health to Client26_4_1
+[20:38:29 INFO]: No entity was found
+[20:38:32 INFO]: Cooldowns of Client26_4_1 reset.
+[20:38:32 INFO]: Teleported Client26_4_1 to 0.500000, -60.000000, 0.500000
+[20:38:32 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:38:32 INFO]: No entity was found
+[20:38:36 INFO]: Cooldowns of Client26_4_1 reset.
+[20:38:36 INFO]: Teleported Client26_4_1 to 0.500000, -60.000000, 0.500000
+[20:38:36 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:38:36 INFO]: No entity was found
+[20:38:39 INFO]: Cooldowns of Client26_4_1 reset.
+[20:38:40 INFO]: Teleported Client26_4_1 to 0.500000, -60.000000, 0.500000
+[20:38:40 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:38:40 INFO]: No entity was found
+[20:38:43 INFO]: Cooldowns of Client26_4_1 reset.
+[20:38:43 INFO]: Teleported Client26_4_1 to 0.500000, -60.000000, 0.500000
+[20:38:44 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:38:44 INFO]: No entity was found
+[20:38:47 INFO]: Cooldowns of Client26_4_1 reset.
+[20:38:47 INFO]: Teleported Client26_4_1 to 0.500000, -60.000000, 0.500000
+[20:38:47 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:38:47 INFO]: No entity was found
+[20:38:51 INFO]: Cooldowns of Client26_4_1 reset.
+[20:38:51 INFO]: Teleported Client26_4_1 to 0.500000, -60.000000, 0.500000
+[20:38:51 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:38:51 INFO]: No entity was found
+[20:38:54 INFO]: Cooldowns of Client26_4_1 reset.
+[20:38:54 INFO]: Teleported Client26_4_1 to 0.500000, -60.000000, 0.500000
+[20:38:54 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:38:55 INFO]: No entity was found
+[20:38:58 INFO]: Cooldowns of Client26_4_1 reset.
+[20:38:58 INFO]: Teleported Client26_4_1 to 0.500000, -60.000000, 0.500000
+[20:38:58 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:38:58 INFO]: No entity was found
+[20:39:02 INFO]: Cooldowns of Client26_4_1 reset.
+[20:39:02 INFO]: Teleported Client26_4_1 to 0.500000, -60.000000, 0.500000
+[20:39:02 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:39:02 INFO]: No entity was found
+[20:39:06 INFO]: Cooldowns of Client26_4_1 reset.
+[20:39:06 INFO]: Teleported Client26_4_1 to 0.500000, -60.000000, 0.500000
+[20:39:06 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:39:06 INFO]: No entity was found
+[20:39:09 INFO]: Cooldowns of Client26_4_1 reset.
+[20:39:09 INFO]: Teleported Client26_4_1 to 0.500000, -60.000000, 0.500000
+[20:39:09 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:39:09 INFO]: No entity was found
+[20:39:13 INFO]: Cooldowns of Client26_4_1 reset.
+[20:39:13 INFO]: Teleported Client26_4_1 to 0.500000, -60.000000, 0.500000
+[20:39:13 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:39:13 INFO]: No entity was found
+[20:39:16 INFO]: Cooldowns of Client26_4_1 reset.
+[20:39:17 INFO]: Teleported Client26_4_1 to 0.500000, -60.000000, 0.500000
+[20:39:17 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:39:17 INFO]: No entity was found
+[20:39:20 INFO]: Cooldowns of Client26_4_1 reset.
+[20:39:21 INFO]: Teleported Client26_4_1 to 0.500000, -60.000000, 0.500000
+[20:39:21 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:39:21 INFO]: No entity was found
+[20:39:24 INFO]: Cooldowns of Client26_4_1 reset.
+[20:39:24 INFO]: Teleported Client26_4_1 to 0.500000, -60.000000, 0.500000
+[20:39:24 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:39:24 INFO]: No entity was found
+[20:39:28 INFO]: Cooldowns of Client26_4_1 reset.
+[20:39:28 INFO]: Teleported Client26_4_1 to 0.500000, -60.000000, 0.500000
+[20:39:28 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:39:28 INFO]: No entity was found
+[20:39:32 INFO]: Cooldowns of Client26_4_1 reset.
+[20:39:32 INFO]: Teleported Client26_4_1 to 0.500000, -60.000000, 0.500000
+[20:39:32 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:39:32 INFO]: No entity was found
+[20:39:36 INFO]: Cooldowns of Client26_4_1 reset.
+[20:39:36 INFO]: Teleported Client26_4_1 to 0.500000, -60.000000, 0.500000
+[20:39:36 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:39:36 INFO]: No entity was found
+[20:39:39 INFO]: Cooldowns of Client26_4_1 reset.
+[20:39:39 INFO]: Teleported Client26_4_1 to 0.500000, -60.000000, 0.500000
+[20:39:39 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:39:39 INFO]: No entity was found
+[20:39:43 INFO]: Cooldowns of Client26_4_1 reset.
+[20:39:43 INFO]: Teleported Client26_4_1 to 0.500000, -60.000000, 0.500000
+[20:39:43 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:39:43 INFO]: No entity was found
+[20:39:46 INFO]: Cooldowns of Client26_4_1 reset.
+[20:39:47 INFO]: Teleported Client26_4_1 to 0.500000, -60.000000, 0.500000
+[20:39:47 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:39:47 INFO]: No entity was found
+[20:39:50 INFO]: Cooldowns of Client26_4_1 reset.
+[20:39:51 INFO]: Teleported Client26_4_1 to 0.500000, -60.000000, 0.500000
+[20:39:51 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:39:51 INFO]: No entity was found
+[20:39:54 INFO]: Cooldowns of Client26_4_1 reset.
+[20:39:54 INFO]: Teleported Client26_4_1 to 0.500000, -60.000000, 0.500000
+[20:39:54 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:39:54 INFO]: No entity was found
+[20:39:58 INFO]: Cooldowns of Client26_4_1 reset.
+[20:39:58 INFO]: Teleported Client26_4_1 to 0.500000, -60.000000, 0.500000
+[20:39:58 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:39:58 INFO]: No entity was found
+[20:40:01 INFO]: Cooldowns of Client26_4_1 reset.
+[20:40:01 INFO]: Teleported Client26_4_1 to 0.500000, -60.000000, 0.500000
+[20:40:02 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:40:02 INFO]: No entity was found
+[20:40:05 INFO]: Cooldowns of Client26_4_1 reset.
+[20:40:05 INFO]: Teleported Client26_4_1 to 0.500000, -60.000000, 0.500000
+[20:40:05 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:40:06 INFO]: No entity was found
+[20:40:09 INFO]: Cooldowns of Client26_4_1 reset.
+[20:40:09 INFO]: Teleported Client26_4_1 to 0.500000, -60.000000, 0.500000
+[20:40:09 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:40:09 INFO]: No entity was found
+[20:40:13 INFO]: Cooldowns of Client26_4_1 reset.
+[20:40:13 INFO]: Teleported Client26_4_1 to 0.500000, -60.000000, 0.500000
+[20:40:13 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:40:13 INFO]: No entity was found
+[20:40:16 INFO]: Cooldowns of Client26_4_1 reset.
+[20:40:16 INFO]: Teleported Client26_4_1 to 0.500000, -60.000000, 0.500000
+[20:40:16 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:40:16 INFO]: No entity was found
+[20:40:20 INFO]: Cooldowns of Client26_4_1 reset.
+[20:40:20 INFO]: Teleported Client26_4_1 to 0.500000, -60.000000, 0.500000
+[20:40:20 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:40:20 INFO]: No entity was found
+[20:40:24 INFO]: Cooldowns of Client26_4_1 reset.
+[20:40:24 INFO]: Teleported Client26_4_1 to 0.500000, -60.000000, 0.500000
+[20:40:24 INFO]: Unable to apply this effect (target is either immune to effects, or has something stronger)
+[20:40:24 INFO]: No entity was found
+[20:40:29 INFO]: No items were found on player Client26_4_1
+[20:40:30 INFO]: Client26_4_1 lost connection: Disconnected
+[20:40:30 INFO]: Client26_4_1 left the game
+[20:40:34 INFO]: Stopping the server
+[20:40:34 INFO]: Stopping server
+[20:40:34 INFO]: [ArtifactSMP-plugin] Disabling ArtifactSMP-plugin v2.0.0-dev
+[20:40:34 INFO]: [ViaVersion] Disabling ViaVersion v5.13.2
+[20:40:34 INFO]: [ViaVersion] ViaVersion has been disabled; uninjected the platform and shut down the scheduler.
+[20:40:34 INFO]: Saving players
+[20:40:34 INFO]: Saving worlds
+[20:40:34 INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
+[20:40:34 INFO]: [ChunkHolderManager] Waiting 60s for chunk system to halt for world 'minecraft:overworld'
+[20:40:34 INFO]: [ChunkHolderManager] Halted chunk system for world 'minecraft:overworld'
+[20:40:34 INFO]: [ChunkHolderManager] Saving all chunkholders for world 'minecraft:overworld'
+[20:40:34 INFO]: [ChunkHolderManager] Saved 0 block chunks, 0 entity chunks, 0 poi chunks in world 'minecraft:overworld' in 0.00s
+[20:40:34 INFO]: [ChunkHolderManager] Waiting 60s for chunk I/O to halt for world 'minecraft:overworld'
+[20:40:34 INFO]: [ChunkHolderManager] Halted I/O scheduler for world 'minecraft:overworld'
+[20:40:34 INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_nether
+[20:40:34 INFO]: [ChunkHolderManager] Waiting 60s for chunk system to halt for world 'minecraft:the_nether'
+[20:40:34 INFO]: [ChunkHolderManager] Halted chunk system for world 'minecraft:the_nether'
+[20:40:34 INFO]: [ChunkHolderManager] Saving all chunkholders for world 'minecraft:the_nether'
+[20:40:34 INFO]: [ChunkHolderManager] Saved 0 block chunks, 0 entity chunks, 0 poi chunks in world 'minecraft:the_nether' in 0.00s
+[20:40:34 INFO]: [ChunkHolderManager] Waiting 60s for chunk I/O to halt for world 'minecraft:the_nether'
+[20:40:34 INFO]: [ChunkHolderManager] Halted I/O scheduler for world 'minecraft:the_nether'
+[20:40:34 INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_end
+[20:40:34 INFO]: [ChunkHolderManager] Waiting 60s for chunk system to halt for world 'minecraft:the_end'
+[20:40:34 INFO]: [ChunkHolderManager] Halted chunk system for world 'minecraft:the_end'
+[20:40:34 INFO]: [ChunkHolderManager] Saving all chunkholders for world 'minecraft:the_end'
+[20:40:34 INFO]: [ChunkHolderManager] Saved 0 block chunks, 0 entity chunks, 0 poi chunks in world 'minecraft:the_end' in 0.00s
+[20:40:34 INFO]: [ChunkHolderManager] Waiting 60s for chunk I/O to halt for world 'minecraft:the_end'
+[20:40:34 INFO]: [ChunkHolderManager] Halted I/O scheduler for world 'minecraft:the_end'
+[20:40:34 INFO]: ThreadedAnvilChunkStorage (world): All chunks are saved
+[20:40:34 INFO]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[20:40:34 INFO]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+[20:40:34 INFO]: ThreadedAnvilChunkStorage: All dimensions are saved
+[20:40:34 INFO]: Waiting for all RegionFile I/O tasks to complete...
+[20:40:34 INFO]: All RegionFile I/O tasks to complete
+[20:40:34 INFO]: [MoonriseCommon] Awaiting termination of worker pool for up to 60s...
+[20:40:34 INFO]: [MoonriseCommon] Awaiting termination of I/O pool for up to 60s...

@@ -1,0 +1,29 @@
+OK   ViaVersion wird automatisch installiert - ViaVersion 5.13.2 wurde installiert
+OK   ViaVersion laeuft nach dem Neustart - ViaVersion 5.13.2 ist installiert
+     26.2: Grafik glx
+OK   26.2: Beitritt - Protokoll 776
+OK   26.2: Resourcepack geladen - SUCCESSFULLY_LOADED
+     26.2: Faehigkeiten: bergspalter:damage_immunity, bergspalter:stun_slam, bergspalter:yeet, blutmond_katana:blutmond_rausch, blutmond_katana:iaido, blutmond_katana:parade, chronos_zepter:zeitfessel, chronos_zepter:zeitkette, chronos_zepter:zeitstopp, donnerhammer:blitzschlag, donnerhammer:statische_ladung, dragons_crossbow:feuerpfeil, dragons_crossbow:meteor, frost_scythe:frost_nova, frost_scythe:scythe_throw, shadow_blade:dagger_slash, shadow_blade:schattenschritt, shadow_blade:shadow_leap
+OK   26.2: Faehigkeiten loesen aus - 18
+OK   26.2: bleibt verbunden
+OK   26.2: keine Fehler im Resourcepack
+     26.3: Grafik glx geht auf diesem Rechner nicht: Render thread] [ERROR] com.mojang.renderpearl.api.device.BackendCreationException: Failed to create window for OpenGL context: Couldn't find matching GLX visual
+     26.3: Grafik egl
+OK   26.3: Beitritt - Protokoll 776
+OK   26.3: Resourcepack geladen - SUCCESSFULLY_LOADED
+     26.3: Faehigkeiten: 
+FAIL 26.3: Faehigkeiten loesen aus - 0
+FAIL 26.3: gleiche Faehigkeiten wie mit 26.2 - fehlt: bergspalter:damage_immunity, bergspalter:stun_slam, bergspalter:yeet, blutmond_katana:blutmond_rausch, blutmond_katana:iaido, blutmond_katana:parade, chronos_zepter:zeitfessel, chronos_zepter:zeitkette, chronos_zepter:zeitstopp, donnerhammer:blitzschlag, donnerhammer:statische_ladung, dragons_crossbow:feuerpfeil, dragons_crossbow:meteor, frost_scythe:frost_nova, frost_scythe:scythe_throw, shadow_blade:dagger_slash, shadow_blade:schattenschritt, shadow_blade:shadow_leap
+OK   26.3: bleibt verbunden
+OK   26.3: keine Fehler im Resourcepack
+     26.4.1: Grafik glx geht auf diesem Rechner nicht: [20:37:33] [Render thread] [INFO] Skipping CPU device: llvmpipe (LLVM 22.1.2, 256 bits) | [20:37:33] [Render thread] [ERROR] com.mojang.renderpearl.api.device.BackendCreationException: No Vulkan capable devices | Render thread] [ERROR] com.mojang.renderpearl.api.device.BackendCreationException: Failed to create window for OpenGL context: Couldn't find matching GLX visual
+     26.4.1: Grafik egl
+OK   26.4.1: Beitritt - Protokoll 776
+OK   26.4.1: Resourcepack geladen - SUCCESSFULLY_LOADED
+     26.4.1: Faehigkeiten: 
+FAIL 26.4.1: Faehigkeiten loesen aus - 0
+FAIL 26.4.1: gleiche Faehigkeiten wie mit 26.2 - fehlt: bergspalter:damage_immunity, bergspalter:stun_slam, bergspalter:yeet, blutmond_katana:blutmond_rausch, blutmond_katana:iaido, blutmond_katana:parade, chronos_zepter:zeitfessel, chronos_zepter:zeitkette, chronos_zepter:zeitstopp, donnerhammer:blitzschlag, donnerhammer:statische_ladung, dragons_crossbow:feuerpfeil, dragons_crossbow:meteor, frost_scythe:frost_nova, frost_scythe:scythe_throw, shadow_blade:dagger_slash, shadow_blade:schattenschritt, shadow_blade:shadow_leap
+OK   26.4.1: bleibt verbunden
+OK   26.4.1: keine Fehler im Resourcepack
+OK   keine Fehler in der Server-Konsole
+ERGEBNIS: 4 Fehler
