@@ -197,8 +197,8 @@ for i, sid in enumerate(ORDER, 1):
         shot(tag + "_a_oberflaeche", 40)
         tp((cx + 34, 105, cz + 30), (cx, 70, cz))
         shot(tag + "_a2_turm_oben", 30)
-        for n, h in enumerate((112, 85, 55)):        # im Spalt zwischen Turm und Trichterwand
-            tp((gx + 8.7, gy + h, gz + 8.7), (gx - 9, gy + h - 9, gz + 15))
+        for n, h in enumerate((112, 85, 60, 48)):        # im Spalt zwischen Turm und Trichterwand
+            tp((gx + 7.5, gy + h, gz + 7.5), (gx - 1, gy + h - 3, gz + 14))
             shot(tag + f"_a3_trichterwand_{n}", 25)
         for n, y0 in enumerate(s.get("pieces_y0", [])[1:]):       # die vier kleinen Tuerme an der Oberflaeche
             p = d["pieces"][n + 1]

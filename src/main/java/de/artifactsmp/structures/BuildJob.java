@@ -198,6 +198,19 @@ final class BuildJob {
         tasks.add(placeTask(s, px, y0, pz, Integer.MIN_VALUE, around));
         tasks.add(plantCleanupTask(px - 2, pz - 2, s.w + 4, s.l + 4, Math.min(lo, y0) - 2, top));
         tasks.add(shaftTask(p, px, y0, pz));
+        // Sculk waechst auch an den kleinen Tuermen hoch: unten dicht, oben noch Flecken
+        final int fy = y0;
+        final long seed = world.getSeed() ^ ((px + cx) * 31L + pz + cz);
+        tasks.add(deadline -> {
+            for (int y = 0; y < s.h && fy + y <= maxY; y++)
+                for (int c = 0; c < around.length; c++) {
+                    int dx = c % s.w - cx, dz = c / s.w - cz;
+                    if (around[c] || Math.hypot(dx, dz) < r - 1.3) continue;
+                    Block b = world.getBlockAt(px + cx + dx, fy + y, pz + cz + dz);
+                    if (WALL.contains(b.getType()) && wallMat(dx, fy + y, dz, 0.42 - 0.22 * y / s.h, seed) == Material.SCULK) b.setType(Material.SCULK, false);
+                }
+            return true;
+        });
         return y0;
     }
 
@@ -645,6 +658,8 @@ final class BuildJob {
             Material.DIORITE, Material.GRANITE, Material.GRAVEL, Material.SAND, Material.RED_SAND, Material.SANDSTONE, Material.CLAY,
             Material.CALCITE, Material.DRIPSTONE_BLOCK, Material.SNOW_BLOCK, Material.MUD, Material.PACKED_MUD, Material.COBBLESTONE,
             Material.DIRT_PATH, Material.SMOOTH_BASALT, Material.TERRACOTTA, Material.POWDER_SNOW);
+
+    private static final java.util.EnumSet<Material> WALL = java.util.EnumSet.copyOf(Arrays.asList(TOWER_MAT));
 
     private int towerTop = Integer.MIN_VALUE, towerSurf;
 
