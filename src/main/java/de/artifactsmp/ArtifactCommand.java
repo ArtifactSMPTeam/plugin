@@ -21,6 +21,7 @@ import java.util.Locale;
  *   /a item give <item> [spieler] [anzahl] | item list
  *   /a altar place|remove|reset|list ...
  *   /a cooldown an|aus|status [spieler|all] | show [spieler]
+ *   /a tracker [kills|tode|zeit]  (Spielerliste als .txt)
  *   /a menu  (Admin-Menue der Waffen)
  *   /a load
  */
@@ -28,10 +29,12 @@ public final class ArtifactCommand implements CommandExecutor, TabCompleter {
 
     private final ArtifactSMP plugin;
     private final WeaponCommand weapons;
+    private final PlayerReport report;
 
     public ArtifactCommand(ArtifactSMP plugin, WeaponCommand weapons) {
         this.plugin = plugin;
         this.weapons = weapons;
+        this.report = new PlayerReport(plugin);
     }
 
     private Lang lang(CommandSender s) {
@@ -63,6 +66,7 @@ public final class ArtifactCommand implements CommandExecutor, TabCompleter {
             }
             case "load", "reload" -> plugin.reloadAll(s);
             case "rules", "regeln", "rule" -> rules(s, rest);
+            case "tracker", "spieler", "players" -> report.command(s, lang(s), rest);
             case "menu", "menue", "gui" -> {
                 if (s instanceof Player p) plugin.adminMenu().open(p);
                 else s.sendMessage(Component.text("Only for players.", NamedTextColor.RED));
@@ -182,7 +186,7 @@ public final class ArtifactCommand implements CommandExecutor, TabCompleter {
         if (!s.hasPermission("artifactsmp.admin")) return List.of();
         List<String> out = new ArrayList<>();
         if (args.length == 1) {
-            for (String o : List.of("waffe", "item", "altar", "cooldown", "rules", "menu", "debug", "load")) if (o.startsWith(args[0].toLowerCase(Locale.ROOT))) out.add(o);
+            for (String o : List.of("waffe", "item", "altar", "cooldown", "rules", "tracker", "menu", "debug", "load")) if (o.startsWith(args[0].toLowerCase(Locale.ROOT))) out.add(o);
             return out;
         }
         String[] rest = Arrays.copyOfRange(args, 1, args.length);
@@ -193,6 +197,9 @@ public final class ArtifactCommand implements CommandExecutor, TabCompleter {
             }
             case "altar", "altare", "altars" -> {
                 return plugin.altars().onTabComplete(s, cmd, alias, rest);
+            }
+            case "tracker", "spieler", "players" -> {
+                if (rest.length == 1) for (String o : List.of("kills", "tode", "zeit")) if (o.startsWith(rest[0].toLowerCase(Locale.ROOT))) out.add(o);
             }
             case "debug", "rules", "regeln" -> {
                 if (rest.length == 1) for (String o : List.of("an", "aus", "on", "off", "status")) if (o.startsWith(rest[0].toLowerCase(Locale.ROOT))) out.add(o);

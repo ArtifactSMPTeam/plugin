@@ -540,11 +540,39 @@ async function main () {
       // Ausloggen im Kampf (TestBot3 hat TestBot4 eben getroffen): zaehlt als Tod durch TestBot3 -> PlayerHeads sieht Killer
       const killLog = () => fs.readFileSync(process.env.SERVER_LOG, 'utf8').split('\n').filter(l => l.includes('[Kampf-Debug]'))
       const nk = killLog().length
+      // /a tracker: Spielerliste (.txt) vor und nach diesem Tod vergleichen
+      const tdir = require('path').join(require('path').dirname(process.env.SERVER_LOG), 'plugins', 'ArtifactSMP-plugin', 'tracker')
+      const tracker = async (arg = '') => {
+        const old = fs.existsSync(tdir) ? fs.readdirSync(tdir) : []
+        await cmd(a, 'a tracker' + arg, 2500)
+        const f = fs.existsSync(tdir) ? fs.readdirSync(tdir).find(x => !old.includes(x)) : null
+        const text = f ? fs.readFileSync(require('path').join(tdir, f), 'utf8') : ''
+        const list = [...text.matchAll(/^ *(\d+) +(\S+) +(\d+) +(\d+) +(\d+) h (\d\d) min\r?$/gm)].map(m => ({ name: m[2], kills: +m[3], deaths: +m[4], min: +m[5] * 60 + +m[6] }))
+        return { f, text, list, of: n => list.find(r => r.name === n) || {} }
+      }
+      const t1 = await tracker()
+      const kId = k.player.uuid
       k.quit()
       await sleep(2000)
       const kl = killLog().slice(nk)
       ok('Ausloggen im Kampf = Tod durch den letzten Gegner (Kopf-Plugin sieht Killer)', kl.some(l => /Tod: TestBot4, Killer: TestBot3/.test(l)) && kl.some(l => /TestBot4 im Kampf ausgeloggt -> Tod durch TestBot3/.test(l)),
         kl.map(l => l.replace(/^.*\[Kampf-Debug\] /, '')).join(' | ') || 'kein Eintrag')
+      a.chatLog.length = 0
+      const t2 = await tracker(' tode')
+      for (const l of t2.text.split(/\r?\n/)) results.push('     ' + l)
+      ok('Tracker: .txt mit allen Spielern', /^spieler_.*\.txt$/.test(t2.f || '') && ['TestBot', 'TestBot2', 'TestBot3', 'TestBot4'].every(n => t2.of(n).name), t2.f || 'keine Datei')
+      ok('Tracker: Meldung mit Dateiname im Chat', a.chatLog.some(m => t2.f && m.includes('tracker/' + t2.f)), a.chatLog.slice(-1)[0] || '')
+      ok('Tracker: Tod gezaehlt (Spieler inzwischen offline)', t2.of('TestBot4').deaths === t1.of('TestBot4').deaths + 1, `${t1.of('TestBot4').deaths} -> ${t2.of('TestBot4').deaths}`)
+      ok('Tracker: Kill gezaehlt', t2.of('TestBot3').kills === t1.of('TestBot3').kills + 1, `${t1.of('TestBot3').kills} -> ${t2.of('TestBot3').kills}`)
+      ok('Tracker: nach Toden sortiert', t2.list.length > 1 && t2.list.every((r, i) => i === 0 || t2.list[i - 1].deaths >= r.deaths))
+      ok('Tracker: Standard nach Kills sortiert', t1.list.length > 1 && t1.list.every((r, i) => i === 0 || t1.list[i - 1].kills >= r.kills))
+      const statFile = require('child_process').execSync(`find "${require('path').dirname(process.env.SERVER_LOG)}" -name "${kId}.json" -path "*stats*"`).toString().trim().split('\n')[0]
+      const ticks = statFile ? JSON.parse(fs.readFileSync(statFile, 'utf8')).stats['minecraft:custom']['minecraft:play_time'] : -1
+      ok('Tracker: Spielzeit stimmt mit der Minecraft-Statistik', ticks > 1200 && t2.of('TestBot4').min === Math.floor(ticks / 1200), `${ticks} Ticks = ${t2.of('TestBot4').min} min`)
+      a.chatLog.length = 0
+            const t3n = fs.readdirSync(tdir).length
+      c2.chat('/a tracker'); await sleep(2000)
+      ok('Tracker: ohne Admin-Rechte gesperrt', fs.readdirSync(tdir).length === t3n)
     }
     // ---------------------------------------------------------------- gebannte Traenke: Gift / Schaden nicht braubar, aus dem Inventar weg
     {

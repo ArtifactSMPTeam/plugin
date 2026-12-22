@@ -95,7 +95,13 @@ public final class Messages {
         put("no_permission", "You don't have permission to do that.", "Dafür hast du keine Rechte.");
         put("player_not_found", "Player not found.", "Spieler nicht gefunden.");
         put("usage", "/a weapon give <weapon> [player] | list | where [weapon] | pack [player] | resetcd [player]", "/a waffe give <waffe> [spieler] | list | wo [waffe] | pack [spieler] | resetcd [spieler]");
-        put("artifact_help", "/a weapon … | weapon where [weapon] | menu | item give <item> [player] [amount] | item list | altar … | cooldown on|off|show|status [player|all] | rules on|off | load", "/a waffe … | waffe wo [waffe] | menu | item give <item> [spieler] [anzahl] | item list | altar … | cooldown an|aus|show|status [spieler|all] | rules an|aus | load");
+        put("artifact_help", "/a weapon … | weapon where [weapon] | menu | item give <item> [player] [amount] | item list | altar … | cooldown on|off|show|status [player|all] | rules on|off | tracker [kills|deaths|time] | load", "/a waffe … | waffe wo [waffe] | menu | item give <item> [spieler] [anzahl] | item list | altar … | cooldown an|aus|show|status [spieler|all] | rules an|aus | tracker [kills|tode|zeit] | load");
+        put("tracker_usage", "/a tracker [kills|deaths|time]", "/a tracker [kills|tode|zeit]");
+        put("tracker_running", "The player list is already being created.", "Die Spielerliste wird gerade schon erstellt.");
+        put("tracker_done", "Player list with {0} players saved: {1}", "Spielerliste mit {0} Spielern gespeichert: {1}");
+        put("tracker_failed", "Could not save the player list: {0}", "Spielerliste konnte nicht gespeichert werden: {0}");
+        put("tracker_title", "ArtifactSMP player tracker - {0} - {1} players", "ArtifactSMP Spieler-Tracker - {0} - {1} Spieler");
+        put("tracker_columns", "Player|Kills|Deaths|Playtime", "Spieler|Kills|Tode|Spielzeit");
         put("rules_on", "Server rules are ON again: bans, crystal and golden apple limit, mace rules and combat mode apply.", "Server-Regeln sind wieder AN: Bans, Kristall- und Gapple-Limit, Streitkolben-Regeln und Kampfmodus gelten.");
         put("rules_off", "Server rules are OFF: no bans, no crystal or golden apple limit, no mace rules, no combat mode.", "Server-Regeln sind AUS: keine Bans, kein Kristall- oder Gapple-Limit, keine Streitkolben-Regeln, kein Kampfmodus.");
         put("rules_status_on", "Server rules: ON (/a rules off to disable)", "Server-Regeln: AN (/a rules aus zum Abschalten)");
