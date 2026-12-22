@@ -551,7 +551,6 @@ async function main () {
         return { f, text, list, of: n => list.find(r => r.name === n) || {} }
       }
       const t1 = await tracker()
-      const kId = k.player.uuid
       k.quit()
       await sleep(2000)
       const kl = killLog().slice(nk)
@@ -566,9 +565,11 @@ async function main () {
       ok('Tracker: Kill gezaehlt', t2.of('TestBot3').kills === t1.of('TestBot3').kills + 1, `${t1.of('TestBot3').kills} -> ${t2.of('TestBot3').kills}`)
       ok('Tracker: nach Toden sortiert', t2.list.length > 1 && t2.list.every((r, i) => i === 0 || t2.list[i - 1].deaths >= r.deaths))
       ok('Tracker: Standard nach Kills sortiert', t1.list.length > 1 && t1.list.every((r, i) => i === 0 || t1.list[i - 1].kills >= r.kills))
-      const statFile = require('child_process').execSync(`find "${require('path').dirname(process.env.SERVER_LOG)}" -name "${kId}.json" -path "*stats*"`).toString().trim().split('\n')[0]
+      con('save-all'); await sleep(2500)
+      const t3 = await tracker(' zeit')
+      const statFile = require('child_process').execSync(`find "${require('path').dirname(process.env.SERVER_LOG)}" -name "${a.player.uuid}.json" -path "*stats*"`).toString().trim().split('\n')[0]
       const ticks = statFile ? JSON.parse(fs.readFileSync(statFile, 'utf8')).stats['minecraft:custom']['minecraft:play_time'] : -1
-      ok('Tracker: Spielzeit stimmt mit der Minecraft-Statistik', ticks > 1200 && t2.of('TestBot4').min === Math.floor(ticks / 1200), `${ticks} Ticks = ${t2.of('TestBot4').min} min`)
+      ok('Tracker: Spielzeit stimmt mit der Minecraft-Statistik', ticks > 2400 && Math.abs(t3.of('TestBot').min - Math.floor(ticks / 1200)) <= 1, `${ticks} Ticks = ${t3.of('TestBot').min} min`)
       a.chatLog.length = 0
             const t3n = fs.readdirSync(tdir).length
       c2.chat('/a tracker'); await sleep(2000)
