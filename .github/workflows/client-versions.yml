@@ -27,6 +27,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
+          cache: maven
       - name: Pakete (Xvfb, Mesa-Software-Rendering, Screenshot-Werkzeuge)
         run: |
           sudo apt-get update -qq
@@ -34,7 +35,7 @@ jobs:
           pip install -q portablemc
       - name: Plugin und Resourcepack bauen
         run: |
-          for i in 1 2 3; do mvn -B -ntp -q package -Dbuild.number=c${{ github.run_number }} && break; sleep 20; done
+          for i in 1 2 3 4 5; do mvn -B -ntp -q package -Dbuild.number=c${{ github.run_number }} && break; sleep 45; done
           cd resourcepack && zip -X -q -r ../target/resourcepack.zip .
       - name: Clients testen
         env:
