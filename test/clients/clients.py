@@ -101,8 +101,9 @@ def servers_dat():   # Resourcepack ohne Nachfrage annehmen
 
 
 env = dict(os.environ, DISPLAY=":99", LIBGL_ALWAYS_SOFTWARE="1", GALLIUM_DRIVER="llvmpipe", MESA_GL_VERSION_OVERRIDE="4.5")
-xvfb = subprocess.Popen(["Xvfb", ":99", "-screen", "0", "1280x720x24", "-nolisten", "tcp"])
+xvfb = subprocess.Popen(["Xvfb", ":99", "-screen", "0", "1280x720x24", "-nolisten", "tcp", "+extension", "GLX", "+render"])
 time.sleep(3)
+subprocess.run("glxinfo -B | head -20; glxinfo | grep -A12 'GLX Visuals' ; glxinfo | grep -c ' r  y  ' ; glxinfo | grep -i 'srgb\\|glx extensions' | head", shell=True, env=env)
 
 
 def x(*a):
@@ -115,6 +116,9 @@ def shot(name):
     return p
 
 
+# Ohne Grafikkarte: verschiedene Wege zum Software-Rendering (26.4 nimmt nicht jeden)
+GRAPHICS = [("glx", {}), ("egl", {"SDL_VIDEO_FORCE_EGL": "1"}), ("egl_x11", {"SDL_VIDEO_X11_FORCE_EGL": "1", "SDL_VIDEO_FORCE_EGL": "1", "EGL_PLATFORM": "x11"}),
+            ("glx_pur", {"MESA_GL_VERSION_OVERRIDE": "4.6", "MESA_GLSL_VERSION_OVERRIDE": "460"})]
 used = {}
 for v in VERSIONS:
     name = "Client" + v.replace(".", "_")
@@ -125,11 +129,28 @@ for v in VERSIONS:
         "soundCategory_master:0.0", "toggleCrouch:false"]) + "\n")
     n0 = len(log())
     clog = os.path.join(OUT, f"client_{v}.log")
-    client = subprocess.Popen(["portablemc", "start", v, "-u", name, "--join-server", "127.0.0.1", "--resolution", "1280x720", "--jvm-arg=-Xmx2G"],
-                              env=env, stdout=open(clog, "w"), stderr=subprocess.STDOUT, start_new_session=True)
-    if not wait(name + r" joined the game", 600, n0):
-        ok(f"{v}: Beitritt", False); shot(f"{v}_kein_beitritt")
-        os.killpg(client.pid, 9); continue
+    joined = None
+    for gname, genv in GRAPHICS:
+        client = subprocess.Popen(["portablemc", "start", v, "-u", name, "--join-server", "127.0.0.1", "--resolution", "1280x720", "--jvm-arg=-Xmx2G"],
+                                  env=dict(env, **genv), stdout=open(clog, "w"), stderr=subprocess.STDOUT, start_new_session=True)
+        end = time.time() + 420
+        while time.time() < end and not joined and client.poll() is None:
+            joined = re.search(name + r" joined the game", log(n0))
+            c = open(clog, errors="replace").read()
+            if "Failed to create window for OpenGL" in c or "No supported graphics" in c:
+                break
+            time.sleep(1)
+        if joined:
+            say(f"     {v}: Grafik {gname}")
+            break
+        say(f"     {v}: Grafik {gname} geht auf diesem Rechner nicht: " + " | ".join(
+            l[-160:] for l in open(clog, errors="replace").read().splitlines() if "BackendCreation" in l or "Skipping" in l))
+        time.sleep(2); shot(f"{v}_kein_beitritt_{gname}")
+        try: os.killpg(client.pid, 9)
+        except ProcessLookupError: pass
+        time.sleep(2)
+    if not joined:
+        ok(f"{v}: Beitritt", False); continue
     m = wait(rf"Status von {name}: (SUCCESSFULLY_LOADED|FAILED\w*|DECLINED|INVALID_URL|DISCARDED)", 120, n0)
     proto = re.search(rf"Sende an {name} \(Client-Protokoll ([^,)]+)", log(n0))
     ok(f"{v}: Beitritt", True, f"Protokoll {proto.group(1) if proto else '?'}")
