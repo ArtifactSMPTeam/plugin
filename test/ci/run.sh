@@ -54,6 +54,8 @@ cp "$PACK" plugins/ArtifactSMP-plugin/resourcepack.zip
 cat > plugins/ArtifactSMP-plugin/config.yml <<'YML'
 resourcepack:
   public_address: 127.0.0.1
+newer_clients:
+  install_viaversion: false
 debug:
   schaden: true
   faehigkeiten: true

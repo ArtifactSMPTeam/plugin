@@ -14,6 +14,12 @@ Zusammenarbeit: siehe [COWORK.md](COWORK.md).
    und den Port (Standard `8163`, TCP) freigeben. Alternativ `mode: url` mit eigenem Link.
 5. `/a load` – ab jetzt bekommt jeder Spieler das Pack beim Beitritt.
 
+### Neuere Minecraft-Versionen
+Spieler können auch mit neueren Versionen als der des Servers beitreten (z. B. 26.3 und 26.4.1 auf einem 26.2-Server).
+Das übersetzt [ViaVersion](https://hangar.papermc.io/ViaVersion/ViaVersion): Fehlt es, lädt das Plugin beim Start einmal die neueste
+Version nach `plugins/ViaVersion.jar` (SHA-256 geprüft), danach den **Server einmal neu starten**. Eine vorhandene ViaVersion wird nicht verändert.
+Für ein späteres Minecraft `plugins/ViaVersion.jar` löschen und zweimal neu starten. Abschalten: `newer_clients.install_viaversion: false`.
+
 ## Strukturen
 Acht große Strukturen (eine pro Waffe, je mit Goldblock für den Altar). Sie werden **nie automatisch** gebaut:
 entweder von Hand mit `/astructure place <id> [x z]` oder alle zusammen mit `/astructure place auto`.
@@ -28,8 +34,8 @@ belegt: Stapel werden wie in Vanilla aufgeteilt und mit Gold (Nuggets, Barren, s
 Höchstens 2 Goldäpfel pro Truhe und 8 pro Struktur (verzauberte mitgezählt). Nie in Truhen: Rüstung, Enderperlen, Totems,
 Speere, Streitkolben, Endkristalle, Elytren, Netherit. Tränke nur schwach (Tempo, Feuerresistenz, Wasseratmung,
 Nachtsicht, Sprungkraft, Sanfter Fall), Verzauberungen höchstens Stufe 3 und kein Schutz/Mending.
-In der Engulfed City (Shadow Blade, 79 Truhen) hat jede Truhe zusätzlich eine Chance auf einen verzauberten Goldapfel:
-die erste 16 %, jeder weitere gefundene halbiert die Chance (`loot_pools.shadow_blade.bonus`).
+In der Engulfed City (Shadow Blade, 79 Truhen) enthalten genau 4 zufällige Truhen je 2 verzauberte Goldäpfel, alle anderen keine
+(`loot_pools.shadow_blade.guaranteed`). Beute neu auswürfeln: `/astructure reroll <id>`.
 Die Versunkene Akropolis (Poseidons Dreizack) ist an Zoras Reich angelehnt: zwei Etagen um den offenen Altarplatz,
 vier Tore mit Wegen zur Mitte, vier überdachte Brücken mit Tortürmen, Thron-Apsis oben (120 x 120 Blöcke).
 Am Drachenvulkan stehen Kisten an den Rastplätzen am Weg und am Hort neben dem Drachenskelett.

@@ -30,6 +30,12 @@ resourcepack:
   worthy_pack: ArtifactSMP-ConNite.zip
   prompt: "<gradient:#c08cff:#ff4fd8>ArtifactSMP</gradient> <gray>needs the weapon resource pack to show the weapons. / braucht das Waffen-Resourcepack."
 
+# Beitritt mit neueren Minecraft-Versionen als der des Servers (z. B. 26.3 und 26.4 auf einem 26.2-Server).
+# Dafuer braucht es ViaVersion. true = fehlt es, wird die neueste Version einmal nach plugins/ geladen (danach Server neu starten).
+# Kommt spaeter ein neues Minecraft heraus: plugins/ViaVersion.jar loeschen und zweimal neu starten -> die neueste wird geladen.
+newer_clients:
+  install_viaversion: true
+
 language:
   default: en               # en oder de - gilt, bis ein Spieler selbst waehlt
   ask_on_first_join: true   # beim ersten Beitritt fragen (anklickbar: English / Deutsch)

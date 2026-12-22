@@ -26,6 +26,8 @@ P
 cat > plugins/ArtifactSMP-plugin/config.yml <<C
 resourcepack:
   enabled: false
+newer_clients:
+  install_viaversion: false
 language:
   ask_on_first_join: false
 C

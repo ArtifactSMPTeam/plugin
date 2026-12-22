@@ -138,6 +138,9 @@ public final class ArtifactSMP extends JavaPlugin {
         packs.start();
         getServer().getPluginManager().registerEvents(packs, this);
 
+        // Beitritt mit neueren Minecraft-Versionen (ViaVersion)
+        new NewerClients(this).start();
+
         // alle Admin-Befehle unter /a
         PluginCommand art = getCommand("a");
         if (art != null) {
