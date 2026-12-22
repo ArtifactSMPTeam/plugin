@@ -574,6 +574,37 @@ async function main () {
             const t3n = fs.readdirSync(tdir).length
       c2.chat('/a tracker'); await sleep(2000)
       ok('Tracker: ohne Admin-Rechte gesperrt', fs.readdirSync(tdir).length === t3n)
+      // Reset: erst nach confirm (vom selben Admin), Spielzeit bzw. mit "alles" auch Kills und Tode
+      const files = () => fs.readdirSync(tdir).filter(x => x.endsWith('.txt')).length
+      const nf = files()
+      a.chatLog.length = 0
+      await cmd(a, 'a tracker confirm', 1500)
+      ok('Tracker-Reset: confirm ohne reset macht nichts', files() === nf && !fs.existsSync(tdir + '/reset.yml') && a.chatLog.some(m => /Nothing to confirm|nichts zu best/.test(m)), a.chatLog.slice(-1)[0] || '')
+      a.chatLog.length = 0
+      await cmd(a, 'a tracker reset', 1000)
+      const ask = a.chatLog.slice(-1)[0] || ''
+      con('a tracker confirm'); await sleep(1500)
+      const r0 = await tracker(' zeit')
+      ok('Tracker-Reset: ohne eigenes confirm bleibt alles', /confirm/.test(ask) && !fs.existsSync(tdir + '/reset.yml') && r0.of('TestBot').min >= t3.of('TestBot').min, `${ask} | ${r0.of('TestBot').min} min`)
+      const nf2 = files()
+      await cmd(a, 'a tracker confirm', 2500)
+      ok('Tracker-Reset: alte Liste vorher gesichert', files() === nf2 + 1)
+      const r1 = await tracker(' zeit')
+      for (const l of r1.text.split(/\r?\n/)) results.push('     ' + l)
+      ok('Tracker-Reset: Spielzeit aller Spieler auf 0', r1.list.length >= 4 && r1.list.every(r => r.min === 0) && r0.list.some(r => r.min >= 2), r1.list.map(r => `${r.name} ${r.min}`).join(', '))
+      ok('Tracker-Reset: Kills und Tode bleiben', r1.of('TestBot3').kills === t2.of('TestBot3').kills && r1.of('TestBot4').deaths === t2.of('TestBot4').deaths && r1.of('TestBot4').deaths > 0)
+      const nf3 = files()
+      await cmd(a, 'a tracker confirm', 2000)
+      ok('Tracker-Reset: confirm gilt nur einmal', files() === nf3)
+      await cmd(a, 'a tracker reset alles', 800); await cmd(a, 'a tracker confirm', 2500)
+      const r2 = await tracker()
+      ok('Tracker-Reset alles: auch Kills und Tode auf 0', r2.list.length >= 4 && r2.list.every(r => r.kills === 0 && r.deaths === 0 && r.min === 0), r2.list.map(r => `${r.name} ${r.kills}/${r.deaths}/${r.min}`).join(', '))
+      con('kill TestBot2'); await sleep(1500)
+      const r3 = await tracker(' tode')
+      ok('Tracker-Reset: neue Tode zaehlen wieder', r3.of('TestBot2').deaths === 1, `${r3.of('TestBot2').deaths}`)
+      con('save-all'); await sleep(2000)
+      const ticks2 = JSON.parse(fs.readFileSync(statFile, 'utf8')).stats['minecraft:custom']['minecraft:play_time']
+      ok('Tracker-Reset: Minecraft-Statistik bleibt unveraendert', ticks2 > ticks, `${ticks} -> ${ticks2} Ticks`)
     }
     // ---------------------------------------------------------------- gebannte Traenke: Gift / Schaden nicht braubar, aus dem Inventar weg
     {

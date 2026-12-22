@@ -21,7 +21,7 @@ import java.util.Locale;
  *   /a item give <item> [spieler] [anzahl] | item list
  *   /a altar place|remove|reset|list ...
  *   /a cooldown an|aus|status [spieler|all] | show [spieler]
- *   /a tracker [kills|tode|zeit]  (Spielerliste als .txt)
+ *   /a tracker [kills|tode|zeit]  (Spielerliste als .txt) | tracker reset [alles] | tracker confirm
  *   /a menu  (Admin-Menue der Waffen)
  *   /a load
  */
@@ -199,7 +199,8 @@ public final class ArtifactCommand implements CommandExecutor, TabCompleter {
                 return plugin.altars().onTabComplete(s, cmd, alias, rest);
             }
             case "tracker", "spieler", "players" -> {
-                if (rest.length == 1) for (String o : List.of("kills", "tode", "zeit")) if (o.startsWith(rest[0].toLowerCase(Locale.ROOT))) out.add(o);
+                if (rest.length == 1) for (String o : List.of("kills", "tode", "zeit", "reset", "confirm")) if (o.startsWith(rest[0].toLowerCase(Locale.ROOT))) out.add(o);
+                if (rest.length == 2 && rest[0].equalsIgnoreCase("reset") && "alles".startsWith(rest[1].toLowerCase(Locale.ROOT))) out.add("alles");
             }
             case "debug", "rules", "regeln" -> {
                 if (rest.length == 1) for (String o : List.of("an", "aus", "on", "off", "status")) if (o.startsWith(rest[0].toLowerCase(Locale.ROOT))) out.add(o);

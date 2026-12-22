@@ -95,8 +95,15 @@ public final class Messages {
         put("no_permission", "You don't have permission to do that.", "Dafür hast du keine Rechte.");
         put("player_not_found", "Player not found.", "Spieler nicht gefunden.");
         put("usage", "/a weapon give <weapon> [player] | list | where [weapon] | pack [player] | resetcd [player]", "/a waffe give <waffe> [spieler] | list | wo [waffe] | pack [spieler] | resetcd [spieler]");
-        put("artifact_help", "/a weapon … | weapon where [weapon] | menu | item give <item> [player] [amount] | item list | altar … | cooldown on|off|show|status [player|all] | rules on|off | tracker [kills|deaths|time] | load", "/a waffe … | waffe wo [waffe] | menu | item give <item> [spieler] [anzahl] | item list | altar … | cooldown an|aus|show|status [spieler|all] | rules an|aus | tracker [kills|tode|zeit] | load");
-        put("tracker_usage", "/a tracker [kills|deaths|time]", "/a tracker [kills|tode|zeit]");
+        put("artifact_help", "/a weapon … | weapon where [weapon] | menu | item give <item> [player] [amount] | item list | altar … | cooldown on|off|show|status [player|all] | rules on|off | tracker [kills|deaths|time|reset|confirm] | load", "/a waffe … | waffe wo [waffe] | menu | item give <item> [spieler] [anzahl] | item list | altar … | cooldown an|aus|show|status [spieler|all] | rules an|aus | tracker [kills|tode|zeit|reset|confirm] | load");
+        put("tracker_usage", "/a tracker [kills|deaths|time] | /a tracker reset [all] | /a tracker confirm", "/a tracker [kills|tode|zeit] | /a tracker reset [alles] | /a tracker confirm");
+        put("tracker_reset_ask", "This resets the PLAYTIME of ALL players in the tracker. Type /a tracker confirm within 60 seconds to do it.", "Das setzt die SPIELZEIT ALLER Spieler im Tracker zurück. Zum endgültigen Zurücksetzen innerhalb von 60 Sekunden /a tracker confirm eingeben.");
+        put("tracker_reset_ask_all", "This resets PLAYTIME, KILLS AND DEATHS of ALL players in the tracker. Type /a tracker confirm within 60 seconds to do it.", "Das setzt SPIELZEIT, KILLS UND TODE ALLER Spieler im Tracker zurück. Zum endgültigen Zurücksetzen innerhalb von 60 Sekunden /a tracker confirm eingeben.");
+        put("tracker_reset_none", "Nothing to confirm. Type /a tracker reset first (valid for 60 seconds).", "Es gibt nichts zu bestätigen. Zuerst /a tracker reset eingeben (gilt 60 Sekunden).");
+        put("tracker_reset_done", "Playtime of {0} players has been reset. The old values are in the file above.", "Spielzeit von {0} Spielern zurückgesetzt. Die alten Werte stehen in der eben gespeicherten Datei.");
+        put("tracker_reset_done_all", "Playtime, kills and deaths of {0} players have been reset. The old values are in the file above.", "Spielzeit, Kills und Tode von {0} Spielern zurückgesetzt. Die alten Werte stehen in der eben gespeicherten Datei.");
+        put("tracker_since_time", "Playtime counted since the reset on {0}", "Spielzeit gezählt seit dem Reset am {0}");
+        put("tracker_since_kills", "Kills and deaths counted since the reset on {0}", "Kills und Tode gezählt seit dem Reset am {0}");
         put("tracker_running", "The player list is already being created.", "Die Spielerliste wird gerade schon erstellt.");
         put("tracker_done", "Player list with {0} players saved: {1}", "Spielerliste mit {0} Spielern gespeichert: {1}");
         put("tracker_failed", "Could not save the player list: {0}", "Spielerliste konnte nicht gespeichert werden: {0}");
