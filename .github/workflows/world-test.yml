@@ -9,6 +9,9 @@ on:
       only:
         description: Nur diese Struktur bauen/fotografieren (z. B. shadow_blade), leer = alle
         default: ""
+      at:
+        description: Feste Stelle "x z" statt der geplanten (nur mit only)
+        default: ""
       rotate:
         description: Struktur nach dem Bauen drehen (90, 180, 270; nur mit only)
         default: ""
@@ -50,6 +53,7 @@ jobs:
         env:
           SEED: ${{ github.event.inputs.seed || '380490239244' }}
           ONLY: ${{ github.event.inputs.only || '' }}
+          AT: ${{ github.event.inputs.at || '' }}
           ROTATE: ${{ github.event.inputs.rotate || '' }}
         run: test/world/run.sh target/ArtifactSMP-plugin-*.jar
       - name: Bilder auf Branch world-test-bilder

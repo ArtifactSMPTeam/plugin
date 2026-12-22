@@ -122,6 +122,12 @@ final class BuildJob {
         for (StructureDef.Piece p : def.pieces) {
             Schem s = p.schem;
             int px = ox + p.dx, pz = oz + p.dz;
+            if (p.shaft != null && "surface".equals(p.anchor)) {      // Turm am Hang: Boden rundum folgt dem Gelaende
+                int fy = planTower(p, px, pz);
+                if (first) { site.lootY0 = fy; lootX = px; lootY = fy; lootZ = pz; }
+                first = false;
+                continue;
+            }
             int y0;
             switch (p.anchor) {
                 case "absolute" -> y0 = p.absY;
@@ -154,6 +160,79 @@ final class BuildJob {
         if (!pieceSurface.isEmpty()) tasks.add(floatingTask());
         if (!def.loot.isEmpty()) tasks.add(lootTask(lootX, lootY, lootZ));      // ganz am Ende, damit nichts die Truhen ueberschreibt
         tasks.add(skyTask());
+    }
+
+    /** Boden (ohne Baeume, Pflanzen, Schnee, Wasser) in dieser Spalte */
+    private int groundY(int x, int z) {
+        int y = Math.min(maxY, world.getHighestBlockYAt(x, z, HeightMap.MOTION_BLOCKING_NO_LEAVES));
+        while (y > minY && natural(world.getBlockAt(x, y, z))) y--;
+        return y;
+    }
+
+    /** Eingestuerzter Turm ueber einem Schacht: Der Turm selbst steht fest, Truemmer und Sculk ringsum legen sich auf das Gelaende. */
+    private int planTower(StructureDef.Piece p, int px, int pz) {
+        Schem s = p.schem;
+        int cx = StructureDef.num(p.shaft.get("x"), 0), cz = StructureDef.num(p.shaft.get("z"), 0), r = StructureDef.num(p.shaft.get("r"), 6);
+        boolean[] around = new boolean[s.w * s.l];
+        List<Integer> hs = new ArrayList<>();
+        int lo = maxY, hi = minY;
+        for (int z = 0; z < s.l; z++)
+            for (int x = 0; x < s.w; x++) {
+                double d = Math.hypot(x - cx, z - cz);
+                around[x + z * s.w] = d > r + 0.8;
+                int g = groundY(px + x, pz + z);
+                lo = Math.min(lo, g);
+                hi = Math.max(hi, g);
+                if (d <= r + 1.5) hs.add(g);
+            }
+        hs.sort(Integer::compare);
+        int y0 = hs.get((int) (hs.size() * 0.45)) + 1 - p.ground;
+        y0 = Math.max(y0, hs.get(hs.size() - 1) + 8 - s.h);                               // Spitze schaut auch am Steilhang heraus
+        y0 = Math.max(minY, Math.min(y0, maxY - s.h + 1));
+        y0 = Math.max(y0, StructureDef.num(p.shaft.get("to_y"), minY) + 1);               // Turmspitze nie in die Stadt darunter
+        totalEstimate += (long) s.w * s.h * s.l / 3;
+        site.pieceY0.add(y0);
+        int top = Math.max(hi + 12, y0 + s.h + 2);
+        pieceSurface.add(new int[]{px - 4, pz - 4, px + s.w + 4, pz + s.l + 4, Math.min(lo, y0) - 6, Math.min(maxY, top + 10)});
+        tasks.add(drapeTask(s, px, pz, p.ground, around));
+        tasks.add(placeTask(s, px, y0, pz, Integer.MIN_VALUE, around));
+        tasks.add(plantCleanupTask(px - 2, pz - 2, s.w + 4, s.l + 4, Math.min(lo, y0) - 2, top));
+        tasks.add(shaftTask(p, px, y0, pz));
+        return y0;
+    }
+
+    /** Die Spalten in around auf den jeweiligen Boden legen: unterste Schicht ersetzt den Bodenblock, der Rest steht darauf. */
+    private Task drapeTask(Schem s, int px, int pz, int ground, boolean[] around) {
+        return new Task() {
+            int c = 0;
+
+            public boolean run(long deadline) {
+                for (; c < around.length; c++) {
+                    if (System.nanoTime() > deadline) return false;
+                    if (!around[c]) continue;
+                    int x = c % s.w, z = c / s.w;
+                    boolean any = false;
+                    for (int k = Math.max(0, ground - 1); k < s.h && !any; k++) any = s.at(x, k, z) > Schem.AIR;
+                    if (!any) continue;
+                    int g = groundY(px + x, pz + z);
+                    if (g <= minY || world.getBlockAt(px + x, g + 1, pz + z).isLiquid()) continue;
+                    // Baum, Pflanzen und Schnee auf dieser Spalte weg
+                    int top = Math.min(maxY, Math.max(g + 2, world.getHighestBlockYAt(px + x, pz + z, HeightMap.WORLD_SURFACE)));
+                    for (int y = g + 1; y <= top; y++) {
+                        Block b = world.getBlockAt(px + x, y, pz + z);
+                        if (!b.isEmpty() && natural(b)) b.setType(Material.AIR, false);
+                    }
+                    for (int k = Math.max(0, ground - 1); k < s.h; k++) {
+                        int v = s.at(x, k, z);
+                        int y = g + k - (ground - 1);
+                        if (v <= Schem.AIR || y > maxY) continue;
+                        world.getBlockAt(px + x, y, pz + z).setBlockData(s.palette[v], false);
+                        placed++;
+                    }
+                }
+                return true;
+            }
+        };
     }
 
     private int surfaceY(Schem s, int px, int pz) {
@@ -406,6 +485,11 @@ final class BuildJob {
 
     // ------------------------------------------------------------------ Bloecke setzen
     private Task placeTask(Schem s, int px, int y0, int pz, int waterTop) {
+        return placeTask(s, px, y0, pz, waterTop, null);
+    }
+
+    /** skip: Spalten (x + z * w), die nicht gesetzt werden */
+    private Task placeTask(Schem s, int px, int y0, int pz, int waterTop, boolean[] skip) {
         final BlockData water = Material.WATER.createBlockData();
         final int total = s.w * s.h * s.l;
         final int wl = s.w * s.l;
@@ -417,6 +501,7 @@ final class BuildJob {
                     if ((i & 511) == 0 && System.nanoTime() > deadline) return false;
                     int layer = i / wl;
                     int r = i - layer * wl;
+                    if (skip != null && skip[r]) continue;
                     int v = s.at(r % s.w, layer, r / s.w);
                     if (v == Schem.VOID) continue;
                     int y = y0 + layer;
@@ -449,7 +534,7 @@ final class BuildJob {
         int r = StructureDef.num(sh.get("r"), 6);
         int toY = StructureDef.num(sh.get("to_y"), minY);
         double step = StructureDef.dnum(sh.get("step"), Math.PI / 8);
-        Material[] wall = {Material.DEEPSLATE_BRICKS, Material.DEEPSLATE_BRICKS, Material.CRACKED_DEEPSLATE_BRICKS, Material.DEEPSLATE_TILES, Material.POLISHED_DEEPSLATE};
+        final long seed = world.getSeed() ^ (cx * 31L + cz);
         double phase = StructureDef.dnum(sh.get("phase"), 0);
         int stairsTop = y0 + p.ground + 6;      // Stufen bis kurz ueber den Boden im Turmstumpf
         return new Task() {
@@ -464,7 +549,7 @@ final class BuildJob {
                         for (int dz = -r - 1; dz <= r + 1; dz++) {
                             double d = Math.sqrt(dx * dx + dz * dz);
                             Block b = world.getBlockAt(cx + dx, y, cz + dz);
-                            if (below && d <= r + 0.35 && d > r - 1.3) b.setType(wall[rnd.nextInt(wall.length)], false);
+                            if (below && d <= r + 0.35 && d > r - 1.3) b.setType(wallMat(dx, y, dz, 0.42, seed), false);
                             else if (below && d <= r - 1.3) b.setType(Material.AIR, false);
                             else if (below && d <= r + 1.4 && b.isLiquid()) b.setType(Material.DEEPSLATE, false);
                         }
@@ -483,6 +568,13 @@ final class BuildJob {
         };
     }
 
+    /** Turm- und Trichterwand: Deepslate mit Sculk-Flecken (Anteil etwa p) */
+    private static Material wallMat(int dx, int y, int dz, double p, long seed) {
+        double u = (Math.atan2(dz, dx) + Math.PI) * Math.max(6, Math.hypot(dx, dz)) / 5.0;
+        if (fbm(u, y / 5.0, seed) < p) return Material.SCULK;
+        return TOWER_MAT[(int) (h01(dx, y * 31 + dz, seed) * TOWER_MAT.length)];
+    }
+
     // ------------------------------------------------------------------ eingebrochene Hoehlendecke ueber dem Platz (Uralte Stadt)
     private Task sinkholeTask() {
         Map<?, ?> sh = def.sinkhole;
@@ -491,28 +583,46 @@ final class BuildJob {
         int fromY = StructureDef.num(sh.get("from_y"), 0);
         double[] wob = new double[16];
         for (int k = 0; k < 16; k++) wob[k] = rnd.nextDouble() * 2.5;
+        final long seed = world.getSeed() ^ 0x3A11L;
+        final double thick = 2.6;       // Wandstaerke
         return new Task() {
-            int i = 0;
-            final int R = r + 4;
-            final int n = (2 * R + 1) * (2 * R + 1);
+            int i = 0, R, n = -1;
 
             public boolean run(long deadline) {
+                if (n < 0) {
+                    towerHeights();     // vor dem Graben messen
+                    int rimLo = maxY, rimHi = fromY;
+                    R = (int) Math.ceil(r + 2.5 + Math.max(0, towerTop - fromY) * 0.04 + thick) + 1;
+                    n = (2 * R + 1) * (2 * R + 1);
+                    for (int k = 0; k < 32; k++) {
+                        int g = groundY(cx + (int) Math.round(Math.cos(k * Math.PI / 16) * R), cz + (int) Math.round(Math.sin(k * Math.PI / 16) * R));
+                        rimLo = Math.min(rimLo, g);
+                        rimHi = Math.max(rimHi, g);
+                    }
+                    pieceSurface.add(new int[]{cx - R - 6, cz - R - 6, cx + R + 6, cz + R + 6, rimLo - 6, Math.min(maxY, rimHi + 30)});
+                }
                 for (; i < n; i++) {
                     if (System.nanoTime() > deadline) return false;
                     int dx = i % (2 * R + 1) - R, dz = i / (2 * R + 1) - R;
                     double ang = Math.atan2(dz, dx);
-                    int k = (int) ((ang + Math.PI) / (2 * Math.PI) * 16) & 15;
+                    double kf = (ang + Math.PI) / (2 * Math.PI) * 16;
+                    int k = (int) kf & 15;
+                    double wb = wob[k] + (wob[(k + 1) & 15] - wob[k]) * (kf - Math.floor(kf));     // fliessender Rand ohne Spruenge
                     double d = Math.sqrt(dx * dx + dz * dz);
                     int x = cx + dx, z = cz + dz;
+                    int ground = groundY(x, z);
                     int top = Math.min(maxY, world.getHighestBlockYAt(x, z, HeightMap.WORLD_SURFACE) + 1);
                     for (int y = Math.max(minY, fromY); y <= top; y++) {
                         // nach oben weiter werdender Trichter
-                        double rad = r + wob[k] + Math.max(0, (y - fromY)) * 0.04;
+                        double rad = r + wb + Math.max(0, (y - fromY)) * 0.04;
                         Block b = world.getBlockAt(x, y, z);
                         if (d <= rad) {
                             if (!b.isEmpty()) { b.setType(Material.AIR, false); placed++; }
-                        } else if (d <= rad + 1.5 && b.isLiquid()) {
-                            b.setType(y < 0 ? Material.COBBLED_DEEPSLATE : Material.STONE, false);
+                        } else if (d <= rad + thick && y <= ground) {
+                            // geschlossene Wand vom Dach der Stadt bis zum Gelaende: verdeckt Stein, Hoehlen und Wasser
+                            double hh = (y - fromY) / (double) Math.max(1, towerSurf - fromY);
+                            b.setType(wallMat(dx, y, dz, 0.60 - 0.18 * Math.min(1, hh), seed), false);
+                            placed++;
                         }
                     }
                 }

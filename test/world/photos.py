@@ -122,7 +122,8 @@ if not found:
 say(f"Benutzter Seed: {found or seed}")
 t0 = time.time()
 n0 = len(log_text())
-console(f"astructure build {ONLY}" if ONLY else "astructure build all")
+AT = os.environ.get("AT", "").replace(",", " ").split()      # feste Stelle statt der geplanten (z. B. halb am Berg)
+console(f"astructure place {ONLY} {AT[0]} {AT[1]}" if ONLY and AT else f"astructure build {ONLY}" if ONLY else "astructure build all")
 m = wait_log(re.escape(ONLY_NAME) + r"[^\n]*fertig gebaut" if ONLY else r"Alle Strukturen fertig", 40 * 60, n0)
 say(f"Strukturen fertig nach {int(time.time() - t0)} s" if m else "FEHLER: Strukturen nicht fertig (Timeout)")
 for line in re.findall(r".*ArtifactSMP-Structures\].*(?:geplant bei|fertig gebaut|Strukturbereich|kein passendes|Beutetruhen|WARN|Fehler).*", log_text()):
@@ -196,8 +197,15 @@ for i, sid in enumerate(ORDER, 1):
         shot(tag + "_a_oberflaeche", 40)
         tp((cx + 34, 105, cz + 30), (cx, 70, cz))
         shot(tag + "_a2_turm_oben", 30)
-        tp((gx + 20, gy + 75, gz + 18), (gx, gy + 95, gz))
-        shot(tag + "_a3_turm_trichter", 30)
+        for n, h in enumerate((112, 85, 55)):        # im Spalt zwischen Turm und Trichterwand
+            tp((gx + 8.7, gy + h, gz + 8.7), (gx - 9, gy + h - 9, gz + 15))
+            shot(tag + f"_a3_trichterwand_{n}", 25)
+        for n, y0 in enumerate(s.get("pieces_y0", [])[1:]):       # die vier kleinen Tuerme an der Oberflaeche
+            p = d["pieces"][n + 1]
+            tx, tz = cx - sx // 2 + p["dx"] + 15.5, cz - sz // 2 + p["dz"] + 15.5
+            for q, (ax, az) in enumerate(((30, 30), (-30, -30))):
+                tp((tx + ax, y0 + 26, tz + az), (tx, y0 + 6, tz))
+                shot(tag + f"_t{n}_{q}", 22)
         tp((gx + 0.5, gy + 4, gz + 0.5), (gx + 0.5, gy + 60, gz + 3))
         shot(tag + "_a4_turm_innen", 30)
         tp((gx + 18, gy + 4, gz + 15), (gx, gy + 8, gz))
