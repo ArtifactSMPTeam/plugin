@@ -64,6 +64,7 @@ Quellen der Bauten: `tools/structures/gen` (Python), Ergebnis in `src/main/resou
 | `/astructure place <id> [x z]` – Struktur an der eigenen Position (oder x z) bauen | `artifactsmp.structures.admin` (OP) |
 | `/astructure place auto` – alle noch nicht gebauten Strukturen bekommen automatisch einen Platz im passenden Biom und werden gebaut | `artifactsmp.structures.admin` |
 | `/astructure list\|status\|tp <id>\|remove <id>\|relocate <id>\|check\|reload` – Strukturen verwalten; `remove` stellt das natürliche Gelände wieder her | `artifactsmp.structures.admin` |
+| `/a struktur rotate <id> <90\|180\|270\|-90>` (auch `/astructure rotate`) – dreht eine Struktur am selben Ort im Uhrzeigersinn. Das Gelände im Baubereich wird wiederhergestellt und die Struktur gedreht neu gebaut; Inhalt der Beutetruhen und Altar am Goldblock kommen mit, eigene Bauten im Bereich gehen verloren | `artifactsmp.structures.admin` |
 | `/a load` – Configs, Waffen, Altäre und Resourcepack ohne Neustart neu laden (spielt auch neue Plugin-Jars ein) | `artifactsmp.admin` |
 
 Alle Waffen-Texte gibt es auf Englisch und Deutsch. Beim ersten Beitritt wird jeder Spieler

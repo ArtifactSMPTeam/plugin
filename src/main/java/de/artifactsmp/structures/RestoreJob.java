@@ -36,6 +36,8 @@ final class RestoreJob {
     ChunkSnapshot snapSrc, snapDst;
     long changed;
     boolean started, finished, requested;
+    /** direkt bevor der erste Block geaendert wird / wenn es fehlschlaegt */
+    Runnable onStart, onError;
     String error;
 
     RestoreJob(StructuresPlugin plugin, StructureDef def, Site site, World world, Runnable onDone) {
@@ -60,6 +62,7 @@ final class RestoreJob {
         for (int cx = (ox + e[0] - m) >> 4; cx <= (ox + e[2] + m) >> 4; cx++)
             for (int cz = (oz + e[1] - m) >> 4; cz <= (oz + e[3] + m) >> 4; cz++)
                 chunks.add(new int[]{cx, cz});
+        if (onStart != null) onStart.run();
         plugin.getLogger().info(def.name + " wird entfernt: " + chunks.size() + " Chunks werden aus der natuerlichen Generierung wiederhergestellt ...");
     }
 
@@ -138,6 +141,7 @@ final class RestoreJob {
         if (error != null) plugin.getLogger().severe(def.name + " konnte nicht entfernt werden: " + error);
         else plugin.getLogger().info(def.name + " entfernt, " + changed + " Bloecke auf natuerliches Gelaende zurueckgesetzt.");
         if (error == null && onDone != null) onDone.run();
+        if (error != null && onError != null) onError.run();
         return true;
     }
 

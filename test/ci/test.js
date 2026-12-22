@@ -922,6 +922,98 @@ async function main () {
       ok('Uralte Stadt: Truhe enthaelt Beute', items.length > 0 && !items[0].startsWith('Fehler'), items.slice(0, 12).join(', '))
       await cmd(a, 'gamemode creative', 600)
     } else ok('Uralte Stadt: Truhe enthaelt Beute', false, 'keine Truhen-Koordinaten')
+    // ---------------------------------------------------------------- /a struktur rotate: Tempel drehen, Bloecke unabhaengig aus der Bauplan-Datei nachrechnen
+    {
+      const P = require('path')
+      const id = 'thunder_hammer'
+      const res = P.join(__dirname, '..', '..', 'src', 'main', 'resources', 'structures')
+      const plan = JSON.parse(fs.readFileSync(P.join(res, 'structures.json'), 'utf8'))[id]
+      const buf = require('zlib').gunzipSync(fs.readFileSync(P.join(res, plan.pieces[0].file)))
+      const [W, H, L, N] = [5, 9, 13, 17].map(o => buf.readInt32BE(o))
+      let o = 21
+      const names = []
+      for (let i = 0; i < N; i++) { const n = buf.readUInt16BE(o); names.push(buf.toString('utf8', o + 2, o + 2 + n)); o += 2 + n }
+      const DIR = ['north', 'east', 'south', 'west']
+      const turnPos = (x, z, t) => { let w = W, l = L; for (let i = 0; i < t; i++) { [x, z] = [l - 1 - z, x]; [w, l] = [l, w] } return [x, z] }
+      const turnName = (n, t) => {
+        const m = n.match(/^([^[]+)\[(.*)\]$/)
+        if (!m) return n
+        const out = m[2].split(',').map(kv => {
+          let [k, v] = kv.split('=')
+          if (DIR.includes(k)) k = DIR[(DIR.indexOf(k) + t) % 4]
+          if (k === 'facing' && DIR.includes(v)) v = DIR[(DIR.indexOf(v) + t) % 4]
+          if (k === 'axis' && t % 2 && v !== 'y') v = v === 'x' ? 'z' : 'x'
+          if (k === 'rotation') v = (Number(v) + 4 * t) % 16
+          return `${k}=${v}`
+        })
+        return `${m[1]}[${out.join(',')}]`
+      }
+      // Stichprobe: nur Bloecke mit Richtung (Treppen, Saeulen ...), gleichmaessig verteilt
+      const dirs = []
+      for (let i = 0; i < W * H * L; i++) {
+        const n = names[buf.readUInt16LE(o + 2 * i)]
+        if (/stairs\[|axis=[xz]|_wall\[|fence\[|facing=(north|east|south|west)/.test(n) && !/#|chest|leaves/.test(n)) dirs.push(i)
+      }
+      const pick = Array.from({ length: 80 }, (_, k) => dirs[Math.floor((k + 0.5) * dirs.length / 80)])
+      const site = () => { const y = fs.readFileSync(P.join(plugDir, 'ArtifactSMP-plugin', 'structures', 'sites.yml'), 'utf8'); const m = y.match(new RegExp(`  ${id}:\\n((?:    .*\\n)+)`)); return m ? m[1] : '' }
+      const y0 = Number((site().match(/ y0: (-?\d+)/) || [])[1])
+      const ox = -1300 - Math.floor(W / 2), oz = -Math.floor(L / 2)
+      con(`forceload add ${ox} ${oz} ${ox + W} ${oz + L}`); await sleep(3000)
+      let tag = 0
+      const check = async (t) => {
+        const T = `ROT${++tag}_`
+        for (const i of pick) {
+          const y = Math.floor(i / (W * L)), r = i - y * W * L
+          const [x, z] = turnPos(r % W, Math.floor(r / W), t)
+          con(`execute if block ${ox + x} ${y0 + y} ${oz + z} ${turnName(names[buf.readUInt16LE(o + 2 * i)], t)} run say ${T}${i}`)
+        }
+        await sleep(4000)
+        return new Set([...fs.readFileSync(process.env.SERVER_LOG, 'utf8').matchAll(new RegExp(T + '\\d+', 'g'))].map(m => m[0])).size
+      }
+      const lootPos = (k, t) => { const [lx, ly, lz] = plan.loot[k]; const [x, z] = turnPos(lx, lz, t); return `${ox + x} ${y0 + ly} ${oz + z}` }
+      const ask = async (c) => { a.chatLog.length = 0; await cmd(a, c, 1500); return a.chatLog.join(' | ') }
+      const waitDone = async () => {
+        const t1 = Date.now()
+        while (Date.now() - t1 < 6 * 60 * 1000) { await sleep(5000); if (/Nichts im Bau/.test(await ask('astructure status'))) return Math.round((Date.now() - t1) / 1000) }
+        return -1
+      }
+      const gold0 = (lines.find(m => m.startsWith('CHECK ' + id + ' ')) || '').match(/at (-?\d+) (-?\d+) (-?\d+)/).slice(1).map(Number)
+      const n0 = await check(0)
+      ok('Drehen: Messung vorher stimmt mit dem Bauplan', n0 >= 78, `${n0}/80 Bloecke`)
+      con(`a altar place donnerhammer ${gold0[0]} ${gold0[1] + 1} ${gold0[2]}`)
+      con(`item replace block ${lootPos(0, 0)} container.0 with diamond_block 7`)
+      con(`data modify block ${lootPos(1, 0)} Items set value []`)
+      await sleep(1500)
+      const r45 = await ask(`a struktur rotate ${id} 45`)
+      ok('Drehen: nur 90-Grad-Schritte', /90-Grad-Schritten/.test(r45) && !/rotation|rotate_to/.test(site()), r45)
+      const r90 = await ask(`a struktur rotate ${id} 90`)
+      ok('Drehen: startet', /wird um 90 Grad im Uhrzeigersinn gedreht/.test(r90), r90)
+      const again = await ask(`a struktur rotate ${id} 90`)
+      ok('Drehen: waehrenddessen nicht noch einmal', /bitte warten/.test(again), again)
+      const s90 = await waitDone()
+      const n1 = await check(1), wrong = await check(0)
+      ok('Drehen 90: Bloecke stehen gedreht (Treppen, Saeulen ... mit richtiger Richtung)', s90 >= 0 && n1 >= 78 && wrong < 40, `${n1}/80 gedreht richtig, ${wrong}/80 noch wie vorher, ${s90} s`)
+      const c1 = await ask(`astructure check ${id}`)
+      const cm1 = c1.match(/gold=true sky=true .*loot=(\d+)\/(\d+) .*at (-?\d+) (-?\d+) (-?\d+)/)
+      ok('Drehen 90: Goldblock, freier Himmel und Truhen da', !!cm1 && Number(cm1[1]) === Number(cm1[2]) - 1, c1)
+      const m1 = await ask(`data get block ${lootPos(0, 1)} Items[0]`), e1 = await ask(`data get block ${lootPos(1, 1)} Items`)
+      ok('Drehen 90: Truheninhalt bleibt', /diamond_block/.test(m1) && /7/.test(m1), m1.slice(0, 200))
+      ok('Drehen 90: leere Truhe wird nicht neu gefuellt', !/id:/.test(e1), e1.slice(0, 200))
+      const al = await ask('a altar list')
+      ok('Drehen 90: Altar steht auf dem neuen Goldblock', !!cm1 && al.includes(`${cm1[3]} ${Number(cm1[4]) + 1} ${cm1[5]}`), al)
+      ok('Drehen 90: Ausrichtung gespeichert', /rotation: 90/.test(site()) && !/rotate_to/.test(site()), site().replace(/\s+/g, ' '))
+      await ask(`a struktur rotate ${id} 180`)
+      await waitDone()
+      const n3 = await check(3)
+      ok('Drehen 90+180: steht auf 270 Grad', n3 >= 78 && /rotation: 270/.test(site()), `${n3}/80`)
+      await ask(`a struktur rotate ${id} -270`)
+      await waitDone()
+      const n4 = await check(0)
+      const m4 = await ask(`data get block ${lootPos(0, 0)} Items[0]`), al4 = await ask('a altar list')
+      ok('Drehen zurueck: alles wieder wie am Anfang', n4 >= 78 && !/rotation/.test(site()) && /diamond_block/.test(m4) && al4.includes(`${gold0[0]} ${gold0[1] + 1} ${gold0[2]}`), `${n4}/80 | ${m4.slice(0, 80)} | ${al4}`)
+      await cmd(a, 'a altar remove donnerhammer', 800)
+      con(`forceload remove ${ox} ${oz} ${ox + W} ${oz + L}`)
+    }
     // Biom-Regeln: in der flachen Welt (nur Ebene) darf z.B. der Zeus-Tempel NICHT geplant werden
     // Entfernen: Struktur weg, natuerliches Gelaende (hier: flache Welt) wieder da
     {

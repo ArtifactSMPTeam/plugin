@@ -258,6 +258,7 @@ public final class ArtifactSMP extends JavaPlugin {
     public MaceManager maces() { return maces; }
     public CombatManager combat() { return combat; }
     public AltarManager altars() { return altars; }
+    public de.artifactsmp.structures.StructuresPlugin structures() { return structures; }
     public IngredientItems ingredients() { return ingredients; }
     public TempBlocks tempBlocks() { return tempBlocks; }
     public CrystalLimit crystals() { return crystals; }

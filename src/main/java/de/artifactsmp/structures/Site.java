@@ -20,6 +20,9 @@ final class Site {
     double score;
     long builtAt;
     int lootY0;
+    int turns;           // Drehung in Vierteldrehungen im Uhrzeigersinn (0-3)
+    int rotateTo = -1;   // Drehung laeuft: diese neue Ausrichtung ist das Ziel (wird nach einem Neustart fortgesetzt)
+    int altarTurns;      // so weit muessen Altaere am Goldblock nach dem Bau noch mitgedreht werden
     java.util.List<Integer> pieceY0 = new java.util.ArrayList<>();   // Welt-y jedes Bauteils (fuer Werkzeuge)
 
     Site(String id) {
@@ -43,6 +46,9 @@ final class Site {
             site.score = c.getDouble("biome_score");
             site.builtAt = c.getLong("built_at");
             site.lootY0 = c.getInt("y0");
+            site.turns = Math.floorMod(c.getInt("rotation") / 90, 4);
+            site.rotateTo = c.isInt("rotate_to") ? Math.floorMod(c.getInt("rotate_to") / 90, 4) : -1;
+            site.altarTurns = Math.floorMod(c.getInt("altar_turns"), 4);
             site.pieceY0 = new java.util.ArrayList<>(c.getIntegerList("pieces_y0"));
             if (c.isConfigurationSection("gold")) {
                 site.hasGold = true;
@@ -67,6 +73,9 @@ final class Site {
             y.set(p + "biome_score", Math.round(s.score * 100) / 100.0);
             if (s.builtAt > 0) y.set(p + "built_at", s.builtAt);
             y.set(p + "y0", s.lootY0);
+            if (s.turns != 0) y.set(p + "rotation", s.turns * 90);
+            if (s.rotateTo >= 0) y.set(p + "rotate_to", s.rotateTo * 90);
+            if (s.altarTurns != 0) y.set(p + "altar_turns", s.altarTurns);
             if (!s.pieceY0.isEmpty()) y.set(p + "pieces_y0", s.pieceY0);
             if (s.hasGold) {
                 y.set(p + "gold.x", s.goldX); y.set(p + "gold.y", s.goldY); y.set(p + "gold.z", s.goldZ);

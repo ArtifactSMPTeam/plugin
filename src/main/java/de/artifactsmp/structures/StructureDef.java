@@ -61,6 +61,67 @@ final class StructureDef {
         }
     }
 
+    /** um t Vierteldrehungen im Uhrzeigersinn (von oben gesehen) gedrehte Kopie; Bauteile muessen geladen sein */
+    StructureDef rotated(int t) {
+        return (t & 3) == 0 ? this : new StructureDef(this, t & 3);
+    }
+
+    private StructureDef(StructureDef o, int t) {
+        id = o.id; name = o.name; weapon = o.weapon; anchor = o.anchor;
+        ground = o.ground; absY = o.absY; blend = o.blend; seaLayer = o.seaLayer;
+        sizeX = (t & 1) == 0 ? o.sizeX : o.sizeZ; sizeY = o.sizeY; sizeZ = (t & 1) == 0 ? o.sizeZ : o.sizeX;
+        biomes = o.biomes; minBiomeScore = o.minBiomeScore; biomeY = o.biomeY;
+        avoidVanilla = o.avoidVanilla; avoidDistance = o.avoidDistance;
+        for (Piece q : o.pieces) {
+            Piece p = new Piece();
+            p.file = q.file; p.anchor = q.anchor; p.ground = q.ground; p.absY = q.absY; p.blend = q.blend;
+            p.schem = q.schem.rotated(t);
+            int[] c = turn(q.dx, q.dz, o.sizeX - q.schem.w + 1, o.sizeZ - q.schem.l + 1, t);   // Ecke des Bauteils
+            p.dx = c[0]; p.dz = c[1];
+            if (q.shaft != null) {
+                p.shaft = turnCenter(q.shaft, q.schem.w, q.schem.l, t);
+            }
+            pieces.add(p);
+        }
+        // Truhen liegen relativ zum ersten Bauteil
+        int lw = o.pieces.isEmpty() ? o.sizeX : o.pieces.get(0).schem.w, ll = o.pieces.isEmpty() ? o.sizeZ : o.pieces.get(0).schem.l;
+        List<Object> chests = new ArrayList<>();
+        for (Object e : o.loot) {
+            if (!(e instanceof List<?> l) || l.size() < 4) { chests.add(e); continue; }
+            int[] c = turn(num(l.get(0), 0), num(l.get(2), 0), lw, ll, t);
+            List<Object> n = new ArrayList<>(l);
+            n.set(0, c[0]); n.set(2, c[1]);
+            chests.add(n);
+        }
+        loot = chests;
+        sinkhole = o.sinkhole == null ? null : turnCenter(o.sinkhole, o.sizeX, o.sizeZ, t);
+    }
+
+    /** Position (x,z) in einer Flaeche w x l nach t Vierteldrehungen im Uhrzeigersinn */
+    static int[] turn(int x, int z, int w, int l, int t) {
+        return switch (t & 3) {
+            case 1 -> new int[]{l - 1 - z, x};
+            case 2 -> new int[]{w - 1 - x, l - 1 - z};
+            case 3 -> new int[]{z, w - 1 - x};
+            default -> new int[]{x, z};
+        };
+    }
+
+    /** Schacht/Trichter mitdrehen: Mitte x,z, Startwinkel der Wendeltreppe (phase) und Tore (tower_doors) */
+    private static Map<String, Object> turnCenter(Map<?, ?> m, int w, int l, int t) {
+        Map<String, Object> out = new java.util.HashMap<>();
+        m.forEach((k, v) -> out.put(String.valueOf(k), v));
+        int[] c = turn(num(m.get("x"), 0), num(m.get("z"), 0), w, l, t);
+        out.put("x", c[0]); out.put("z", c[1]);
+        out.put("phase", t * Math.PI / 2);
+        if (m.get("tower_doors") instanceof List<?> doors) {
+            List<Object> d = new ArrayList<>();
+            for (Object o : doors) d.add((dnum(o, 0) + 90 * t) % 360);
+            out.put("tower_doors", d);
+        }
+        return out;
+    }
+
     static int num(Object o, int def) {
         return o instanceof Number n ? n.intValue() : def;
     }

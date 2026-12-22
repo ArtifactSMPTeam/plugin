@@ -127,6 +127,12 @@ m = wait_log(re.escape(ONLY_NAME) + r"[^\n]*fertig gebaut" if ONLY else r"Alle S
 say(f"Strukturen fertig nach {int(time.time() - t0)} s" if m else "FEHLER: Strukturen nicht fertig (Timeout)")
 for line in re.findall(r".*ArtifactSMP-Structures\].*(?:geplant bei|fertig gebaut|Strukturbereich|kein passendes|Beutetruhen|WARN|Fehler).*", log_text()):
     say(line.split("]: ", 1)[-1])
+ROTATE = os.environ.get("ROTATE", "")
+if ROTATE and ONLY:
+    n0 = len(log_text())
+    console(f"astructure rotate {ONLY} {ROTATE}")
+    m = wait_log(re.escape(ONLY_NAME) + r"[^\n]*fertig gebaut", 40 * 60, n0)
+    say(f"Um {ROTATE} Grad gedreht" if m else "FEHLER: Drehen nicht fertig (Timeout)")
 n0 = len(log_text())
 console("astructure check")
 time.sleep(3)

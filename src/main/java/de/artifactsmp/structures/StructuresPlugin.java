@@ -159,7 +159,7 @@ public final class StructuresPlugin implements TabExecutor {
         int bx = b.getX(), bz = b.getZ();
         for (Site s : sites.values()) {
             if (!(s.built || s.started) || !wn.equals(s.world)) continue;
-            StructureDef d = defs.get(s.id);
+            StructureDef d = def(s);
             if (d == null) continue;
             int[] e = d.extent();
             int ox = s.x - d.sizeX / 2, oz = s.z - d.sizeZ / 2, m = 3;
@@ -209,7 +209,7 @@ public final class StructuresPlugin implements TabExecutor {
             if (y.getBoolean(r[1], false)) continue;
             Site s = sites.get(r[0]);
             if (s != null && s.built && defs.containsKey(r[0])) {
-                int n = reroll(defs.get(r[0]), s);
+                int n = reroll(def(s), s);
                 getLogger().info(defs.get(r[0]).name + ": Beute einmalig neu ausgewuerfelt (" + n + " Truhen).");
             }
             y.set(r[1], true);
@@ -232,10 +232,16 @@ public final class StructuresPlugin implements TabExecutor {
     /** Strukturen, deren Bau beim letzten Stopp unterbrochen wurde (geplant per Befehl, aber nicht fertig), weiterbauen. */
     private void queueUnfinished() {
         for (Site s : sites.values()) {
+            // Drehen wurde durch einen Neustart unterbrochen: noch einmal von vorn (Gelaende wiederherstellen, gedreht bauen)
+            if (s.built && s.rotateTo >= 0 && defs.containsKey(s.id) && Bukkit.getWorld(s.world) != null) {
+                getLogger().info(defs.get(s.id).name + ": Drehen wurde beim letzten Stopp unterbrochen und wird fortgesetzt.");
+                startRotation(null, s, Bukkit.getWorld(s.world), false);
+                continue;
+            }
             if (s.built || !s.started || !defs.containsKey(s.id) || !enabled(s.id) || isQueued(s.id)) continue;
             World w = Bukkit.getWorld(s.world);
             if (w == null) continue;
-            enqueue(defs.get(s.id), s, w);
+            enqueue(def(s), s, w);
             getLogger().info(defs.get(s.id).name + " wurde beim letzten Stopp nicht fertig und wird weitergebaut.");
         }
     }
@@ -249,6 +255,7 @@ public final class StructuresPlugin implements TabExecutor {
     // ------------------------------------------------------------------ Laden
     private void loadDefinitions() {
         defs.clear();
+        turned.clear();
         invalidStates = 0;
         try (InputStream in = getResource("structures/structures.json")) {
             if (in == null) { getLogger().severe("structures.json fehlt im Plugin"); return; }
@@ -334,15 +341,97 @@ public final class StructuresPlugin implements TabExecutor {
             if (isQueued(s.id)) continue;
             World w = Bukkit.getWorld(s.world);
             if (w == null) continue;
-            enqueue(defs.get(s.id), s, w);
+            enqueue(def(s), s, w);
             msg(who, ChatColor.GRAY + defs.get(s.id).name + " wird gebaut ...");
         }
     }
 
-    private void enqueue(StructureDef d, Site s, World w) {
+    private BuildJob enqueue(StructureDef d, Site s, World w) {
         s.started = true;
         saveSites();
-        queue.add(new BuildJob(this, d, s, w));
+        BuildJob j = new BuildJob(this, d, s, w);
+        queue.add(j);
+        return j;
+    }
+
+    private final Map<String, StructureDef> turned = new java.util.HashMap<>();
+
+    /** Bauplan in der Ausrichtung dieses Standorts (gedrehte Kopien teilen sich die Blockdaten). */
+    StructureDef def(Site s) {
+        StructureDef d = defs.get(s.id);
+        if (d == null || s.turns == 0) return d;
+        return turned.computeIfAbsent(s.id + "@" + s.turns, k -> d.rotated(s.turns));
+    }
+
+    private boolean isRestoring(String id) {
+        if (currentRestore != null && currentRestore.def.id.equals(id)) return true;
+        for (RestoreJob r : restores) if (r.def.id.equals(id)) return true;
+        return false;
+    }
+
+    /** /astructure rotate <id> <grad>: von der jetzigen Ausrichtung aus im Uhrzeigersinn drehen (negativ = dagegen). */
+    private void rotate(CommandSender who, String[] args) {
+        if (args.length < 3 || !defs.containsKey(args[1])) {
+            who.sendMessage(ChatColor.RED + "/a struktur rotate <id> <90|180|270|-90>  (IDs: " + String.join(", ", defs.keySet()) + ")");
+            return;
+        }
+        int deg;
+        try { deg = Integer.parseInt(args[2].replace("°", "").replace("+", "")); }
+        catch (NumberFormatException e) { who.sendMessage(ChatColor.RED + "'" + args[2] + "' ist keine ganze Zahl. Moeglich: 90, 180, 270, -90"); return; }
+        if (deg % 90 != 0) { who.sendMessage(ChatColor.RED + "Minecraft-Bloecke lassen sich nur in 90-Grad-Schritten drehen: 90, 180, 270 oder -90."); return; }
+        int by = Math.floorMod(deg / 90, 4);
+        String name = defs.get(args[1]).name;
+        if (by == 0) { who.sendMessage(ChatColor.YELLOW + "Das ist eine volle Drehung - " + name + " bleibt, wie sie ist."); return; }
+        Site s = sites.get(args[1]);
+        if (s == null) { who.sendMessage(ChatColor.RED + name + " ist nicht gebaut oder geplant. Zuerst: /astructure place " + args[1] + " [x z]"); return; }
+        if (isQueued(s.id) || isRestoring(s.id)) { who.sendMessage(ChatColor.RED + name + " wird gerade gebaut, entfernt oder gedreht - bitte warten."); return; }
+        int target = (s.turns + by) & 3;
+        if (!s.built) {
+            s.turns = target;
+            saveSites();
+            who.sendMessage(ChatColor.GREEN + name + " ist noch nicht gebaut und wird mit " + target * 90 + " Grad Drehung gebaut.");
+            return;
+        }
+        World w = Bukkit.getWorld(s.world);
+        if (w == null) { who.sendMessage(ChatColor.RED + "Welt '" + s.world + "' nicht gefunden."); return; }
+        s.rotateTo = target;
+        saveSites();
+        startRotation(who, s, w, true);
+        who.sendMessage(ChatColor.YELLOW + name + " wird um " + by * 90 + " Grad im Uhrzeigersinn gedreht (neue Ausrichtung " + target * 90
+                + " Grad). Das dauert etwas - Stand: /astructure status. Bitte so lange niemand in die Struktur lassen.");
+    }
+
+    /** Gelaende wiederherstellen und die Struktur an derselben Stelle in der neuen Ausrichtung bauen; Truheninhalt und Altar kommen mit.
+     *  keepLoot = false nach einem Neustart: Die Truhen waren da schon geleert und werden neu gefuellt. */
+    private void startRotation(CommandSender who, Site s, World w, boolean keepLoot) {
+        StructureDef old = def(s);
+        int px = s.x - old.sizeX / 2 + (old.pieces.isEmpty() ? 0 : old.pieces.get(0).dx);
+        int pz = s.z - old.sizeZ / 2 + (old.pieces.isEmpty() ? 0 : old.pieces.get(0).dz);
+        int y0 = j0(s, old);
+        List<List<org.bukkit.inventory.ItemStack[]>> chests = new ArrayList<>();
+        RestoreJob r = new RestoreJob(this, old, s, w, () -> {
+            s.altarTurns = (s.altarTurns + s.rotateTo - s.turns) & 3;
+            s.turns = s.rotateTo;
+            s.rotateTo = -1;
+            s.built = false;
+            BuildJob j = enqueue(def(s), s, w);
+            if (!chests.isEmpty()) j.keepLoot = chests.get(0);
+        });
+        if (keepLoot) r.onStart = () -> chests.add(loot.takeOut(w, old, px, y0, pz));
+        r.onError = () -> {
+            if (r.changed == 0) {
+                s.rotateTo = -1;
+                saveSites();
+                if (!chests.isEmpty()) loot.putBack(w, old, px, y0, pz, chests.get(0));
+            }
+            msg(who, ChatColor.RED + old.name + " konnte nicht gedreht werden: " + r.error);
+        };
+        restores.add(r);
+    }
+
+    /** Altaere am Goldblock wandern beim Drehen mit. */
+    void turnAltars(World w, int ox, int oy, int oz, int nx, int ny, int nz, int turns) {
+        if (host instanceof de.artifactsmp.ArtifactSMP smp) smp.altars().moveWithStructure(w, ox, oy, oz, nx, ny, nz, turns);
     }
 
     private boolean isQueued(String id) {
@@ -421,7 +510,8 @@ public final class StructuresPlugin implements TabExecutor {
                     Site s = sites.get(d.id);
                     String st = !enabled(d.id) ? ChatColor.DARK_GRAY + "aus" : s == null ? ChatColor.GRAY + "nicht geplant"
                             : s.built ? ChatColor.GREEN + "gebaut" : isQueued(d.id) ? ChatColor.YELLOW + "im Bau" : ChatColor.YELLOW + "geplant";
-                    String pos = s == null ? "" : ChatColor.WHITE + " Mitte " + s.x + " " + s.z + (s.hasGold ? ChatColor.GOLD + " Gold " + s.goldX + " " + s.goldY + " " + s.goldZ : "");
+                    String pos = s == null ? "" : ChatColor.WHITE + " Mitte " + s.x + " " + s.z + (s.hasGold ? ChatColor.GOLD + " Gold " + s.goldX + " " + s.goldY + " " + s.goldZ : "")
+                            + (s == null || s.turns == 0 ? "" : ChatColor.GRAY + " gedreht " + s.turns * 90 + " Grad");
                     sender.sendMessage(ChatColor.AQUA + " " + d.id + ChatColor.GRAY + " (" + d.name + ", " + d.weapon + "): " + st + pos);
                 }
             }
@@ -450,6 +540,7 @@ public final class StructuresPlugin implements TabExecutor {
                     return true;
                 }
                 if (args.length < 2 || !defs.containsKey(args[1])) { sender.sendMessage(ChatColor.RED + "/astructure place <id> [x z]  oder  /astructure place auto  (IDs: " + String.join(", ", defs.keySet()) + ")"); return true; }
+                if (isQueued(args[1]) || isRestoring(args[1])) { sender.sendMessage(ChatColor.RED + defs.get(args[1]).name + " wird gerade gebaut, entfernt oder gedreht - bitte warten."); return true; }
                 int x, z; World pw = w;
                 if (args.length >= 4) { x = Integer.parseInt(args[2]); z = Integer.parseInt(args[3]); }
                 else if (sender instanceof Player p) { x = p.getLocation().getBlockX(); z = p.getLocation().getBlockZ(); pw = p.getWorld(); }
@@ -463,9 +554,9 @@ public final class StructuresPlugin implements TabExecutor {
             }
             case "remove", "relocate" -> {
                 if (args.length < 2 || !sites.containsKey(args[1])) { sender.sendMessage(ChatColor.RED + "/astructure " + sub + " <id>  (nur geplante/gebaute Strukturen)"); return true; }
-                if (isQueued(args[1])) { sender.sendMessage(ChatColor.RED + "Die Struktur wird gerade gebaut - bitte warten."); return true; }
+                if (isQueued(args[1]) || isRestoring(args[1])) { sender.sendMessage(ChatColor.RED + "Die Struktur wird gerade gebaut, entfernt oder gedreht - bitte warten."); return true; }
                 Site s = sites.get(args[1]);
-                StructureDef d = defs.get(args[1]);
+                StructureDef d = def(s);
                 World sw = Bukkit.getWorld(s.world);
                 boolean move = sub.equals("relocate");
                 Runnable after = () -> {
@@ -480,7 +571,7 @@ public final class StructuresPlugin implements TabExecutor {
                         Planner.Choice c = planner.choose(sw, d, others);
                         if (c == null) { msg(sender, ChatColor.RED + d.name + ": kein neuer Platz gefunden."); return; }
                         Site ns = new Site(d.id);
-                        ns.world = sw.getName(); ns.x = c.x; ns.z = c.z; ns.score = c.score;
+                        ns.world = sw.getName(); ns.x = c.x; ns.z = c.z; ns.score = c.score; ns.turns = s.turns;
                         sites.put(d.id, ns);
                         saveSites();
                         enqueue(d, ns, sw);
@@ -491,6 +582,7 @@ public final class StructuresPlugin implements TabExecutor {
                 restores.add(new RestoreJob(this, d, s, sw, after));
                 sender.sendMessage(ChatColor.YELLOW + d.name + " wird entfernt und durch die natuerliche Generierung ersetzt ...");
             }
+            case "rotate", "drehen" -> rotate(sender, args);
             case "tp" -> {
                 if (!(sender instanceof Player p) || args.length < 2) { sender.sendMessage(ChatColor.RED + "/astructure tp <id>  (IDs: " + String.join(", ", defs.keySet()) + ")"); return true; }
                 if (!defs.containsKey(args[1])) { sender.sendMessage(ChatColor.RED + "Unbekannte ID '" + args[1] + "'. IDs: " + String.join(", ", defs.keySet())); return true; }
@@ -502,10 +594,11 @@ public final class StructuresPlugin implements TabExecutor {
             }
             case "check" -> {
                 // fuer Tests und Admins: liegt der Goldblock da, ist der Himmel frei, liegt die Struktur im Bereich?
-                for (StructureDef d : defs.values()) {
-                    if (args.length > 1 && !args[1].equals(d.id)) continue;
-                    Site s = sites.get(d.id);
-                    if (s == null || !s.built || !s.hasGold) { sender.sendMessage("CHECK " + d.id + " nicht gebaut"); continue; }
+                for (StructureDef plan : defs.values()) {
+                    if (args.length > 1 && !args[1].equals(plan.id)) continue;
+                    Site s = sites.get(plan.id);
+                    if (s == null || !s.built || !s.hasGold) { sender.sendMessage("CHECK " + plan.id + " nicht gebaut"); continue; }
+                    StructureDef d = def(s);
                     World sw = Bukkit.getWorld(s.world);
                     boolean gold = sw.getBlockAt(s.goldX, s.goldY, s.goldZ).getType() == Material.GOLD_BLOCK;
                     boolean sky = true;
@@ -623,7 +716,7 @@ public final class StructuresPlugin implements TabExecutor {
                 if (args.length < 2 || !defs.containsKey(args[1])) { sender.sendMessage(ChatColor.RED + "/astructure reroll <id>"); return true; }
                 Site s = sites.get(args[1]);
                 if (s == null || !s.built) { sender.sendMessage(ChatColor.RED + defs.get(args[1]).name + " ist noch nicht gebaut."); return true; }
-                int n = reroll(defs.get(args[1]), s);
+                int n = reroll(def(s), s);
                 sender.sendMessage(ChatColor.GREEN + defs.get(args[1]).name + ": Beute in " + n + " Truhen neu ausgewuerfelt.");
             }
             case "reload" -> {
@@ -631,7 +724,7 @@ public final class StructuresPlugin implements TabExecutor {
                 loadDefinitions();
                 sender.sendMessage(ChatColor.GREEN + "Config und Strukturen neu geladen.");
             }
-            default -> sender.sendMessage(ChatColor.GRAY + "/astructure list | status | plan | build [id|all] [force] | place <id> [x z] | remove <id> | relocate <id> | tp <id> | check [id] | reload | reroll <id> | loottest <pool> [anzahl]");
+            default -> sender.sendMessage(ChatColor.GRAY + "/astructure list | status | plan | build [id|all] [force] | place <id> [x z] | remove <id> | relocate <id> | rotate <id> <90|180|270|-90> | tp <id> | check [id] | reload | reroll <id> | loottest <pool> [anzahl]");
         }
         return true;
     }
@@ -646,12 +739,14 @@ public final class StructuresPlugin implements TabExecutor {
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         List<String> out = new ArrayList<>();
         if (args.length == 1) {
-            for (String s : List.of("list", "status", "plan", "build", "place", "remove", "relocate", "tp", "check", "reload", "reroll", "loottest"))
+            for (String s : List.of("list", "status", "plan", "build", "place", "remove", "relocate", "rotate", "tp", "check", "reload", "reroll", "loottest"))
                 if (s.startsWith(args[0].toLowerCase(Locale.ROOT))) out.add(s);
         } else if (args.length == 2 && !args[0].equalsIgnoreCase("list")) {
             for (String id : defs.keySet()) if (id.startsWith(args[1])) out.add(id);
             if (args[0].equalsIgnoreCase("build")) out.add("all");
             if (args[0].equalsIgnoreCase("place") && "auto".startsWith(args[1].toLowerCase(Locale.ROOT))) out.add(0, "auto");
+        } else if (args.length == 3 && (args[0].equalsIgnoreCase("rotate") || args[0].equalsIgnoreCase("drehen"))) {
+            for (String g : List.of("90", "180", "270", "-90")) if (g.startsWith(args[2])) out.add(g);
         }
         return out;
     }

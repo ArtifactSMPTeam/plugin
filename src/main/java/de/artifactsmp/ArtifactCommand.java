@@ -22,6 +22,7 @@ import java.util.Locale;
  *   /a altar place|remove|reset|list ...
  *   /a cooldown an|aus|status [spieler|all] | show [spieler]
  *   /a tracker [kills|tode|zeit]  (Spielerliste als .txt) | tracker reset [alles] | tracker confirm
+ *   /a struktur ...  (wie /astructure, z. B. struktur rotate <id> <grad>)
  *   /a menu  (Admin-Menue der Waffen)
  *   /a load
  */
@@ -66,6 +67,7 @@ public final class ArtifactCommand implements CommandExecutor, TabCompleter {
             }
             case "load", "reload" -> plugin.reloadAll(s);
             case "rules", "regeln", "rule" -> rules(s, rest);
+            case "struktur", "strukturen", "structure", "structures", "struckture", "structur" -> plugin.structures().onCommand(s, cmd, "a struktur", rest);
             case "tracker", "spieler", "players" -> report.command(s, lang(s), rest);
             case "menu", "menue", "gui" -> {
                 if (s instanceof Player p) plugin.adminMenu().open(p);
@@ -186,7 +188,7 @@ public final class ArtifactCommand implements CommandExecutor, TabCompleter {
         if (!s.hasPermission("artifactsmp.admin")) return List.of();
         List<String> out = new ArrayList<>();
         if (args.length == 1) {
-            for (String o : List.of("waffe", "item", "altar", "cooldown", "rules", "tracker", "menu", "debug", "load")) if (o.startsWith(args[0].toLowerCase(Locale.ROOT))) out.add(o);
+            for (String o : List.of("waffe", "item", "altar", "cooldown", "rules", "tracker", "struktur", "menu", "debug", "load")) if (o.startsWith(args[0].toLowerCase(Locale.ROOT))) out.add(o);
             return out;
         }
         String[] rest = Arrays.copyOfRange(args, 1, args.length);
@@ -197,6 +199,9 @@ public final class ArtifactCommand implements CommandExecutor, TabCompleter {
             }
             case "altar", "altare", "altars" -> {
                 return plugin.altars().onTabComplete(s, cmd, alias, rest);
+            }
+            case "struktur", "strukturen", "structure", "structures", "struckture", "structur" -> {
+                return plugin.structures().onTabComplete(s, cmd, alias, rest);
             }
             case "tracker", "spieler", "players" -> {
                 if (rest.length == 1) for (String o : List.of("kills", "tode", "zeit", "reset", "confirm")) if (o.startsWith(rest[0].toLowerCase(Locale.ROOT))) out.add(o);

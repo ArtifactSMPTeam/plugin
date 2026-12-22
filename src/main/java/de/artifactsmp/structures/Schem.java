@@ -3,6 +3,7 @@ package de.artifactsmp.structures;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.block.data.BlockData;
+import org.bukkit.block.structure.StructureRotation;
 
 import java.io.DataInputStream;
 import java.io.IOException;
@@ -18,7 +19,8 @@ final class Schem {
     final String[] names;
     final BlockData[] palette;
     final boolean[] solid;      // Block ist fest (fuer Fundamente)
-    final short[] data;
+    private final short[] data; // immer ungedreht, gedrehte Ansichten teilen sich die Daten (siehe at)
+    private int turns;          // Vierteldrehungen im Uhrzeigersinn (von oben gesehen)
     int invalid;
     int goldIndex = -1;
 
@@ -29,7 +31,32 @@ final class Schem {
     }
 
     int at(int x, int y, int z) {
-        return data[x + z * w + y * w * l] & 0xFFFF;
+        int sx = x, sz = z;
+        switch (turns) {
+            case 1 -> { sx = z; sz = w - 1 - x; }
+            case 2 -> { sx = w - 1 - x; sz = l - 1 - z; }
+            case 3 -> { sx = l - 1 - z; sz = x; }
+            default -> { }
+        }
+        return data[sx + sz * ((turns & 1) == 0 ? w : l) + y * w * l] & 0xFFFF;
+    }
+
+    /** Dieselbe Struktur um t Vierteldrehungen im Uhrzeigersinn gedreht (Bloecke wie Treppen und Truhen drehen sich mit). */
+    Schem rotated(int t) {
+        if (turns != 0) throw new IllegalStateException("schon gedreht");
+        if ((t & 3) == 0) return this;
+        Schem s = (t & 1) == 0 ? new Schem(w, h, l, names, data) : new Schem(l, h, w, names, data);
+        s.turns = t & 3;
+        s.invalid = invalid;
+        s.goldIndex = goldIndex;
+        StructureRotation rot = StructureRotation.values()[t & 3];   // NONE, CLOCKWISE_90, CLOCKWISE_180, COUNTERCLOCKWISE_90
+        for (int i = 0; i < palette.length; i++) {
+            s.solid[i] = solid[i];
+            if (palette[i] == null) continue;
+            s.palette[i] = palette[i].clone();
+            s.palette[i].rotate(rot);
+        }
+        return s;
     }
 
     static Schem load(InputStream raw, Logger log, boolean shriekersSummon) throws IOException {

@@ -73,6 +73,40 @@ final class LootPools {
         return new java.util.HashSet<>(idx.subList(0, Math.min(n, per)));
     }
 
+    private static Inventory chestInventory(org.bukkit.block.Container c) {
+        return c instanceof org.bukkit.block.Chest ch ? ch.getBlockInventory() : c.getInventory();
+    }
+
+    private static org.bukkit.block.Container chestAt(org.bukkit.World world, Object entry, int px, int y0, int pz) {
+        if (!(entry instanceof List<?> l) || l.size() < 4) return null;
+        return world.getBlockAt(px + ((Number) l.get(0)).intValue(), y0 + ((Number) l.get(1)).intValue(), pz + ((Number) l.get(2)).intValue())
+                .getState() instanceof org.bukkit.block.Container c ? c : null;
+    }
+
+    /** Inhalt aller Beutetruhen herausnehmen (Truhen sind danach leer). null = keine Truhe da oder noch nie geoeffnete Vanilla-Beute. */
+    List<ItemStack[]> takeOut(org.bukkit.World world, StructureDef def, int px, int y0, int pz) {
+        List<ItemStack[]> out = new ArrayList<>();
+        for (Object o : def.loot) {
+            org.bukkit.block.Container c = chestAt(world, o, px, y0, pz);
+            if (c == null || c instanceof org.bukkit.loot.Lootable lt && lt.getLootTable() != null) { out.add(null); continue; }
+            Inventory inv = chestInventory(c);
+            ItemStack[] items = inv.getContents();
+            for (int i = 0; i < items.length; i++) if (items[i] != null) items[i] = items[i].clone();
+            out.add(items);
+            inv.clear();
+        }
+        return out;
+    }
+
+    /** Mit takeOut gemerkte Inhalte in die (gedrehten) Beutetruhen zuruecklegen. */
+    void putBack(org.bukkit.World world, StructureDef def, int px, int y0, int pz, List<ItemStack[]> items) {
+        for (int i = 0; i < def.loot.size() && i < items.size(); i++) {
+            if (items.get(i) == null) continue;
+            org.bukkit.block.Container c = chestAt(world, def.loot.get(i), px, y0, pz);
+            if (c != null) chestInventory(c).setContents(items.get(i));
+        }
+    }
+
     /** Alle Beutetruhen einer gebauten Struktur (neu) fuellen. px/y0/pz = Ursprung des ersten Bauteils. */
     int fillStructure(org.bukkit.World world, StructureDef def, int px, int y0, int pz, Random rnd, State st) {
         // welche Truhen bekommen die garantierten Items? (je Pool zufaellig ausgewaehlt)

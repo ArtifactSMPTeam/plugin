@@ -1125,6 +1125,25 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
         return out;
     }
 
+    /** Struktur wurde gedreht: Altaere am alten Goldblock (3 Bloecke Umkreis) an den neuen setzen und mitdrehen. */
+    public void moveWithStructure(World w, int ox, int oy, int oz, int nx, int ny, int nz, int turns) {
+        boolean moved = false;
+        for (Altar a : altars.values()) {
+            int dx = a.x - ox, dz = a.z - oz;
+            if (!w.getName().equals(a.world) || Math.abs(dx) > 3 || Math.abs(dz) > 3 || Math.abs(a.y - oy) > 3) continue;
+            despawn(a);
+            for (int i = 0; i < (turns & 3); i++) { int t = dx; dx = -dz; dz = t; }      // 90 Grad im Uhrzeigersinn
+            a.x = nx + dx;
+            a.y += ny - oy;
+            a.z = nz + dz;
+            a.angle = (a.angle - 90f * (turns & 3)) % 360f;
+            moved = true;
+            if (w.isChunkLoaded(a.x >> 4, a.z >> 4)) spawn(a);
+            plugin.getLogger().info("Altar " + a.id + " mit der Struktur gedreht: jetzt bei " + a.x + " " + a.y + " " + a.z);
+        }
+        if (moved) save();
+    }
+
     /** Schmiede-Zaehler einer Waffe zuruecksetzen (wie /a altar reset) */
     public void resetCrafts(WeaponType t) {
         crafts.remove(t);

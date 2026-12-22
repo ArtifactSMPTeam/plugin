@@ -45,6 +45,8 @@ final class BuildJob {
     private int floatingRemoved;
     final int minY, maxY;
     int lootX, lootY, lootZ;
+    /** Inhalt der Beutetruhen vor dem Drehen (gleiche Reihenfolge wie def.loot, null = neu fuellen) */
+    List<org.bukkit.inventory.ItemStack[]> keepLoot;
 
     BuildJob(StructuresPlugin plugin, StructureDef def, Site site, World world) {
         this.plugin = plugin; this.def = def; this.site = site; this.world = world;
@@ -413,12 +415,12 @@ final class BuildJob {
             public boolean run(long deadline) {
                 for (; i < total; i++) {
                     if ((i & 511) == 0 && System.nanoTime() > deadline) return false;
-                    int v = s.data[i] & 0xFFFF;
-                    if (v == Schem.VOID) continue;
                     int layer = i / wl;
+                    int r = i - layer * wl;
+                    int v = s.at(r % s.w, layer, r / s.w);
+                    if (v == Schem.VOID) continue;
                     int y = y0 + layer;
                     if (y < minY || y > maxY) continue;
-                    int r = i - layer * wl;
                     int x = px + r % s.w, z = pz + r / s.w;
                     BlockData bd = s.palette[v];
                     if (layer <= waterTop) {
@@ -448,6 +450,7 @@ final class BuildJob {
         int toY = StructureDef.num(sh.get("to_y"), minY);
         double step = StructureDef.dnum(sh.get("step"), Math.PI / 8);
         Material[] wall = {Material.DEEPSLATE_BRICKS, Material.DEEPSLATE_BRICKS, Material.CRACKED_DEEPSLATE_BRICKS, Material.DEEPSLATE_TILES, Material.POLISHED_DEEPSLATE};
+        double phase = StructureDef.dnum(sh.get("phase"), 0);
         int stairsTop = y0 + p.ground + 6;      // Stufen bis kurz ueber den Boden im Turmstumpf
         return new Task() {
             int y = stairsTop;
@@ -466,7 +469,7 @@ final class BuildJob {
                             else if (below && d <= r + 1.4 && b.isLiquid()) b.setType(Material.DEEPSLATE, false);
                         }
                     }
-                    double a = y * step;
+                    double a = y * step + phase;
                     for (double rr : new double[]{r - 2.0, r - 1.2}) {
                         for (double da : new double[]{0, step * 0.5}) {
                             int x = (int) Math.round(cx + Math.cos(a + da) * rr), z = (int) Math.round(cz + Math.sin(a + da) * rr);
@@ -747,6 +750,7 @@ final class BuildJob {
     private Task lootTask(int px, int y0, int pz) {
         return deadline -> {
             int ok = plugin.loot().fillStructure(world, def, px, y0, pz, rnd, lootState);
+            if (keepLoot != null) plugin.loot().putBack(world, def, px, y0, pz, keepLoot);
             plugin.getLogger().info(def.name + ": " + ok + " Beutetruhen gefuellt" + (lootState.bonusGiven > 0 ? ", davon " + lootState.bonusGiven + " mit Bonus-Beute." : "."));
             return true;
         };
@@ -888,6 +892,8 @@ final class BuildJob {
         site.built = true;
         site.builtAt = System.currentTimeMillis();
         if (goldFound) {
+            if (site.hasGold && site.altarTurns != 0) plugin.turnAltars(world, site.goldX, site.goldY, site.goldZ, goldX, goldY, goldZ, site.altarTurns);
+            site.altarTurns = 0;
             site.hasGold = true;
             site.goldX = goldX; site.goldY = goldY; site.goldZ = goldZ;
         }
