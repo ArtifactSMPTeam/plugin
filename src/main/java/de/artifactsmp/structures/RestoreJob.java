@@ -3,9 +3,14 @@ package de.artifactsmp.structures;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.ChunkSnapshot;
+import org.bukkit.HeightMap;
+import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.WorldCreator;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.BlockData;
+import org.bukkit.block.data.type.Leaves;
 
 import java.io.File;
 import java.io.IOException;
@@ -44,6 +49,17 @@ final class RestoreJob {
         this.plugin = plugin; this.def = def; this.site = site; this.world = world; this.onDone = onDone;
     }
 
+    /** Die Hilfswelt braucht keinen Spawnpunkt: Die Suche danach haelt den Server sonst sekundenlang an (API erst ab 1.21.9). */
+    private void noSpawnSearch(WorldCreator wc) {
+        try {
+            Class<?> pos = Class.forName("io.papermc.paper.math.Position");
+            Object p = pos.getMethod("block", int.class, int.class, int.class).invoke(null, site.x, 100, site.z);
+            WorldCreator.class.getMethod("forcedSpawnPosition", pos, float.class, float.class).invoke(wc, p, 0f, 0f);
+        } catch (ReflectiveOperationException | LinkageError ignored) {
+            // aeltere Server: normale Suche
+        }
+    }
+
     static String tempName(World w) {
         return w.getName() + "_astruct_restore";
     }
@@ -53,12 +69,13 @@ final class RestoreJob {
         temp = Bukkit.getWorld(tempName(world));
         if (temp == null) {
             WorldCreator wc = new WorldCreator(tempName(world)).copy(world);
+            noSpawnSearch(wc);
             temp = wc.createWorld();
         }
         if (temp == null) { error = "Hilfswelt konnte nicht erstellt werden"; return; }
         int[] e = def.extent();
         int ox = site.x - def.sizeX / 2, oz = site.z - def.sizeZ / 2;
-        int m = def.blend + 14;
+        int m = Math.max(def.blend + 14, site.margin + 6);
         for (int cx = (ox + e[0] - m) >> 4; cx <= (ox + e[2] + m) >> 4; cx++)
             for (int cz = (oz + e[1] - m) >> 4; cz <= (oz + e[3] + m) >> 4; cz++)
                 chunks.add(new int[]{cx, cz});
@@ -75,7 +92,10 @@ final class RestoreJob {
             if (!ready()) {
                 if (pending.get() > 0) return false;
                 if (requested) { error = "Chunk " + chunks.get(chunkIdx)[0] + "," + chunks.get(chunkIdx)[1] + " konnte nicht geladen werden"; return finish(); }
-                if (chunkIdx >= chunks.size()) return finish();
+                if (chunkIdx >= chunks.size()) {
+                    if (!edge(deadline)) return false;
+                    return finish();
+                }
                 int[] c = chunks.get(chunkIdx);
                 pending.set(2);
                 requested = true;
@@ -116,6 +136,46 @@ final class RestoreJob {
             }
             world.removePluginChunkTicket(c[0], c[1], plugin.host());
             snapSrc = null; snapDst = null; column = 0; chunkIdx++; requested = false;
+        }
+        return false;
+    }
+
+    // ------------------------------------------------------------------ Rand
+    private static final BlockFace[] FACES = {BlockFace.UP, BlockFace.DOWN, BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST};
+    private static final int EDGE = 7;
+    private int edgeIdx;
+
+    /** Baeume, die genau auf der Grenze des wiederhergestellten Bereichs stehen: Laub ohne Stamm entfernen. @return true wenn fertig */
+    private boolean edge(long deadline) {
+        if (chunks.isEmpty()) return true;
+        int[] a = chunks.get(0), b = chunks.get(chunks.size() - 1);
+        int x0 = (a[0] << 4) - EDGE, z0 = (a[1] << 4) - EDGE, x1 = (b[0] << 4) + 15 + EDGE, z1 = (b[1] << 4) + 15 + EDGE;
+        int w = x1 - x0 + 1, l = z1 - z0 + 1;
+        for (; edgeIdx < w * l; edgeIdx++) {
+            int dx = edgeIdx % w, dz = edgeIdx / w;
+            if (dx >= 2 * EDGE && dz >= 2 * EDGE && dx < w - 2 * EDGE && dz < l - 2 * EDGE) continue;
+            if (System.nanoTime() > deadline) return false;
+            int x = x0 + dx, z = z0 + dz;
+            for (int y = world.getHighestBlockYAt(x, z, HeightMap.WORLD_SURFACE), n = 0; y > world.getMinHeight() && n < 60; y--, n++) {
+                Block k = world.getBlockAt(x, y, z);
+                if (!Terrain.loose(k.getType())) break;
+                if (k.getBlockData() instanceof Leaves lv && !lv.isPersistent() && !held(k, lv.getDistance())) {
+                    Block up = k.getRelative(BlockFace.UP);
+                    if (up.getType() == Material.SNOW) up.setType(Material.AIR, false);
+                    k.setType(Material.AIR, false);
+                    changed++;
+                }
+            }
+        }
+        return true;
+    }
+
+    /** fuehrt die Kette der Laubabstaende bis zu einem Stamm? */
+    private static boolean held(Block k, int distance) {
+        for (BlockFace f : FACES) {
+            Block o = k.getRelative(f);
+            if (Terrain.log(o.getType())) return true;
+            if (distance > 1 && o.getBlockData() instanceof Leaves lv && lv.getDistance() < distance && held(o, lv.getDistance())) return true;
         }
         return false;
     }

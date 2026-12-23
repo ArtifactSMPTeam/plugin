@@ -60,12 +60,22 @@ final class BuildJob {
     int originZ() { return site.z - def.sizeZ / 2; }
 
     void start() {
+        load(def.blend + 12);
+    }
+
+    /** Raender um die Struktur, die geladen sind */
+    private int margin = -1;
+
+    private void load(int margin) {
+        this.margin = margin;
         int[] e = def.extent();
-        int margin = def.blend + 12;
+        java.util.Set<Long> have = new java.util.HashSet<>();
+        for (long[] c : chunks) have.add(c[0] << 32 ^ c[1] & 0xFFFFFFFFL);
         int cx0 = (originX() + e[0] - margin) >> 4, cx1 = (originX() + e[2] + margin) >> 4;
         int cz0 = (originZ() + e[1] - margin) >> 4, cz1 = (originZ() + e[3] + margin) >> 4;
         for (int cx = cx0; cx <= cx1; cx++) {
             for (int cz = cz0; cz <= cz1; cz++) {
+                if (have.contains((long) cx << 32 ^ cz & 0xFFFFFFFFL)) continue;
                 pending.incrementAndGet();
                 chunks.add(new long[]{cx, cz});
                 world.getChunkAtAsync(cx, cz, true).whenComplete((Chunk ch, Throwable t) -> {
@@ -83,6 +93,7 @@ final class BuildJob {
             if (phase == Phase.LOAD) {
                 if (error != null) return fail(error);
                 if (pending.get() > 0) return false;
+                if (margin < Terrain.MAX + 4 && steep()) { load(Terrain.MAX + 4); return false; }   // steiler Bauplatz: mehr Umgebung anpassen
                 plan();
                 phase = Phase.PLACE;
             }
@@ -115,6 +126,23 @@ final class BuildJob {
     }
 
     // ------------------------------------------------------------------ Planung
+    /** Bauteile, deren Umgebung angepasst wird */
+    private static boolean shaped(StructureDef.Piece p) { return "surface".equals(p.anchor) && p.shaft == null && p.blend > 0; }
+
+    /** Reicht der geladene Rand nicht, um das Gelaende mit natuerlicher Neigung an die Struktur anzuschliessen? */
+    private boolean steep() {
+        for (StructureDef.Piece p : def.pieces) {
+            if (!shaped(p)) continue;
+            Schem s = p.schem;
+            int px = originX() + p.dx, pz = originZ() + p.dz, base = surfaceY(s, px, pz), m = margin - 4;
+            double ok = Terrain.slope(m, p.blend) * 0.75;
+            for (int k = -m; k <= Math.max(s.w, s.l) + m; k += 3)
+                for (int[] c : new int[][]{{px + k, pz - m}, {px + k, pz + s.l + m}, {px - m, pz + k}, {px + s.w + m, pz + k}})
+                    if (Math.abs(Terrain.groundY(world, c[0], c[1]) - base) > ok) return true;
+        }
+        return false;
+    }
+
     private void plan() {
         int ox = originX(), oz = originZ();
         boolean first = true;
@@ -139,12 +167,26 @@ final class BuildJob {
             totalEstimate += (long) s.w * s.h * s.l / 3;
             final int fy0 = y0;
             site.pieceY0.add(fy0);
-            if (!"absolute".equals(p.anchor)) pieceSurface.add(new int[]{px - p.blend - 4, pz - p.blend - 4, px + s.w + p.blend + 4, pz + s.l + p.blend + 4, fy0 - 6, fy0 + s.h + 12});
-            if (!"absolute".equals(p.anchor) && p.blend > 0) tasks.add(blendTask(s, px, fy0, pz, p.ground, p.blend));
+            final int rim = shaped(p) ? margin - 4 : p.blend;
+            final int[] area = {px - rim - 4, pz - rim - 4, px + s.w + rim + 4, pz + s.l + rim + 4, fy0 - 6, fy0 + s.h + 12};
+            if (!"absolute".equals(p.anchor)) pieceSurface.add(area);
+            if (shaped(p)) {
+                Terrain t = new Terrain(world, s, px, fy0, pz, p.ground, p.blend, rim);
+                site.margin = Math.max(site.margin, rim);
+                tasks.add(deadline -> {
+                    boolean done = t.run(deadline);
+                    if (done) {
+                        area[4] = Math.max(minY + 1, Math.min(area[4], t.lowest - 3));
+                        area[5] = Math.min(maxY, Math.max(area[5], t.highest + 30));
+                        plugin.getLogger().info(def.name + ": Gelaende im Umkreis von " + rim + " Bloecken angepasst (" + t.changed + " Bloecke).");
+                    }
+                    return done;
+                });
+            }
             if (!"absolute".equals(p.anchor)) tasks.add(foundationTask(s, px, fy0, pz, p.ground));
             if ("surface".equals(p.anchor)) tasks.add(clearPlantsTask(s, px, fy0, pz, p.ground));
             tasks.add(placeTask(s, px, fy0, pz, "sea".equals(p.anchor) ? p.ground : Integer.MIN_VALUE));
-            if (!"absolute".equals(p.anchor)) tasks.add(plantCleanupTask(px - p.blend - 2, pz - p.blend - 2, s.w + 2 * p.blend + 4, s.l + 2 * p.blend + 4, fy0 - 2, fy0 + s.h + 2));
+            if (!"absolute".equals(p.anchor)) tasks.add(plantCleanupTask(px - rim - 2, pz - rim - 2, s.w + 2 * rim + 4, s.l + 2 * rim + 4, area));
             if (p.shaft != null) tasks.add(shaftTask(p, px, fy0, pz));
             if (first) {
                 site.lootY0 = fy0;
@@ -196,7 +238,7 @@ final class BuildJob {
         pieceSurface.add(new int[]{px - 4, pz - 4, px + s.w + 4, pz + s.l + 4, Math.min(lo, y0) - 6, Math.min(maxY, top + 10)});
         tasks.add(drapeTask(s, px, pz, p.ground, around));
         tasks.add(placeTask(s, px, y0, pz, Integer.MIN_VALUE, around));
-        tasks.add(plantCleanupTask(px - 2, pz - 2, s.w + 4, s.l + 4, Math.min(lo, y0) - 2, top));
+        tasks.add(plantCleanupTask(px - 2, pz - 2, s.w + 4, s.l + 4, new int[]{0, 0, 0, 0, Math.min(lo, y0) - 2, top}));
         tasks.add(shaftTask(p, px, y0, pz));
         // Sculk waechst auch an den kleinen Tuermen hoch: unten dicht, oben noch Flecken
         final int fy = y0;
@@ -255,13 +297,17 @@ final class BuildJob {
                 boolean any = false;
                 for (int y = 0; y < s.h && !any; y += 3) any = s.at(x, y, z) != Schem.VOID;
                 if (!any) continue;
-                hs.add(world.getHighestBlockYAt(px + x, pz + z, HeightMap.MOTION_BLOCKING_NO_LEAVES));
+                // Boden ohne Baeume; im Wasser zaehlt die Wasseroberflaeche
+                int g = Terrain.groundY(world, px + x, pz + z), sea = world.getSeaLevel() - 1;
+                hs.add(g < sea && world.getBlockAt(px + x, sea, pz + z).isLiquid() ? sea : g);
             }
         }
         if (hs.isEmpty()) return world.getHighestBlockYAt(px + s.w / 2, pz + s.l / 2, HeightMap.MOTION_BLOCKING_NO_LEAVES);
         hs.sort(Integer::compare);
         return hs.get((int) (hs.size() * 0.45));
     }
+
+    static final java.util.EnumSet<Material> LOOSE_LIQUID = java.util.EnumSet.of(Material.WATER, Material.LAVA, Material.BUBBLE_COLUMN);
 
     static boolean natural(Block b) {
         if (b.isEmpty() || b.isLiquid() || b.isReplaceable()) return true;
@@ -270,135 +316,10 @@ final class BuildJob {
                 || m == Material.BAMBOO || m == Material.CACTUS || m == Material.SUGAR_CANE || Tag.FLOWERS.isTagged(m);
     }
 
-    // ------------------------------------------------------------------ Gelaende weich anpassen (Rand um die Struktur)
-    private Task blendTask(Schem s, int px, int y0, int pz, int ground, int m) {
-        int W = s.w + 2 * m, L = s.l + 2 * m;
-        int[] dist = new int[W * L];
-        Arrays.fill(dist, Integer.MAX_VALUE);
-        int[] queue = new int[W * L];
-        int qh = 0, qt = 0;
-        for (int x = 0; x < s.w; x++)
-            for (int z = 0; z < s.l; z++) {
-                boolean foot = false;
-                for (int y = Math.max(0, ground - 1); y < Math.min(s.h, ground + 2) && !foot; y++) foot = s.at(x, y, z) != Schem.VOID;
-                if (foot) {
-                    int i = (x + m) + (z + m) * W;
-                    dist[i] = 0;
-                    queue[qt++] = i;
-                }
-            }
-        while (qh < qt) {
-            int i = queue[qh++];
-            int x = i % W, z = i / W;
-            int[][] nb = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
-            for (int[] d : nb) {
-                int nx = x + d[0], nz = z + d[1];
-                if (nx < 0 || nz < 0 || nx >= W || nz >= L) continue;
-                int j = nx + nz * W;
-                if (dist[j] > dist[i] + 1) {
-                    dist[j] = dist[i] + 1;
-                    queue[qt++] = j;
-                }
-            }
-        }
-        final int base = y0 + ground - 1;
-        return new Task() {
-            int i = 0;
-
-            public boolean run(long deadline) {
-                for (; i < W * L; i++) {
-                    if ((i & 63) == 0 && System.nanoTime() > deadline) return false;
-                    int d = dist[i];
-                    if (d == 0 || d > m) continue;
-                    int x = px - m + i % W, z = pz - m + i / W;
-                    int top = world.getHighestBlockYAt(x, z, HeightMap.MOTION_BLOCKING_NO_LEAVES);
-                    Block topB = world.getBlockAt(x, top, z);
-                    boolean wet = false;
-                    if (topB.isLiquid()) {
-                        if (topB.getType() != Material.WATER) continue;
-                        // unter Wasser: Meeresboden angleichen, darueber bleibt Wasser
-                        top = world.getHighestBlockYAt(x, z, HeightMap.OCEAN_FLOOR);
-                        topB = world.getBlockAt(x, top, z);
-                        wet = true;
-                    }
-                    double t = Math.min(1.0, Math.max(0.0, (d + (noise(x, z) - 0.5) * m * 0.6) / (double) m));
-                    t = t * t * (3 - 2 * t);
-                    int target = (int) Math.round(base + (top - base) * t);
-                    Material surf = wet ? seabedOf(topB.getType()) : surfaceOf(topB.getType());
-                    Material fill = wet ? (surf == Material.SAND ? Material.SANDSTONE : surf) : fillerOf(surf);
-                    if (target < top) {
-                        Material clear = Material.AIR;
-                        for (int y = Math.min(maxY, top + 2); y > target; y--) {
-                            Block b = world.getBlockAt(x, y, z);
-                            // unter Wasser oder neben Wasser: mit Wasser auffuellen statt Luftloch
-                            b.setType(wet || y <= world.getSeaLevel() - 1 && touchesWater(b) ? Material.WATER : clear, false);
-                        }
-                        world.getBlockAt(x, target, z).setType(surf, false);
-                    } else if (target > top) {
-                        for (int y = top; y < target; y++) world.getBlockAt(x, y, z).setType(fill, false);
-                        world.getBlockAt(x, target, z).setType(surf, false);
-                    }
-                    // Pflanzen/Baumreste darueber entfernen, damit nichts schwebt
-                    for (int y = target + 1; y <= Math.min(maxY, target + 2); y++) {
-                        Block b = world.getBlockAt(x, y, z);
-                        if (!b.isEmpty() && b.isReplaceable() && b.getType() != Material.WATER) b.setType(wet ? Material.WATER : Material.AIR, false);
-                    }
-                    placed += Math.abs(target - top) + 1;
-                }
-                return true;
-            }
-        };
-    }
-
-    /** einfaches, glattes Wertrauschen (0..1) fuer unregelmaessige Raender */
-    private double noise(int x, int z) {
-        double fx = x / 9.0, fz = z / 9.0;
-        int x0 = (int) Math.floor(fx), z0 = (int) Math.floor(fz);
-        double tx = fx - x0, tz = fz - z0;
-        tx = tx * tx * (3 - 2 * tx); tz = tz * tz * (3 - 2 * tz);
-        double a = hash(x0, z0), b = hash(x0 + 1, z0), c = hash(x0, z0 + 1), d = hash(x0 + 1, z0 + 1);
-        return a + (b - a) * tx + (c - a) * tz + (a - b - c + d) * tx * tz;
-    }
-
-    private double hash(int x, int z) {
-        long h = x * 341873128712L + z * 132897987541L + world.getSeed();
-        h = (h ^ (h >>> 13)) * 0x5DEECE66DL;
-        return ((h >>> 20) & 0xFFFF) / 65535.0;
-    }
-
-    static Material surfaceOf(Material m) {
-        String n = m.name();
-        if (m == Material.GRASS_BLOCK || m == Material.PODZOL || m == Material.MYCELIUM || m == Material.DIRT || m == Material.COARSE_DIRT
-                || m == Material.ROOTED_DIRT || m == Material.MOSS_BLOCK || m == Material.DIRT_PATH) return Material.GRASS_BLOCK;
-        if (m == Material.SAND || m == Material.RED_SAND || m == Material.SNOW_BLOCK || m == Material.GRAVEL || m == Material.MUD
-                || n.endsWith("TERRACOTTA") || m == Material.STONE || m == Material.ANDESITE || m == Material.DIORITE || m == Material.GRANITE
-                || m == Material.CALCITE || m == Material.TUFF || m == Material.DEEPSLATE || m == Material.PACKED_ICE) return m;
-        return Material.GRASS_BLOCK;
-    }
-
     /** Meeresboden: Sand, Kies, Ton, Schlamm bleiben, alles andere wird Sand */
     static Material seabedOf(Material m) {
         if (m == Material.SAND || m == Material.GRAVEL || m == Material.CLAY || m == Material.MUD || m == Material.RED_SAND) return m;
         return Material.SAND;
-    }
-
-    private static boolean touchesWater(Block b) {
-        for (org.bukkit.block.BlockFace f : new org.bukkit.block.BlockFace[]{org.bukkit.block.BlockFace.NORTH, org.bukkit.block.BlockFace.SOUTH,
-                org.bukkit.block.BlockFace.EAST, org.bukkit.block.BlockFace.WEST, org.bukkit.block.BlockFace.UP})
-            if (b.getRelative(f).getType() == Material.WATER) return true;
-        return false;
-    }
-
-    static Material fillerOf(Material surf) {
-        return switch (surf) {
-            case GRASS_BLOCK -> Material.DIRT;
-            case SAND -> Material.SANDSTONE;
-            case RED_SAND -> Material.RED_SANDSTONE;
-            case SNOW_BLOCK -> Material.SNOW_BLOCK;
-            case GRAVEL -> Material.STONE;
-            case MUD -> Material.MUD;
-            default -> surf;
-        };
     }
 
     // ------------------------------------------------------------------ Baeume/Pflanzen auf der Flaeche entfernen (sonst wachsen sie durch die Struktur)
@@ -438,7 +359,8 @@ final class BuildJob {
                 || m == Material.MOSS_BLOCK || m == Material.MUD || m == Material.MUDDY_MANGROVE_ROOTS || m == Material.MYCELIUM || m == Material.FARMLAND;
     }
 
-    private Task plantCleanupTask(int x0, int z0, int w, int l, int ylo, int yhi) {
+    /** yr[4], yr[5]: Hoehenbereich (steht erst fest, wenn das Gelaende angepasst ist) */
+    private Task plantCleanupTask(int x0, int z0, int w, int l, int[] yr) {
         return new Task() {
             int c = 0;
 
@@ -446,7 +368,7 @@ final class BuildJob {
                 for (; c < w * l; c++) {
                     if ((c & 31) == 0 && System.nanoTime() > deadline) return false;
                     int x = x0 + c % w, z = z0 + c / w;
-                    for (int y = Math.max(minY + 1, ylo); y <= Math.min(maxY, yhi); y++) {
+                    for (int y = Math.max(minY + 1, yr[4]); y <= Math.min(maxY, Math.min(yr[5], world.getHighestBlockYAt(x, z, HeightMap.WORLD_SURFACE) + 1)); y++) {
                         Block b = world.getBlockAt(x, y, z);
                         if (b.isEmpty() || b.isLiquid() || !b.isReplaceable()) continue;
                         Material m = b.getType();
@@ -678,7 +600,7 @@ final class BuildJob {
         return (h & 0xFFFFFF) / (double) 0x1000000;
     }
 
-    private static double fbm(double u, double v, long seed) {
+    static double fbm(double u, double v, long seed) {
         return vnoise(u, v, seed) * 0.65 + vnoise(u * 2.3, v * 2.3, seed + 7) * 0.35;
     }
 

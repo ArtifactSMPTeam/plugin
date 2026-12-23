@@ -232,6 +232,7 @@ public final class StructuresPlugin implements TabExecutor {
     /** Strukturen, deren Bau beim letzten Stopp unterbrochen wurde (geplant per Befehl, aber nicht fertig), weiterbauen. */
     private void queueUnfinished() {
         for (Site s : sites.values()) {
+            if (isQueued(s.id) || isRestoring(s.id)) continue;       // laeuft schon (Befehl direkt nach dem Start)
             // Drehen wurde durch einen Neustart unterbrochen: noch einmal von vorn (Gelaende wiederherstellen, gedreht bauen)
             if (s.built && s.rotateTo >= 0 && defs.containsKey(s.id) && Bukkit.getWorld(s.world) != null) {
                 getLogger().info(defs.get(s.id).name + ": Drehen wurde beim letzten Stopp unterbrochen und wird fortgesetzt.");
@@ -545,6 +546,13 @@ public final class StructuresPlugin implements TabExecutor {
                 if (args.length >= 4) { x = Integer.parseInt(args[2]); z = Integer.parseInt(args[3]); }
                 else if (sender instanceof Player p) { x = p.getLocation().getBlockX(); z = p.getLocation().getBlockZ(); pw = p.getWorld(); }
                 else { sender.sendMessage(ChatColor.RED + "Koordinaten angeben."); return true; }
+                Site there = sites.get(args[1]);
+                StructureDef pd = defs.get(args[1]);
+                if (there != null && there.built && there.world.equals(pw.getName()) && Math.abs(there.x - x) < pd.sizeX && Math.abs(there.z - z) < pd.sizeZ) {
+                    // sonst wuerde die neue Struktur auf die alte gesetzt
+                    sender.sendMessage(ChatColor.RED + pd.name + " steht dort schon (" + there.x + ", " + there.z + "). Neu bauen: /a struktur rotate " + args[1] + " 90, abreissen: /a struktur remove " + args[1]);
+                    return true;
+                }
                 Site s = new Site(args[1]);
                 s.world = pw.getName(); s.x = x; s.z = z; s.score = -1;
                 sites.put(args[1], s);

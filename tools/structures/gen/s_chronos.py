@@ -128,7 +128,6 @@ def observatory():
         v.box(TX0 - 1, y, TZ0 - 1, TX0 + TS, y, TZ0 + TS, "cut_sandstone")
         v.box(TX0 + 2, y, TZ0 + 2, TX0 + TS - 3, y, TZ0 + TS - 3, "air")          # Gesims nur aussen
         v.box(TX0 + 2, y - 1, TZ0 + 2, TX0 + TS - 3, y - 1, TZ0 + TS - 3, "smooth_sandstone")
-        v.box(TX0 + 2, y - 1, TZ0 + 2, TX0 + 3, y - 1, TZ0 + 3, "air")
     for y in range(G, G + TH - 8):
         v.set(TX0 + 2, y, TZ0 + 2, "ladder[facing=south,waterlogged=false]")
     # Eingang durch die ganze (2 Bloecke dicke) Mauer, Rahmen aussen

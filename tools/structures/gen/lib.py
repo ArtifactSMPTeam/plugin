@@ -7,6 +7,7 @@ Index 1 = Luft (wird freigeraeumt). Export als .sgz (gzip):
 import gzip
 import math
 import os
+import re
 import struct
 import subprocess
 
@@ -214,7 +215,10 @@ class Vol:
                     continue
                 if floor_y is not None and y < floor_y:
                     continue
-                self.a[x, y, z] = self.b(spec[rng.integers(len(spec))]) if spec else removed[rng.integers(len(removed))]
+                b = self.b(spec[rng.integers(len(spec))]) if spec else removed[rng.integers(len(removed))]
+                if re.search(r"candle|carpet|torch|(?<!sea_)lantern|flower|button|_rod|potted", self.pal[self.a[x, y - 1, z]]):
+                    continue                             # Truemmer bleiben nicht auf Kerzen und Teppichen liegen
+                self.a[x, y, z] = b
 
     def scatter(self, mask, name, chance, seed=0, need_below_solid=True, need_air=True):
         m = np.broadcast_to(mask, self.a.shape).copy()

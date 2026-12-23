@@ -69,9 +69,13 @@ def frost_tower(v, cx, cz, F, r, h, ground=None, walk=(), ladder=True, roof_h=No
     for a in walk:
         _opening(v, cx, cz, r, a, F + 12, 3)
     if ladder:
-        lz = int(cz - rin) + 1
+        # an der Nordwand; geht dort eine Tuer zum Wehrgang hinaus, an der Suedwand
+        south = any(math.sin(a) < -0.9 for a in walk)
+        lz = int(math.ceil(cz + rin)) - 1 if south else int(cz - rin) + 1
+        if south and v.a[cx - 1, F, lz] > AIR:
+            lz -= 1
         for y in range(F, top - 1):
-            v.set(cx - 1, y, lz, "ladder[facing=south,waterlogged=false]")
+            v.set(cx - 1, y, lz, f"ladder[facing={'north' if south else 'south'},waterlogged=false]")
     # Einrichtung
     if furnish and r >= 6:
         rng = np.random.default_rng(cx * 7 + cz)
@@ -84,7 +88,7 @@ def frost_tower(v, cx, cz, F, r, h, ground=None, walk=(), ladder=True, roof_h=No
             for y in (F, F + 12, F + 21):
                 if y >= top - 1 or v.a[x, y, z] > AIR or v.a[x, y - 1, z] <= AIR:
                     continue
-                if (x, z) == (cx - 1, int(cz - rin) + 1) or k % 3 == 1:
+                if (x, z) in ((cx - 1, int(cz - rin) + 1), (cx - 1, lz), (cx - 1, lz - 1)) or k % 3 == 1:
                     continue
                 v.set(x, y, z, stock[(k + y) % len(stock)])
 
@@ -435,6 +439,8 @@ def build():
         v.box(X0 + 2, F, z, X0 + 8, F + 5, z + 5, "stone_bricks")
         v.box(X0 + 3, F, z + 1, X0 + 7, F + 4, z + 4, "air")
         v.box(X0 + 8, F, z + 1, X0 + 8, F + 3, z + 4, "iron_bars")
+        for half, dy in (("lower", 0), ("upper", 1)):          # Zellentuer: jede zweite steht offen (auch die mit der Truhe)
+            v.set(X0 + 8, F + dy, z + 2, f"iron_door[facing=east,half={half},hinge=left,open={'true' if i % 2 == 0 else 'false'},powered=false]")
         v.set(X0 + 4, F + 4, z + 2, "soul_lantern[hanging=true]") if i % 2 == 0 else v.set(X0 + 3, F, z + 1, "cobweb")
         v.set(X0 + 5, F, z + 3, "bone_block[axis=x]" if i % 3 == 0 else "cobweb")
 

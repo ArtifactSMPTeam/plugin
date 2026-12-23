@@ -209,7 +209,7 @@ def build():
         for side in (-3, 3):
             x, z = CX + c * 27 + px * side, CZ + s * 27 + pz * side
             v.box(x, S + 11, z, x, S + 13, z, "prismarine_bricks")
-        for (w, h) in ((-3, 14), (-2, 14), (-1, 15), (0, 15), (1, 15), (2, 14), (3, 14)):
+        for (w, h) in ((-3, 14), (-2, 14), (-1, 14), (0, 14), (1, 14), (2, 14), (3, 14), (-1, 15), (0, 15), (1, 15)):
             x, z = CX + c * 27 + px * w, CZ + s * 27 + pz * w
             v.set(x, S + h, z, "chiseled_quartz_block")
         v.set(CX + c * 27, S + 16, CZ + s * 27, "sea_lantern")
@@ -322,9 +322,10 @@ def build():
         v.set(hx, top - 1, hz, "lantern[hanging=true,waterlogged=false]")
         dx, dz = CX - hx, CZ - hz
         ln = math.hypot(dx, dz)
-        for s_ in (3.4, 3.9, 4.3):
-            v.box(int(round(hx + dx / ln * s_)), S + 11, int(round(hz + dz / ln * s_)),
-                  int(round(hx + dx / ln * s_)), S + 12, int(round(hz + dz / ln * s_)), "air")
+        # Eingang liegt schraeg: auch die beiden Wandbloecke links und rechts der Diagonale oeffnen, sonst passt niemand durch
+        along = (v.X - hx) * dx / ln + (v.Z - hz) * dz / ln
+        across = np.abs((v.X - hx) * dz / ln - (v.Z - hz) * dx / ln)
+        v.fill((along >= 2.0) & (along <= 4.6) & (across <= 0.9) & (v.Y >= S + 11) & (v.Y <= S + 13), "air")
         v.box(hx - 1, S + 11, hz - 1, hx + 1, S + 11, hz + 1, "light_blue_carpet")
         bx, bz = hx - int(round(dx / ln * 2.4)), hz - int(round(dz / ln * 2.4))
         if k == 2:
