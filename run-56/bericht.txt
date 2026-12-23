@@ -1,6 +1,6 @@
 Seed 380490239244: 8/8 Biome gefunden
 Benutzter Seed: 380490239244
-Strukturen fertig nach 20 s
+Strukturen fertig nach 16 s
 [ArtifactSMP-Structures] Cherry Blossom Shrine geplant bei -3588, -199 (Biom-Treffer 72%)
 [ArtifactSMP-Structures] Sunken Acropolis geplant bei 2242, 119 (Biom-Treffer 100%)
 [ArtifactSMP-Structures] Observatory of Time geplant bei -755, -3613 (Biom-Treffer 76%)
@@ -22,23 +22,24 @@ CHECK chronos_zepter nicht gebaut
 CHECK bergspalter nicht gebaut
 CHECK invalid_states=0 protection_radius=7
 Client ist beigetreten
-Bild: 00_beigetreten.png (353 KB)
-Bild: 04_shadow_blade_a_oberflaeche.png (1848 KB)
-Bild: 04_shadow_blade_a2_turm_oben.png (2195 KB)
-Bild: 04_shadow_blade_a3_trichterwand_0.png (1034 KB)
-Bild: 04_shadow_blade_a3_trichterwand_1.png (810 KB)
-Bild: 04_shadow_blade_a3_trichterwand_2.png (1039 KB)
+Bild: 00_beigetreten.png (633 KB)
+Bild: 04_shadow_blade_a_oberflaeche.png (1937 KB)
+Bild: 04_shadow_blade_a2_turm_oben.png (2205 KB)
+Bild: 04_shadow_blade_a3_trichterwand_0.png (912 KB)
+Bild: 04_shadow_blade_a3_trichterwand_1.png (756 KB)
+Bild: 04_shadow_blade_a3_trichterwand_2.png (555 KB)
+Bild: 04_shadow_blade_a3_trichterwand_3.png (531 KB)
 Bild: 04_shadow_blade_t0_0.png (1664 KB)
-Bild: 04_shadow_blade_t0_1.png (1160 KB)
-Bild: 04_shadow_blade_t1_0.png (1898 KB)
-Bild: 04_shadow_blade_t1_1.png (2053 KB)
-Bild: 04_shadow_blade_t2_0.png (1759 KB)
-Bild: 04_shadow_blade_t2_1.png (1613 KB)
-Bild: 04_shadow_blade_t3_0.png (1818 KB)
-Bild: 04_shadow_blade_t3_1.png (1817 KB)
-Bild: 04_shadow_blade_a4_turm_innen.png (1188 KB)
-Bild: 04_shadow_blade_a5_turm_tor.png (1979 KB)
-Bild: 04_shadow_blade_b_stadt.png (2115 KB)
-Bild: 04_shadow_blade_c_portal.png (1319 KB)
-Bild: 04_shadow_blade_d_portal_nah.png (1848 KB)
+Bild: 04_shadow_blade_t0_1.png (1164 KB)
+Bild: 04_shadow_blade_t1_0.png (1901 KB)
+Bild: 04_shadow_blade_t1_1.png (2058 KB)
+Bild: 04_shadow_blade_t2_0.png (1767 KB)
+Bild: 04_shadow_blade_t2_1.png (1581 KB)
+Bild: 04_shadow_blade_t3_0.png (1795 KB)
+Bild: 04_shadow_blade_t3_1.png (1813 KB)
+Bild: 04_shadow_blade_a4_turm_innen.png (1212 KB)
+Bild: 04_shadow_blade_a5_turm_tor.png (1989 KB)
+Bild: 04_shadow_blade_b_stadt.png (2113 KB)
+Bild: 04_shadow_blade_c_portal.png (1333 KB)
+Bild: 04_shadow_blade_d_portal_nah.png (1858 KB)
 fertig
