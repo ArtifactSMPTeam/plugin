@@ -41,6 +41,26 @@ final class Schem {
         return data[sx + sz * ((turns & 1) == 0 ? w : l) + y * w * l] & 0xFFFF;
     }
 
+    /** Steht die Struktur in dieser Spalte auf dem Boden (ground = Schicht der Bodenhoehe)? */
+    boolean stands(int x, int z, int ground) {
+        for (int y = Math.max(0, ground - 1); y < Math.min(h, ground + 2); y++) if (at(x, y, z) != VOID) return true;
+        return false;
+    }
+
+    /** unterste belegte Schicht dieser Spalte, -1 = Spalte ist leer */
+    int lowest(int x, int z) {
+        for (int y = 0; y < h; y++) if (at(x, y, z) != VOID) return y;
+        return -1;
+    }
+
+    /** nur die Groesse {Breite, Hoehe, Laenge} lesen, ohne die Bloecke zu laden */
+    static int[] size(InputStream raw) throws IOException {
+        try (DataInputStream in = new DataInputStream(new GZIPInputStream(raw, 512))) {
+            in.skipNBytes(5);
+            return new int[]{in.readInt(), in.readInt(), in.readInt()};
+        }
+    }
+
     /** Dieselbe Struktur um t Vierteldrehungen im Uhrzeigersinn gedreht (Bloecke wie Treppen und Truhen drehen sich mit). */
     Schem rotated(int t) {
         if (turns != 0) throw new IllegalStateException("schon gedreht");

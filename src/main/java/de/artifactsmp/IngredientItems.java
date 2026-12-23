@@ -1,7 +1,6 @@
 package de.artifactsmp;
 
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -108,8 +107,8 @@ public final class IngredientItems implements Listener {
     }
 
     public static String idOf(ItemStack it) {
-        if (it == null || !it.hasItemMeta()) return null;
-        return it.getItemMeta().getPersistentDataContainer().get(KEY, PersistentDataType.STRING);
+        if (it == null || it.getType().isAir()) return null;
+        return it.getPersistentDataContainer().get(KEY, PersistentDataType.STRING);
     }
 
     public static boolean isIngredient(ItemStack it) {

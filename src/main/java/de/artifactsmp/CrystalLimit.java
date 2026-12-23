@@ -95,25 +95,12 @@ public final class CrystalLimit implements Listener {
 
     // ------------------------------------------------------------------ Hoechstzahl im Inventar
 
-    private static int inBundle(ItemStack it) {
-        if (it == null || !(it.getItemMeta() instanceof BundleMeta bm)) return 0;
-        int n = 0;
-        for (ItemStack in : bm.getItems()) if (in != null && in.getType() == Material.END_CRYSTAL) n += in.getAmount();
-        return n;
-    }
-
-    private static int countStack(ItemStack it) {
-        if (it == null) return 0;
-        if (it.getType() == Material.END_CRYSTAL) return it.getAmount();
-        return inBundle(it);
-    }
-
     public int count(Player p) {
         PlayerInventory inv = p.getInventory();
         int n = 0;
-        for (ItemStack it : inv.getStorageContents()) n += countStack(it);
-        n += countStack(inv.getItemInOffHand());
-        n += countStack(p.getItemOnCursor());
+        for (ItemStack it : inv.getStorageContents()) n += ItemScan.count(it, Material.END_CRYSTAL);
+        n += ItemScan.count(inv.getItemInOffHand(), Material.END_CRYSTAL);
+        n += ItemScan.count(p.getItemOnCursor(), Material.END_CRYSTAL);
         return n;
     }
 
@@ -149,7 +136,7 @@ public final class CrystalLimit implements Listener {
         // 2) Buendel
         for (int slot = 0; slot <= 40 && removed < excess; slot++) {
             ItemStack it = inv.getItem(slot);
-            if (it == null || !(it.getItemMeta() instanceof BundleMeta bm)) continue;
+            if (!ItemScan.bundle(it) || !(it.getItemMeta() instanceof BundleMeta bm)) continue;
             List<ItemStack> keep = new ArrayList<>();
             boolean changed = false;
             for (ItemStack in : bm.getItems()) {
@@ -200,7 +187,7 @@ public final class CrystalLimit implements Listener {
         int max = max();
         if (max <= 0) return;
         ItemStack it = e.getItem().getItemStack();
-        int add = countStack(it);
+        int add = ItemScan.count(it, Material.END_CRYSTAL);
         if (add <= 0) return;
         int room = max - count(p);
         if (room >= add) return;

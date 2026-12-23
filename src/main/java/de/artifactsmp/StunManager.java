@@ -24,6 +24,7 @@ public final class StunManager {
     }
 
     public boolean isStunned(Entity e) {
+        if (until.isEmpty()) return false;              // Normalfall: wird bei jeder Bewegung jedes Spielers gefragt
         Long u = until.get(e.getUniqueId());
         if (u == null) return false;
         if (System.currentTimeMillis() >= u) {
@@ -45,7 +46,9 @@ public final class StunManager {
 
     private void apply(LivingEntity e, int ticks) {
         if (!e.isValid() || ticks <= 0) return;
-        until.put(e.getUniqueId(), System.currentTimeMillis() + ticks * 50L);
+        long now = System.currentTimeMillis();
+        until.values().removeIf(end -> end <= now);     // laengst Abgelaufene (z. B. gestorbene Mobs) nicht ewig aufheben
+        until.put(e.getUniqueId(), now + ticks * 50L);
         if (plugin.getConfig().getBoolean("debug.faehigkeiten", false))
             plugin.getLogger().info("[Stun-Debug] " + e.getName() + " betaeubt fuer " + ticks + " Ticks");
         e.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, ticks, 6, false, false, true));

@@ -62,17 +62,27 @@ public final class BanManager implements Listener {
         return lunge != null && plugin.getConfig().getBoolean("bans.lunge", true);
     }
 
+    private static final java.util.Set<Material> SPEARS = java.util.EnumSet.noneOf(Material.class);
+
+    static {
+        for (Material m : Material.values()) if (!m.isLegacy() && m.name().endsWith("_SPEAR")) SPEARS.add(m);
+    }
+
     public static boolean isSpear(Material m) {
-        return m != null && m.name().endsWith("_SPEAR");
+        return m != null && SPEARS.contains(m);
     }
 
     private boolean spear(ItemStack it) {
-        return spearsBanned() && it != null && isSpear(it.getType()) && !IngredientItems.isIngredient(it);
+        return it != null && isSpear(it.getType()) && spearsBanned() && !IngredientItems.isIngredient(it);
+    }
+
+    private boolean hasLunge(ItemStack it) {
+        return it != null && lungeBanned() && ItemScan.enchanted(it, lunge);
     }
 
     /** Lunge entfernen. null = Item ist danach wertlos (leeres Verzauberungsbuch) und soll verschwinden. */
     private ItemStack stripLunge(ItemStack it) {
-        if (!lungeBanned() || it == null || !it.hasItemMeta()) return it;
+        if (!hasLunge(it)) return it;
         ItemMeta m = it.getItemMeta();
         if (m instanceof EnchantmentStorageMeta book && book.hasStoredEnchant(lunge)) {
             book.removeStoredEnchant(lunge);
@@ -91,24 +101,33 @@ public final class BanManager implements Listener {
             "poison", new org.bukkit.potion.PotionEffectType[]{org.bukkit.potion.PotionEffectType.POISON},
             "harming", new org.bukkit.potion.PotionEffectType[]{org.bukkit.potion.PotionEffectType.INSTANT_DAMAGE});
 
+    private Object bannedFrom;
+    private java.util.Set<String> banned = java.util.Set.of();
+
     private java.util.Set<String> bannedPotionTypes() {
-        java.util.Set<String> out = new java.util.HashSet<>();
-        for (String t : plugin.getConfig().getStringList("bans.potions")) out.add(t.toLowerCase(java.util.Locale.ROOT).replace("minecraft:", ""));
-        return out;
+        Object now = plugin.getConfig().get("bans.potions");
+        if (now != bannedFrom) {                     // Config wurde neu geladen
+            java.util.Set<String> out = new java.util.HashSet<>();
+            for (String t : plugin.getConfig().getStringList("bans.potions")) out.add(t.toLowerCase(java.util.Locale.ROOT).replace("minecraft:", ""));
+            banned = out;
+            bannedFrom = now;
+        }
+        return banned;
     }
 
     /** Trank (normal, Wurf, Verweil; optional Pfeile) mit gebanntem Typ oder gebannter Wirkung? */
     public boolean bannedPotion(ItemStack it) {
-        if (it == null || !it.hasItemMeta()) return false;
+        if (it == null) return false;
         Material m = it.getType();
         boolean arrow = m == Material.TIPPED_ARROW && plugin.getConfig().getBoolean("bans.potions_tipped_arrows", false);
         if (m != Material.POTION && m != Material.SPLASH_POTION && m != Material.LINGERING_POTION && !arrow) return false;
-        if (!(it.getItemMeta() instanceof org.bukkit.inventory.meta.PotionMeta pm)) return false;
         java.util.Set<String> banned = bannedPotionTypes();
         if (banned.isEmpty()) return false;
-        if (pm.getBasePotionType() != null && banned.contains(pm.getBasePotionType().getKey().getKey())) return true;
+        io.papermc.paper.datacomponent.item.PotionContents pm = it.getData(io.papermc.paper.datacomponent.DataComponentTypes.POTION_CONTENTS);
+        if (pm == null) return false;
+        if (pm.potion() != null && banned.contains(pm.potion().getKey().getKey())) return true;
         // eigene Wirkungen (z. B. per Befehl oder aus fremdem Loot): Gift / Schaden, wenn deren Grundtrank gebannt ist
-        for (org.bukkit.potion.PotionEffect fx : pm.getCustomEffects()) {
+        for (org.bukkit.potion.PotionEffect fx : pm.customEffects()) {
             for (var en : EFFECT_OF.entrySet()) {
                 if (!java.util.Arrays.asList(en.getValue()).contains(fx.getType())) continue;
                 String base = en.getKey();
@@ -198,7 +217,7 @@ public final class BanManager implements Listener {
             e.setCancelled(true);
             return;
         }
-        if (lungeBanned() && res.hasItemMeta()) {
+        if (hasLunge(res)) {
             ItemStack fixed = stripLunge(res.clone());
             if (fixed != null && !fixed.equals(res)) {
                 org.bukkit.inventory.MerchantRecipe r = e.getRecipe();
@@ -236,6 +255,11 @@ public final class BanManager implements Listener {
         if (!plugin.rulesOn()) return;                 // /a rules off: keine Beschraenkungen
         if (!spearsBanned()) return;
         LivingEntity le = e.getEntity();
+        // nur Mobs, die etwas in der Hand halten koennen (bei Tieren und Monsterfarmen sonst hunderte Aufgaben umsonst)
+        if (!(le instanceof org.bukkit.entity.Zombie || le instanceof org.bukkit.entity.AbstractSkeleton || le instanceof org.bukkit.entity.PiglinAbstract)) {
+            EntityEquipment held = le.getEquipment();
+            if (held == null || !isSpear(held.getItemInMainHand().getType()) && !isSpear(held.getItemInOffHand().getType())) return;
+        }
         Bukkit.getScheduler().runTask(plugin, () -> {
             EntityEquipment eq = le.getEquipment();
             if (eq == null || !le.isValid()) return;
@@ -256,7 +280,7 @@ public final class BanManager implements Listener {
             if (e.getEntity() instanceof Player p && bannedPotion(s)) tell(p, "potion_banned");
             return;
         }
-        if (lungeBanned() && s.hasItemMeta()) {
+        if (hasLunge(s)) {
             ItemStack fixed = stripLunge(s.clone());
             if (fixed == null) {
                 e.setCancelled(true);
@@ -323,7 +347,7 @@ public final class BanManager implements Listener {
                 } else if (bannedPotion(s)) {
                     inv.setItem(i, null);
                     potion = true;
-                } else if (lungeBanned() && s.hasItemMeta()) {
+                } else if (hasLunge(s)) {
                     ItemStack fixed = stripLunge(s.clone());
                     if (fixed == null) inv.setItem(i, new ItemStack(Material.BOOK, s.getAmount()));
                     else if (!fixed.equals(s)) inv.setItem(i, fixed);

@@ -32,10 +32,31 @@ public final class ArtifactSMP extends JavaPlugin {
     private CrystalLimit crystals;
     private WeaponTracker tracker;
     private AdminMenu adminMenu;
+    private FastConfig config;
+    private FileSaver files;
+
+    @Override
+    public org.bukkit.configuration.file.FileConfiguration getConfig() {
+        if (config == null) reloadConfig();
+        return config;
+    }
+
+    @Override
+    public void reloadConfig() {
+        FastConfig c = FastConfig.read(new java.io.File(getDataFolder(), "config.yml"));
+        try (java.io.InputStream in = getResource("config.yml")) {
+            if (in != null) c.setDefaults(org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(
+                    new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)));
+        } catch (java.io.IOException e) {
+            getLogger().warning("Standard-Config nicht lesbar: " + e);
+        }
+        config = c;
+    }
 
     @Override
     public void onEnable() {
         jarStamp = getFile().lastModified();
+        files = new FileSaver(getLogger());
         // alte, liegengebliebene Jars dieses Plugins wegraeumen (sonst laedt der Server beim Neustart evtl. die falsche)
         for (java.io.File f : HotSwap.leftovers(this, getFile())) HotSwap.moveToOld(f, getDataFolder(), getLogger());
         saveDefaultConfig();
@@ -62,7 +83,7 @@ public final class ArtifactSMP extends JavaPlugin {
         tracker.load();
         adminMenu = new AdminMenu(this);
         getServer().getPluginManager().registerEvents(adminMenu, this);
-        getServer().getScheduler().runTaskTimer(this, () -> tracker.scanOnline(), 100L, 200L);
+        getServer().getScheduler().runTaskTimer(this, () -> tracker.scanSome(), 100L, 5L);
 
         register(new BergspalterHandler(this));
         register(new KatanaHandler(this));
@@ -193,6 +214,7 @@ public final class ArtifactSMP extends JavaPlugin {
         handlers.values().forEach(WeaponHandler::shutdown);
         if (combat != null) combat.shutdown();
         if (packs != null) packs.stop();
+        if (files != null) files.close();
     }
 
     /** /load und /waffe reload: Configs, Waffen-Configs und Resourcepack ohne Neustart neu laden. */
@@ -247,12 +269,14 @@ public final class ArtifactSMP extends JavaPlugin {
     private void reloadWeaponConfigs() {
         WeaponConfig.moveOldBackups(this);
         for (WeaponType t : WeaponType.values()) configs.put(t, WeaponConfig.load(this, t));
+        if (items != null) items.configChanged();
     }
 
     private void register(WeaponHandler h) {
         handlers.put(h.type(), h);
     }
 
+    public FileSaver files() { return files; }
     public WeaponConfig config(WeaponType t) { return configs.get(t); }
     public Languages languages() { return languages; }
     public MaceManager maces() { return maces; }

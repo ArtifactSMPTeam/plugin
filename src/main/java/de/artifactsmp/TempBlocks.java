@@ -23,7 +23,6 @@ import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.player.PlayerBucketFillEvent;
 
 import java.io.File;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -41,7 +40,10 @@ public final class TempBlocks implements Listener {
     }
 
     private final ArtifactSMP plugin;
-    private final Map<String, Entry> pending = new LinkedHashMap<>();
+    private record Pos(String world, int x, int y, int z) {
+    }
+
+    private final Map<Pos, Entry> pending = new LinkedHashMap<>();
     private final File file;
     private boolean dirty;
 
@@ -50,8 +52,8 @@ public final class TempBlocks implements Listener {
         this.file = new File(plugin.getDataFolder(), "temp-blocks.yml");
     }
 
-    private static String key(Block b) {
-        return b.getWorld().getName() + ";" + b.getX() + ";" + b.getY() + ";" + b.getZ();
+    private static Pos key(Block b) {
+        return new Pos(b.getWorld().getName(), b.getX(), b.getY(), b.getZ());
     }
 
     public boolean isTemp(Block b) {
@@ -64,7 +66,7 @@ public final class TempBlocks implements Listener {
 
     /** Setzt den Block voruebergehend (ohne Physik). Liegt dort schon ein Krater-Block, bleibt das Original erhalten. */
     public void set(Block b, Material to, long millis) {
-        String k = key(b);
+        Pos k = key(b);
         Entry old = pending.get(k);
         String original = old != null ? old.original() : b.getBlockData().getAsString();
         b.setType(to, false);
@@ -115,7 +117,7 @@ public final class TempBlocks implements Listener {
             try {
                 Entry e = new Entry(String.valueOf(m.get("world")), ((Number) m.get("x")).intValue(), ((Number) m.get("y")).intValue(),
                         ((Number) m.get("z")).intValue(), String.valueOf(m.get("original")), Material.valueOf(String.valueOf(m.get("placed"))), 0L);
-                pending.put(e.world() + ";" + e.x() + ";" + e.y() + ";" + e.z(), e);
+                pending.put(new Pos(e.world(), e.x(), e.y(), e.z()), e);
             } catch (Exception ignored) {
             }
         }
@@ -128,24 +130,21 @@ public final class TempBlocks implements Listener {
 
     private void save() {
         dirty = false;
+        List<Entry> all = List.copyOf(pending.values());
+        plugin.files().save(file.toPath(), all.isEmpty() ? () -> null : () -> text(all));
+    }
+
+    private static String text(List<Entry> all) {
         YamlConfiguration y = new YamlConfiguration();
         List<Map<String, Object>> list = new ArrayList<>();
-        for (Entry e : pending.values()) {
+        for (Entry e : all) {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("world", e.world()); m.put("x", e.x()); m.put("y", e.y()); m.put("z", e.z());
             m.put("original", e.original()); m.put("placed", e.placed().name());
             list.add(m);
         }
         y.set("blocks", list);
-        try {
-            if (list.isEmpty()) {
-                if (file.exists() && !file.delete()) y.save(file);
-            } else {
-                y.save(file);
-            }
-        } catch (IOException ex) {
-            plugin.getLogger().warning("temp-blocks.yml konnte nicht gespeichert werden: " + ex.getMessage());
-        }
+        return y.saveToString();
     }
 
     // ------------------------------------------------------------------ Schutz der Krater-Bloecke

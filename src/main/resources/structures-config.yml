@@ -17,7 +17,8 @@ world:
 generation:
   # Strukturen werden NICHT automatisch gebaut. Platzieren von Hand: /astructure place <id> [x z]
   # oder alle automatisch (Standort nach Biom): /astructure place auto
-  ms_per_tick: 25           # wie viele Millisekunden pro Tick gebaut werden darf (kleiner = weniger Lag, dauert laenger)
+  ms_per_tick: 25           # wie viele Millisekunden pro Tick hoechstens gebaut wird (kommt der Server nicht nach, automatisch weniger)
+  parallel_chunks: 16       # so viele Chunks werden beim Bauen/Entfernen gleichzeitig geladen (kleiner = schont die Chunk-Generierung)
   search_tries: 40000       # Versuche bei der Standortsuche je Struktur
   strict_biomes: true       # true = Struktur entsteht NUR im passenden Biom (sonst gar nicht); false = notfalls bester Platz
   search_beyond_area: true  # findet sich das Biom nicht im Bereich: weiter suchen bis zur World Border (ausserhalb min_area)

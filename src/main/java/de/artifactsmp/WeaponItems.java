@@ -54,11 +54,14 @@ public final class WeaponItems {
     private final ArtifactSMP plugin;
     private final NamespacedKey idKey;
     private final NamespacedKey langKey;
+    private final NamespacedKey worthyKey;
+    private Set<Material> materials;          // Item-Arten, aus denen Waffen gebaut sind
 
     public WeaponItems(ArtifactSMP plugin) {
         this.plugin = plugin;
         this.idKey = new NamespacedKey(plugin, "waffe");
         this.langKey = new NamespacedKey(plugin, "lang");
+        this.worthyKey = new NamespacedKey(plugin, "worthy");
     }
 
     public ItemStack create(WeaponType t) {
@@ -84,7 +87,7 @@ public final class WeaponItems {
 
     public Lang langOf(ItemStack it) {
         if (it == null || !it.hasItemMeta()) return plugin.languages().def();
-        return Lang.parse(it.getItemMeta().getPersistentDataContainer().get(langKey, PersistentDataType.STRING), plugin.languages().def());
+        return Lang.parse(it.getPersistentDataContainer().get(langKey, PersistentDataType.STRING), plugin.languages().def());
     }
 
     public ItemStack create(WeaponType t, Lang lang, ItemStack source) {
@@ -208,9 +211,7 @@ public final class WeaponItems {
         return rebuild(p, true);
     }
 
-    private NamespacedKey worthyKey() {
-        return new NamespacedKey(plugin, "worthy");
-    }
+    private NamespacedKey worthyKey() { return worthyKey; }
 
     /** Steht der Spieler unter worthy_players (blutmond_katana.yml)? */
     public boolean worthy(org.bukkit.entity.Player p) {
@@ -228,11 +229,9 @@ public final class WeaponItems {
         int n = 0;
         for (int i = 0; i < contents.length; i++) {
             ItemStack it = contents[i];
-            if (it == null || !it.hasItemMeta()) continue;
-            String id = it.getItemMeta().getPersistentDataContainer().get(idKey, PersistentDataType.STRING);
-            WeaponType t = WeaponType.byId(id);
-            if (t == null) continue;
-            org.bukkit.persistence.PersistentDataContainer pdc = it.getItemMeta().getPersistentDataContainer();
+            if (it == null || onlyWrongLanguage && !materials().contains(it.getType())) continue;
+            var pdc = it.getPersistentDataContainer();
+            if (WeaponType.byId(pdc.get(idKey, PersistentDataType.STRING)) == null) continue;
             int has = pdc.getOrDefault(worthyKey(), PersistentDataType.INTEGER, -1);   // -1 = altes Item, einmal neu bauen
             if (onlyWrongLanguage && has == want && lang.code.equals(pdc.get(langKey, PersistentDataType.STRING))) continue;
             if (has != want) {
@@ -247,7 +246,6 @@ public final class WeaponItems {
         return n;
     }
 
-    /** Erkennt eine Waffe am Plugin-Tag oder - fuer /give-Items - am item_model. */
     /** Waffenname (MiniMessage aus der Waffen-Config) als Text */
     public net.kyori.adventure.text.Component displayName(WeaponType t, Lang lang) {
         return MM.deserialize("<!italic>" + plugin.config(t).loc("item.name", lang, t.id));
@@ -269,28 +267,31 @@ public final class WeaponItems {
         return it;
     }
 
+    /** Erkennt eine Waffe am Plugin-Tag oder - fuer /give-Items - am item_model. Wird sehr oft aufgerufen, deshalb ohne getItemMeta() und hasItemMeta(). */
     public WeaponType identify(ItemStack it) {
-        if (it == null || it.getType().isAir() || !it.hasItemMeta()) return null;
-        if (!materials().contains(it.getType())) return null;
-        ItemMeta m = it.getItemMeta();
-        String id = m.getPersistentDataContainer().get(idKey, PersistentDataType.STRING);
+        if (it == null || !materials().contains(it.getType())) return null;
+        String id = it.getPersistentDataContainer().get(idKey, PersistentDataType.STRING);
         if (id != null) return WeaponType.byId(id);
-        if (m.hasItemModel()) {
-            NamespacedKey k = m.getItemModel();
-            if (k != null) {
-                for (WeaponType t : WeaponType.values()) if (k.toString().equalsIgnoreCase(plugin.config(t).model())) return t;
-            }
-        }
+        if (!it.isDataOverridden(io.papermc.paper.datacomponent.DataComponentTypes.ITEM_MODEL)) return null;
+        net.kyori.adventure.key.Key k = it.getData(io.papermc.paper.datacomponent.DataComponentTypes.ITEM_MODEL);
+        if (k == null) return null;
+        for (WeaponType t : WeaponType.values()) if (k.asString().equalsIgnoreCase(plugin.config(t).model())) return t;
         return null;
     }
 
     private Set<Material> materials() {
+        if (materials != null) return materials;
         Set<Material> set = EnumSet.noneOf(Material.class);
         for (WeaponType t : WeaponType.values()) {
             Material mat = Material.matchMaterial(plugin.config(t).yaml().getString("item.material", "NETHERITE_SWORD"));
             if (mat != null) set.add(mat);
         }
-        return set;
+        return materials = set;
+    }
+
+    /** nach dem Neuladen der Waffen-Configs */
+    void configChanged() {
+        materials = null;
     }
 
     static String roman(int n) {

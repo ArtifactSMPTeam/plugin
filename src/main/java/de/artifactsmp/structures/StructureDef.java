@@ -20,15 +20,20 @@ final class StructureDef {
     final List<Piece> pieces = new ArrayList<>();
     final Map<?, ?> sinkhole;
 
+    /** Vierteldrehungen im Uhrzeigersinn gegenueber der Datei */
+    final int turns;
+    private int[] extent;
+
     static final class Piece {
         String file, anchor;
         int dx, dz, ground, absY, blend;
+        int w, h, l;        // Groesse in dieser Ausrichtung; die Bloecke selbst werden erst zum Bauen geladen
         Map<?, ?> shaft;
-        Schem schem;
     }
 
     StructureDef(String id, ConfigurationSection s) {
         this.id = id;
+        this.turns = 0;
         this.name = s.getString("name", id);
         this.weapon = s.getString("weapon", id);
         this.anchor = s.getString("anchor", "surface");
@@ -61,12 +66,13 @@ final class StructureDef {
         }
     }
 
-    /** um t Vierteldrehungen im Uhrzeigersinn (von oben gesehen) gedrehte Kopie; Bauteile muessen geladen sein */
+    /** um t Vierteldrehungen im Uhrzeigersinn (von oben gesehen) gedrehte Kopie; die Groessen der Bauteile muessen bekannt sein */
     StructureDef rotated(int t) {
         return (t & 3) == 0 ? this : new StructureDef(this, t & 3);
     }
 
     private StructureDef(StructureDef o, int t) {
+        turns = t;
         id = o.id; name = o.name; weapon = o.weapon; anchor = o.anchor;
         ground = o.ground; absY = o.absY; blend = o.blend; seaLayer = o.seaLayer;
         sizeX = (t & 1) == 0 ? o.sizeX : o.sizeZ; sizeY = o.sizeY; sizeZ = (t & 1) == 0 ? o.sizeZ : o.sizeX;
@@ -75,16 +81,16 @@ final class StructureDef {
         for (Piece q : o.pieces) {
             Piece p = new Piece();
             p.file = q.file; p.anchor = q.anchor; p.ground = q.ground; p.absY = q.absY; p.blend = q.blend;
-            p.schem = q.schem.rotated(t);
-            int[] c = turn(q.dx, q.dz, o.sizeX - q.schem.w + 1, o.sizeZ - q.schem.l + 1, t);   // Ecke des Bauteils
+            p.w = (t & 1) == 0 ? q.w : q.l; p.h = q.h; p.l = (t & 1) == 0 ? q.l : q.w;
+            int[] c = turn(q.dx, q.dz, o.sizeX - q.w + 1, o.sizeZ - q.l + 1, t);   // Ecke des Bauteils
             p.dx = c[0]; p.dz = c[1];
             if (q.shaft != null) {
-                p.shaft = turnCenter(q.shaft, q.schem.w, q.schem.l, t);
+                p.shaft = turnCenter(q.shaft, q.w, q.l, t);
             }
             pieces.add(p);
         }
         // Truhen liegen relativ zum ersten Bauteil
-        int lw = o.pieces.isEmpty() ? o.sizeX : o.pieces.get(0).schem.w, ll = o.pieces.isEmpty() ? o.sizeZ : o.pieces.get(0).schem.l;
+        int lw = o.pieces.isEmpty() ? o.sizeX : o.pieces.get(0).w, ll = o.pieces.isEmpty() ? o.sizeZ : o.pieces.get(0).l;
         List<Object> chests = new ArrayList<>();
         for (Object e : o.loot) {
             if (!(e instanceof List<?> l) || l.size() < 4) { chests.add(e); continue; }
@@ -130,14 +136,14 @@ final class StructureDef {
         return o instanceof Number n ? n.doubleValue() : def;
     }
 
-    /** Ausdehnung ueber alle Teile (relativ zur Ecke des Hauptteils). */
+    /** Ausdehnung ueber alle Teile {x0, z0, x1, z1} (relativ zur Ecke des Hauptteils). Nicht veraendern. */
     int[] extent() {
+        if (extent != null) return extent;
         int x0 = 0, z0 = 0, x1 = sizeX, z1 = sizeZ;
         for (Piece p : pieces) {
-            if (p.schem == null) continue;
             x0 = Math.min(x0, p.dx); z0 = Math.min(z0, p.dz);
-            x1 = Math.max(x1, p.dx + p.schem.w); z1 = Math.max(z1, p.dz + p.schem.l);
+            x1 = Math.max(x1, p.dx + p.w); z1 = Math.max(z1, p.dz + p.l);
         }
-        return new int[]{x0, z0, x1, z1};
+        return extent = new int[]{x0, z0, x1, z1};
     }
 }

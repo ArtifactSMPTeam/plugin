@@ -9,7 +9,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.World;
-import org.bukkit.block.Container;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -33,11 +32,8 @@ import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.BlockStateMeta;
-import org.bukkit.inventory.meta.BundleMeta;
 
 import java.io.File;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -96,13 +92,19 @@ public final class WeaponTracker implements Listener {
             } catch (IllegalArgumentException ignored) {
             }
         }
+        watchHoppers();
     }
 
     public void save() {
         if (!dirty) return;
         dirty = false;
+        List<Sighting> all = List.copyOf(last.values());
+        plugin.files().save(file.toPath(), () -> text(all));
+    }
+
+    private static String text(List<Sighting> all) {
         YamlConfiguration y = new YamlConfiguration();
-        for (Sighting s : last.values()) {
+        for (Sighting s : all) {
             String p = "weapons." + s.type().id + ".";
             y.set(p + "kind", s.kind().name());
             y.set(p + "holder", s.holder() == null ? "" : s.holder().toString());
@@ -114,11 +116,7 @@ public final class WeaponTracker implements Listener {
             y.set(p + "time", s.time());
             y.set(p + "detail", s.detail());
         }
-        try {
-            y.save(file);
-        } catch (IOException e) {
-            plugin.getLogger().warning("weapon-tracking.yml konnte nicht gespeichert werden: " + e.getMessage());
-        }
+        return y.saveToString();
     }
 
     private void record(WeaponType t, Kind k, UUID holder, String holderName, Location at, String detail) {
@@ -132,6 +130,31 @@ public final class WeaponTracker implements Listener {
         if (holderName == null && holder != null) holderName = Bukkit.getOfflinePlayer(holder).getName();
         last.put(t, new Sighting(t, k, holder, holderName, at.getWorld().getName(), at.getX(), at.getY(), at.getZ(), System.currentTimeMillis(), detail));
         dirty = true;
+        watchHoppers();
+    }
+
+    /**
+     * Trichter melden jede einzelne Bewegung, sobald irgendein Plugin darauf hoert - auf einem Server mit vielen Trichtern teuer.
+     * Deshalb nur zuhoeren, solange ueberhaupt eine Waffe in einem Behaelter liegt.
+     */
+    private final Listener hoppers = new Listener() {
+        @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+        public void onMove(InventoryMoveItemEvent e) {
+            WeaponType t = plugin.items().identify(e.getItem());
+            if (t == null || e.getDestination().getLocation() == null) return;
+            record(t, Kind.CONTAINER, null, null, e.getDestination().getLocation(), e.getDestination().getType().name().toLowerCase(java.util.Locale.ROOT));
+            save();
+        }
+    };
+    private boolean watching;
+
+    private void watchHoppers() {
+        boolean need = false;
+        for (Sighting s : last.values()) if (s.kind() == Kind.CONTAINER) { need = true; break; }
+        if (need == watching) return;
+        watching = need;
+        if (need) Bukkit.getPluginManager().registerEvents(hoppers, plugin);
+        else org.bukkit.event.HandlerList.unregisterAll(hoppers);
     }
 
     public Sighting last(WeaponType t) {
@@ -147,17 +170,25 @@ public final class WeaponTracker implements Listener {
             f.accept(t, where);
             return;
         }
-        if (depth > 2 || !it.hasItemMeta()) return;
-        if (it.getItemMeta() instanceof BundleMeta bm) {
-            for (ItemStack in : bm.getItems()) each(in, "bundle", f, depth + 1);
-        } else if (it.getItemMeta() instanceof BlockStateMeta bsm && bsm.hasBlockState() && bsm.getBlockState() instanceof Container c) {
-            for (ItemStack in : c.getSnapshotInventory().getContents()) each(in, "shulker", f, depth + 1);
-        }
+        if (depth > 2) return;
+        for (ItemStack in : ItemScan.inBundle(it)) each(in, "bundle", f, depth + 1);
+        for (ItemStack in : ItemScan.inContainer(it)) each(in, "shulker", f, depth + 1);
     }
 
     private void eachIn(Inventory inv, String where, BiConsumer<WeaponType, String> f) {
         if (inv == null) return;
         for (ItemStack it : inv.getContents()) each(it, where, f, 0);
+    }
+
+    private static final int ROUNDS = 40;
+    private int round;
+
+    /** 40-mal in 10 Sekunden aufrufen: jedes Mal ein paar Spieler, damit nie alle Inventare im selben Tick durchsucht werden */
+    public void scanSome() {
+        int i = round;
+        for (Player p : Bukkit.getOnlinePlayers()) if (i++ % ROUNDS == 0) scan(p);
+        round = (round + 1) % ROUNDS;
+        if (round == 0) save();
     }
 
     /** Alle Online-Spieler (Inventar, Cursor, Endertruhe) durchsehen. */
@@ -206,14 +237,6 @@ public final class WeaponTracker implements Listener {
         eachIn(top, what, (t, w) -> record(t, Kind.CONTAINER, p == null ? null : p.getUniqueId(), p == null ? null : p.getName(), at,
                 w.equals(what) ? what : what + "/" + w));
         if (p != null) scan(p);
-        save();
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onMove(InventoryMoveItemEvent e) {
-        WeaponType t = plugin.items().identify(e.getItem());
-        if (t == null || e.getDestination().getLocation() == null) return;
-        record(t, Kind.CONTAINER, null, null, e.getDestination().getLocation(), e.getDestination().getType().name().toLowerCase(java.util.Locale.ROOT));
         save();
     }
 

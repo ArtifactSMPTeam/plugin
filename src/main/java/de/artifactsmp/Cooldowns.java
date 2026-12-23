@@ -95,6 +95,10 @@ public final class Cooldowns {
         return on;
     }
 
+    public boolean anyBars() {
+        return !bars.isEmpty();
+    }
+
     public boolean showsBars(UUID id) {
         return bars.contains(id);
     }

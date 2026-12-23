@@ -24,6 +24,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Strukturen-Teil von ArtifactSMP (frueher ein eigenes Plugin). Wird vom Haupt-Plugin gestartet; eigene Config und
@@ -65,7 +68,7 @@ public final class StructuresPlugin implements TabExecutor {
 
     void reloadConfig() {
         File f = new File(dataFolder, "config.yml");
-        config = YamlConfiguration.loadConfiguration(f);
+        config = de.artifactsmp.FastConfig.read(f);
         try (InputStream in = host.getResource("structures-config.yml")) {
             if (in != null) {
                 YamlConfiguration def = YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8));
@@ -137,11 +140,10 @@ public final class StructuresPlugin implements TabExecutor {
     }
     private final Map<String, StructureDef> defs = new LinkedHashMap<>();
     private Map<String, Site> sites = new LinkedHashMap<>();
-    private final Deque<BuildJob> queue = new ArrayDeque<>();
-    private BuildJob current;
-    private final Deque<RestoreJob> restores = new ArrayDeque<>();
-    private RestoreJob currentRestore;
-    private int invalidStates;
+    private final Deque<StructureJob> jobs = new ArrayDeque<>();
+    private StructureJob current;
+    private final NaturalWorld nature = new NaturalWorld();
+    private ExecutorService worker;
     private File sitesFile;
     private LootPools loot;
 
@@ -149,23 +151,63 @@ public final class StructuresPlugin implements TabExecutor {
 
     java.util.Collection<Site> sites() { return sites.values(); }
 
+    /** Grundriss einer gebauten (oder gerade entstehenden) Struktur und ihr geschuetzter Altarplatz */
+    private record Zone(String world, int x0, int z0, int x1, int z1, boolean altar, int goldX, int goldY, int goldZ) {
+    }
+
+    private Zone[] zones = {};
+    private int altarRadius;
+
+    /** nach jeder Aenderung an Standorten oder Config: Bereiche fuer die Block-Events vorberechnen */
+    private void updateZones() {
+        altarRadius = getConfig().getInt("protection.radius", 7);
+        List<Zone> out = new ArrayList<>();
+        for (Site s : sites.values()) {
+            StructureDef d = s.built || s.started ? def(s) : null;
+            if (d == null) continue;
+            int[] e = d.extent();
+            int ox = s.x - d.sizeX / 2, oz = s.z - d.sizeZ / 2, m = 3;
+            out.add(new Zone(s.world, ox + e[0] - m, oz + e[1] - m, ox + e[2] + m, oz + e[3] + m, s.built && s.hasGold, s.goldX, s.goldY, s.goldZ));
+        }
+        zones = out.toArray(new Zone[0]);
+    }
+
     /**
      * Liegt der Block im Grundriss einer gebauten (oder gerade entstehenden) Struktur? Gilt fuer alle Hoehen,
      * damit z. B. auch der Turm ueber der Verschlungenen Stadt dazugehoert.
      */
     public boolean inStructure(org.bukkit.block.Block b) {
-        if (sites.isEmpty()) return false;
-        String wn = b.getWorld().getName();
-        int bx = b.getX(), bz = b.getZ();
-        for (Site s : sites.values()) {
-            if (!(s.built || s.started) || !wn.equals(s.world)) continue;
-            StructureDef d = def(s);
-            if (d == null) continue;
-            int[] e = d.extent();
-            int ox = s.x - d.sizeX / 2, oz = s.z - d.sizeZ / 2, m = 3;
-            if (bx >= ox + e[0] - m && bx < ox + e[2] + m && bz >= oz + e[1] - m && bz < oz + e[3] + m) return true;
-        }
+        int x = b.getX(), z = b.getZ();
+        for (Zone q : zones) if (x >= q.x0 && x < q.x1 && z >= q.z0 && z < q.z1 && b.getWorld().getName().equals(q.world)) return true;
         return false;
+    }
+
+    /** Liegt der Block im geschuetzten Umkreis eines Altarplatzes (Goldblock)? */
+    boolean nearAltar(org.bukkit.block.Block b) {
+        int r = altarRadius;
+        if (r <= 0) return false;
+        int x = b.getX(), z = b.getZ();
+        for (Zone q : zones)
+            if (q.altar && Math.abs(x - q.goldX) <= r && Math.abs(z - q.goldZ) <= r && Math.abs(b.getY() - q.goldY) <= r && b.getWorld().getName().equals(q.world)) return true;
+        return false;
+    }
+
+    NaturalWorld nature() { return nature; }
+
+    /** Rechen-Thread fuer Strukturen: einer reicht, niedrige Prioritaet, damit der Server Vorrang hat */
+    synchronized ExecutorService worker() {
+        if (worker == null) worker = Executors.newSingleThreadExecutor(r -> {
+            Thread t = new Thread(r, "ArtifactSMP-Strukturen");
+            t.setDaemon(true);
+            t.setPriority(Thread.MIN_PRIORITY);
+            return t;
+        });
+        return worker;
+    }
+
+    /** so viele Chunks werden beim Bauen und Entfernen gleichzeitig geladen */
+    int parallelChunks() {
+        return Math.max(1, Math.min(64, getConfig().getInt("generation.parallel_chunks", 16)));
     }
 
     public void enable() {
@@ -173,6 +215,9 @@ public final class StructuresPlugin implements TabExecutor {
         sitesFile = new File(getDataFolder(), "sites.yml");
         sites = Site.load(sitesFile);
         loadDefinitions();
+        updateZones();
+        Mats.load();              // laedt auch die Blockzustaende von Minecraft vor: beim Start stoert das niemanden
+        Material.STONE.createBlockData();
         loot = new LootPools(this);
         host.getServer().getPluginManager().registerEvents(new GoldProtection(this), host);
         var cmd = host.getCommand("astructure");
@@ -226,17 +271,22 @@ public final class StructuresPlugin implements TabExecutor {
         if (sw == null) return 0;
         int px = s.x - d.sizeX / 2 + (d.pieces.isEmpty() ? 0 : d.pieces.get(0).dx);
         int pz = s.z - d.sizeZ / 2 + (d.pieces.isEmpty() ? 0 : d.pieces.get(0).dz);
-        return loot.fillStructure(sw, d, px, j0(s, d), pz, new java.util.Random(), new LootPools.State());
+        return loot.fillStructure(sw, d, px, baseY(s, d), pz, new java.util.Random(), new LootPools.State());
     }
 
     /** Strukturen, deren Bau beim letzten Stopp unterbrochen wurde (geplant per Befehl, aber nicht fertig), weiterbauen. */
     private void queueUnfinished() {
         for (Site s : sites.values()) {
-            if (isQueued(s.id) || isRestoring(s.id)) continue;       // laeuft schon (Befehl direkt nach dem Start)
+            if (isQueued(s.id)) continue;       // laeuft schon (Befehl direkt nach dem Start)
+            if (s.built && s.removing && defs.containsKey(s.id) && Bukkit.getWorld(s.world) != null) {
+                getLogger().info(defs.get(s.id).name + ": Entfernen wurde beim letzten Stopp unterbrochen und wird fortgesetzt.");
+                jobs.add(new StructureJob(this, def(s), null, s, Bukkit.getWorld(s.world), false, () -> removed(null, s)));
+                continue;
+            }
             // Drehen wurde durch einen Neustart unterbrochen: noch einmal von vorn (Gelaende wiederherstellen, gedreht bauen)
             if (s.built && s.rotateTo >= 0 && defs.containsKey(s.id) && Bukkit.getWorld(s.world) != null) {
                 getLogger().info(defs.get(s.id).name + ": Drehen wurde beim letzten Stopp unterbrochen und wird fortgesetzt.");
-                startRotation(null, s, Bukkit.getWorld(s.world), false);
+                startRotation(s, Bukkit.getWorld(s.world), !s.lootTaken);
                 continue;
             }
             if (s.built || !s.started || !defs.containsKey(s.id) || !enabled(s.id) || isQueued(s.id)) continue;
@@ -248,35 +298,59 @@ public final class StructuresPlugin implements TabExecutor {
     }
 
     public void disable() {
-        if (current != null && current.phase != BuildJob.Phase.DONE)
-            getLogger().warning(current.def.name + " war noch im Bau und wird beim naechsten Start neu gebaut.");
+        if (current != null && !current.finishNow())
+            getLogger().warning(current.def.name + " war noch in Arbeit und wird beim naechsten Start fortgesetzt.");
+        if (worker != null) worker.shutdownNow();
+        try {
+            nature.close(true);
+        } catch (RuntimeException e) {
+            getLogger().warning("Hilfswelt konnte nicht geschlossen werden: " + e);
+        }
         saveSites();
     }
 
     // ------------------------------------------------------------------ Laden
+    /** Nur Bauplaene und Groessen: Die Bloecke (rund 40 MB) werden erst zum Bauen geladen und danach wieder freigegeben. */
     private void loadDefinitions() {
         defs.clear();
         turned.clear();
-        invalidStates = 0;
         try (InputStream in = getResource("structures/structures.json")) {
             if (in == null) { getLogger().severe("structures.json fehlt im Plugin"); return; }
             YamlConfiguration y = YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8));
-            boolean summon = getConfig().getBoolean("structures.shadow_blade.warden_shriekers", true);
             for (String id : y.getKeys(false)) {
                 StructureDef d = new StructureDef(id, y.getConfigurationSection(id));
                 for (StructureDef.Piece p : d.pieces) {
                     try (InputStream s = getResource("structures/" + p.file)) {
                         if (s == null) throw new IllegalStateException("Datei fehlt: " + p.file);
-                        p.schem = Schem.load(s, getLogger(), summon);
-                        invalidStates += p.schem.invalid;
+                        int[] size = Schem.size(s);
+                        p.w = size[0]; p.h = size[1]; p.l = size[2];
                     }
                 }
                 defs.put(id, d);
             }
-            getLogger().info(defs.size() + " Strukturen geladen, ungueltige Blockzustaende: " + invalidStates);
+            getLogger().info(defs.size() + " Strukturen geladen");
         } catch (Exception e) {
             getLogger().log(java.util.logging.Level.SEVERE, "Strukturen konnten nicht geladen werden", e);
         }
+    }
+
+    /** Bloecke eines Bauteils laden (ungedreht) */
+    Schem schem(String file) {
+        try (InputStream s = getResource("structures/" + file)) {
+            if (s == null) throw new IllegalStateException("Datei fehlt: " + file);
+            return Schem.load(s, getLogger(), getConfig().getBoolean("structures.shadow_blade.warden_shriekers", true));
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(file + " ist nicht lesbar", e);
+        }
+    }
+
+    /** fuer Tests: Blockzustaende in den Bauplaenen, die dieser Server nicht kennt */
+    private int invalidStates() {
+        java.util.Set<String> files = new java.util.TreeSet<>();
+        for (StructureDef d : defs.values()) for (StructureDef.Piece p : d.pieces) files.add(p.file);
+        int n = 0;
+        for (String f : files) n += schem(f).invalid;
+        return n;
     }
 
     World world() {
@@ -308,6 +382,7 @@ public final class StructuresPlugin implements TabExecutor {
     }
 
     void saveSites() {
+        updateZones();
         Site.save(sitesFile, sites);
     }
 
@@ -316,24 +391,69 @@ public final class StructuresPlugin implements TabExecutor {
         return getConfig().getBoolean("structures." + id + ".enabled", true);
     }
 
-    void planAll(World w, CommandSender who) {
-        Planner planner = new Planner(this);
-        for (String id : Planner.order(defs.values())) {
-            if (!enabled(id) || sites.containsKey(id)) continue;
-            StructureDef d = defs.get(id);
-            Planner.Choice c = planner.choose(w, d, sites.values());
-            if (c == null) {
-                msg(who, ChatColor.RED + d.name + ": kein passendes Biom (" + String.join(", ", d.biomes) + ") gefunden - weder im Bereich noch bis zur World Border. Wird nicht gebaut."
-                        + " (Von Hand: /astructure place " + d.id + " <x> <z>)");
-                continue;
-            }
-            Site s = new Site(id);
-            s.world = w.getName(); s.x = c.x; s.z = c.z; s.score = c.score;
-            sites.put(id, s);
-            msg(who, ChatColor.GRAY + d.name + " geplant bei " + c.x + ", " + c.z + " (Biom-Treffer " + Math.round(c.score * 100) + "%"
-                    + (c.note == null ? "" : ", " + c.note) + ")");
+    /** laufende Standortsuche: was danach auf dem Haupt-Thread passieren soll; null = es laeuft keine */
+    private List<Runnable> afterPlan;
+
+    /** Fuer alle noch nicht geplanten Strukturen im Hintergrund einen Platz suchen, danach then ausfuehren. */
+    private void planAll(World w, CommandSender who, Runnable then) {
+        if (afterPlan != null) {
+            afterPlan.add(then);
+            return;
         }
-        saveSites();
+        afterPlan = new ArrayList<>(List.of(then));
+        Planner planner = new Planner(this, w, 0);
+        List<Site> others = new ArrayList<>(sites.values());
+        List<StructureDef> open = new ArrayList<>();
+        for (String id : Planner.order(defs.values())) if (enabled(id) && !sites.containsKey(id)) open.add(defs.get(id));
+        CompletableFuture.runAsync(() -> {
+            for (StructureDef d : open) {
+                Planner.Choice c = planner.choose(d, others);
+                Site s = c == null ? null : new Site(d.id);
+                if (s != null) {
+                    s.world = w.getName(); s.x = c.x; s.z = c.z; s.score = c.score;
+                    others.add(s);
+                }
+                onMain(() -> planned(who, d, s, c));
+            }
+        }, worker()).whenComplete((v, t) -> onMain(() -> {
+            if (t != null) getLogger().log(java.util.logging.Level.SEVERE, "Standortsuche fehlgeschlagen", t);
+            saveSites();
+            List<Runnable> next = afterPlan;
+            afterPlan = null;
+            next.forEach(Runnable::run);
+        }));
+    }
+
+    private void planned(CommandSender who, StructureDef d, Site s, Planner.Choice c) {
+        if (sites.containsKey(d.id)) return;               // inzwischen von Hand platziert
+        if (s == null) {
+            msg(who, ChatColor.RED + d.name + ": kein passendes Biom (" + String.join(", ", d.biomes) + ") gefunden - weder im Bereich noch bis zur World Border. Wird nicht gebaut."
+                    + " (Von Hand: /astructure place " + d.id + " <x> <z>)");
+            return;
+        }
+        sites.put(d.id, s);
+        msg(who, ChatColor.GRAY + d.name + " geplant bei " + c.x + ", " + c.z + " (Biom-Treffer " + Math.round(c.score * 100) + "%"
+                + (c.note == null ? "" : ", " + c.note) + ")");
+    }
+
+    private void onMain(Runnable r) {
+        if (host.isEnabled()) Bukkit.getScheduler().runTask(host, r);
+    }
+
+    /** nach /astructure relocate: im Hintergrund einen neuen Platz suchen und dort bauen */
+    private void moveElsewhere(CommandSender who, StructureDef d, Site from, World w) {
+        Planner planner = new Planner(this, w, System.nanoTime());
+        List<Site> others = new ArrayList<>(sites.values());
+        others.add(from);         // nicht wieder an dieselbe Stelle
+        CompletableFuture.supplyAsync(() -> planner.choose(d, others), worker()).whenComplete((c, t) -> onMain(() -> {
+            if (sites.containsKey(d.id)) return;           // inzwischen von Hand platziert
+            if (c == null) { msg(who, ChatColor.RED + d.name + ": kein neuer Platz gefunden." + (t == null ? "" : " (" + t + ")")); return; }
+            Site s = new Site(d.id);
+            s.world = w.getName(); s.x = c.x; s.z = c.z; s.score = c.score; s.turns = from.turns;
+            sites.put(d.id, s);
+            enqueue(d, s, w);
+            msg(who, ChatColor.YELLOW + d.name + " wird neu gebaut bei " + c.x + ", " + c.z + ".");
+        }));
     }
 
     void queueAll(CommandSender who) {
@@ -347,12 +467,10 @@ public final class StructuresPlugin implements TabExecutor {
         }
     }
 
-    private BuildJob enqueue(StructureDef d, Site s, World w) {
+    private void enqueue(StructureDef d, Site s, World w) {
         s.started = true;
         saveSites();
-        BuildJob j = new BuildJob(this, d, s, w);
-        queue.add(j);
-        return j;
+        jobs.add(new StructureJob(this, null, d, s, w, false, null));
     }
 
     private final Map<String, StructureDef> turned = new java.util.HashMap<>();
@@ -362,12 +480,6 @@ public final class StructuresPlugin implements TabExecutor {
         StructureDef d = defs.get(s.id);
         if (d == null || s.turns == 0) return d;
         return turned.computeIfAbsent(s.id + "@" + s.turns, k -> d.rotated(s.turns));
-    }
-
-    private boolean isRestoring(String id) {
-        if (currentRestore != null && currentRestore.def.id.equals(id)) return true;
-        for (RestoreJob r : restores) if (r.def.id.equals(id)) return true;
-        return false;
     }
 
     /** /astructure rotate <id> <grad>: von der jetzigen Ausrichtung aus im Uhrzeigersinn drehen (negativ = dagegen). */
@@ -385,7 +497,7 @@ public final class StructuresPlugin implements TabExecutor {
         if (by == 0) { who.sendMessage(ChatColor.YELLOW + "Das ist eine volle Drehung - " + name + " bleibt, wie sie ist."); return; }
         Site s = sites.get(args[1]);
         if (s == null) { who.sendMessage(ChatColor.RED + name + " ist nicht gebaut oder geplant. Zuerst: /astructure place " + args[1] + " [x z]"); return; }
-        if (isQueued(s.id) || isRestoring(s.id)) { who.sendMessage(ChatColor.RED + name + " wird gerade gebaut, entfernt oder gedreht - bitte warten."); return; }
+        if (isQueued(s.id)) { who.sendMessage(ChatColor.RED + name + " wird gerade gebaut, entfernt oder gedreht - bitte warten."); return; }
         int target = (s.turns + by) & 3;
         if (!s.built) {
             s.turns = target;
@@ -397,37 +509,20 @@ public final class StructuresPlugin implements TabExecutor {
         if (w == null) { who.sendMessage(ChatColor.RED + "Welt '" + s.world + "' nicht gefunden."); return; }
         s.rotateTo = target;
         saveSites();
-        startRotation(who, s, w, true);
+        startRotation(s, w, true);
         who.sendMessage(ChatColor.YELLOW + name + " wird um " + by * 90 + " Grad im Uhrzeigersinn gedreht (neue Ausrichtung " + target * 90
                 + " Grad). Das dauert etwas - Stand: /astructure status. Bitte so lange niemand in die Struktur lassen.");
     }
 
-    /** Gelaende wiederherstellen und die Struktur an derselben Stelle in der neuen Ausrichtung bauen; Truheninhalt und Altar kommen mit.
-     *  keepLoot = false nach einem Neustart: Die Truhen waren da schon geleert und werden neu gefuellt. */
-    private void startRotation(CommandSender who, Site s, World w, boolean keepLoot) {
+    /** Die Struktur an derselben Stelle in die neue Ausrichtung umbauen; Truheninhalt und Altar kommen mit.
+     *  keepLoot = false nach einem Neustart mitten im Umbau: Die Truhen waren da schon geleert und werden neu gefuellt. */
+    private void startRotation(Site s, World w, boolean keepLoot) {
+        int now = s.turns;
         StructureDef old = def(s);
-        int px = s.x - old.sizeX / 2 + (old.pieces.isEmpty() ? 0 : old.pieces.get(0).dx);
-        int pz = s.z - old.sizeZ / 2 + (old.pieces.isEmpty() ? 0 : old.pieces.get(0).dz);
-        int y0 = j0(s, old);
-        List<List<org.bukkit.inventory.ItemStack[]>> chests = new ArrayList<>();
-        RestoreJob r = new RestoreJob(this, old, s, w, () -> {
-            s.altarTurns = (s.altarTurns + s.rotateTo - s.turns) & 3;
-            s.turns = s.rotateTo;
-            s.rotateTo = -1;
-            s.built = false;
-            BuildJob j = enqueue(def(s), s, w);
-            if (!chests.isEmpty()) j.keepLoot = chests.get(0);
-        });
-        if (keepLoot) r.onStart = () -> chests.add(loot.takeOut(w, old, px, y0, pz));
-        r.onError = () -> {
-            if (r.changed == 0) {
-                s.rotateTo = -1;
-                saveSites();
-                if (!chests.isEmpty()) loot.putBack(w, old, px, y0, pz, chests.get(0));
-            }
-            msg(who, ChatColor.RED + old.name + " konnte nicht gedreht werden: " + r.error);
-        };
-        restores.add(r);
+        s.turns = s.rotateTo;
+        StructureDef turnedDef = def(s);
+        s.turns = now;
+        jobs.add(new StructureJob(this, old, turnedDef, s, w, keepLoot, null));
     }
 
     /** Altaere am Goldblock wandern beim Drehen mit. */
@@ -435,39 +530,59 @@ public final class StructuresPlugin implements TabExecutor {
         if (host instanceof de.artifactsmp.ArtifactSMP smp) smp.altars().moveWithStructure(w, ox, oy, oz, nx, ny, nz, turns);
     }
 
+    private void removed(CommandSender who, Site s) {
+        sites.remove(s.id);
+        saveSites();
+        msg(who, ChatColor.GREEN + defs.get(s.id).name + " entfernt, Gelaende ist wieder natuerlich.");
+    }
+
     private boolean isQueued(String id) {
         if (current != null && current.def.id.equals(id)) return true;
-        for (BuildJob j : queue) if (j.def.id.equals(id)) return true;
+        for (StructureJob j : jobs) if (j.def.id.equals(id)) return true;
         return false;
     }
 
+    private long budget, lastTick;
+
+    /** Rechenzeit fuer diesen Tick: hoechstens generation.ms_per_tick; kommt der Server nicht nach, schnell weniger, sonst langsam wieder mehr */
+    private long budget(long now) {
+        long max = Math.max(1, getConfig().getLong("generation.ms_per_tick", 25)) * 1_000_000L;
+        boolean late = now - lastTick > 56_000_000L;
+        budget = budget == 0 ? max : late ? Math.max(Math.min(max, 4_000_000L), budget / 2) : Math.min(max, budget + 1_000_000L);
+        return budget;
+    }
+
     private void tickBuilder() {
-        if (current == null && (currentRestore != null || !restores.isEmpty())) {
-            if (currentRestore == null) currentRestore = restores.poll();
-            long budgetR = getConfig().getLong("generation.ms_per_tick", 25) * 1_000_000L;
-            if (currentRestore.tick(System.nanoTime() + budgetR)) currentRestore = null;
+        long now = System.nanoTime();
+        if (current == null && (current = jobs.poll()) == null) {
+            lastTick = now;
+            nature.idle();
             return;
         }
-        if (current == null) {
-            current = queue.poll();
-            if (current == null) return;
-            getLogger().info("Baue " + current.def.name + " bei " + current.site.x + ", " + current.site.z + " ...");
-            current.start();
-        }
-        long budget = getConfig().getLong("generation.ms_per_tick", 25) * 1_000_000L;
-        if (current.tick(System.nanoTime() + budget)) {
-            BuildJob j = current;
-            current = null;
+        boolean done = current.tick(now + budget(now));
+        lastTick = now;
+        if (!done) return;
+        StructureJob j = current;
+        current = null;
+        if (j.error() != null) {
+            j.site.removing = false;
+            if (j.kind == StructureJob.Kind.ROTATE && !j.touched()) { j.site.rotateTo = -1; j.site.lootTaken = false; }     // nichts passiert: bleibt, wie sie ist
             saveSites();
-            if (j.phase == BuildJob.Phase.DONE) {
-                String where = j.site.hasGold ? j.site.goldX + " " + j.site.goldY + " " + j.site.goldZ : "?";
-                String text = j.def.name + " (" + j.def.weapon + ") fertig gebaut. Goldblock fuer den Altar: " + where;
-                getLogger().info(text);
-                if (getConfig().getBoolean("generation.announce_to_ops", true))
-                    for (Player p : Bukkit.getOnlinePlayers()) if (p.hasPermission("artifactsmp.structures.admin")) p.sendMessage(ChatColor.GOLD + "[Strukturen] " + ChatColor.YELLOW + text);
-                if (queue.isEmpty() && current == null) getLogger().info("Alle Strukturen fertig.");
-            }
+            announce(ChatColor.RED + j.def.name + ": " + j.error());
+            return;
         }
+        if (j.kind == StructureJob.Kind.REMOVE) return;
+        saveSites();
+        String where = j.site.hasGold ? j.site.goldX + " " + j.site.goldY + " " + j.site.goldZ : "?";
+        String text = j.def.name + " (" + j.def.weapon + ") fertig gebaut. Goldblock fuer den Altar: " + where;
+        getLogger().info(text);
+        announce(ChatColor.YELLOW + text);
+        if (jobs.isEmpty()) getLogger().info("Alle Strukturen fertig.");
+    }
+
+    private void announce(String text) {
+        if (!getConfig().getBoolean("generation.announce_to_ops", true)) return;
+        for (Player p : Bukkit.getOnlinePlayers()) if (p.hasPermission("artifactsmp.structures.admin")) p.sendMessage(ChatColor.GOLD + "[Strukturen] " + text);
     }
 
     private static void msg(CommandSender who, String text) {
@@ -517,12 +632,15 @@ public final class StructuresPlugin implements TabExecutor {
                 }
             }
             case "status" -> {
-                if (currentRestore != null || !restores.isEmpty()) sender.sendMessage(ChatColor.YELLOW + "Entfernen laeuft: " + (currentRestore == null ? "-" : currentRestore.def.name + " Chunk " + currentRestore.chunkIdx + "/" + currentRestore.chunks.size()));
-                else if (current == null && queue.isEmpty()) sender.sendMessage(ChatColor.GREEN + "Nichts im Bau. Fertig: " + sites.values().stream().filter(s -> s.built).count() + "/" + defs.size());
-                else sender.sendMessage(ChatColor.YELLOW + "Im Bau: " + (current == null ? "-" : current.def.name + " " + (current.phase == BuildJob.Phase.LOAD ? "(Chunks laden " + current.pending.get() + ")" : current.progressPercent() + "%"))
-                        + ", wartend: " + queue.size());
+                if (afterPlan != null) sender.sendMessage(ChatColor.YELLOW + "Standortsuche laeuft ...");
+                else if (current == null && jobs.isEmpty()) sender.sendMessage(ChatColor.GREEN + "Nichts im Bau. Fertig: " + sites.values().stream().filter(s -> s.built).count() + "/" + defs.size());
+                else sender.sendMessage(ChatColor.YELLOW + (current == null ? "Im Bau: -" : switch (current.kind) {
+                    case BUILD -> "Im Bau: ";
+                    case REMOVE -> "Entfernen laeuft: ";
+                    case ROTATE -> "Drehen laeuft: ";
+                } + current.def.name + " (" + current.progress() + ")") + ", wartend: " + jobs.size());
             }
-            case "plan" -> { if (w != null) planAll(w, sender); }
+            case "plan" -> { if (w != null) planAll(w, sender, () -> { }); }
             case "build" -> {
                 if (args.length > 1 && !args[1].equalsIgnoreCase("all")) {
                     Site s = sites.get(args[1]);
@@ -530,18 +648,18 @@ public final class StructuresPlugin implements TabExecutor {
                     if (s.built && !(args.length > 2 && args[2].equalsIgnoreCase("force"))) { sender.sendMessage(ChatColor.RED + "Schon gebaut. Mit 'force' nochmal bauen."); return true; }
                     s.built = false;
                 }
-                queueAll(sender);
+                if (afterPlan != null) afterPlan.add(() -> queueAll(sender));      // Standortsuche laeuft noch
+                else queueAll(sender);
             }
             case "place" -> {
                 if (args.length >= 2 && args[1].equalsIgnoreCase("auto")) {
                     if (w == null) { sender.sendMessage(ChatColor.RED + "Welt nicht gefunden (world.name in structures/config.yml)."); return true; }
                     sender.sendMessage(ChatColor.YELLOW + "Alle noch nicht gebauten Strukturen bekommen einen Platz im passenden Biom und werden gebaut ...");
-                    planAll(w, sender);
-                    queueAll(sender);
+                    planAll(w, sender, () -> queueAll(sender));
                     return true;
                 }
                 if (args.length < 2 || !defs.containsKey(args[1])) { sender.sendMessage(ChatColor.RED + "/astructure place <id> [x z]  oder  /astructure place auto  (IDs: " + String.join(", ", defs.keySet()) + ")"); return true; }
-                if (isQueued(args[1]) || isRestoring(args[1])) { sender.sendMessage(ChatColor.RED + defs.get(args[1]).name + " wird gerade gebaut, entfernt oder gedreht - bitte warten."); return true; }
+                if (isQueued(args[1])) { sender.sendMessage(ChatColor.RED + defs.get(args[1]).name + " wird gerade gebaut, entfernt oder gedreht - bitte warten."); return true; }
                 int x, z; World pw = w;
                 if (args.length >= 4) { x = Integer.parseInt(args[2]); z = Integer.parseInt(args[3]); }
                 else if (sender instanceof Player p) { x = p.getLocation().getBlockX(); z = p.getLocation().getBlockZ(); pw = p.getWorld(); }
@@ -562,32 +680,19 @@ public final class StructuresPlugin implements TabExecutor {
             }
             case "remove", "relocate" -> {
                 if (args.length < 2 || !sites.containsKey(args[1])) { sender.sendMessage(ChatColor.RED + "/astructure " + sub + " <id>  (nur geplante/gebaute Strukturen)"); return true; }
-                if (isQueued(args[1]) || isRestoring(args[1])) { sender.sendMessage(ChatColor.RED + "Die Struktur wird gerade gebaut, entfernt oder gedreht - bitte warten."); return true; }
+                if (isQueued(args[1])) { sender.sendMessage(ChatColor.RED + "Die Struktur wird gerade gebaut, entfernt oder gedreht - bitte warten."); return true; }
                 Site s = sites.get(args[1]);
                 StructureDef d = def(s);
                 World sw = Bukkit.getWorld(s.world);
                 boolean move = sub.equals("relocate");
                 Runnable after = () -> {
-                    Site old = sites.remove(d.id);
-                    saveSites();
-                    msg(sender, ChatColor.GREEN + d.name + " entfernt, Gelaende ist wieder natuerlich.");
-                    if (move && sw != null) {
-                        Planner planner = new Planner(this);
-                        planner.salt = System.nanoTime();
-                        java.util.List<Site> others = new ArrayList<>(sites.values());
-                        if (old != null) others.add(old);         // nicht wieder an dieselbe Stelle
-                        Planner.Choice c = planner.choose(sw, d, others);
-                        if (c == null) { msg(sender, ChatColor.RED + d.name + ": kein neuer Platz gefunden."); return; }
-                        Site ns = new Site(d.id);
-                        ns.world = sw.getName(); ns.x = c.x; ns.z = c.z; ns.score = c.score; ns.turns = s.turns;
-                        sites.put(d.id, ns);
-                        saveSites();
-                        enqueue(d, ns, sw);
-                        msg(sender, ChatColor.YELLOW + d.name + " wird neu gebaut bei " + c.x + ", " + c.z + ".");
-                    }
+                    removed(sender, s);
+                    if (move && sw != null) moveElsewhere(sender, d, s, sw);
                 };
                 if (!s.built || sw == null) { after.run(); return true; }
-                restores.add(new RestoreJob(this, d, s, sw, after));
+                s.removing = true;
+                saveSites();
+                jobs.add(new StructureJob(this, d, null, s, sw, false, after));
                 sender.sendMessage(ChatColor.YELLOW + d.name + " wird entfernt und durch die natuerliche Generierung ersetzt ...");
             }
             case "rotate", "drehen" -> rotate(sender, args);
@@ -613,12 +718,12 @@ public final class StructuresPlugin implements TabExecutor {
                     for (int y = s.goldY + 1; y < sw.getMaxHeight(); y++) if (!sw.getBlockAt(s.goldX, y, s.goldZ).isEmpty()) { sky = false; break; }
                     int[] e = d.extent();
                     int ox = s.x - d.sizeX / 2, oz = s.z - d.sizeZ / 2;
-                    boolean inArea = new Planner(this).inArea(ox + e[0], oz + e[1], ox + e[2], oz + e[3]);
+                    boolean inArea = new Planner(this, sw, 0).inArea(ox + e[0], oz + e[1], ox + e[2], oz + e[3]);
                     int lootOk = 0, opApples = 0, opChests = 0;
                     String firstLoot = "";
                     for (Object o : d.loot) {
                         if (!(o instanceof List<?> l) || l.size() < 4) continue;
-                        int lx = ox + ((Number) l.get(0)).intValue(), ly = j0(s, d) + ((Number) l.get(1)).intValue(), lz = oz + ((Number) l.get(2)).intValue();
+                        int lx = ox + ((Number) l.get(0)).intValue(), ly = baseY(s, d) + ((Number) l.get(1)).intValue(), lz = oz + ((Number) l.get(2)).intValue();
                         org.bukkit.block.BlockState st = sw.getBlockAt(lx, ly, lz).getState();
                         boolean filled = st instanceof org.bukkit.loot.Lootable lt && lt.getLootTable() != null;
                         if (!filled && st instanceof org.bukkit.block.Container cont) filled = !cont.getInventory().isEmpty();
@@ -637,7 +742,7 @@ public final class StructuresPlugin implements TabExecutor {
                     sender.sendMessage("CHECK " + d.id + " gold=" + gold + " sky=" + sky + " area=" + (s.score < 0 ? "manual" : inArea)
                             + " loot=" + lootOk + "/" + d.loot.size() + " op=" + opApples + "/" + opChests + firstLoot + " at " + s.goldX + " " + s.goldY + " " + s.goldZ);
                 }
-                sender.sendMessage("CHECK invalid_states=" + invalidStates + " protection_radius=" + getConfig().getInt("protection.radius", 7));
+                sender.sendMessage("CHECK invalid_states=" + invalidStates() + " protection_radius=" + getConfig().getInt("protection.radius", 7));
             }
             case "loottest" -> {
                 // /astructure loottest <pool> [anzahl]: fuellt Test-Truhen (nicht in der Welt) und zaehlt, was drin war.
@@ -730,6 +835,7 @@ public final class StructuresPlugin implements TabExecutor {
             case "reload" -> {
                 reloadConfig();
                 loadDefinitions();
+                updateZones();
                 sender.sendMessage(ChatColor.GREEN + "Config und Strukturen neu geladen.");
             }
             default -> sender.sendMessage(ChatColor.GRAY + "/astructure list | status | plan | build [id|all] [force] | place <id> [x z] | remove <id> | relocate <id> | rotate <id> <90|180|270|-90> | tp <id> | check [id] | reload | reroll <id> | loottest <pool> [anzahl]");
@@ -738,7 +844,7 @@ public final class StructuresPlugin implements TabExecutor {
     }
 
     /** Welt-y der untersten Schicht des Hauptteils (nur fuer absolute Strukturen bekannt, sonst ueber den Goldblock). */
-    private static int j0(Site s, StructureDef d) {
+    static int baseY(Site s, StructureDef d) {
         if ("absolute".equals(d.anchor)) return d.absY;
         return s.lootY0;
     }

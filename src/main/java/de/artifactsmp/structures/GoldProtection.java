@@ -1,7 +1,6 @@
 package de.artifactsmp.structures;
 
 import org.bukkit.ChatColor;
-import org.bukkit.Location;
 import org.bukkit.block.Block;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -29,14 +28,8 @@ final class GoldProtection implements Listener {
         this.plugin = plugin;
     }
 
-    boolean protectedBlock(Block b) {
-        int r = plugin.getConfig().getInt("protection.radius", 7);
-        if (r <= 0) return false;
-        for (Site s : plugin.sites()) {
-            if (!s.built || !s.hasGold || !b.getWorld().getName().equals(s.world)) continue;
-            if (Math.abs(b.getX() - s.goldX) <= r && Math.abs(b.getY() - s.goldY) <= r && Math.abs(b.getZ() - s.goldZ) <= r) return true;
-        }
-        return false;
+    private boolean protectedBlock(Block b) {
+        return plugin.nearAltar(b);
     }
 
     private boolean deny(org.bukkit.entity.Player p, Block b) {
@@ -126,10 +119,5 @@ final class GoldProtection implements Listener {
     private boolean anyProtected(List<Block> blocks) {
         for (Block b : blocks) if (protectedBlock(b)) return true;
         return false;
-    }
-
-    @SuppressWarnings("unused")
-    private static String fmt(Location l) {
-        return l.getBlockX() + " " + l.getBlockY() + " " + l.getBlockZ();
     }
 }

@@ -2,7 +2,6 @@ package de.artifactsmp;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.Bukkit;
@@ -45,7 +44,6 @@ import org.joml.Vector3f;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -141,6 +139,7 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
         org.bukkit.entity.Shulker solid;   // unsichtbarer, fester Block: man kann nicht durch den Altar laufen
         ItemDisplay beam;                  // Leuchtstrahl in den Himmel (in der Naehe ausgeblendet)
         boolean busy;
+        boolean near;                      // Spieler in der Naehe (alle 10 Spiel-Ticks geprueft)
         int flashIdx = -1, flashLeft;   // Donnerhammer: gerade sichtbarer Blitz zwischen zwei Spulen
 
         Location ground(World w) {
@@ -435,11 +434,11 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
             if (a.beam == null || !a.beam.isValid()) continue;
             Location g = a.hitbox == null ? a.beam.getLocation() : a.hitbox.getLocation();
             for (Player p : g.getWorld().getPlayers()) {
-                double dx = p.getLocation().getX() - g.getX(), dz = p.getLocation().getZ() - g.getZ();
-                double dy = p.getLocation().getY() - g.getY();
+                double dx = p.getX() - g.getX(), dy = p.getY() - g.getY(), dz = p.getZ() - g.getZ();
                 boolean close = dx * dx + dz * dz + dy * dy < r * r;
-                if (close && p.canSee(a.beam)) p.hideEntity(plugin, a.beam);
-                else if (!close && !p.canSee(a.beam)) p.showEntity(plugin, a.beam);
+                if (close != p.canSee(a.beam)) continue;
+                if (close) p.hideEntity(plugin, a.beam);
+                else p.showEntity(plugin, a.beam);
             }
         }
     }
@@ -596,7 +595,7 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
     public void onChunkLoad(ChunkLoadEvent e) {
         Chunk c = e.getChunk();
         for (Altar a : altars.values()) {
-            if (a.world.equals(c.getWorld().getName()) && (a.x >> 4) == c.getX() && (a.z >> 4) == c.getZ()) {
+            if ((a.x >> 4) == c.getX() && (a.z >> 4) == c.getZ() && a.world.equals(c.getWorld().getName())) {
                 Bukkit.getScheduler().runTask(plugin, () -> spawn(a));
             }
         }
@@ -606,7 +605,7 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
     public void onChunkUnload(ChunkUnloadEvent e) {
         Chunk c = e.getChunk();
         for (Altar a : altars.values()) {
-            if (a.world.equals(c.getWorld().getName()) && (a.x >> 4) == c.getX() && (a.z >> 4) == c.getZ()) despawn(a);
+            if ((a.x >> 4) == c.getX() && (a.z >> 4) == c.getZ() && a.world.equals(c.getWorld().getName())) despawn(a);
         }
     }
 
@@ -617,16 +616,10 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
         for (Altar a : altars.values()) {
             if (!a.spawned()) continue;
             if (tick % 50 == 0) sweep(a);   // alle 5 Sekunden aufraeumen
+            if (tick % 5 == 0) a.near = playerNear(a.hitbox, 48);
+            if (!a.near) continue;
             Style s = STYLES.get(a.weapon);
             Location g = a.hitbox.getLocation();
-            boolean near = false;
-            for (Player p : g.getWorld().getPlayers()) {
-                if (p.getLocation().distanceSquared(g) < 48 * 48) {
-                    near = true;
-                    break;
-                }
-            }
-            if (!near) continue;
             if (!a.busy && (s.bob() > 0 || s.spin() != 0) && a.item != null && a.item.isValid() && tick % 2 == 0) {
                 a.item.setInterpolationDelay(0);
                 a.item.setInterpolationDuration(4);
@@ -673,6 +666,15 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
         }
     }
 
+    private static boolean playerNear(Entity e, double r) {
+        double x = e.getX(), y = e.getY(), z = e.getZ();
+        for (Player p : e.getWorld().getPlayers()) {
+            double dx = p.getX() - x, dy = p.getY() - y, dz = p.getZ() - z;
+            if (dx * dx + dy * dy + dz * dz < r * r) return true;
+        }
+        return false;
+    }
+
     private void ambient(Altar a, Style s, Location g) {
         Location c = g.clone().add(0, s.oy() + 0.2, 0);
         World w = g.getWorld();
@@ -695,6 +697,8 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
     }
 
     private Altar altarOf(Entity e) {
+        // Altaere bestehen nur aus diesen Entities; so kostet die Abfrage bei Mobs und Spielern nichts
+        if (!(e instanceof Interaction || e instanceof org.bukkit.entity.Shulker || e instanceof Display)) return null;
         String id = e.getPersistentDataContainer().get(tag, PersistentDataType.STRING);
         return id == null ? null : altars.get(id);
     }

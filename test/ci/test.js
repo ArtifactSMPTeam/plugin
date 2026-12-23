@@ -986,9 +986,11 @@ async function main () {
       await sleep(1500)
       const r45 = await ask(`a struktur rotate ${id} 45`)
       ok('Drehen: nur 90-Grad-Schritte', /90-Grad-Schritten/.test(r45) && !/rotation|rotate_to/.test(site()), r45)
-      const r90 = await ask(`a struktur rotate ${id} 90`)
-      ok('Drehen: startet', /wird um 90 Grad im Uhrzeigersinn gedreht/.test(r90), r90)
-      const again = await ask(`a struktur rotate ${id} 90`)
+      // zwei Befehle direkt hintereinander: auf der flachen Welt ist das Drehen sonst schon fertig, bevor der zweite kommt
+      a.chatLog.length = 0
+      a.chat(`/a struktur rotate ${id} 90`)
+      const again = await (async () => { a.chat(`/a struktur rotate ${id} 90`); await sleep(1500); return a.chatLog.join(' | ') })()
+      ok('Drehen: startet', /wird um 90 Grad im Uhrzeigersinn gedreht/.test(again), again)
       ok('Drehen: waehrenddessen nicht noch einmal', /bitte warten/.test(again), again)
       const s90 = await waitDone()
       const n1 = await check(1), wrong = await check(0)

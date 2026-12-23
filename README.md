@@ -24,6 +24,8 @@ Für ein späteres Minecraft `plugins/ViaVersion.jar` löschen und zweimal neu s
 Acht große Strukturen (eine pro Waffe, je mit Goldblock für den Altar). Sie werden **nie automatisch** gebaut:
 entweder von Hand mit `/astructure place <id> [x z]` oder alle zusammen mit `/astructure place auto`.
 Einstellungen (Weltgröße, Bereich, Beutepools, Schutzradius): `plugins/ArtifactSMP-plugin/structures/config.yml`.
+Gerechnet wird im Hintergrund; der Server setzt nur die Blöcke, die sich ändern, höchstens `generation.ms_per_tick` Millisekunden pro Tick
+(kommt er nicht nach, automatisch weniger). `generation.parallel_chunks` = so viele Chunks werden gleichzeitig geladen.
 Gebaute Strukturen lassen sich nicht sprengen (TNT, Creeper, Endkristalle, Betten, Seelenanker, Feuerbälle, Wither) –
 im ganzen Grundriss, in jeder Höhe. Auch der Meteor der Dragon's Crossbow lässt sie in Ruhe.
 Von Hand abbauen darf man überall in der Struktur – außer in **7 Blöcken Umkreis um den Goldblock/Altar** (`protection.radius`).
@@ -63,8 +65,8 @@ Quellen der Bauten: `tools/structures/gen` (Python), Ergebnis in `src/main/resou
 | `/untrust <spieler>` – Trust sofort für beide beenden | – |
 | `/astructure place <id> [x z]` – Struktur an der eigenen Position (oder x z) bauen | `artifactsmp.structures.admin` (OP) |
 | `/astructure place auto` – alle noch nicht gebauten Strukturen bekommen automatisch einen Platz im passenden Biom und werden gebaut | `artifactsmp.structures.admin` |
-| `/astructure list\|status\|tp <id>\|remove <id>\|relocate <id>\|check\|reload` – Strukturen verwalten; `remove` stellt das natürliche Gelände wieder her | `artifactsmp.structures.admin` |
-| `/a struktur rotate <id> <90\|180\|270\|-90>` (auch `/astructure rotate`) – dreht eine Struktur am selben Ort im Uhrzeigersinn. Das Gelände im Baubereich wird wiederhergestellt und die Struktur gedreht neu gebaut; Inhalt der Beutetruhen und Altar am Goldblock kommen mit, eigene Bauten im Bereich gehen verloren (am Steilhang bis etwa 70 Blöcke um die Struktur, sonst etwa 25) | `artifactsmp.structures.admin` |
+| `/astructure list\|status\|tp <id>\|remove <id>\|relocate <id>\|check\|reload` – Strukturen verwalten; `remove` stellt das natürliche Gelände wieder her (nur in den Chunks, die der Bau verändert hat) | `artifactsmp.structures.admin` |
+| `/a struktur rotate <id> <90\|180\|270\|-90>` (auch `/astructure rotate`) – dreht eine Struktur am selben Ort im Uhrzeigersinn. Inhalt der Beutetruhen und Altar am Goldblock kommen mit. Eigene Bauten gehen in den Chunks verloren, die die Struktur verändert hat; bei Strukturen, die mit 2.0.36 oder älter gebaut wurden, beim ersten Mal im ganzen Umkreis (bis etwa 85 Blöcke) | `artifactsmp.structures.admin` |
 | `/a load` – Configs, Waffen, Altäre und Resourcepack ohne Neustart neu laden (spielt auch neue Plugin-Jars ein) | `artifactsmp.admin` |
 
 Alle Waffen-Texte gibt es auf Englisch und Deutsch. Beim ersten Beitritt wird jeder Spieler

@@ -38,7 +38,7 @@ public final class WeaponConfig {
                 }
             }
         }
-        YamlConfiguration y = YamlConfiguration.loadConfiguration(file);
+        YamlConfiguration y = FastConfig.read(file);
         if (bundled != null) y.setDefaults(bundled);
         return new WeaponConfig(t, y);
     }

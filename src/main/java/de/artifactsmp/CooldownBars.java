@@ -45,9 +45,12 @@ final class CooldownBars {
 
     /** Alle paar Ticks aufrufen. */
     void tick() {
+        if (shown.isEmpty() && !plugin.cooldowns().anyBars()) return;       // niemand hat die Leisten eingeschaltet
         for (Player p : plugin.getServer().getOnlinePlayers()) {
+            boolean on = plugin.cooldowns().showsBars(p.getUniqueId());
+            if (!on && !shown.containsKey(p.getUniqueId())) continue;
             Map<String, BossBar> mine = shown.computeIfAbsent(p.getUniqueId(), k -> new HashMap<>());
-            Map<String, long[]> act = plugin.cooldowns().showsBars(p.getUniqueId()) ? plugin.cooldowns().active(p) : Map.of();
+            Map<String, long[]> act = on ? plugin.cooldowns().active(p) : Map.of();
             for (Iterator<Map.Entry<String, BossBar>> it = mine.entrySet().iterator(); it.hasNext(); ) {
                 Map.Entry<String, BossBar> e = it.next();
                 if (!act.containsKey(e.getKey())) {
@@ -71,7 +74,7 @@ final class CooldownBars {
                 }
             }
         }
-        shown.keySet().removeIf(id -> plugin.getServer().getPlayer(id) == null);
+        shown.entrySet().removeIf(en -> plugin.getServer().getPlayer(en.getKey()) == null || en.getValue().isEmpty() && !plugin.cooldowns().showsBars(en.getKey()));
     }
 
     void hideAll() {

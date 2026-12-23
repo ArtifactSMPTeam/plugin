@@ -135,8 +135,8 @@ public final class MaceManager implements Listener {
     }
 
     private Integer maceNumber(ItemStack it) {
-        if (it == null || !it.hasItemMeta()) return null;
-        return it.getItemMeta().getPersistentDataContainer().get(numberKey, PersistentDataType.INTEGER);
+        if (it == null || it.getType() != Material.MACE) return null;
+        return it.getPersistentDataContainer().get(numberKey, PersistentDataType.INTEGER);
     }
 
     /** Darf dieses Item verzaubert werden? */
@@ -164,6 +164,7 @@ public final class MaceManager implements Listener {
         ItemStack[] contents = p.getInventory().getContents();
         for (int i = 0; i < contents.length; i++) {
             ItemStack it = contents[i];
+            if (it == null || it.getType() != Material.MACE) continue;
             Integer nr = maceNumber(it);
             if (nr == null && vanillaMace(it) && clearUnnumbered()) {
                 p.getInventory().setItem(i, null);
@@ -188,7 +189,7 @@ public final class MaceManager implements Listener {
     }
 
     private boolean illegal(ItemStack it) {
-        return clearUnnumbered() && vanillaMace(it) && maceNumber(it) == null;
+        return it != null && it.getType() == Material.MACE && clearUnnumbered() && vanillaMace(it) && maceNumber(it) == null;
     }
 
     private void logCleared(String where) {
