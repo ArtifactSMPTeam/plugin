@@ -108,7 +108,7 @@ sleep 8; kill $SERVER_PID 2>/dev/null || true
 echo "==== Strukturen-Warnungen ===="
 grep -E "nicht erkannt|ArtifactSMP-Structures.*(WARN|SEVERE)|(WARN|ERROR).*ArtifactSMP-Structures" "$SRV/server.log" | head -20 || true
 echo "==== Server-Fehler (Plugin) ===="
-if grep -nE "ERROR|Exception|SEVERE" "$SRV/server.log" | grep -iE "artifact|de\.artifactsmp" | grep -v "Disconnected\|lost connection" ; then
+if grep -nE "ERROR|Exception|SEVERE" "$SRV/server.log" | grep -iE "artifact|de\.artifactsmp" | grep -v "Disconnected\|lost connection\|config.yml ist fehlerhaft" ; then
   echo "FAIL Fehler in der Server-Konsole" | tee -a results.txt
   RESULT=1
 else

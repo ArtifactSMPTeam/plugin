@@ -33,6 +33,7 @@ public final class ArtifactSMP extends JavaPlugin {
     private WeaponTracker tracker;
     private AdminMenu adminMenu;
     private FastConfig config;
+    private String configError;        // Zeile des Tippfehlers in config.yml, null = in Ordnung
     private FileSaver files;
 
     @Override
@@ -43,7 +44,19 @@ public final class ArtifactSMP extends JavaPlugin {
 
     @Override
     public void reloadConfig() {
-        FastConfig c = FastConfig.read(new java.io.File(getDataFolder(), "config.yml"));
+        FastConfig c = new FastConfig();
+        configError = null;
+        try {
+            java.io.File f = new java.io.File(getDataFolder(), "config.yml");
+            if (f.exists()) c.load(f);
+        } catch (java.io.IOException | org.bukkit.configuration.InvalidConfigurationException e) {
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("line (\\d+), column").matcher(String.valueOf(e.getMessage()));
+            configError = "?";
+            while (m.find()) configError = m.group(1);
+            getLogger().severe("config.yml ist fehlerhaft (Zeile " + configError + "), die Datei bleibt unveraendert und es gelten "
+                    + (config == null ? "die Standardwerte" : "die bisherigen Werte") + ": " + e.getMessage());
+            if (config != null) return;
+        }
         try (java.io.InputStream in = getResource("config.yml")) {
             if (in != null) c.setDefaults(org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(
                     new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)));
@@ -51,6 +64,13 @@ public final class ArtifactSMP extends JavaPlugin {
             getLogger().warning("Standard-Config nicht lesbar: " + e);
         }
         config = c;
+    }
+
+    /** Eine Datei mit Tippfehler nie ueberschreiben, sonst waeren alle eigenen Einstellungen weg. */
+    @Override
+    public void saveConfig() {
+        if (configError != null) getLogger().warning("config.yml nicht gespeichert, erst den Fehler in Zeile " + configError + " beheben und /a load eingeben");
+        else super.saveConfig();
     }
 
     @Override
@@ -235,6 +255,7 @@ public final class ArtifactSMP extends JavaPlugin {
         saveDefaultConfig();
         reloadConfig();
         addNewConfigKeys();
+        if (maces != null) maces.moveOldEnchants();
         reloadWeaponConfigs();
         if (ingredients != null) ingredients.registerRecipes();
         if (altars != null) altars.reload();
@@ -253,6 +274,8 @@ public final class ArtifactSMP extends JavaPlugin {
         if (s == null) return;
         Lang l = languages.of(s);
         s.sendMessage(net.kyori.adventure.text.Component.text(Messages.t(l, "reloaded"), g));
+        if (configError != null) s.sendMessage(net.kyori.adventure.text.Component.text(Messages.t(l, "config_error", configError),
+                net.kyori.adventure.text.format.NamedTextColor.RED));
         s.sendMessage(net.kyori.adventure.text.Component.text(Messages.t(l, "reloaded_configs", configs.size()), g));
         s.sendMessage(net.kyori.adventure.text.Component.text(Messages.t(l, "reloaded_items", items), g));
         s.sendMessage(net.kyori.adventure.text.Component.text(Messages.t(l, "reloaded_pack", packs == null ? "-" : packs.status()),
@@ -262,7 +285,16 @@ public final class ArtifactSMP extends JavaPlugin {
 
     /** Neue Einstellungen aus Plugin-Updates in die bestehende config.yml schreiben (vorhandene Werte bleiben). */
     private void addNewConfigKeys() {
-        getConfig().options().copyDefaults(true);
+        org.bukkit.configuration.file.FileConfiguration c = getConfig();
+        c.options().copyDefaults(true);
+        org.bukkit.configuration.Configuration d = c.getDefaults();
+        if (d != null) for (String key : d.getKeys(true)) {
+            if (c.contains(key, true)) continue;
+            if (d.isConfigurationSection(key)) c.createSection(key);
+            else c.set(key, d.get(key));
+            c.setComments(key, d.getComments(key));               // copyDefaults allein laesst die Erklaerungen weg
+            c.setInlineComments(key, d.getInlineComments(key));
+        }
         saveConfig();
     }
 

@@ -142,6 +142,8 @@ public final class Messages {
         put("pack_not_ready", "Resource pack is not set up (config.yml).", "Resourcepack ist nicht eingerichtet (config.yml).");
         put("pack_failed", "The weapon resource pack could not be loaded. Please contact an admin.", "Das Waffen-Resourcepack konnte nicht geladen werden. Melde dich bei einem Admin.");
         put("reloaded", "ArtifactSMP reloaded:", "ArtifactSMP neu geladen:");
+        put("config_error", " - config.yml has a typo in line {0}. The file was not changed and the previous settings stay active. Fix it and run /a load again.",
+                " - config.yml hat in Zeile {0} einen Tippfehler. Die Datei wurde nicht verändert, die bisherigen Werte gelten weiter. Bitte beheben und noch einmal /a load eingeben.");
         put("reloaded_configs", " - config.yml + {0} weapon configs", " - config.yml + {0} Waffen-Configs");
         put("reloaded_items", " - {0} weapons in inventories updated", " - {0} Waffen in Inventaren aktualisiert");
         put("reloaded_pack", " - Resource pack: {0}", " - Resourcepack: {0}");

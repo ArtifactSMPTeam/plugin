@@ -8,6 +8,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
@@ -31,6 +32,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -38,9 +40,11 @@ import java.util.UUID;
 
 /**
  * Vanilla-Streitkolben (Mace): Cooldown nach Smash-Treffern, serverweites Craft-Limit,
- * erster Mace automatisch verzaubert, weitere Maces und alle ArtifactSMP-Waffen nicht verzauberbar.
+ * feste Verzauberungen je Nummer (mace.enchantments), Maces und alle ArtifactSMP-Waffen nicht verzauberbar.
  */
 public final class MaceManager implements Listener {
+
+    private static final String ENCHANTS = "mace.enchantments.mace_";
 
     private final ArtifactSMP plugin;
     private final NamespacedKey numberKey;
@@ -48,6 +52,8 @@ public final class MaceManager implements Listener {
     private final File dataFile;
     private final YamlConfiguration data;
     private final Map<UUID, Long> cooldownUntil = new HashMap<>();
+    private final Map<Integer, Map<Enchantment, Integer>> wanted = new HashMap<>();
+    private FileConfiguration wantedFrom;              // aus dieser Config stammt "wanted"
 
     public MaceManager(ArtifactSMP plugin) {
         this.plugin = plugin;
@@ -77,6 +83,32 @@ public final class MaceManager implements Listener {
             } catch (IOException ignored) {
             }
         }
+        moveOldEnchants();
+    }
+
+    /** Umstellung 2.0.38: first_/other_enchantments -> eigene Liste je Streitkolben, eingestellte Werte bleiben. */
+    void moveOldEnchants() {
+        FileConfiguration c = plugin.getConfig();
+        boolean moved = moveOldEnchants(c, "mace.first_enchantments", 1);
+        moved |= moveOldEnchants(c, "mace.other_enchantments", 2, 3);
+        if (!moved) return;
+        plugin.saveConfig();
+        wantedFrom = null;
+        plugin.getLogger().info("config.yml: Verzauberungen der Streitkolben stehen jetzt einzeln unter mace.enchantments (Werte uebernommen)");
+    }
+
+    private static boolean moveOldEnchants(FileConfiguration c, String oldPath, int... numbers) {
+        ConfigurationSection old = c.getConfigurationSection(oldPath);
+        if (old == null) return false;
+        Map<String, Integer> levels = new LinkedHashMap<>();
+        for (String key : old.getKeys(false)) levels.put(key.toLowerCase(Locale.ROOT), old.getInt(key));
+        for (int nr : numbers) {
+            ConfigurationSection now = c.getConfigurationSection(ENCHANTS + nr);
+            if (now != null) for (String key : now.getKeys(false)) c.set(ENCHANTS + nr + "." + key, 0);   // was frueher fehlte, war nicht drauf
+            levels.forEach((key, lvl) -> c.set(ENCHANTS + nr + "." + key, lvl));
+        }
+        c.set(oldPath, null);
+        return true;
     }
 
     private int crafted() {
@@ -237,22 +269,35 @@ public final class MaceManager implements Listener {
         return it;
     }
 
-    /** Soll-Verzauberungen: Nr. 1 = mace.first_enchantments, Nr. 2+ = mace.other_enchantments. */
-    private java.util.Map<Enchantment, Integer> wanted(int nr) {
-        String path = nr == 1 ? "mace.first_enchantments" : "mace.other_enchantments";
-        java.util.Map<Enchantment, Integer> out = new java.util.HashMap<>();
-        ConfigurationSection ench = plugin.getConfig().getConfigurationSection(path);
+    /** Soll-Verzauberungen aus mace.enchantments.mace_<nr>; ohne eigenen Abschnitt gilt der naechstkleinere. */
+    private Map<Enchantment, Integer> wanted(int nr) {
+        FileConfiguration c = plugin.getConfig();
+        if (c != wantedFrom) {                                 // Config neu geladen
+            wantedFrom = c;
+            wanted.clear();
+        }
+        while (nr > 1 && !c.isConfigurationSection(ENCHANTS + nr)) nr--;
+        return wanted.computeIfAbsent(nr, n -> readWanted(c, n));
+    }
+
+    private Map<Enchantment, Integer> readWanted(FileConfiguration c, int nr) {
+        String path = ENCHANTS + nr;
+        Map<Enchantment, Integer> out = new HashMap<>();
+        ConfigurationSection ench = c.getConfigurationSection(path);
         if (ench != null) for (String key : ench.getKeys(false)) {
-            Enchantment e = Registry.ENCHANTMENT.get(NamespacedKey.minecraft(key.toLowerCase(Locale.ROOT)));
-            if (e != null && ench.getInt(key) > 0) out.put(e, ench.getInt(key));
-            else if (e == null) plugin.getLogger().warning("config.yml " + path + ": unbekannte Verzauberung '" + key + "'");
+            NamespacedKey id = NamespacedKey.fromString(key.toLowerCase(Locale.ROOT));
+            Enchantment e = id == null ? null : Registry.ENCHANTMENT.get(id);
+            if (e == null) plugin.getLogger().warning("config.yml " + path + ": unbekannte Verzauberung '" + key + "'");
+            else if (!(ench.get(key) instanceof Number lvl)) plugin.getLogger().warning("config.yml " + path + "." + key + ": '" + ench.get(key)
+                    + "' ist keine Zahl (0 = nicht drauf, 1 = Level 1 ...)");
+            else if (lvl.intValue() > 0) out.put(e, Math.min(255, lvl.intValue()));
         }
         return out;
     }
 
     /** Setzt genau die Soll-Verzauberungen. true = es wurde etwas geaendert. */
     private boolean applyEnchants(ItemMeta m, int nr) {
-        java.util.Map<Enchantment, Integer> want = wanted(nr);
+        Map<Enchantment, Integer> want = wanted(nr);
         if (m.getEnchants().equals(want)) return false;
         for (Enchantment e : java.util.List.copyOf(m.getEnchants().keySet())) m.removeEnchant(e);
         want.forEach((e, lvl) -> m.addEnchant(e, lvl, true));
@@ -301,7 +346,7 @@ public final class MaceManager implements Listener {
         Bukkit.getScheduler().runTask(plugin, p::updateInventory);
         if (plugin.getConfig().getBoolean("debug.mace", true))
             plugin.getLogger().info("[Mace-Debug] " + p.getName() + " craftet Streitkolben Nr. " + nr + (e.isShiftClick() ? " (Shift-Klick)" : ""));
-        p.sendMessage(Component.text(Messages.t(plugin.languages().of(p), nr == 1 ? "mace_crafted_first" : "mace_crafted", nr, limit()),
+        p.sendMessage(Component.text(Messages.t(plugin.languages().of(p), nr == 1 && !wanted(1).isEmpty() ? "mace_crafted_first" : "mace_crafted", nr, limit()),
                 NamedTextColor.GOLD));
     }
 

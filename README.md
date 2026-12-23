@@ -195,8 +195,12 @@ Einstellbar unter `mace:` in der `config.yml` (der Donnerhammer ist ausgenommen)
 - **Cooldown:** nach einem Smash-Treffer 60 s, bis der nächste Smash-Treffer zählt.
 - **Craft-Limit:** serverweit 3 Stück (Zähler in `data.yml`), jeder Klick craftet genau einen (auch Shift-Klick).
 - Jeder Streitkolben trägt seine Nummer (1–3). **Streitkolben ohne Nummer werden entfernt** (Inventar, Behälter, Boden).
-- **Der erste** gecraftete Streitkolben ist automatisch verzaubert: Dichte V, Windstoß I,
-  Verbrennung II, Haltbarkeit III, Reparatur. **Nr. 2 und 3:** Haltbarkeit III, Reparatur, Bresche I.
+- **Verzauberungen** stehen für jeden Streitkolben einzeln unter `mace.enchantments.mace_1`, `mace_2` und `mace_3`:
+  `0` = nicht drauf, `1` = Level 1, `2` = Level 2 … Zur Auswahl stehen alle, die in Vanilla auf einen Streitkolben gehen
+  (`density`, `breach`, `wind_burst`, `smite`, `bane_of_arthropods`, `fire_aspect`, `unbreaking`, `mending`, `vanishing_curse`).
+  Nach dem Ändern `/a load`: fertige Streitkolben passen sich an, sobald sie im Inventar eines Spielers sind.
+- Standard: **Nr. 1** Dichte V, Windstoß I, Verbrennung II, Haltbarkeit III, Reparatur; **Nr. 2 und 3** Haltbarkeit III, Reparatur, Bresche I.
+- Den Smash-Schaden gegen Spieler legt `mace.smash_tuning` fest: Nr. 1 und jeder Streitkolben mit Dichte zählen als „verzaubert“.
 - Streitkolben lassen sich **nicht verzaubern** (Zaubertisch; am Amboss steht „Zu teuer!“); Reparieren/Umbenennen geht.
 - Während der Abklingzeit macht der Streitkolben **keinen Schaden** und löst keinen Windstoß aus.
 

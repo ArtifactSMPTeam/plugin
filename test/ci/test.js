@@ -355,6 +355,52 @@ async function main () {
       await sleep(3000)
       const e1 = await enchOf('TestBot2')
       ok('Mace #1: Dichte V, Windstoss I, Verbrennung II, Haltbarkeit III, Reparatur', /density":\s*5/.test(e1) && /wind_burst":\s*1/.test(e1) && /fire_aspect":\s*2/.test(e1) && /unbreaking":\s*3/.test(e1) && /mending":\s*1/.test(e1) && !/breach/.test(e1), e1.slice(0, 200))
+      // jede Verzauberung je Streitkolben einzeln einstellbar (0 = nicht drauf), wirkt nach /a load auf fertige Streitkolben
+      const cfgFile = require('path').join(require('path').dirname(process.env.SERVER_LOG), 'plugins', 'ArtifactSMP-plugin', 'config.yml')
+      const cfg0 = fs.readFileSync(cfgFile, 'utf8')
+      const ALL = ['density', 'breach', 'wind_burst', 'smite', 'bane_of_arthropods', 'fire_aspect', 'unbreaking', 'mending', 'vanishing_curse']
+      const part = (s, nr) => { const m = new RegExp(`    mace_${nr}:.*\\n(?:      .*\\n)+`).exec(s); return m ? m[0] : '' }
+      ok('Mace-Config: alle 9 Vanilla-Verzauberungen je Streitkolben', [1, 2, 3].every(n => ALL.every(k => new RegExp(`^      ${k}: \\d`, 'm').test(part(cfg0, n)))), part(cfg0, 2).replace(/\s+/g, ' ').slice(0, 200))
+      const withLevels = (s, nr, lv) => s.replace(part(s, nr), Object.entries(lv).reduce((t, [k, v]) => t.replace(new RegExp(`(      ${k}: )\\d+`), `$1${v}`), part(s, nr)))
+      const levels = async (nr, given) => {
+        if (given) { con('clear TestBot2'); con(`give TestBot2 mace[custom_data={PublicBukkitValues:{"artifactsmp-plugin:mace_nr":${nr}}}]`) }
+        await sleep(2500)
+        const out = {}
+        for (const k of ALL) {
+          a.chatLog.length = 0
+          await cmd(a, `data get entity TestBot2 SelectedItem.components."minecraft:enchantments"."minecraft:${k}"`, 400)
+          const m = /data: (\d+)/.exec(a.chatLog.join(' ')); if (m) out[k] = Number(m[1])
+        }
+        return out
+      }
+      const same = (x, y) => ALL.every(k => (x[k] || 0) === (y[k] || 0))
+      let cfg = withLevels(cfg0, 1, Object.fromEntries(ALL.map(k => [k, 0])))
+      const want2 = { density: 2, breach: 4, wind_burst: 3, smite: 5, bane_of_arthropods: 1, fire_aspect: 1, unbreaking: 0, mending: 0, vanishing_curse: 1 }
+      cfg = withLevels(cfg, 2, want2)
+      await levels(2, true)
+      fs.writeFileSync(cfgFile, cfg)
+      await cmd(a, 'a load', 4000)
+      const l2 = await levels(2, false), l1 = await levels(1, true), l3 = await levels(3, true)
+      ok('Mace-Config: fertiger Streitkolben 2 passt sich nach /a load an', same(l2, want2), JSON.stringify(l2))
+      ok('Mace-Config: Streitkolben 1 mit lauter Nullen ist ohne Verzauberung', same(l1, {}), JSON.stringify(l1))
+      ok('Mace-Config: Streitkolben 3 bleibt unabhaengig von 2', same(l3, { unbreaking: 3, mending: 1, breach: 1 }), JSON.stringify(l3))
+      // Tippfehler (Tabulator) in der config.yml: Datei bleibt, alte Werte gelten weiter
+      const broken = cfg.replace('      density: 2', '\t  density: 2')
+      fs.writeFileSync(cfgFile, broken)
+      a.chatLog.length = 0
+      await cmd(a, 'a load', 4000)
+      const said = a.chatLog.join(' | ')
+      const lb = await levels(2, true)
+      ok('Config mit Tippfehler: Datei bleibt, alte Werte gelten, Zeile im Chat', broken !== cfg && fs.readFileSync(cfgFile, 'utf8') === broken && same(lb, want2) && /config\.yml (has a typo in line|hat in Zeile) \d+/.test(said), said.slice(0, 260))
+      // alte Aufteilung (bis 2.0.37): eigene Werte werden uebernommen
+      const oldCfg = cfg0.replace(/  enchantments:.*\n(?:    .*\n)+/, '  first_enchantments:\n    density: 4\n    smite: 1\n  other_enchantments:\n    breach: 2\n')
+      fs.writeFileSync(cfgFile, oldCfg)
+      await cmd(a, 'a load', 4000)
+      const m1 = await levels(1, true), m3 = await levels(3, true)
+      ok('Mace-Config: Werte aus der alten Aufteilung uebernommen', same(m1, { density: 4, smite: 1 }) && same(m3, { breach: 2 }) && !/first_enchantments|other_enchantments/.test(fs.readFileSync(cfgFile, 'utf8')), JSON.stringify([m1, m3]))
+      fs.writeFileSync(cfgFile, cfg0)
+      await cmd(a, 'a load', 4000)
+      ok('Mace-Config: Standard wiederhergestellt', same(await levels(1, true), { density: 5, wind_burst: 1, fire_aspect: 2, unbreaking: 3, mending: 1 }))
       con('clear TestBot2')
     }
 
