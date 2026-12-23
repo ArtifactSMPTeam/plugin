@@ -1,5 +1,6 @@
 package de.artifactsmp;
 
+import com.destroystokyo.paper.event.entity.EntityAddToWorldEvent;
 import com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
@@ -13,6 +14,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.ArmorStand;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.ItemFrame;
 import org.bukkit.entity.Player;
@@ -66,6 +68,8 @@ public final class WeaponTracker implements Listener {
     private final Map<WeaponType, Sighting> last = new EnumMap<>(WeaponType.class);
     private final Map<UUID, String> itemDamage = new HashMap<>();   // Item-Entity -> letzte Schadensursache
     private final Set<UUID> pickedUp = new HashSet<>();
+    /** Was die Waffe gerade traegt und sich bewegen kann: Item am Boden, Mob, Truhenboot ... */
+    private final Map<WeaponType, Entity> carrier = new EnumMap<>(WeaponType.class);
     private boolean dirty;
 
     public WeaponTracker(ArtifactSMP plugin) {
@@ -121,6 +125,7 @@ public final class WeaponTracker implements Listener {
 
     private void record(WeaponType t, Kind k, UUID holder, String holderName, Location at, String detail) {
         if (at == null || at.getWorld() == null) return;
+        carrier.remove(t);
         Sighting old = last.get(t);
         // gleicher Ort/Art wie bisher -> Zeitpunkt nur bei Spielern aktualisieren (sonst "seit" erhalten)
         boolean same = old != null && old.kind() == k && java.util.Objects.equals(old.holder(), holder) && old.world().equals(at.getWorld().getName())
@@ -161,6 +166,21 @@ public final class WeaponTracker implements Listener {
         return last.get(t);
     }
 
+    /** Ort nachtragen, wenn sich das Item, der Mob oder das Boot mit der Waffe bewegt hat. */
+    private void follow(WeaponType t) {
+        Entity e = carrier.get(t);
+        Sighting s = last.get(t);
+        if (e == null || s == null) return;
+        Location at = e.getLocation();
+        if (s.world().equals(at.getWorld().getName()) && Math.abs(s.x() - at.getX()) < 0.5 && Math.abs(s.y() - at.getY()) < 0.5 && Math.abs(s.z() - at.getZ()) < 0.5) return;
+        last.put(t, new Sighting(t, s.kind(), s.holder(), s.holderName(), at.getWorld().getName(), at.getX(), at.getY(), at.getZ(), s.time(), s.detail()));
+        dirty = true;
+    }
+
+    private void followAll() {
+        for (WeaponType t : carrier.keySet()) if (carrier.get(t).isValid()) follow(t);
+    }
+
     // ------------------------------------------------------------------ Waffen in Items finden (auch in Shulkern/Buendeln)
 
     private void each(ItemStack it, String where, BiConsumer<WeaponType, String> f, int depth) {
@@ -188,12 +208,16 @@ public final class WeaponTracker implements Listener {
         int i = round;
         for (Player p : Bukkit.getOnlinePlayers()) if (i++ % ROUNDS == 0) scan(p);
         round = (round + 1) % ROUNDS;
-        if (round == 0) save();
+        if (round == 0) {
+            followAll();
+            save();
+        }
     }
 
     /** Alle Online-Spieler (Inventar, Cursor, Endertruhe) durchsehen. */
     public void scanOnline() {
         for (Player p : Bukkit.getOnlinePlayers()) scan(p);
+        followAll();
         save();
     }
 
@@ -234,8 +258,10 @@ public final class WeaponTracker implements Listener {
         if (at == null) return;
         Player p = e.getPlayer() instanceof Player pl ? pl : null;
         String what = tt.name().toLowerCase(java.util.Locale.ROOT);
-        eachIn(top, what, (t, w) -> record(t, Kind.CONTAINER, p == null ? null : p.getUniqueId(), p == null ? null : p.getName(), at,
-                w.equals(what) ? what : what + "/" + w));
+        eachIn(top, what, (t, w) -> {
+            record(t, Kind.CONTAINER, p == null ? null : p.getUniqueId(), p == null ? null : p.getName(), at, w.equals(what) ? what : what + "/" + w);
+            if (top.getHolder() instanceof Entity cart) carrier.put(t, cart);
+        });
         if (p != null) scan(p);
         save();
     }
@@ -255,6 +281,20 @@ public final class WeaponTracker implements Listener {
         if (t == null) return;
         String thrower = e.getEntity().getThrower() == null ? null : Bukkit.getOfflinePlayer(e.getEntity().getThrower()).getName();
         record(t, Kind.GROUND, e.getEntity().getThrower(), thrower, e.getLocation(), "");
+        carrier.put(t, e.getEntity());
+        save();
+    }
+
+    /** Waffe am Boden taucht auf: Chunk wieder geladen oder durch ein Portal gefallen. */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onAdd(EntityAddToWorldEvent e) {
+        if (!(e.getEntity() instanceof Item it)) return;
+        WeaponType t = plugin.items().identify(it.getItemStack());
+        if (t == null) return;
+        Sighting s = last.get(t);
+        boolean known = s != null && s.kind() == Kind.GROUND;
+        record(t, Kind.GROUND, known ? s.holder() : null, known ? s.holderName() : null, it.getLocation(), "");
+        carrier.put(t, it);
         save();
     }
 
@@ -264,7 +304,10 @@ public final class WeaponTracker implements Listener {
         if (t == null) return;
         pickedUp.add(e.getItem().getUniqueId());
         if (e.getEntity() instanceof Player p) record(t, Kind.PLAYER, p.getUniqueId(), p.getName(), p.getLocation(), "");
-        else record(t, Kind.ENTITY, null, null, e.getEntity().getLocation(), e.getEntity().getType().name().toLowerCase(java.util.Locale.ROOT));
+        else {
+            record(t, Kind.ENTITY, null, null, e.getEntity().getLocation(), e.getEntity().getType().name().toLowerCase(java.util.Locale.ROOT));
+            carrier.put(t, e.getEntity());
+        }
         save();
     }
 
@@ -281,6 +324,11 @@ public final class WeaponTracker implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onRemove(EntityRemoveFromWorldEvent e) {
+        if (carrier.containsValue(e.getEntity())) for (WeaponType t : WeaponType.values()) if (carrier.get(t) == e.getEntity()) {
+            follow(t);                                 // letzter Ort, bevor der Chunk entladen wird
+            carrier.remove(t);
+            if (dirty) save();
+        }
         if (!(e.getEntity() instanceof Item it)) return;
         UUID id = it.getUniqueId();
         boolean picked = pickedUp.remove(id);
@@ -336,7 +384,13 @@ public final class WeaponTracker implements Listener {
 
     private static String where(Lang l, String d) {
         if (d == null || d.isEmpty()) return "";
+        int in = d.indexOf('/');                               // z. B. Shulkerkiste in einer Truhe
+        if (in > 0) return where(l, d.substring(0, in)) + ", " + where(l, d.substring(in + 1));
         String x = switch (d) {
+            case "chest" -> l == Lang.DE ? "einer Truhe" : "a chest";
+            case "barrel" -> l == Lang.DE ? "einem Fass" : "a barrel";
+            case "shulker_box" -> l == Lang.DE ? "einer Shulkerkiste" : "a shulker box";
+            case "hopper" -> l == Lang.DE ? "einem Trichter" : "a hopper";
             case "shulker" -> l == Lang.DE ? "in einer Shulkerkiste" : "in a shulker box";
             case "bundle" -> l == Lang.DE ? "in einem Bündel" : "in a bundle";
             case "item_frame" -> l == Lang.DE ? "Rahmen" : "item frame";
@@ -352,6 +406,59 @@ public final class WeaponTracker implements Listener {
         if (op.isOnline()) return "online";
         long seen = op.getLastSeen();
         return seen <= 0 ? "offline" : (l == Lang.DE ? "offline, zuletzt online " : "offline, last online ") + ago(l, seen);
+    }
+
+    /** Ziel fuer den Kompass; at = null, wenn die Welt nicht geladen ist. */
+    record Spot(Location at, String world, int x, int y, int z, String text, NamedTextColor color) {
+    }
+
+    private static Spot spot(Location at, String text, NamedTextColor c) {
+        return new Spot(at, at.getWorld().getName(), at.getBlockX(), at.getBlockY(), at.getBlockZ(), text, c);
+    }
+
+    private Map<WeaponType, List<Player>> live = Map.of();
+    private int liveTick = -1;
+
+    /** Wo die Waffe gerade ist: beim naechsten Spieler, der sie traegt, sonst der letzte bekannte Ort. null = noch nie gesehen. */
+    Spot spot(WeaponType t, Player viewer, Lang l) {
+        if (liveTick != Bukkit.getCurrentTick()) {             // einmal pro Tick reicht fuer alle Kompasse
+            liveTick = Bukkit.getCurrentTick();
+            live = liveHolders();
+        }
+        boolean de = l == Lang.DE;
+        Player holder = null;
+        double best = 0;
+        for (Player p : live.getOrDefault(t, List.of())) {
+            if (p == viewer) continue;
+            double d = p.getWorld() == viewer.getWorld() ? p.getLocation().distanceSquared(viewer.getLocation()) : Double.MAX_VALUE;
+            if (holder == null || d < best) {
+                holder = p;
+                best = d;
+            }
+        }
+        if (holder != null) return spot(holder.getLocation(), (de ? "bei " : "held by ") + holder.getName() + " (online)", NamedTextColor.GREEN);
+        follow(t);
+        Sighting s = last.get(t);
+        if (s == null) return null;
+        String who = s.holderName() == null ? "?" : s.holderName(), d = where(l, s.detail());
+        Player online = s.holder() == null ? null : Bukkit.getPlayer(s.holder());
+        String inside = d.isEmpty() ? "" : " (" + d + ")";
+        NamedTextColor c = s.kind() == Kind.LOST ? NamedTextColor.RED : s.kind() == Kind.PLAYER ? NamedTextColor.YELLOW : NamedTextColor.GOLD;
+        String text = switch (s.kind()) {
+            case PLAYER -> online == viewer ? (de ? "du hast sie selbst" : "you have it yourself") + inside
+                    : online != null ? (de ? "zuletzt bei " : "last seen with ") + who + inside
+                    : (de ? "Logout-Ort von " : "logout spot of ") + who + inside;
+            case ENDER_CHEST -> (de ? "in der Endertruhe von " : "in the ender chest of ") + who + inside
+                    + (online != null ? " (online)" : de ? ", hier ausgeloggt" : ", logged out here");
+            case CONTAINER -> "in " + d;
+            case GROUND -> de ? "liegt am Boden" : "on the ground";
+            case ENTITY -> (de ? "im " : "in ") + d;
+            case LOST -> (de ? "VERLOREN (" : "LOST (") + s.detail() + ")";
+        };
+        if (s.kind() == Kind.ENDER_CHEST && online != null) return spot(online.getLocation(), text, c);
+        Location at = s.location();
+        return at != null ? spot(at, text, c)
+                : new Spot(null, s.world(), (int) Math.floor(s.x()), (int) Math.floor(s.y()), (int) Math.floor(s.z()), text, c);
     }
 
     /** Eine Zeile Text "wo ist die Waffe" (ohne Waffenname). Liefert auch den Zielort fuer einen Teleport. */

@@ -456,6 +456,57 @@ async function main () {
       con('clear TestBot'); await sleep(500)
     }
 
+    // ---------------------------------------------------------------- /a waffe tracker: Leitstein-Kompass zur Waffe bzw. zum Logout-Ort
+    {
+      const get = async path => {
+        a.chatLog.length = 0
+        await cmd(a, `data get entity TestBot Inventory[{id:"minecraft:compass"}].components.${path}`, 700)
+        const m = /entity data: (.*)/.exec(a.chatLog.join(' ')); return m ? m[1] : ''
+      }
+      const compass = async () => {
+        const pos = (/\[I; (-?\d+), (-?\d+), (-?\d+)\]/.exec(await get('"minecraft:lodestone_tracker".target.pos')) || []).slice(1).map(Number)
+        return { pos, dim: await get('"minecraft:lodestone_tracker".target.dimension'), text: await get('"minecraft:custom_data".PublicBukkitValues."artifactsmp-plugin:tracker_state"') }
+      }
+      const at = (c, x, z) => Math.abs(c.pos[0] - x) <= 1 && Math.abs(c.pos[2] - z) <= 1
+      con('clear TestBot'); con('gamemode survival TestBot')
+      a.chatLog.length = 0
+      await cmd(a, 'a waffe tracker', 800)
+      ok('Waffen-Kompass: ohne Waffe kommt die Hilfe', a.chatLog.some(m => /tracker <(weapon|waffe)>/.test(m)), a.chatLog.join(' | '))
+      const v4 = await join('TestBot4')
+      con('gamemode creative TestBot4'); con('clear TestBot4'); con('tp TestBot4 60 -60 45'); con('a waffe give bergspalter TestBot4')
+      await sleep(2000)
+      await cmd(a, 'a waffe tracker bergspalter', 1500)
+      let c = await compass()
+      ok('Waffen-Kompass: zeigt auf den Traeger, Dimension und Koordinaten in der Beschreibung', at(c, 60, 45) && /overworld/.test(c.dim) && /60 -60 45.*TestBot4 \(online\)/.test(c.text), JSON.stringify(c))
+      con('tp TestBot4 20 -60 70'); await sleep(4500)
+      c = await compass()
+      ok('Waffen-Kompass: wandert mit dem Traeger mit', at(c, 20, 70), JSON.stringify(c))
+      con('execute in minecraft:the_nether run tp TestBot4 24 100 40'); await sleep(5000)
+      c = await compass()
+      ok('Waffen-Kompass: Traeger im Nether', at(c, 24, 40) && /the_nether/.test(c.dim) && /Nether/.test(c.text), JSON.stringify(c))
+      con('execute in minecraft:overworld run tp TestBot4 45 -60 25'); await sleep(2500)
+      v4.quit(); await sleep(4500)
+      c = await compass()
+      ok('Waffen-Kompass: Traeger offline, zeigt auf den Logout-Ort', at(c, 45, 25) && /overworld/.test(c.dim) && /(logout spot of|Logout-Ort von) TestBot4/.test(c.text), JSON.stringify(c))
+      a.chatLog.length = 0
+      await cmd(a, 'a waffe tracker bergspalter', 1200)
+      const n = a.inventory.items().filter(i => i.name === 'compass').length
+      ok('Waffen-Kompass: kein zweiter fuer dieselbe Waffe', n === 1 && a.chatLog.some(m => /already have a compass|schon einen Kompass/.test(m)), `${n} Kompasse`)
+      con('clear TestBot'); con('kill @e[type=item]'); await sleep(800)
+      con('summon item 30 -58 60 {Item:{id:"minecraft:netherite_sword",count:1,components:{"minecraft:custom_data":{PublicBukkitValues:{"artifactsmp-plugin:waffe":"frost_scythe"}}}},PickupDelay:32767,Motion:[0.6d,0.3d,0.0d],Tags:["wurf"]}')
+      await sleep(4000)
+      a.chatLog.length = 0
+      await cmd(a, 'data get entity @e[type=item,tag=wurf,limit=1] Pos', 700)
+      const p = /\[(-?[\d.]+)d, (-?[\d.]+)d, (-?[\d.]+)d\]/.exec(a.chatLog.join(' '))
+      await cmd(a, 'a waffe tracker frost_scythe', 1500)
+      c = await compass()
+      ok('Waffen-Kompass: geworfene Waffe dort, wo sie liegen blieb', !!p && Number(p[1]) > 33 && at(c, Math.floor(Number(p[1])), Math.floor(Number(p[3]))), JSON.stringify([p && p.slice(1), c]))
+      con('kill @e[type=item]'); await sleep(2500)
+      c = await compass()
+      ok('Waffen-Kompass: zerstoerte Waffe als verloren markiert', /LOST|VERLOREN/.test(c.text), c.text)
+      con('clear TestBot'); await sleep(500)
+    }
+
     // ---------------------------------------------------------------- Zeitstopp: Rueckstoss nur waagerecht
     con('effect clear TestBot3'); con('effect give TestBot3 instant_health 1 10')
     con('item replace entity TestBot3 armor.head with air'); con('item replace entity TestBot3 armor.chest with air')

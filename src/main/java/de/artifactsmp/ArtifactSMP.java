@@ -33,6 +33,7 @@ public final class ArtifactSMP extends JavaPlugin {
     private WeaponTracker tracker;
     private AdminMenu adminMenu;
     private MasterAchievement achievement;
+    private WeaponCompass compass;
     private FastConfig config;
     private String configError;        // Zeile des Tippfehlers in config.yml, null = in Ordnung
     private FileSaver files;
@@ -145,10 +146,12 @@ public final class ArtifactSMP extends JavaPlugin {
         }
         // Waffen und Streitkolben in die Sprache ihres Besitzers bringen
         achievement = new MasterAchievement(this);
+        compass = new WeaponCompass(this);
         getServer().getPluginManager().registerEvents(achievement, this);
         getServer().getScheduler().runTaskTimer(this, () -> getServer().getOnlinePlayers().forEach(p -> {
             relocalize(p);
             achievement.check(p);
+            compass.update(p);
         }), 40L, 20L);
         nametags = new NametagManager(this);
         getServer().getPluginManager().registerEvents(nametags, this);
@@ -327,6 +330,7 @@ public final class ArtifactSMP extends JavaPlugin {
     public WeaponTracker tracker() { return tracker; }
     public AdminMenu adminMenu() { return adminMenu; }
     MasterAchievement achievement() { return achievement; }
+    WeaponCompass compass() { return compass; }
 
     /** Block gehoert zu einer gebauten Struktur (Grundriss)? */
     public boolean inStructure(org.bukkit.block.Block b) {

@@ -53,6 +53,7 @@ Quellen der Bauten: `tools/structures/gen` (Python), Ergebnis in `src/main/resou
 | `/a menu` – Admin-Menü: alle Waffen mit Schmiede-Zähler, Ort und Altären; Linksklick = zur Waffe, Rechtsklick = zum Altar, Shift + Rechtsklick (2×) = Zähler zurücksetzen | `artifactsmp.admin` |
 | `/a item give <item> [spieler] [anzahl]` – Zwischen-Items (`/a item list`) | `artifactsmp.admin` |
 | `/rezepte` (`/recipes`) – Menü mit den Werkbank-Rezepten der Zwischen-Items und welche Waffen noch geschmiedet werden können | – |
+| `/a waffe tracker <waffe>` – Leitstein-Kompass, der auf die Waffe zeigt. Ist der Träger offline, zeigt er auf seinen Logout-Ort. Dimension und Koordinaten stehen in der Beschreibung (Maus darüber). Er wandert mit, aber nur im Inventar eines Admins | `artifactsmp.admin` |
 | `/a waffe pack [spieler]` – Resourcepack erneut senden | `artifactsmp.admin` |
 | `/a waffe resetcd [spieler]` – alle Abklingzeiten zurücksetzen | `artifactsmp.admin` |
 | `/a cooldown show [spieler]` – Bossbar für jede laufende Abklingzeit an/aus (bleibt gespeichert) | `artifactsmp.admin` |

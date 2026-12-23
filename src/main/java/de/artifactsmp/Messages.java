@@ -94,8 +94,8 @@ public final class Messages {
         // Befehle
         put("no_permission", "You don't have permission to do that.", "Dafür hast du keine Rechte.");
         put("player_not_found", "Player not found.", "Spieler nicht gefunden.");
-        put("usage", "/a weapon give <weapon> [player] | list | where [weapon] | pack [player] | resetcd [player]", "/a waffe give <waffe> [spieler] | list | wo [waffe] | pack [spieler] | resetcd [spieler]");
-        put("artifact_help", "/a weapon … | weapon where [weapon] | menu | item give <item> [player] [amount] | item list | altar … | cooldown on|off|show|status [player|all] | rules on|off | tracker [kills|deaths|time|reset|confirm] | achievement [reset] | structure rotate <id> <degrees> | load", "/a waffe … | waffe wo [waffe] | menu | item give <item> [spieler] [anzahl] | item list | altar … | cooldown an|aus|show|status [spieler|all] | rules an|aus | tracker [kills|tode|zeit|reset|confirm] | achievement [reset] | struktur rotate <id> <grad> | load");
+        put("usage", "/a weapon give <weapon> [player] | list | where [weapon] | tracker <weapon> | pack [player] | resetcd [player]", "/a waffe give <waffe> [spieler] | list | wo [waffe] | tracker <waffe> | pack [spieler] | resetcd [spieler]");
+        put("artifact_help", "/a weapon … | weapon where [weapon] | weapon tracker <weapon> | menu | item give <item> [player] [amount] | item list | altar … | cooldown on|off|show|status [player|all] | rules on|off | tracker [kills|deaths|time|reset|confirm] | achievement [reset] | structure rotate <id> <degrees> | load", "/a waffe … | waffe wo [waffe] | waffe tracker <waffe> | menu | item give <item> [spieler] [anzahl] | item list | altar … | cooldown an|aus|show|status [spieler|all] | rules an|aus | tracker [kills|tode|zeit|reset|confirm] | achievement [reset] | struktur rotate <id> <grad> | load");
         put("master_free", "Nobody has \"Master of the Artifacts\" yet.", "\"Master of the Artifacts\" hat noch niemand.");
         put("master_taken", "\"Master of the Artifacts\" belongs to {0} (since {1}).", "\"Master of the Artifacts\" gehört {0} (seit {1}).");
         put("master_reset", "\"Master of the Artifacts\" was reset and can be earned once again.", "\"Master of the Artifacts\" wurde zurückgesetzt und kann wieder einmal geholt werden.");
@@ -179,6 +179,12 @@ public final class Messages {
         put("crystal_limit", "You can carry at most {0} end crystals", "Du kannst höchstens {0} Endkristalle tragen");
         // Waffen-Ortung / Admin-Menue / Rezepte
         put("where_title", "Where are the weapons?", "Wo sind die Waffen?");
+        put("compass_usage", "/a weapon tracker <weapon>", "/a waffe tracker <waffe>");
+        put("compass_given", "Hover over the compass to see dimension and coordinates. It points to: ", "Dimension und Koordinaten siehst du, wenn du mit der Maus über den Kompass gehst. Er zeigt auf: ");
+        put("compass_have", "You already have a compass for this weapon. It is up to date now.", "Du hast schon einen Kompass für diese Waffe. Er ist jetzt aktualisiert.");
+        put("compass_dimension", "Dimension:", "Dimension:");
+        put("compass_coords", "Coordinates:", "Koordinaten:");
+        put("compass_other_dimension", "You are in another dimension, the needle just spins.", "Du bist in einer anderen Dimension, die Nadel dreht sich nur.");
         put("where_click_tp", "Click to teleport there", "Klicken zum Hinteleportieren");
         put("admin_title", "ArtifactSMP - Weapons", "ArtifactSMP - Waffen");
         put("admin_forged", "Forged: {0}/{1}", "Geschmiedet: {0}/{1}");
