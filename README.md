@@ -60,6 +60,7 @@ Quellen der Bauten: `tools/structures/gen` (Python), Ergebnis in `src/main/resou
 | `/a rules aus` – **alle Beschränkungen aus**: keine Bans (Speere, Lunge, Gift-/Schadenstränke), kein Kristall-Limit, keine Streitkolben-Regeln (Limit, Nummern, Abklingzeit, Verzauber-Sperre), kein Kampfmodus. `an` stellt alles wieder her, `status` zeigt den Stand. Bleibt nach Neustart (`rules_enabled` in der `config.yml`) | `artifactsmp.admin` |
 | `/a tracker [kills\|tode\|zeit]` – schreibt alle Spieler mit Kills (nur Spieler), Toden und Spielzeit als `.txt` nach `plugins/ArtifactSMP-plugin/tracker/`, sortiert nach Kills (Standard), Toden oder Spielzeit. Werte aus den Minecraft-Statistiken, also auch rückwirkend und für Offline-Spieler | `artifactsmp.admin` |
 | `/a tracker reset` – setzt die Spielzeit aller Spieler im Tracker zurück, mit `reset alles` auch Kills und Tode. Erst `/a tracker confirm` (innerhalb von 60 Sekunden, gleicher Admin) führt es aus; die alte Liste wird vorher als `.txt` gesichert, die Minecraft-Statistiken bleiben unverändert | `artifactsmp.admin` |
+| `/a achievement` – zeigt, wer „Master of the Artifacts“ hat; `/a achievement reset` nimmt es ihm weg und gibt es wieder frei | `artifactsmp.admin` |
 | `/language <en\|de>` (Alias `/sprache`) – Sprache der Waffen-Texte | – |
 | `/trust <spieler>` – Trust-Anfrage (der andere nimmt per Klick an), `/trust list` | – |
 | `/untrust <spieler>` – Trust sofort für beide beenden | – |
@@ -140,6 +141,10 @@ ausgenommen und keine Waffen. Modelle: `python3 tools/models/ingredients.py`.
 | Northstar | Ecken Blaueis, oben/unten Netherite, links/rechts Tide Trim, Mitte Netherstern |
 | Storm Core | Ecken Kupferblöcke, oben/unten Ominous Trial Key, links/rechts Netherite, Mitte Heavy Core |
 | Tidal Heart | Ecken Nautilusschalen, oben/unten Wassereimer, links/rechts Netherite, Mitte Herz des Meeres |
+
+## Achievement „Master of the Artifacts“
+Bekommt der **erste** Spieler, der alle 8 Waffen gleichzeitig im Inventar hat (Haupt-Inventar, Hotbar oder Zweithand; nicht im Kreativmodus).
+Danach bekommt es niemand mehr. Es steht für alle sichtbar im Tab „ArtifactSMP“ im Achievement-Menü (Taste L), der Gewinner in `achievements.yml`.
 
 ## Namensschild beim Schleichen
 Wer schleicht, hat kein Namensschild mehr über dem Kopf (Vanilla macht es nur blasser). Abschalten:

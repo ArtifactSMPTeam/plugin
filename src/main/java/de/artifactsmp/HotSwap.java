@@ -135,13 +135,11 @@ final class HotSwap {
         // 1) Unsere Befehle aus der CommandMap nehmen (sonst blieben die alten, toten Befehle registriert)
         try {
             Map<String, Command> known = map.getKnownCommands();
-            Iterator<Map.Entry<String, Command>> it = known.entrySet().iterator();
             List<Command> removed = new ArrayList<>();
-            while (it.hasNext()) {
-                Map.Entry<String, Command> en = it.next();
+            for (Map.Entry<String, Command> en : new ArrayList<>(known.entrySet())) {
                 if (en.getValue() instanceof PluginCommand pc && pc.getPlugin() == self) {
                     removed.add(pc);
-                    it.remove();
+                    known.remove(en.getKey());              // ueber den Iterator erlaubt es der Server nicht
                 }
             }
             for (Command c : removed) c.unregister(map);

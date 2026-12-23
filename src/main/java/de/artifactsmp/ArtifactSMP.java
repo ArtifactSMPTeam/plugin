@@ -32,6 +32,7 @@ public final class ArtifactSMP extends JavaPlugin {
     private CrystalLimit crystals;
     private WeaponTracker tracker;
     private AdminMenu adminMenu;
+    private MasterAchievement achievement;
     private FastConfig config;
     private String configError;        // Zeile des Tippfehlers in config.yml, null = in Ordnung
     private FileSaver files;
@@ -143,7 +144,12 @@ public final class ArtifactSMP extends JavaPlugin {
             langCmd.setTabCompleter(languages);
         }
         // Waffen und Streitkolben in die Sprache ihres Besitzers bringen
-        getServer().getScheduler().runTaskTimer(this, () -> getServer().getOnlinePlayers().forEach(this::relocalize), 40L, 20L);
+        achievement = new MasterAchievement(this);
+        getServer().getPluginManager().registerEvents(achievement, this);
+        getServer().getScheduler().runTaskTimer(this, () -> getServer().getOnlinePlayers().forEach(p -> {
+            relocalize(p);
+            achievement.check(p);
+        }), 40L, 20L);
         nametags = new NametagManager(this);
         getServer().getPluginManager().registerEvents(nametags, this);
         ingredients = new IngredientItems(this);
@@ -230,7 +236,7 @@ public final class ArtifactSMP extends JavaPlugin {
         if (altars != null) altars.shutdown();
         if (cooldownBars != null) cooldownBars.hideAll();
         if (nametags != null) nametags.shutdown();
-        if (ingredients != null) ingredients.unregisterRecipes();
+        if (ingredients != null && !getServer().isStopping()) ingredients.unregisterRecipes();
         handlers.values().forEach(WeaponHandler::shutdown);
         if (combat != null) combat.shutdown();
         if (packs != null) packs.stop();
@@ -257,7 +263,7 @@ public final class ArtifactSMP extends JavaPlugin {
         addNewConfigKeys();
         if (maces != null) maces.moveOldEnchants();
         reloadWeaponConfigs();
-        if (ingredients != null) ingredients.registerRecipes();
+        if (ingredients != null) ingredients.ensureRecipes();
         if (altars != null) altars.reload();
         String oldHash = packs == null ? "" : packs.hash();
         if (packs != null) {
@@ -320,6 +326,7 @@ public final class ArtifactSMP extends JavaPlugin {
     public CrystalLimit crystals() { return crystals; }
     public WeaponTracker tracker() { return tracker; }
     public AdminMenu adminMenu() { return adminMenu; }
+    MasterAchievement achievement() { return achievement; }
 
     /** Block gehoert zu einer gebauten Struktur (Grundriss)? */
     public boolean inStructure(org.bukkit.block.Block b) {

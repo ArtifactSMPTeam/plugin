@@ -101,6 +101,7 @@ public final class IngredientItems implements Listener {
 
     private final ArtifactSMP plugin;
     private final List<NamespacedKey> recipeKeys = new ArrayList<>();
+    private int recipeStack;           // Stapelgroesse, mit der die Rezepte angemeldet sind
 
     public IngredientItems(ArtifactSMP plugin) {
         this.plugin = plugin;
@@ -233,7 +234,9 @@ public final class IngredientItems implements Listener {
 
     /** Rezepte fuer die Werkbank registrieren (beim Start / nach /load). */
     public void registerRecipes() {
-        unregisterRecipes();
+        if (recipeKeys.isEmpty()) keepProgress();
+        else unregisterRecipes();
+        recipeStack = maxStack();
         for (Def d : DEFS.values()) {
             NamespacedKey key = new NamespacedKey(plugin, d.id());
             ShapedRecipe r = new ShapedRecipe(key, create(d.id(), Lang.EN));
@@ -265,9 +268,17 @@ public final class IngredientItems implements Listener {
         Bukkit.getScheduler().runTask(plugin, this::ensureRecipes);
     }
 
-    /** Fehlt eines unserer Rezepte auf dem Server? Dann alle neu registrieren. */
+    /**
+     * Bei jedem Rezept, das dazukommt oder wegfaellt, liest der Server die Achievements aller Spieler neu von der Festplatte.
+     * Ohne vorheriges Speichern waere ihr Fortschritt seit der letzten automatischen Speicherung weg.
+     */
+    private static void keepProgress() {
+        if (!Bukkit.getOnlinePlayers().isEmpty()) Bukkit.savePlayers();
+    }
+
+    /** Fehlt eines unserer Rezepte auf dem Server oder wurde die Stapelgroesse geaendert? Dann alle neu registrieren. */
     public void ensureRecipes() {
-        boolean missing = recipeKeys.isEmpty();
+        boolean missing = recipeKeys.isEmpty() || recipeStack != maxStack();
         for (NamespacedKey k : recipeKeys) {
             if (Bukkit.getRecipe(k) == null) {
                 missing = true;
@@ -281,6 +292,8 @@ public final class IngredientItems implements Listener {
     }
 
     public void unregisterRecipes() {
+        if (recipeKeys.isEmpty()) return;
+        keepProgress();
         for (NamespacedKey k : recipeKeys) Bukkit.removeRecipe(k);
         recipeKeys.clear();
     }

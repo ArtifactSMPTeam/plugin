@@ -404,6 +404,58 @@ async function main () {
       con('clear TestBot2')
     }
 
+    // ---------------------------------------------------------------- Achievement "Master of the Artifacts": nur der Erste mit allen 8 Waffen
+    {
+      const W = ['bergspalter', 'blutmond_katana', 'chronos_zepter', 'frost_scythe', 'donnerhammer', 'shadow_blade', 'dragons_crossbow', 'poseidons_trident']
+      const M = 'artifactsmp-plugin:master_of_the_artifacts'
+      const has = async (who, adv = M) => {
+        a.chatLog.length = 0
+        await cmd(a, `execute if entity @a[name=${who},advancements={${adv}=true}]`, 700)
+        return a.chatLog.some(m => /Test passed/.test(m))
+      }
+      let news = 0
+      const count = m => { if (/completed the challenge.*Master of the Artifacts/.test(m)) news++ }
+      a.on('messagestr', count)
+      for (const n of ['TestBot', 'TestBot2']) { con(`clear ${n}`); con(`gamemode survival ${n}`) }
+      await cmd(a, 'a achievement reset', 1500)
+      news = 0
+      ok('Achievement: Tab ArtifactSMP fuer alle sichtbar, Ziel noch offen', await has('TestBot', 'artifactsmp-plugin:root') && await has('TestBot2', 'artifactsmp-plugin:root') && !await has('TestBot') && !await has('TestBot2'))
+      for (const w of W.slice(0, 7)) con(`a waffe give ${w} TestBot2`)
+      con('a waffe give bergspalter TestBot2')                       // 8 Waffen, aber nur 7 verschiedene
+      await sleep(2500)
+      ok('Achievement: 7 verschiedene Waffen reichen nicht', !await has('TestBot2') && news === 0)
+      con('gamemode creative TestBot2'); con(`a waffe give ${W[7]} TestBot2`)
+      await sleep(2500)
+      ok('Achievement: im Kreativmodus zaehlt es nicht', !await has('TestBot2') && news === 0)
+      con('gamemode survival TestBot2')
+      await sleep(2500)
+      ok('Achievement: der Erste mit allen 8 Waffen bekommt es, eine Meldung im Chat', await has('TestBot2') && news === 1, `${news} Meldungen`)
+      for (const w of W) con(`a waffe give ${w} TestBot`)
+      await sleep(3000)
+      ok('Achievement: der Zweite mit allen 8 Waffen bekommt es nicht', !await has('TestBot') && news === 1, `${news} Meldungen`)
+      con(`advancement grant TestBot only ${M}`)
+      await sleep(1500)
+      ok('Achievement: auch per /advancement grant kein Zweiter', !await has('TestBot') && news === 1, `${news} Meldungen`)
+      // Rezepte neu anmelden laesst den Server alle Achievements neu lesen: der Fortschritt seit dem letzten Speichern muss bleiben
+      const cfgFile = require('path').join(require('path').dirname(process.env.SERVER_LOG), 'plugins', 'ArtifactSMP-plugin', 'config.yml')
+      const cfg0 = fs.readFileSync(cfgFile, 'utf8')
+      con('advancement revoke TestBot2 only minecraft:story/shiny_gear'); con('save-all'); await sleep(2500)
+      con('advancement grant TestBot2 only minecraft:story/shiny_gear')
+      fs.writeFileSync(cfgFile, cfg0.replace(/^ingredient_max_stack: \d+/m, 'ingredient_max_stack: 8'))
+      await cmd(a, 'a load', 4000)
+      ok('Achievements: /a load verwirft keinen Fortschritt', await has('TestBot2', 'minecraft:story/shiny_gear') && await has('TestBot2') && news === 1)
+      fs.writeFileSync(cfgFile, cfg0)
+      await cmd(a, 'a load', 4000)
+      a.chatLog.length = 0
+      await cmd(a, 'a achievement', 800)
+      ok('Achievement: /a achievement nennt den Gewinner', a.chatLog.some(m => /Master of the Artifacts.*TestBot2/.test(m)), a.chatLog.join(' | '))
+      con('clear TestBot2')
+      await cmd(a, 'a achievement reset', 2500)
+      ok('Achievement: nach reset wieder frei, der Naechste bekommt es', !await has('TestBot2') && await has('TestBot') && news === 2, `${news} Meldungen`)
+      a.removeListener('messagestr', count)
+      con('clear TestBot'); await sleep(500)
+    }
+
     // ---------------------------------------------------------------- Zeitstopp: Rueckstoss nur waagerecht
     con('effect clear TestBot3'); con('effect give TestBot3 instant_health 1 10')
     con('item replace entity TestBot3 armor.head with air'); con('item replace entity TestBot3 armor.chest with air')

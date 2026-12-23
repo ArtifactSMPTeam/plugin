@@ -22,6 +22,7 @@ import java.util.Locale;
  *   /a altar place|remove|reset|list ...
  *   /a cooldown an|aus|status [spieler|all] | show [spieler]
  *   /a tracker [kills|tode|zeit]  (Spielerliste als .txt) | tracker reset [alles] | tracker confirm
+ *   /a achievement [reset]  (wer hat Master of the Artifacts?)
  *   /a struktur ...  (wie /astructure, z. B. struktur rotate <id> <grad>)
  *   /a menu  (Admin-Menue der Waffen)
  *   /a load
@@ -68,6 +69,7 @@ public final class ArtifactCommand implements CommandExecutor, TabCompleter {
             case "load", "reload" -> plugin.reloadAll(s);
             case "rules", "regeln", "rule" -> rules(s, rest);
             case "struktur", "strukturen", "structure", "structures", "struckture", "structur" -> plugin.structures().onCommand(s, cmd, "a struktur", rest);
+            case "achievement", "achievements", "advancement", "erfolg" -> plugin.achievement().command(s, lang(s), rest);
             case "tracker", "spieler", "players" -> report.command(s, lang(s), rest);
             case "menu", "menue", "gui" -> {
                 if (s instanceof Player p) plugin.adminMenu().open(p);
@@ -188,7 +190,7 @@ public final class ArtifactCommand implements CommandExecutor, TabCompleter {
         if (!s.hasPermission("artifactsmp.admin")) return List.of();
         List<String> out = new ArrayList<>();
         if (args.length == 1) {
-            for (String o : List.of("waffe", "item", "altar", "cooldown", "rules", "tracker", "struktur", "menu", "debug", "load")) if (o.startsWith(args[0].toLowerCase(Locale.ROOT))) out.add(o);
+            for (String o : List.of("waffe", "item", "altar", "cooldown", "rules", "tracker", "achievement", "struktur", "menu", "debug", "load")) if (o.startsWith(args[0].toLowerCase(Locale.ROOT))) out.add(o);
             return out;
         }
         String[] rest = Arrays.copyOfRange(args, 1, args.length);
@@ -206,6 +208,9 @@ public final class ArtifactCommand implements CommandExecutor, TabCompleter {
             case "tracker", "spieler", "players" -> {
                 if (rest.length == 1) for (String o : List.of("kills", "tode", "zeit", "reset", "confirm")) if (o.startsWith(rest[0].toLowerCase(Locale.ROOT))) out.add(o);
                 if (rest.length == 2 && rest[0].equalsIgnoreCase("reset") && "alles".startsWith(rest[1].toLowerCase(Locale.ROOT))) out.add("alles");
+            }
+            case "achievement", "achievements", "advancement", "erfolg" -> {
+                if (rest.length == 1 && "reset".startsWith(rest[0].toLowerCase(Locale.ROOT))) out.add("reset");
             }
             case "debug", "rules", "regeln" -> {
                 if (rest.length == 1) for (String o : List.of("an", "aus", "on", "off", "status")) if (o.startsWith(rest[0].toLowerCase(Locale.ROOT))) out.add(o);
