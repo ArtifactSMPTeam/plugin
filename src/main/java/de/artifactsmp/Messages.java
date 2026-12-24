@@ -179,17 +179,6 @@ public final class Messages {
         put("crystal_limit", "You can carry at most {0} end crystals", "Du kannst höchstens {0} Endkristalle tragen");
         // Waffen-Ortung / Admin-Menue / Rezepte
         put("where_title", "Where are the weapons?", "Wo sind die Waffen?");
-        put("apostle_usage", "/apostel <1-8> set <player> | /apostel <1-8> remove | /apostel list", "/apostel <1-8> set <spieler> | /apostel <1-8> remove | /apostel list");
-        put("apostle_none", "There are no apostles yet.", "Es gibt noch keine Apostel.");
-        put("apostle_unknown", "{0} was never on this server.", "{0} war noch nie auf dem Server.");
-        put("apostle_taken", "{1} is already {0}. Free it first with /apostel {2} remove.", "{1} ist schon {0}. Mach den Platz erst frei: /apostel {2} remove");
-        put("apostle_already", "{0} already is {1}.", "{0} ist schon {1}.");
-        put("apostle_free", "Nobody is {0}.", "{0} ist niemand.");
-        put("apostle_set", "{0} is now {1}.", "{0} ist jetzt {1}.");
-        put("apostle_set_offline", "{0} will be {1} as soon as they join.", "{0} ist {1}, sobald er dem Server beitritt.");
-        put("apostle_removed", "{0} is no longer {1}.", "{0} ist nicht mehr {1}.");
-        put("apostle_you", "You are now {0}. Everyone sees this name, you are not in the tab list and you join and leave without a message.", "Du bist jetzt {0}. Alle sehen diesen Namen, du stehst nicht in der Tab-Liste und kommst und gehst ohne Nachricht.");
-        put("apostle_you_removed", "You are no longer an apostle. Everyone sees your name {0} again.", "Du bist kein Apostel mehr. Alle sehen wieder deinen Namen {0}.");
         put("compass_usage", "/a weapon tracker <weapon>", "/a waffe tracker <waffe>");
         put("compass_given", "Hover over the compass to see dimension and coordinates. It points to: ", "Dimension und Koordinaten siehst du, wenn du mit der Maus über den Kompass gehst. Er zeigt auf: ");
         put("compass_have", "You already have a compass for this weapon. It is up to date now.", "Du hast schon einen Kompass für diese Waffe. Er ist jetzt aktualisiert.");

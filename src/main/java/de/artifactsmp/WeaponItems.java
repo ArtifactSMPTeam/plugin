@@ -217,7 +217,7 @@ public final class WeaponItems {
     public boolean worthy(org.bukkit.entity.Player p) {
         WeaponConfig k = plugin.config(WeaponType.BLUTMOND_KATANA);
         if (k == null) return false;
-        for (String n : k.yaml().getStringList("worthy_players")) if (n.equalsIgnoreCase(plugin.apostles().realName(p))) return true;
+        for (String n : k.yaml().getStringList("worthy_players")) if (n.equalsIgnoreCase(p.getName())) return true;
         return false;
     }
 

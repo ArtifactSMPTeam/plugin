@@ -8,10 +8,6 @@ commands:
     description: Alle Admin-Befehle (waffe, item, altar, cooldown, load)
     usage: /a <waffe|item|altar|cooldown|load> ...
     permission: artifactsmp.admin
-  apostel:
-    description: Spieler als Apostel tarnen (eigener Name, nicht in der Tab-Liste, keine Join- und Leave-Nachricht)
-    usage: /apostel <1-8> set <spieler> | /apostel <1-8> remove | /apostel list
-    permission: artifactsmp.admin
   rezepte:
     description: Rezepte der Altar-Zutaten anzeigen / show the recipes of the altar ingredients
     usage: /rezepte

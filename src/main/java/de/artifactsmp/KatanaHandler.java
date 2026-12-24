@@ -210,7 +210,7 @@ public final class KatanaHandler extends BaseHandler {
     private static final Pal WORTHY = new Pal(new int[]{255, 255, 255}, new int[]{205, 8, 35}, new int[]{235, 235, 242}, true);
 
     private Pal pal(Player p) {
-        for (String n : cfg().yaml().getStringList("worthy_players")) if (n.equalsIgnoreCase(plugin.apostles().realName(p))) return WORTHY;
+        for (String n : cfg().yaml().getStringList("worthy_players")) if (n.equalsIgnoreCase(p.getName())) return WORTHY;
         return BLOOD;
     }
 

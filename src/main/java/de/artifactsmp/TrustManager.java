@@ -96,14 +96,9 @@ public final class TrustManager implements CommandExecutor, TabCompleter {
         return Messages.t(plugin.languages().of(s), key, args);
     }
 
-    /** So heisst "id" fuer "viewer" (ein Apostel wird auch hier nicht verraten). */
-    private String name(Player viewer, UUID id) {
+    private static String name(UUID id) {
         OfflinePlayer op = Bukkit.getOfflinePlayer(id);
-        return plugin.apostles().nameFor(viewer.getUniqueId(), id, op.getName() != null ? op.getName() : id.toString().substring(0, 8));
-    }
-
-    Set<UUID> partners(UUID id) {
-        return new HashSet<>(trust.getOrDefault(id, Set.of()));
+        return op.getName() != null ? op.getName() : id.toString().substring(0, 8);
     }
 
     private static Component button(String label, NamedTextColor color, String command, String hover) {
@@ -155,7 +150,7 @@ public final class TrustManager implements CommandExecutor, TabCompleter {
         // Hat der andere schon angefragt? Dann direkt annehmen.
         Map<UUID, Long> mine = requests.get(p.getUniqueId());
         if (mine != null && mine.containsKey(target.getUniqueId()) && !expired(mine.get(target.getUniqueId()))) {
-            answer(p, name(p, target.getUniqueId()), true);
+            answer(p, target.getName(), true);
             return;
         }
         requests.computeIfAbsent(target.getUniqueId(), k -> new HashMap<>()).put(p.getUniqueId(), System.currentTimeMillis());
@@ -174,7 +169,7 @@ public final class TrustManager implements CommandExecutor, TabCompleter {
     private void answer(Player p, String fromName, boolean accept) {
         Map<UUID, Long> mine = requests.get(p.getUniqueId());
         UUID from = null;
-        if (mine != null) for (UUID id : mine.keySet()) if (name(p, id).equalsIgnoreCase(fromName)) from = id;
+        if (mine != null) for (UUID id : mine.keySet()) if (name(id).equalsIgnoreCase(fromName)) from = id;
         if (from == null || expired(mine.get(from))) {
             if (from != null) mine.remove(from);
             p.sendMessage(Component.text(t(p, "trust_no_request", fromName), NamedTextColor.RED));
@@ -184,11 +179,11 @@ public final class TrustManager implements CommandExecutor, TabCompleter {
         Player other = Bukkit.getPlayer(from);
         if (accept) {
             link(p.getUniqueId(), from);
-            p.sendMessage(Component.text(t(p, "trust_accepted", name(p, from)), NamedTextColor.GREEN));
-            if (other != null) other.sendMessage(Component.text(t(other, "trust_accepted", name(other, p.getUniqueId())), NamedTextColor.GREEN));
+            p.sendMessage(Component.text(t(p, "trust_accepted", name(from)), NamedTextColor.GREEN));
+            if (other != null) other.sendMessage(Component.text(t(other, "trust_accepted", p.getName()), NamedTextColor.GREEN));
         } else {
             p.sendMessage(Component.text(t(p, "trust_denied_self"), NamedTextColor.YELLOW));
-            if (other != null) other.sendMessage(Component.text(t(other, "trust_denied", name(other, p.getUniqueId())), NamedTextColor.RED));
+            if (other != null) other.sendMessage(Component.text(t(other, "trust_denied", p.getName()), NamedTextColor.RED));
         }
     }
 
@@ -198,14 +193,14 @@ public final class TrustManager implements CommandExecutor, TabCompleter {
             return;
         }
         UUID other = null;
-        for (UUID id : trust.getOrDefault(p.getUniqueId(), Set.of())) if (name(p, id).equalsIgnoreCase(args[0])) other = id;
+        for (UUID id : trust.getOrDefault(p.getUniqueId(), Set.of())) if (name(id).equalsIgnoreCase(args[0])) other = id;
         if (other == null || !unlink(p.getUniqueId(), other)) {
             p.sendMessage(Component.text(t(p, "trust_not", args[0]), NamedTextColor.RED));
             return;
         }
-        p.sendMessage(Component.text(t(p, "trust_removed", name(p, other)), NamedTextColor.YELLOW));
+        p.sendMessage(Component.text(t(p, "trust_removed", name(other)), NamedTextColor.YELLOW));
         Player o = Bukkit.getPlayer(other);
-        if (o != null) o.sendMessage(Component.text(t(o, "trust_removed_other", name(o, p.getUniqueId())), NamedTextColor.RED));
+        if (o != null) o.sendMessage(Component.text(t(o, "trust_removed_other", p.getName()), NamedTextColor.RED));
     }
 
     private void list(Player p) {
@@ -216,7 +211,7 @@ public final class TrustManager implements CommandExecutor, TabCompleter {
             return;
         }
         List<String> names = new ArrayList<>();
-        for (UUID id : s) names.add(name(p, id));
+        for (UUID id : s) names.add(name(id));
         p.sendMessage(Component.text(t(p, "trust_list", String.join(", ", names)), NamedTextColor.GREEN));
     }
 
@@ -226,14 +221,14 @@ public final class TrustManager implements CommandExecutor, TabCompleter {
         if (!(s instanceof Player p) || args.length == 0) return out;
         String typed = args[args.length - 1].toLowerCase(Locale.ROOT);
         if (cmd.getName().equalsIgnoreCase("untrust")) {
-            if (args.length == 1) for (UUID id : trust.getOrDefault(p.getUniqueId(), Set.of())) if (name(p, id).toLowerCase(Locale.ROOT).startsWith(typed)) out.add(name(p, id));
+            if (args.length == 1) for (UUID id : trust.getOrDefault(p.getUniqueId(), Set.of())) if (name(id).toLowerCase(Locale.ROOT).startsWith(typed)) out.add(name(id));
             return out;
         }
         if (args.length == 1) {
             for (String o : List.of("list", "accept", "deny")) if (o.startsWith(typed)) out.add(o);
             for (Player o : Bukkit.getOnlinePlayers()) if (!o.equals(p) && o.getName().toLowerCase(Locale.ROOT).startsWith(typed)) out.add(o.getName());
         } else if (args.length == 2 && (args[0].equalsIgnoreCase("accept") || args[0].equalsIgnoreCase("deny"))) {
-            for (UUID id : requests.getOrDefault(p.getUniqueId(), Map.of()).keySet()) if (name(p, id).toLowerCase(Locale.ROOT).startsWith(typed)) out.add(name(p, id));
+            for (UUID id : requests.getOrDefault(p.getUniqueId(), Map.of()).keySet()) if (name(id).toLowerCase(Locale.ROOT).startsWith(typed)) out.add(name(id));
         }
         return out;
     }

@@ -62,7 +62,6 @@ Quellen der Bauten: `tools/structures/gen` (Python), Ergebnis in `src/main/resou
 | `/a tracker [kills\|tode\|zeit]` – schreibt alle Spieler mit Kills (nur Spieler), Toden und Spielzeit als `.txt` nach `plugins/ArtifactSMP-plugin/tracker/`, sortiert nach Kills (Standard), Toden oder Spielzeit. Werte aus den Minecraft-Statistiken, also auch rückwirkend und für Offline-Spieler | `artifactsmp.admin` |
 | `/a tracker reset` – setzt die Spielzeit aller Spieler im Tracker zurück, mit `reset alles` auch Kills und Tode. Erst `/a tracker confirm` (innerhalb von 60 Sekunden, gleicher Admin) führt es aus; die alte Liste wird vorher als `.txt` gesichert, die Minecraft-Statistiken bleiben unverändert | `artifactsmp.admin` |
 | `/a achievement` – zeigt, wer „Master of the Artifacts“ hat; `/a achievement reset` nimmt es ihm weg und gibt es wieder frei | `artifactsmp.admin` |
-| `/apostel <1-8> set <spieler>` – macht einen Spieler zum Apostel, `/apostel <1-8> remove` macht es rückgängig, `/apostel list` zeigt alle mit echtem Namen (auch als `/a apostel …`) | `artifactsmp.admin` |
 | `/language <en\|de>` (Alias `/sprache`) – Sprache der Waffen-Texte | – |
 | `/trust <spieler>` – Trust-Anfrage (der andere nimmt per Klick an), `/trust list` | – |
 | `/untrust <spieler>` – Trust sofort für beide beenden | – |
@@ -147,12 +146,6 @@ ausgenommen und keine Waffen. Modelle: `python3 tools/models/ingredients.py`.
 ## Achievement „Master of the Artifacts“
 Bekommt der **erste** Spieler, der alle 8 Waffen gleichzeitig im Inventar hat (Haupt-Inventar, Hotbar oder Zweithand; nicht im Kreativmodus).
 Danach bekommt es niemand mehr. Es steht für alle sichtbar im Tab „ArtifactSMP“ im Achievement-Menü (Taste L), der Gewinner in `achievements.yml`.
-
-## Apostel
-Ein Apostel heißt für alle `Apostel_1` bis `Apostel_8`: Namensschild, Chat, Todesmeldungen und Befehle. Er steht nicht in der Tab-Liste,
-nicht in `/list` (außer für Admins) und nicht in der Server-Liste im Hauptmenü, und er kommt und geht ohne Nachricht.
-Das gilt auch nach einem Neustart (`apostel.yml`). Der Skin bleibt. Setzt man jemanden, der gerade online ist, lädt dessen Welt kurz neu.
-In `/a tracker` steht weiter der echte Name.
 
 ## Namensschild beim Schleichen
 Wer schleicht, hat kein Namensschild mehr über dem Kopf (Vanilla macht es nur blasser). Abschalten:

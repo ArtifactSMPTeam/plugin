@@ -80,7 +80,7 @@ final class MasterAchievement implements Listener {
         }
         if (have != ALL || !loaded()) return;
         winner = p.getUniqueId();
-        winnerName = plugin.apostles().realName(p);
+        winnerName = p.getName();
         time = System.currentTimeMillis();
         save();
         plugin.getLogger().info("[Achievement] " + winnerName + " hat als Erster alle " + WeaponType.values().length + " Waffen: Master of the Artifacts");
