@@ -24,6 +24,7 @@ import java.util.Locale;
 
 /**
  * /a waffe tracker <waffe>: Leitstein-Kompass, der auf die Waffe zeigt - liegt sie bei einem Spieler, der offline ist, auf dessen Logout-Ort.
+ * Ist sie noch nicht gecraftet, zeigt er auf ihren Altar.
  * Dimension und Koordinaten stehen in der Beschreibung. Der Kompass wandert mit, aber nur im Inventar eines Admins.
  */
 final class WeaponCompass {
@@ -54,7 +55,7 @@ final class WeaponCompass {
         plugin.tracker().scanOnline();
         WeaponTracker.Spot spot = plugin.tracker().spot(t, p, l);
         if (spot == null) {
-            s.sendMessage(plugin.items().displayName(t, l).append(Component.text(": " + plugin.tracker().status(t, l, plugin.tracker().liveHolders()).text(), NamedTextColor.GRAY)));
+            s.sendMessage(plugin.items().displayName(t, l).append(Component.text(": " + nowhere(t, l), NamedTextColor.GRAY)));
             return;
         }
         PlayerInventory inv = p.getInventory();
@@ -83,10 +84,9 @@ final class WeaponCompass {
             if (t == null) continue;
             Lang l = plugin.languages().of(p);
             WeaponTracker.Spot spot = plugin.tracker().spot(t, p, l);
-            if (spot == null) continue;
             // bei jeder Aenderung zuckt die Hand: mit dem Kompass in der Hand bei weiten Zielen nur alle 3 Sekunden
             boolean inHand = i == inv.getHeldItemSlot() || i == OFF_HAND;
-            if (inHand && Bukkit.getCurrentTick() / 20 % 3 != 0 && !near(p, spot.at())) continue;
+            if (inHand && Bukkit.getCurrentTick() / 20 % 3 != 0 && (spot == null || !near(p, spot.at()))) continue;
             write(it, t, spot, p, l);
         }
     }
@@ -101,21 +101,35 @@ final class WeaponCompass {
         return id == null ? null : WeaponType.byId(id);
     }
 
+    private String nowhere(WeaponType t, Lang l) {
+        return Messages.t(l, plugin.altars().crafted(t) > 0 ? "compass_unseen" : "compass_nowhere");
+    }
+
+    /** s = null: Waffe weder gesehen noch an einem Altar zu haben - dann keine alten Angaben stehen lassen. */
     private void write(ItemStack it, WeaponType t, WeaponTracker.Spot s, Player viewer, Lang l) {
+        if (s == null) {
+            String text = nowhere(t, l);
+            put(it, t, l, l.code + "|" + text, List.of(plain(text, NamedTextColor.GRAY)), null);
+            return;
+        }
         String dimension = dimension(s, l), coords = s.x() + " " + s.y() + " " + s.z();
         boolean other = s.at() == null || s.at().getWorld() != viewer.getWorld();
         String state = l.code + "|" + dimension + "|" + coords + "|" + s.text() + "|" + other;
-        if (state.equals(it.getPersistentDataContainer().get(stateKey, PersistentDataType.STRING))) return;
         List<Component> lore = new ArrayList<>();
         lore.add(line(Messages.t(l, "compass_dimension"), dimension));
         lore.add(line(Messages.t(l, "compass_coords"), coords));
         lore.add(plain(s.text(), s.color()));
         if (other) lore.add(plain(Messages.t(l, "compass_other_dimension"), NamedTextColor.DARK_GRAY));
+        put(it, t, l, state, lore, s.at() == null ? null : new Location(s.at().getWorld(), s.x(), s.y(), s.z()));
+    }
+
+    /** Nur schreiben, wenn sich etwas geaendert hat. */
+    private void put(ItemStack it, WeaponType t, Lang l, String state, List<Component> lore, Location target) {
+        if (state.equals(it.getPersistentDataContainer().get(stateKey, PersistentDataType.STRING))) return;
         it.editPersistentDataContainer(c -> c.set(stateKey, PersistentDataType.STRING, state));
         it.setData(DataComponentTypes.CUSTOM_NAME, plain("Tracker: ", NamedTextColor.WHITE).append(plugin.items().displayName(t, l)));
         it.setData(DataComponentTypes.LORE, ItemLore.lore(lore));
-        it.setData(DataComponentTypes.LODESTONE_TRACKER, LodestoneTracker.lodestoneTracker(
-                s.at() == null ? null : new Location(s.at().getWorld(), s.x(), s.y(), s.z()), false));      // false = braucht keinen echten Leitstein
+        it.setData(DataComponentTypes.LODESTONE_TRACKER, LodestoneTracker.lodestoneTracker(target, false));      // false = braucht keinen echten Leitstein
     }
 
     private static Component line(String what, String value) {

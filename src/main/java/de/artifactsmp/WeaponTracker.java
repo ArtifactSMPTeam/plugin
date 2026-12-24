@@ -55,7 +55,8 @@ public final class WeaponTracker implements Listener {
 
     public enum Kind { PLAYER, ENDER_CHEST, CONTAINER, GROUND, ENTITY, LOST }
 
-    public record Sighting(WeaponType type, Kind kind, UUID holder, String holderName, String world, double x, double y, double z,
+    /** worldId: Kennung der Welt, null bei Eintraegen von vor 2.0.43. Eine neue Welt mit gleichem Namen hat eine andere. */
+    public record Sighting(WeaponType type, Kind kind, UUID holder, String holderName, String world, UUID worldId, double x, double y, double z,
                            long time, String detail) {
         public Location location() {
             World w = Bukkit.getWorld(world);
@@ -89,9 +90,9 @@ public final class WeaponTracker implements Listener {
             ConfigurationSection c = s.getConfigurationSection(id);
             if (t == null || c == null) continue;
             try {
-                String h = c.getString("holder");
+                String h = c.getString("holder"), w = c.getString("world_id");
                 last.put(t, new Sighting(t, Kind.valueOf(c.getString("kind", "LOST")), h == null || h.isEmpty() ? null : UUID.fromString(h),
-                        c.getString("holder_name"), c.getString("world", "world"), c.getDouble("x"), c.getDouble("y"), c.getDouble("z"),
+                        c.getString("holder_name"), c.getString("world", "world"), w == null ? null : UUID.fromString(w), c.getDouble("x"), c.getDouble("y"), c.getDouble("z"),
                         c.getLong("time"), c.getString("detail", "")));
             } catch (IllegalArgumentException ignored) {
             }
@@ -114,6 +115,7 @@ public final class WeaponTracker implements Listener {
             y.set(p + "holder", s.holder() == null ? "" : s.holder().toString());
             y.set(p + "holder_name", s.holderName());
             y.set(p + "world", s.world());
+            y.set(p + "world_id", s.worldId() == null ? null : s.worldId().toString());
             y.set(p + "x", Math.round(s.x() * 10) / 10.0);
             y.set(p + "y", Math.round(s.y() * 10) / 10.0);
             y.set(p + "z", Math.round(s.z() * 10) / 10.0);
@@ -128,12 +130,12 @@ public final class WeaponTracker implements Listener {
         carrier.remove(t);
         Sighting old = last.get(t);
         // gleicher Ort/Art wie bisher -> Zeitpunkt nur bei Spielern aktualisieren (sonst "seit" erhalten)
-        boolean same = old != null && old.kind() == k && java.util.Objects.equals(old.holder(), holder) && old.world().equals(at.getWorld().getName())
+        boolean same = old != null && old.kind() == k && java.util.Objects.equals(old.holder(), holder) && at.getWorld().getUID().equals(old.worldId())
                 && Math.abs(old.x() - at.getX()) < 2 && Math.abs(old.y() - at.getY()) < 2 && Math.abs(old.z() - at.getZ()) < 2
                 && java.util.Objects.equals(old.detail(), detail);
         if (same && k != Kind.PLAYER) return;
         if (holderName == null && holder != null) holderName = Bukkit.getOfflinePlayer(holder).getName();
-        last.put(t, new Sighting(t, k, holder, holderName, at.getWorld().getName(), at.getX(), at.getY(), at.getZ(), System.currentTimeMillis(), detail));
+        last.put(t, new Sighting(t, k, holder, holderName, at.getWorld().getName(), at.getWorld().getUID(), at.getX(), at.getY(), at.getZ(), System.currentTimeMillis(), detail));
         dirty = true;
         watchHoppers();
     }
@@ -162,8 +164,28 @@ public final class WeaponTracker implements Listener {
         else org.bukkit.event.HandlerList.unregisterAll(hoppers);
     }
 
-    public Sighting last(WeaponType t) {
-        return last.get(t);
+    /** Letzter Fundort, aber nur aus der jetzigen Welt. Nach einem Welt-Reset gelten die alten Orte nicht mehr. */
+    private Sighting known(WeaponType t) {
+        Sighting s = last.get(t);
+        if (s == null) return null;
+        if (s.worldId() == null) return plugin.altars().crafted(t) > 0 ? s : null;      // alte Datei: ungecraftet kann nur von frueher sein
+        World w = Bukkit.getWorld(s.world());
+        return w == null || w.getUID().equals(s.worldId()) ? s : null;
+    }
+
+    /** Altar, an dem die Waffe noch zu haben ist: der naechste in der Welt des Spielers, sonst irgendeiner. null = keiner. */
+    private Location altar(WeaponType t, Player viewer) {
+        if (!plugin.altars().forgeable(t)) return null;
+        Location best = null;
+        double bd = 0;
+        for (Location a : plugin.altars().altarLocations(t)) {
+            double d = viewer != null && a.getWorld() == viewer.getWorld() ? a.distanceSquared(viewer.getLocation()) : Double.MAX_VALUE;
+            if (best == null || d < bd) {
+                best = a;
+                bd = d;
+            }
+        }
+        return best;
     }
 
     /** Ort nachtragen, wenn sich das Item, der Mob oder das Boot mit der Waffe bewegt hat. */
@@ -173,7 +195,7 @@ public final class WeaponTracker implements Listener {
         if (e == null || s == null) return;
         Location at = e.getLocation();
         if (s.world().equals(at.getWorld().getName()) && Math.abs(s.x() - at.getX()) < 0.5 && Math.abs(s.y() - at.getY()) < 0.5 && Math.abs(s.z() - at.getZ()) < 0.5) return;
-        last.put(t, new Sighting(t, s.kind(), s.holder(), s.holderName(), at.getWorld().getName(), at.getX(), at.getY(), at.getZ(), s.time(), s.detail()));
+        last.put(t, new Sighting(t, s.kind(), s.holder(), s.holderName(), at.getWorld().getName(), at.getWorld().getUID(), at.getX(), at.getY(), at.getZ(), s.time(), s.detail()));
         dirty = true;
     }
 
@@ -291,7 +313,7 @@ public final class WeaponTracker implements Listener {
         if (!(e.getEntity() instanceof Item it)) return;
         WeaponType t = plugin.items().identify(it.getItemStack());
         if (t == null) return;
-        Sighting s = last.get(t);
+        Sighting s = known(t);
         boolean known = s != null && s.kind() == Kind.GROUND;
         record(t, Kind.GROUND, known ? s.holder() : null, known ? s.holderName() : null, it.getLocation(), "");
         carrier.put(t, it);
@@ -416,11 +438,20 @@ public final class WeaponTracker implements Listener {
         return new Spot(at, at.getWorld().getName(), at.getBlockX(), at.getBlockY(), at.getBlockZ(), text, c);
     }
 
+    private static Spot altarSpot(Location altar, Lang l) {
+        return spot(altar, l == Lang.DE ? "am Altar, noch nicht gecraftet" : "at its altar, not crafted yet", NamedTextColor.AQUA);
+    }
+
     private Map<WeaponType, List<Player>> live = Map.of();
     private int liveTick = -1;
 
-    /** Wo die Waffe gerade ist: beim naechsten Spieler, der sie traegt, sonst der letzte bekannte Ort. null = noch nie gesehen. */
+    /**
+     * Wohin der Kompass zeigt: solange die Waffe nicht gecraftet ist, zu ihrem Altar (auch wenn es Kopien aus /a waffe give gibt).
+     * Danach zum naechsten Spieler, der sie traegt, sonst zum letzten bekannten Ort. null = kein Altar und noch nie gesehen.
+     */
     Spot spot(WeaponType t, Player viewer, Lang l) {
+        Location altar = altar(t, viewer);
+        if (altar != null && plugin.altars().crafted(t) == 0) return altarSpot(altar, l);
         if (liveTick != Bukkit.getCurrentTick()) {             // einmal pro Tick reicht fuer alle Kompasse
             liveTick = Bukkit.getCurrentTick();
             live = liveHolders();
@@ -438,7 +469,8 @@ public final class WeaponTracker implements Listener {
         }
         if (holder != null) return spot(holder.getLocation(), (de ? "bei " : "held by ") + holder.getName() + " (online)", NamedTextColor.GREEN);
         follow(t);
-        Sighting s = last.get(t);
+        Sighting s = known(t);
+        if (altar != null && (s == null || s.kind() == Kind.LOST)) return altarSpot(altar, l);     // weg, aber noch einmal zu haben
         if (s == null) return null;
         String who = s.holderName() == null ? "?" : s.holderName(), d = where(l, s.detail());
         Player online = s.holder() == null ? null : Bukkit.getPlayer(s.holder());
@@ -474,8 +506,12 @@ public final class WeaponTracker implements Listener {
             return new Status((l == Lang.DE ? "bei " : "held by ") + String.join(", ", names) + " (online) – " + coords(p.getLocation()),
                     NamedTextColor.GREEN, p.getLocation());
         }
-        Sighting s = last.get(t);
+        Sighting s = known(t);
         int done = plugin.altars().crafted(t);
+        Location altar = altar(t, null);
+        if (altar != null && (done == 0 || s == null || s.kind() == Kind.LOST))
+            return new Status((l == Lang.DE ? "am Altar, noch nicht gecraftet – " : "at its altar, not crafted yet – ") + coords(altar), NamedTextColor.AQUA,
+                    altar.clone().add(0, 0, 2));
         if (s == null) {
             return done > 0
                     ? new Status(l == Lang.DE ? "geschmiedet, aber noch nicht gesehen" : "forged, but not seen yet", NamedTextColor.GRAY, null)

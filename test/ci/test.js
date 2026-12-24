@@ -174,6 +174,12 @@ async function main () {
   await cmd(a, 'a cooldown an TestBot')
   await cmd(a, 'a cooldown show')
 
+  // ---------------------------------------------------------------- Fundorte aus einer frueheren Welt (run.sh legt sie an) zaehlen nicht
+  a.chatLog.length = 0
+  await cmd(a, 'a waffe wo', 1500)
+  const oldWo = a.chatLog.filter(m => / - .*\[\d+\/\d+\]/.test(m))
+  ok('/a waffe wo: Fundorte aus einer frueheren Welt werden ignoriert', oldWo.length === 8 && !oldWo.some(m => /9999|LOST|VERLOREN/.test(m)), oldWo.filter(m => /9999|LOST/.test(m)).join(' | '))
+
   // ---------------------------------------------------------------- Waffen geben (alle 8)
   for (const w of ['blutmond_katana', 'dragons_crossbow', 'donnerhammer', 'shadow_blade', 'poseidons_trident', 'bergspalter', 'chronos_zepter', 'frost_scythe']) {
     await cmd(a, `a waffe give ${w} TestBot`, 600)
@@ -492,6 +498,16 @@ async function main () {
       await cmd(a, 'a waffe tracker bergspalter', 1200)
       const n = a.inventory.items().filter(i => i.name === 'compass').length
       ok('Waffen-Kompass: kein zweiter fuer dieselbe Waffe', n === 1 && a.chatLog.some(m => /already have a compass|schon einen Kompass/.test(m)), `${n} Kompasse`)
+      // ungecraftet und Altar vorhanden: immer der Altar, auch wenn jemand eine Kopie aus /a waffe give traegt
+      con('clear TestBot'); con('clear TestBot2'); con('tp TestBot2 70 -60 20'); con('a waffe give chronos_zepter TestBot2'); con('a altar place chronos_zepter 90 -60 65 world 0')
+      await sleep(2000)
+      await cmd(a, 'a waffe tracker chronos_zepter', 1500)
+      c = await compass()
+      ok('Waffen-Kompass: ungecraftet, zeigt auf den Altar', at(c, 90, 65) && /90 -60 65.*(not crafted yet|noch nicht gecraftet)/.test(c.text), JSON.stringify(c))
+      con('a altar remove chronos_zepter'); await sleep(4500)
+      c = await compass()
+      ok('Waffen-Kompass: ohne Altar wieder zum Traeger', at(c, 70, 20) && /TestBot2 \(online\)/.test(c.text), JSON.stringify(c))
+      con('clear TestBot2')
       con('clear TestBot'); con('kill @e[type=item]'); await sleep(800)
       con('summon item 30 -58 60 {Item:{id:"minecraft:netherite_sword",count:1,components:{"minecraft:custom_data":{PublicBukkitValues:{"artifactsmp-plugin:waffe":"frost_scythe"}}}},PickupDelay:32767,Motion:[0.6d,0.3d,0.0d],Tags:["wurf"]}')
       await sleep(4000)

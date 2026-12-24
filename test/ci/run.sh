@@ -47,6 +47,13 @@ else
 fi
 
 cp "$JAR" plugins/
+# Fundorte aus einer frueheren Welt: einmal ohne Welt-Kennung (vor 2.0.43), einmal mit fremder - beide duerfen nie angezeigt werden
+mkdir -p plugins/ArtifactSMP-plugin
+cat > plugins/ArtifactSMP-plugin/weapon-tracking.yml <<'YML'
+weapons:
+  poseidons_trident: {kind: LOST, holder: '', world: world, x: 9999.5, y: 70.0, z: 9999.5, time: 1700000000000, detail: lava}
+  bergspalter: {kind: CONTAINER, holder: '', world: world, world_id: 00000000-0000-4000-8000-000000000001, x: 9999.5, y: 70.0, z: 9999.5, time: 1700000000000, detail: chest}
+YML
 # Platzhalter fuer Artifact-Apostel (fuer Apostel gelten die Regeln nicht); das echte Plugin liegt nicht in diesem Repo
 java -Dpaperclip.patchonly=true -jar paper.jar > /dev/null
 mkdir -p stub && javac -nowarn -proc:none -d stub -cp "$(find libraries -name '*.jar' | paste -sd:)" "$HERE/apostel-stub/ApostelStub.java"

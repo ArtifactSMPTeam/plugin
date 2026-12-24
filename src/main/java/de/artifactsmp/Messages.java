@@ -182,6 +182,8 @@ public final class Messages {
         put("compass_usage", "/a weapon tracker <weapon>", "/a waffe tracker <waffe>");
         put("compass_given", "Hover over the compass to see dimension and coordinates. It points to: ", "Dimension und Koordinaten siehst du, wenn du mit der Maus über den Kompass gehst. Er zeigt auf: ");
         put("compass_have", "You already have a compass for this weapon. It is up to date now.", "Du hast schon einen Kompass für diese Waffe. Er ist jetzt aktualisiert.");
+        put("compass_nowhere", "Not crafted yet and no altar placed.", "Noch nicht gecraftet und kein Altar gesetzt.");
+        put("compass_unseen", "Crafted, but not seen yet.", "Gecraftet, aber noch nirgends gesehen.");
         put("compass_dimension", "Dimension:", "Dimension:");
         put("compass_coords", "Coordinates:", "Koordinaten:");
         put("compass_other_dimension", "You are in another dimension, the needle just spins.", "Du bist in einer anderen Dimension, die Nadel dreht sich nur.");
