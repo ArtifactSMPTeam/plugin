@@ -507,6 +507,55 @@ async function main () {
       con('clear TestBot'); await sleep(500)
     }
 
+    // ---------------------------------------------------------------- /apostel: anderer Name, nicht in der Tab-Liste, keine Join-/Leave-Nachricht
+    {
+      const info = {}                                             // was TestBot2 vom Server gesagt bekommt: uuid -> {name, listed}
+      const seen = []
+      const onInfo = pk => { for (const u of pk.data || []) {
+        const i = info[u.uuid] = info[u.uuid] || {}
+        if (u.player) { i.name = u.player.name; seen.push(u.player.name) }
+        if (u.listed !== undefined) i.listed = !!u.listed
+      } }
+      c2._client.on('player_info', onInfo)
+      const chat2 = []
+      const onChat = m => chat2.push(m)
+      c2.on('messagestr', onChat)
+      const ask = async (bot, text, ms = 900) => { const l = bot === a ? a.chatLog : chat2; l.length = 0; bot.chat('/' + text); await sleep(ms); return l.join(' | ') }
+      let v5 = await join('TestBot5')
+      const id5 = v5.player.uuid
+      await sleep(1000)
+      ok('Apostel: vorher normal mit Join-Nachricht und in der Tab-Liste', chat2.some(m => /TestBot5 joined/.test(m)) && info[id5] && info[id5].name === 'TestBot5' && info[id5].listed, JSON.stringify([chat2, info[id5]]))
+      c2.chat('/trust TestBot5'); await sleep(600); v5.chat('/trust accept TestBot2'); await sleep(800)
+      const r = await ask(a, 'apostel 4 set TestBot5', 2500)
+      ok('Apostel: /apostel 4 set TestBot5', /TestBot5 (is now|ist jetzt) Apostel_4/.test(r), r)
+      ok('Apostel: heisst Apostel_4 und steht nicht in der Tab-Liste', info[id5].name === 'Apostel_4' && info[id5].listed === false, JSON.stringify(info[id5]))
+      chat2.length = 0; v5.chat('hallo'); await sleep(900)
+      ok('Apostel: im Chat Apostel_4', chat2.some(m => /Apostel_4.*hallo/.test(m)) && !chat2.some(m => /TestBot5/.test(m)), chat2.join(' | '))
+      const taken = await ask(a, 'apostel 4 set TestBot2')
+      ok('Apostel: vergebene Nummer wird nicht ueberschrieben', /apostel 4 remove/.test(taken), taken)
+      const lst = await ask(c2, 'list')
+      ok('Apostel: /list zeigt ihn Spielern nicht', /TestBot2/.test(lst) && !/TestBot5|Apostel/.test(lst), lst)
+      const old = await ask(c2, 'trust list')
+      ok('Apostel: alte Freunde sehen in /trust weiter den echten Namen', /TestBot5/.test(old) && !/Apostel/.test(old), old)
+      a.chat('/trust Apostel_4'); await sleep(600); v5.chat('/trust accept TestBot'); await sleep(800)
+      chat2.length = 0; seen.length = 0
+      v5.quit(); await sleep(2000)
+      const neu = await ask(a, 'trust list')
+      ok('Apostel: wer nur den Apostel kennt, sieht auch offline nur Apostel_4', /Apostel_4/.test(neu) && !/TestBot5/.test(neu), neu)
+      v5 = await join('TestBot5'); await sleep(1500)
+      ok('Apostel: kommt und geht ohne Nachricht, der echte Name wird nie gesendet', !chat2.some(m => /TestBot5|Apostel/.test(m)) && seen.includes('Apostel_4') && !seen.includes('TestBot5') && info[id5].listed === false, JSON.stringify([chat2, seen, info[id5]]))
+      con('execute as TestBot2 at @s run tp Apostel_4 ~ ~ ~'); con('kill Apostel_4'); await sleep(1500)
+      ok('Apostel: Todesmeldung mit Apostel_4', chat2.some(m => /Apostel_4/.test(m)) && !chat2.some(m => /TestBot5/.test(m)), chat2.join(' | '))
+      const back = await ask(a, 'apostel 4 remove', 2500)
+      ok('Apostel: remove stellt Name und Tab-Liste wieder her', /TestBot5 (is no longer|ist nicht mehr) Apostel_4/.test(back) && info[id5].name === 'TestBot5' && info[id5].listed === true, JSON.stringify([back, info[id5]]))
+      const no = await ask(c2, 'apostel list')
+      ok('Apostel: Befehl nur fuer Admins', !/Apostel_\d|niemand|no apostles|noch keine/.test(no), no)
+      chat2.length = 0; v5.quit(); await sleep(1500)
+      ok('Apostel: danach wieder normale Leave-Nachricht', chat2.some(m => /TestBot5 left/.test(m)), chat2.join(' | '))
+      c2._client.removeListener('player_info', onInfo); c2.removeListener('messagestr', onChat)
+      a.chat('/untrust TestBot5'); c2.chat('/untrust TestBot5'); await sleep(600)
+    }
+
     // ---------------------------------------------------------------- Zeitstopp: Rueckstoss nur waagerecht
     con('effect clear TestBot3'); con('effect give TestBot3 instant_health 1 10')
     con('item replace entity TestBot3 armor.head with air'); con('item replace entity TestBot3 armor.chest with air')

@@ -34,6 +34,8 @@ public final class ArtifactSMP extends JavaPlugin {
     private AdminMenu adminMenu;
     private MasterAchievement achievement;
     private WeaponCompass compass;
+    private TrustManager trust;
+    private Apostles apostles;
     private FastConfig config;
     private String configError;        // Zeile des Tippfehlers in config.yml, null = in Ordnung
     private FileSaver files;
@@ -131,7 +133,7 @@ public final class ArtifactSMP extends JavaPlugin {
         maces = new MaceManager(this);
         getServer().getPluginManager().registerEvents(maces, this);
         getServer().getPluginManager().registerEvents(languages, this);
-        TrustManager trust = new TrustManager(this);
+        trust = new TrustManager(this);
         for (String c : new String[]{"trust", "untrust"}) {
             PluginCommand pc = getCommand(c);
             if (pc != null) {
@@ -155,6 +157,13 @@ public final class ArtifactSMP extends JavaPlugin {
         }), 40L, 20L);
         nametags = new NametagManager(this);
         getServer().getPluginManager().registerEvents(nametags, this);
+        apostles = new Apostles(this);
+        getServer().getPluginManager().registerEvents(apostles, this);
+        PluginCommand apostleCmd = getCommand("apostel");
+        if (apostleCmd != null) {
+            apostleCmd.setExecutor(apostles);
+            apostleCmd.setTabCompleter(apostles);
+        }
         ingredients = new IngredientItems(this);
         getServer().getPluginManager().registerEvents(ingredients, this);
         ingredients.registerRecipes();
@@ -239,6 +248,7 @@ public final class ArtifactSMP extends JavaPlugin {
         if (altars != null) altars.shutdown();
         if (cooldownBars != null) cooldownBars.hideAll();
         if (nametags != null) nametags.shutdown();
+        if (apostles != null) apostles.shutdown();
         if (ingredients != null && !getServer().isStopping()) ingredients.unregisterRecipes();
         handlers.values().forEach(WeaponHandler::shutdown);
         if (combat != null) combat.shutdown();
@@ -331,6 +341,9 @@ public final class ArtifactSMP extends JavaPlugin {
     public AdminMenu adminMenu() { return adminMenu; }
     MasterAchievement achievement() { return achievement; }
     WeaponCompass compass() { return compass; }
+    TrustManager trust() { return trust; }
+    NametagManager nametags() { return nametags; }
+    Apostles apostles() { return apostles; }
 
     /** Block gehoert zu einer gebauten Struktur (Grundriss)? */
     public boolean inStructure(org.bukkit.block.Block b) {

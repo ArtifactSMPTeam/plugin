@@ -326,10 +326,11 @@ public final class ResourcePackManager implements Listener {
 
     /** Welches Pack bekommt dieser Spieler? */
     private Pack packFor(Player p) {
-        Pack own = perPlayer.get(p.getName().toLowerCase(Locale.ROOT));
+        String name = plugin.apostles().realName(p);
+        Pack own = perPlayer.get(name.toLowerCase(Locale.ROOT));
         if (own != null) return own;
         if (worthyPack != null) {
-            for (String n : worthyNames()) if (n.equalsIgnoreCase(p.getName())) return worthyPack;
+            for (String n : worthyNames()) if (n.equalsIgnoreCase(name)) return worthyPack;
         }
         return main;
     }

@@ -162,11 +162,11 @@ final class PlayerReport {
         return value >= base ? value - base : value;
     }
 
-    private static Row row(OfflinePlayer offline) {
+    private Row row(OfflinePlayer offline) {
         // wer inzwischen online ist, hat die aktuellen Werte im Speicher
         Player online = Bukkit.getPlayer(offline.getUniqueId());
         OfflinePlayer p = online != null ? online : offline;
-        String name = p.getName();
+        String name = plugin.apostles().realName(p.getUniqueId(), p.getName());
         return new Row(p.getUniqueId(), name == null ? p.getUniqueId().toString() : name, p.getStatistic(Statistic.PLAYER_KILLS),
                 p.getStatistic(Statistic.DEATHS), p.getStatistic(Statistic.PLAY_ONE_MINUTE));   // heisst so, zaehlt aber Ticks
     }

@@ -75,6 +75,13 @@ public final class NametagManager implements Listener {
         }
     }
 
+    /** Name wechselt (Apostel): der Eintrag im Team haengt am Namen und muss mit. */
+    void rename(Player p, Runnable change) {
+        show(p);
+        change.run();
+        if (p.isSneaking() && enabled()) hide(p);
+    }
+
     @EventHandler
     public void onQuit(PlayerQuitEvent e) {
         show(e.getPlayer());

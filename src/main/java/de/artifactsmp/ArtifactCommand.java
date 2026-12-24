@@ -70,6 +70,7 @@ public final class ArtifactCommand implements CommandExecutor, TabCompleter {
             case "rules", "regeln", "rule" -> rules(s, rest);
             case "struktur", "strukturen", "structure", "structures", "struckture", "structur" -> plugin.structures().onCommand(s, cmd, "a struktur", rest);
             case "achievement", "achievements", "advancement", "erfolg" -> plugin.achievement().command(s, lang(s), rest);
+            case "apostel", "apostle" -> plugin.apostles().command(s, rest);
             case "tracker", "spieler", "players" -> report.command(s, lang(s), rest);
             case "menu", "menue", "gui" -> {
                 if (s instanceof Player p) plugin.adminMenu().open(p);
@@ -190,7 +191,7 @@ public final class ArtifactCommand implements CommandExecutor, TabCompleter {
         if (!s.hasPermission("artifactsmp.admin")) return List.of();
         List<String> out = new ArrayList<>();
         if (args.length == 1) {
-            for (String o : List.of("waffe", "item", "altar", "cooldown", "rules", "tracker", "achievement", "struktur", "menu", "debug", "load")) if (o.startsWith(args[0].toLowerCase(Locale.ROOT))) out.add(o);
+            for (String o : List.of("waffe", "item", "altar", "cooldown", "rules", "tracker", "achievement", "apostel", "struktur", "menu", "debug", "load")) if (o.startsWith(args[0].toLowerCase(Locale.ROOT))) out.add(o);
             return out;
         }
         String[] rest = Arrays.copyOfRange(args, 1, args.length);
@@ -208,6 +209,9 @@ public final class ArtifactCommand implements CommandExecutor, TabCompleter {
             case "tracker", "spieler", "players" -> {
                 if (rest.length == 1) for (String o : List.of("kills", "tode", "zeit", "reset", "confirm")) if (o.startsWith(rest[0].toLowerCase(Locale.ROOT))) out.add(o);
                 if (rest.length == 2 && rest[0].equalsIgnoreCase("reset") && "alles".startsWith(rest[1].toLowerCase(Locale.ROOT))) out.add("alles");
+            }
+            case "apostel", "apostle" -> {
+                return plugin.apostles().onTabComplete(s, cmd, alias, rest);
             }
             case "achievement", "achievements", "advancement", "erfolg" -> {
                 if (rest.length == 1 && "reset".startsWith(rest[0].toLowerCase(Locale.ROOT))) out.add("reset");
