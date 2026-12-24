@@ -47,6 +47,10 @@ else
 fi
 
 cp "$JAR" plugins/
+# Platzhalter fuer Artifact-Apostel (fuer Apostel gelten die Regeln nicht); das echte Plugin liegt nicht in diesem Repo
+java -Dpaperclip.patchonly=true -jar paper.jar > /dev/null
+mkdir -p stub && javac -nowarn -proc:none -d stub -cp "$(find libraries -name '*.jar' | paste -sd:)" "$HERE/apostel-stub/ApostelStub.java"
+cp "$HERE/apostel-stub/plugin.yml" stub/ && jar cf plugins/Artifact-Apostel.jar -C stub .
 # Strukturen (im Plugin enthalten): schneller bauen im Test
 mkdir -p plugins/ArtifactSMP-plugin/structures
 printf 'generation:\n  ms_per_tick: 30\n' > plugins/ArtifactSMP-plugin/structures/config.yml

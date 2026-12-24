@@ -145,8 +145,10 @@ public final class BanManager implements Listener {
         boolean bad = false;
         for (ItemStack r : e.getResults()) if (bannedPotion(r)) { bad = true; break; }
         if (!bad) return;
-        e.setCancelled(true);
         org.bukkit.block.Block b = e.getBlock();
+        List<Player> near = b.getWorld().getPlayers().stream().filter(p -> p.getLocation().distanceSquared(b.getLocation()) < 12 * 12).toList();
+        if (near.stream().anyMatch(plugin.apostles()::is)) return;      // ein Apostel am Braustand darf
+        e.setCancelled(true);
         Bukkit.getScheduler().runTask(plugin, () -> {
             if (!(b.getState() instanceof org.bukkit.block.BrewingStand bs)) return;
             org.bukkit.inventory.BrewerInventory inv = bs.getInventory();
@@ -155,7 +157,7 @@ public final class BanManager implements Listener {
             inv.setIngredient(null);
             b.getWorld().dropItem(b.getLocation().add(0.5, 1.1, 0.5), ing).setVelocity(new org.bukkit.util.Vector(0, 0.15, 0));
         });
-        for (Player p : b.getWorld().getPlayers()) if (p.getLocation().distanceSquared(b.getLocation()) < 12 * 12) tell(p, "potion_banned");
+        for (Player p : near) tell(p, "potion_banned");
         if (plugin.getConfig().getBoolean("debug.traenke", true))
             plugin.getLogger().info("[Trank-Debug] Brauen von gebanntem Trank verhindert bei " + b.getX() + " " + b.getY() + " " + b.getZ());
     }
@@ -177,13 +179,13 @@ public final class BanManager implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onPrepareCraft(PrepareItemCraftEvent e) {
-        if (!plugin.rulesOn()) return;                 // /a rules off: keine Beschraenkungen
+        if (!plugin.rulesFor(e.getView().getPlayer())) return;
         if (spear(e.getInventory().getResult())) e.getInventory().setResult(null);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onCraft(CraftItemEvent e) {
-        if (!plugin.rulesOn()) return;                 // /a rules off: keine Beschraenkungen
+        if (!plugin.rulesFor(e.getWhoClicked())) return;
         if (spear(e.getRecipe().getResult())) e.setCancelled(true);
     }
 
@@ -195,7 +197,7 @@ public final class BanManager implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onSmithing(PrepareSmithingEvent e) {
-        if (!plugin.rulesOn()) return;                 // /a rules off: keine Beschraenkungen
+        if (!plugin.rulesFor(e.getView().getPlayer())) return;
         if (spear(e.getResult())) e.setResult(null);
     }
 
@@ -203,7 +205,7 @@ public final class BanManager implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onLoot(LootGenerateEvent e) {
-        if (!plugin.rulesOn()) return;                 // /a rules off: keine Beschraenkungen
+        if (!plugin.rulesFor(e.getEntity())) return;
         List<ItemStack> loot = new java.util.ArrayList<>(e.getLoot());
         clean(loot);
         e.setLoot(loot);
@@ -231,7 +233,7 @@ public final class BanManager implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onFish(PlayerFishEvent e) {
-        if (!plugin.rulesOn()) return;                 // /a rules off: keine Beschraenkungen
+        if (!plugin.rulesFor(e.getPlayer())) return;
         if (e.getState() != PlayerFishEvent.State.CAUGHT_FISH || !(e.getCaught() instanceof Item item)) return;
         ItemStack s = item.getItemStack();
         if (spear(s)) {
@@ -272,7 +274,7 @@ public final class BanManager implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onPickup(EntityPickupItemEvent e) {
-        if (!plugin.rulesOn()) return;                 // /a rules off: keine Beschraenkungen
+        if (!plugin.rulesFor(e.getEntity())) return;
         ItemStack s = e.getItem().getItemStack();
         if (spear(s) || bannedPotion(s)) {
             e.setCancelled(true);
@@ -293,7 +295,7 @@ public final class BanManager implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onUse(PlayerInteractEvent e) {
-        if (!plugin.rulesOn()) return;                 // /a rules off: keine Beschraenkungen
+        if (!plugin.rulesFor(e.getPlayer())) return;
         if (e.getAction() == Action.PHYSICAL || !spear(e.getItem())) return;
         e.setCancelled(true);
         e.getPlayer().getInventory().remove(e.getItem().getType());
@@ -302,7 +304,7 @@ public final class BanManager implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onHit(EntityDamageByEntityEvent e) {
-        if (!plugin.rulesOn()) return;                 // /a rules off: keine Beschraenkungen
+        if (!plugin.rulesFor(e.getDamager())) return;
         if (e.getDamager() instanceof LivingEntity d && d.getEquipment() != null && spear(d.getEquipment().getItemInMainHand())) {
             e.setCancelled(true);
             if (d instanceof Player p) tell(p, "spear_banned");
@@ -313,7 +315,7 @@ public final class BanManager implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onPrepareEnchant(PrepareItemEnchantEvent e) {
-        if (!plugin.rulesOn()) return;                 // /a rules off: keine Beschraenkungen
+        if (!plugin.rulesFor(e.getEnchanter())) return;
         if (spear(e.getItem())) {
             e.setCancelled(true);
             return;
@@ -325,7 +327,7 @@ public final class BanManager implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onEnchant(EnchantItemEvent e) {
-        if (!plugin.rulesOn()) return;                 // /a rules off: keine Beschraenkungen
+        if (!plugin.rulesFor(e.getEnchanter())) return;
         if (!lungeBanned()) return;
         e.getEnchantsToAdd().remove(lunge);
         if (e.getEnchantsToAdd().isEmpty()) e.setCancelled(true);
@@ -335,6 +337,7 @@ public final class BanManager implements Listener {
     private void sweepPlayers() {
         if (!plugin.rulesOn()) return;                 // /a rules off: keine Beschraenkungen
         for (Player p : Bukkit.getOnlinePlayers()) {
+            if (plugin.apostles().is(p)) continue;
             PlayerInventory inv = p.getInventory();
             ItemStack[] contents = inv.getContents();
             boolean removed = false, potion = false;

@@ -34,6 +34,7 @@ public final class ArtifactSMP extends JavaPlugin {
     private AdminMenu adminMenu;
     private MasterAchievement achievement;
     private WeaponCompass compass;
+    private final Apostles apostles = new Apostles(this);
     private FastConfig config;
     private String configError;        // Zeile des Tippfehlers in config.yml, null = in Ordnung
     private FileSaver files;
@@ -331,6 +332,7 @@ public final class ArtifactSMP extends JavaPlugin {
     public AdminMenu adminMenu() { return adminMenu; }
     MasterAchievement achievement() { return achievement; }
     WeaponCompass compass() { return compass; }
+    Apostles apostles() { return apostles; }
 
     /** Block gehoert zu einer gebauten Struktur (Grundriss)? */
     public boolean inStructure(org.bukkit.block.Block b) {
@@ -341,6 +343,11 @@ public final class ArtifactSMP extends JavaPlugin {
     /** Regeln/Beschraenkungen an (Bans, Kristall-Limit, Streitkolben-Regeln, Kampfmodus). /a rules on|off */
     public boolean rulesOn() {
         return getConfig().getBoolean("rules_enabled", true);
+    }
+
+    /** Gelten die Regeln fuer diesen Spieler? Fuer Apostel nie. */
+    public boolean rulesFor(org.bukkit.entity.Entity who) {
+        return rulesOn() && !apostles.is(who);
     }
 
     public void setRules(boolean on) {

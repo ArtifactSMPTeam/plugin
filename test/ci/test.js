@@ -816,6 +816,88 @@ async function main () {
       ok('Regeln wieder an: Speer und Streitkolben ohne Nummer entfernt', !names2.includes('iron_spear') && !names2.includes('mace'), names2.join(', ') || 'leer')
       con('clear TestBot')
     }
+    // ---------------------------------------------------------------- Apostel (Plugin Artifact-Apostel): fuer sie gelten die Regeln nicht
+    {
+      const vec = require('vec3')
+      const giveAll = who => {
+        con(`clear ${who}`); con(`give ${who} enchanted_golden_apple 64`); con(`give ${who} end_crystal 64`); con(`give ${who} netherite_spear[enchantments={lunge:3}]`)
+        con(`give ${who} splash_potion[potion_contents={potion:"minecraft:strong_harming"}]`); con(`give ${who} mace[enchantments={density:5}]`)
+      }
+      const count = bot => { const o = {}; for (const i of bot.inventory.items()) o[i.name] = (o[i.name] || 0) + i.count; return o }
+      con('apostelstub TestBot2 an')
+      for (const n of ['TestBot', 'TestBot2', 'TestBot3']) { con(`gamemode survival ${n}`); con(`effect clear ${n}`) }
+      con('tp TestBot 60 -60 60'); con('tp TestBot2 36 -60 36'); con('tp TestBot3 60 -60 30')
+      con('setblock 38 -60 34 brewing_stand{Fuel:20b,Items:[{Slot:0b,id:"minecraft:potion",count:1,components:{"minecraft:potion_contents":{potion:"minecraft:awkward"}}},{Slot:3b,id:"minecraft:spider_eye",count:1}]}')
+      const brewStart = Date.now()
+      giveAll('TestBot2'); giveAll('TestBot')
+      await sleep(5000)
+      const ap = count(c2), no = count(a)
+      ok('Apostel: OP-Gaps, Kristalle, Speer, Schadenstrank und Mace ohne Nummer bleiben', ap.enchanted_golden_apple === 64 && ap.end_crystal === 64 && ap.netherite_spear === 1 && ap.splash_potion === 1 && ap.mace === 1, JSON.stringify(ap))
+      ok('Apostel: fuer andere Spieler gelten die Regeln weiter', no.enchanted_golden_apple === 4 && no.end_crystal === 8 && !no.netherite_spear && !no.splash_potion && !no.mace, JSON.stringify(no))
+      con('clear TestBot'); con('kill @e[type=item]')
+      try {
+        con('clear TestBot2'); con('setblock 36 -60 38 anvil[facing=north]'); con('give TestBot2 mace'); con('give TestBot2 enchanted_book[stored_enchantments={density:3}]'); con('experience add TestBot2 100 levels')
+        await sleep(2000)
+        const win = await c2.openBlock(c2.blockAt(new vec(36, -60, 38)))
+        const slotOf = name => win.slots.findIndex((it, i) => i >= 3 && it && it.name === name)
+        await c2.moveSlotItem(slotOf('mace'), 0); await c2.moveSlotItem(slotOf('enchanted_book'), 1); await sleep(1500)
+        ok('Apostel: darf Streitkolben am Amboss verzaubern', !!win.slots[2] && win.slots[2].name === 'mace', win.slots[2] ? win.slots[2].name : 'kein Ergebnis')
+        c2.closeWindow(win)
+        con('setblock 36 -60 38 crafting_table'); con('clear TestBot2'); con('give TestBot2 heavy_core 2'); con('give TestBot2 breeze_rod 2')
+        await sleep(1500)
+        const w2 = await c2.openBlock(c2.blockAt(new vec(36, -60, 38)))
+        const from = name => w2.slots.findIndex((it, i) => i >= 10 && it && it.name === name)
+        await c2.moveSlotItem(from('heavy_core'), 2); await c2.moveSlotItem(from('breeze_rod'), 5); await sleep(1000)
+        const n0 = fs.readFileSync(process.env.SERVER_LOG, 'utf8').split('TestBot2 craftet Streitkolben').length
+        await c2.clickWindow(0, 0, 1); await sleep(1000); c2.closeWindow(w2); await sleep(2500)
+        const n1 = fs.readFileSync(process.env.SERVER_LOG, 'utf8').split('TestBot2 craftet Streitkolben').length
+        ok('Apostel: craftet Streitkolben ohne Limit, zaehlt nicht mit', (count(c2).mace || 0) >= 1 && n0 === n1, JSON.stringify(count(c2)))
+      } catch (err) {
+        ok('Apostel: Amboss und Werkbank', false, 'Fehler: ' + err.message)
+      }
+      con('setblock 36 -60 38 air')
+      // zwei Smash-Treffer direkt nacheinander: keine Abklingzeit, kein Kampfmodus fuer den Apostel
+      for (const [slot, it] of [['head', 'diamond_helmet'], ['chest', 'diamond_chestplate'], ['legs', 'diamond_leggings'], ['feet', 'diamond_boots']]) con(`item replace entity TestBot3 armor.${slot} with ${it}[enchantments={protection:4}]`)
+      con('clear TestBot2'); con('give TestBot2 mace'); con('effect give TestBot2 resistance 60 4 true')
+      c2.setQuickBarSlot(0)
+      const blocked = () => fs.readFileSync(process.env.SERVER_LOG, 'utf8').split('Abklingzeit: Treffer von TestBot2').length
+      const b0 = blocked()
+      c2.chatLog.length = 0; v.chatLog.length = 0
+      const dealt = []
+      for (let n = 0; n < 2; n++) {
+        con('tp TestBot3 30 -60 30'); con('effect give TestBot3 instant_health 1 10'); await sleep(1500)
+        const before = v.health; let low = before
+        const onH = () => { low = Math.min(low, v.health) }
+        v.on('health', onH)
+        con('tp TestBot2 31 -52 30'); await sleep(300)
+        await new Promise(done => {
+          const t0 = Date.now()
+          const tick = () => {
+            const t = c2.players.TestBot3 && c2.players.TestBot3.entity
+            const hit = t && c2.entity.velocity.y < 0 && c2.entity.position.y + 60 < 1.2
+            if (hit) c2.attack(t)
+            if (hit || Date.now() - t0 > 5000) { c2.removeListener('physicsTick', tick); done() }
+          }
+          c2.on('physicsTick', tick)
+        })
+        await sleep(1200); v.removeListener('health', onH); dealt.push(before - low)
+      }
+      ok('Apostel: keine Mace-Abklingzeit, zwei Smash-Treffer nacheinander', dealt[0] > 2 && dealt[1] > 2 && blocked() === b0, dealt.map(d => d.toFixed(1)).join(' / ') + ' Schaden')
+      const fight = l => l.some(m => /You are now in combat|Du bist jetzt im Kampf|in combat|im Kampf/i.test(m))
+      ok('Apostel: selbst nie im Kampf, der Gegner schon', !fight(c2.chatLog) && fight(v.chatLog), `Apostel: ${c2.chatLog.filter(m => /kampf|combat/i.test(m)).join(' | ') || '-'}; Gegner: ${v.chatLog.filter(m => /kampf|combat/i.test(m)).join(' | ') || '-'}`)
+      await sleep(Math.max(0, 23000 - (Date.now() - brewStart)))
+      a.chatLog.length = 0; await cmd(a, 'data get block 38 -60 34 Items', 1000)
+      ok('Apostel: darf gebannte Traenke brauen', /poison/.test(a.chatLog.join(' ')), a.chatLog.join(' ').slice(0, 200))
+      con('setblock 38 -60 34 air')
+      // Apostel tot: Gegner sofort aus dem Kampf. Abgesetzt: die Regeln gelten sofort wieder
+      if (c2.entity) { con('effect clear TestBot2'); con('tp TestBot2 31 -60 30'); con('effect give TestBot3 instant_health 1 10'); await sleep(800); const t = c2.players.TestBot3 && c2.players.TestBot3.entity; if (t) c2.attack(t); await sleep(600) }
+      v.chatLog.length = 0; con('kill TestBot2'); await sleep(2500)
+      ok('Apostel tot: der Gegner ist sofort aus dem Kampf', v.chatLog.some(m => /no longer in combat|nicht mehr im Kampf/i.test(m)), v.chatLog.join(' | '))
+      giveAll('TestBot2'); await sleep(3000); con('apostelstub TestBot2 aus'); await sleep(5000)
+      const ex = count(c2)
+      ok('Apostel abgesetzt: die Regeln gelten wieder', ex.enchanted_golden_apple === 4 && ex.end_crystal === 8 && !ex.netherite_spear && !ex.splash_potion && !ex.mace, JSON.stringify(ex))
+      con('clear TestBot2'); con('kill @e[type=item]'); await sleep(500)       // TestBot3 behaelt die Ruestung fuer die naechsten Tests
+    }
     // ---------------------------------------------------------------- Shadow Blade: Markierung
     con('kill @e[type=slime]')
     const shadowLog = () => fs.readFileSync(process.env.SERVER_LOG, 'utf8').split('\n').filter(l => l.includes('[Shadow-Debug]'))

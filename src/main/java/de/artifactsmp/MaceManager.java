@@ -172,10 +172,10 @@ public final class MaceManager implements Listener {
     }
 
     /** Darf dieses Item verzaubert werden? */
-    private boolean enchantBlocked(ItemStack it) {
+    private boolean enchantBlocked(ItemStack it, org.bukkit.entity.Entity who) {
         if (it == null || it.getType().isAir()) return false;
         if (plugin.items().identify(it) != null) return !plugin.getConfig().getBoolean("custom_items_enchantable", false);
-        return it.getType() == Material.MACE && plugin.rulesOn();           // Streitkolben nie verzaubern (die Nummerierten haben feste Verzauberungen)
+        return it.getType() == Material.MACE && plugin.rulesFor(who);           // Streitkolben nie verzaubern (die Nummerierten haben feste Verzauberungen)
     }
 
     // ------------------------------------------------------------------ Craften
@@ -191,7 +191,7 @@ public final class MaceManager implements Listener {
 
     /** Streitkolben-Texte an die Sprache des Spielers anpassen. */
     public void relocalize(Player p) {
-        if (!plugin.rulesOn()) return;                 // /a rules off: keine Beschraenkungen
+        if (!plugin.rulesFor(p)) return;
         Lang lang = plugin.languages().of(p);
         ItemStack[] contents = p.getInventory().getContents();
         for (int i = 0; i < contents.length; i++) {
@@ -231,8 +231,9 @@ public final class MaceManager implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onOpenClear(org.bukkit.event.inventory.InventoryOpenEvent e) {
-        if (!plugin.rulesOn()) return;                 // /a rules off: keine Beschraenkungen
+        if (!plugin.rulesFor(e.getPlayer())) return;
         org.bukkit.inventory.Inventory inv = e.getInventory();
+        if (inv.getLocation() == null) return;         // Menue eines Plugins (z. B. Kit-Editor der Apostel), keine echte Kiste
         for (int i = 0; i < inv.getSize(); i++) {
             if (illegal(inv.getItem(i))) {
                 inv.setItem(i, null);
@@ -243,7 +244,7 @@ public final class MaceManager implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onPickupClear(org.bukkit.event.entity.EntityPickupItemEvent e) {
-        if (!plugin.rulesOn()) return;                 // /a rules off: keine Beschraenkungen
+        if (!plugin.rulesFor(e.getEntity())) return;
         if (!illegal(e.getItem().getItemStack())) return;
         e.setCancelled(true);
         e.getItem().remove();
@@ -252,7 +253,8 @@ public final class MaceManager implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onSpawnClear(org.bukkit.event.entity.ItemSpawnEvent e) {
-        if (!plugin.rulesOn()) return;                 // /a rules off: keine Beschraenkungen
+        java.util.UUID thrower = e.getEntity().getThrower();
+        if (!plugin.rulesFor(thrower == null ? null : Bukkit.getPlayer(thrower))) return;
         if (!illegal(e.getEntity().getItemStack())) return;
         e.setCancelled(true);
         logCleared("als Item bei " + e.getLocation().getBlockX() + " " + e.getLocation().getBlockY() + " " + e.getLocation().getBlockZ());
@@ -307,14 +309,14 @@ public final class MaceManager implements Listener {
     /** Ergebnis im Werkbank-Feld ausblenden, wenn das Limit erreicht ist. */
     @EventHandler(priority = EventPriority.HIGH)
     public void onPrepareCraft(PrepareItemCraftEvent e) {
-        if (!plugin.rulesOn()) return;                 // /a rules off: keine Beschraenkungen
+        if (!plugin.rulesFor(e.getView().getPlayer())) return;
         ItemStack res = e.getInventory().getResult();
         if (res != null && res.getType() == Material.MACE && crafted() >= limit()) e.getInventory().setResult(null);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onCraft(CraftItemEvent e) {
-        if (!plugin.rulesOn()) return;                 // /a rules off: keine Beschraenkungen
+        if (!plugin.rulesFor(e.getWhoClicked())) return;
         ItemStack res = e.getRecipe().getResult();
         if (res.getType() != Material.MACE || !(e.getWhoClicked() instanceof Player p)) return;
         if (crafted() >= limit()) {
@@ -367,27 +369,28 @@ public final class MaceManager implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onPrepareEnchant(PrepareItemEnchantEvent e) {
-        if (enchantBlocked(e.getItem())) e.setCancelled(true);
+        if (enchantBlocked(e.getItem(), e.getEnchanter())) e.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onEnchant(EnchantItemEvent e) {
-        if (enchantBlocked(e.getItem())) e.setCancelled(true);
+        if (enchantBlocked(e.getItem(), e.getEnchanter())) e.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onAnvil(PrepareAnvilEvent e) {
         ItemStack first = e.getInventory().getFirstItem();
         ItemStack second = e.getInventory().getSecondItem();
+        org.bukkit.entity.HumanEntity who = e.getView().getPlayer();
         if (first != null && first.getType() == Material.MACE && plugin.items().identify(first) == null) {
-            if (!plugin.rulesOn()) return;
+            if (!plugin.rulesFor(who)) return;
             // Streitkolben: Reparieren/Umbenennen ja, aber keine Verzauberung dazu -> "Zu teuer!"
             ItemStack res = e.getResult();
             boolean book = second != null && (second.getType() == Material.ENCHANTED_BOOK || second.getType() == Material.MACE);
             if (book || (res != null && !res.getEnchantments().equals(first.getEnchantments()))) tooExpensive(e);
             return;
         }
-        if (enchantBlocked(first) || (plugin.items().identify(second) != null && enchantBlocked(second))) tooExpensive(e);
+        if (enchantBlocked(first, who) || (plugin.items().identify(second) != null && enchantBlocked(second, who))) tooExpensive(e);
     }
 
     /** Amboss zeigt "Zu teuer!" (Kosten 40) und gibt kein Ergebnis. */
@@ -410,7 +413,7 @@ public final class MaceManager implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onHit(EntityDamageByEntityEvent e) {
-        if (!plugin.rulesOn()) return;                 // /a rules off: keine Beschraenkungen
+        if (!plugin.rulesFor(e.getDamager())) return;
         if (!(e.getDamager() instanceof Player p) || e.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
         ItemStack hand = p.getInventory().getItemInMainHand();
         if (!vanillaMace(hand)) return;

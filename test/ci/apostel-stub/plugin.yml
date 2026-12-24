@@ -1,0 +1,8 @@
+name: Artifact-Apostel
+version: '0'
+main: ApostelStub
+api-version: '1.21'
+softdepend: [ArtifactSMP-plugin]
+commands:
+  apostelstub:
+    description: Nur fuer den Test

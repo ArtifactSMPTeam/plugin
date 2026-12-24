@@ -29,7 +29,7 @@ import java.util.Map;
  * Hoechstzahl eines Items im Inventar (z. B. hoechstens 4 verzauberte Goldaepfel).
  * Inventar, Zweithand, Maus-Cursor und Buendel zaehlen; Shulkerkisten und Endertruhe nicht.
  * Ueberzaehlige landen in der gerade geoeffneten Kiste oder fallen vor die Fuesse. Gilt nicht im Kreativ-/Zuschauermodus
- * und nicht bei /a rules off.
+ * nicht fuer Apostel und nicht bei /a rules off.
  */
 public final class ItemLimit implements Listener {
 
@@ -51,8 +51,8 @@ public final class ItemLimit implements Listener {
         return plugin.getConfig().getInt(path, def);
     }
 
-    private static boolean exempt(Player p) {
-        return p.getGameMode() == GameMode.CREATIVE || p.getGameMode() == GameMode.SPECTATOR;
+    private boolean exempt(Player p) {
+        return p.getGameMode() == GameMode.CREATIVE || p.getGameMode() == GameMode.SPECTATOR || plugin.apostles().is(p);
     }
 
     private void tell(Player p, int max) {

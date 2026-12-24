@@ -33,7 +33,7 @@ import java.util.UUID;
 /**
  * Endkristalle: nur auf Grundgestein, nach dem Setzen kurze Abklingzeit (Standard 5 s) und hoechstens 8 Stueck im Inventar
  * (Inventar, Zweithand, Maus-Cursor und Buendel zaehlen; Shulkerkisten nicht - die muss man erst aufstellen).
- * Ueberzaehlige landen in der gerade geoeffneten Kiste oder fallen vor die Fuesse.
+ * Ueberzaehlige landen in der gerade geoeffneten Kiste oder fallen vor die Fuesse. Gilt nicht fuer Apostel.
  */
 public final class CrystalLimit implements Listener {
 
@@ -52,8 +52,8 @@ public final class CrystalLimit implements Listener {
         return (long) (plugin.getConfig().getDouble("end_crystals.place_cooldown_seconds", 5) * 1000);
     }
 
-    private static boolean exempt(Player p) {
-        return p.getGameMode() == GameMode.CREATIVE || p.getGameMode() == GameMode.SPECTATOR;
+    private boolean exempt(Player p) {
+        return p.getGameMode() == GameMode.CREATIVE || p.getGameMode() == GameMode.SPECTATOR || plugin.apostles().is(p);
     }
 
     private Lang lang(Player p) {

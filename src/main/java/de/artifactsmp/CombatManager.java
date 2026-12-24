@@ -70,7 +70,7 @@ public final class CombatManager implements Listener {
 
     public boolean inCombat(Player p) {
         Long u = until.get(p.getUniqueId());
-        return u != null && u > System.currentTimeMillis();
+        return u != null && u > System.currentTimeMillis() && !plugin.apostles().is(p);
     }
 
     private String t(Player p, String key, Object... args) {
@@ -78,7 +78,7 @@ public final class CombatManager implements Listener {
     }
 
     private void tag(Player p) {
-        if (!plugin.rulesOn()) return;                 // /a rules off: kein Kampfmodus
+        if (!plugin.rulesFor(p)) return;               // /a rules off und Apostel: kein Kampfmodus
         if (p.getGameMode() == org.bukkit.GameMode.CREATIVE || p.getGameMode() == org.bukkit.GameMode.SPECTATOR) return;
         boolean was = inCombat(p);
         until.put(p.getUniqueId(), System.currentTimeMillis() + cfg().getInt("combat.duration_seconds", 20) * 1000L);
@@ -211,7 +211,7 @@ public final class CombatManager implements Listener {
                 continue;
             }
             long left = until.get(id) - now;
-            if (left <= 0) {
+            if (left <= 0 || plugin.apostles().is(p)) {
                 untag(p, true);
                 continue;
             }
@@ -239,13 +239,16 @@ public final class CombatManager implements Listener {
             tag(victim);
             tag(attacker);
             lastAttacker.put(victim.getUniqueId(), attacker.getUniqueId());
-            if (inCombat(victim) && inCombat(attacker)) {
-                opponents.computeIfAbsent(victim.getUniqueId(), k -> new HashSet<>()).add(attacker.getUniqueId());
-                opponents.computeIfAbsent(attacker.getUniqueId(), k -> new HashSet<>()).add(victim.getUniqueId());
-            }
+            foe(victim, attacker);
+            foe(attacker, victim);
         } else if (cfg().getBoolean("combat.tag_on_mob_damage", false) && d instanceof org.bukkit.entity.Monster) {
             tag(victim);
         }
+    }
+
+    /** Gegner merken. Apostel sind selbst nie im Kampf, aber ihr Gegner ist frei, sobald sie tot oder weg sind. */
+    private void foe(Player p, Player other) {
+        if (inCombat(p) && (inCombat(other) || plugin.apostles().is(other))) opponents.computeIfAbsent(p.getUniqueId(), k -> new HashSet<>()).add(other.getUniqueId());
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
