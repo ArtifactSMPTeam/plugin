@@ -2,7 +2,6 @@ package de.artifactsmp;
 
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
-import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
@@ -15,7 +14,6 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
-import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.inventory.EquipmentSlot;
@@ -39,7 +37,7 @@ public final class AbilityListener implements Listener {
         Long last = lastFire.get(p.getUniqueId());
         if (last != null && now - last < 120) return;
         lastFire.put(p.getUniqueId(), now);
-        plugin.handler(type).onTrigger(p, t, item);
+        Particles.together(() -> plugin.handler(type).onTrigger(p, t, item));
     }
 
     private boolean canUse(Player p) {
@@ -103,11 +101,12 @@ public final class AbilityListener implements Listener {
         for (WeaponHandler h : plugin.handlers()) {
             if (h.absorbs(p, e)) {
                 e.setCancelled(true);
+                Particles.now();
                 return;
             }
         }
         WeaponType t = plugin.items().identify(p.getInventory().getItemInMainHand());
-        if (t != null) plugin.handler(t).onDamaged(p, e);
+        if (t != null) Particles.together(() -> plugin.handler(t).onDamaged(p, e));
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -172,7 +171,7 @@ public final class AbilityListener implements Listener {
         if (!(e.getEntity() instanceof LivingEntity victim)) return;
         if (TrustManager.trusted(p, victim)) return;
         WeaponType t = plugin.items().identify(p.getInventory().getItemInMainHand());
-        if (t != null && p.hasPermission("artifactsmp.use")) plugin.handler(t).onHit(p, victim, e);
+        if (t != null && p.hasPermission("artifactsmp.use")) Particles.together(() -> plugin.handler(t).onHit(p, victim, e));
     }
 
     /** Betaeubt / in der Zeit eingefroren: kein Essen, Trinken, Bogen, Perlen, Dreizack-Wurf ... */
@@ -189,19 +188,6 @@ public final class AbilityListener implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onLaunchStunned(org.bukkit.event.entity.ProjectileLaunchEvent e) {
         if (e.getEntity().getShooter() instanceof Player p && plugin.stun().isStunned(p)) e.setCancelled(true);
-    }
-
-    @EventHandler(ignoreCancelled = true)
-    public void onMove(PlayerMoveEvent e) {
-        if (!plugin.stun().isStunned(e.getPlayer())) return;
-        Location from = e.getFrom();
-        Location to = e.getTo();
-        if (from.getX() == to.getX() && from.getZ() == to.getZ() && to.getY() <= from.getY()) return;
-        Location n = from.clone();
-        n.setY(Math.min(from.getY(), to.getY()));
-        n.setYaw(to.getYaw());
-        n.setPitch(to.getPitch());
-        e.setTo(n);
     }
 
     /** Katana faellt als Item auf den Boden (Q, Tod, Ausloggen im Kampf ...) -> Blutung verliert 2 Stufen. */

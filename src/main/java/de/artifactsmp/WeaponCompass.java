@@ -74,7 +74,7 @@ final class WeaponCompass {
         s.sendMessage(Component.text(Messages.t(l, "compass_given"), NamedTextColor.GREEN).append(plugin.items().displayName(t, l)));
     }
 
-    /** Jede Sekunde fuer jeden Spieler. */
+    /** Jede Sekunde fuer jeden Spieler mit einem Kompass. */
     void update(Player p) {
         if (!p.hasPermission("artifactsmp.admin")) return;
         PlayerInventory inv = p.getInventory();

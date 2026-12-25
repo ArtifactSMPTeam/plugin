@@ -56,6 +56,7 @@ public final class WeaponItems {
     private final NamespacedKey langKey;
     private final NamespacedKey worthyKey;
     private Set<Material> materials;          // Item-Arten, aus denen Waffen gebaut sind
+    private List<String> worthyPlayers;
 
     public WeaponItems(ArtifactSMP plugin) {
         this.plugin = plugin;
@@ -134,7 +135,7 @@ public final class WeaponItems {
         }
         // Versteckte Zeilen: nur auf Items von "worthy_players" (sonst gaebe es leere Zeilen) und nur
         // sichtbar mit einem Resourcepack, das diese Uebersetzungs-Schluessel kennt
-        boolean worthy = Integer.valueOf(1).equals(m.getPersistentDataContainer().get(worthyKey(), PersistentDataType.INTEGER));
+        boolean worthy = Integer.valueOf(1).equals(m.getPersistentDataContainer().get(worthyKey, PersistentDataType.INTEGER));
         for (String key : worthy ? y.getStringList("item.hidden_lore") : List.<String>of()) {
             lore.add(Component.translatable(key, "").decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, true)
                     .color(net.kyori.adventure.text.format.NamedTextColor.WHITE));
@@ -203,41 +204,41 @@ public final class WeaponItems {
 
     /** Ersetzt alle Plugin-Waffen im Inventar durch neu gebaute (neue Config-Werte). Gibt die Anzahl zurueck. */
     public int refresh(org.bukkit.entity.Player p) {
-        return rebuild(p, false);
+        return rebuild(p, p.getInventory().getContents(), false);
     }
 
     /** Nur Waffen neu bauen, deren Texte nicht in der Sprache des Spielers sind. */
     public int relocalize(org.bukkit.entity.Player p) {
-        return rebuild(p, true);
+        return relocalize(p, p.getInventory().getContents());
     }
 
-    private NamespacedKey worthyKey() { return worthyKey; }
+    int relocalize(org.bukkit.entity.Player p, ItemStack[] contents) {
+        return rebuild(p, contents, true);
+    }
 
     /** Steht der Spieler unter worthy_players (blutmond_katana.yml)? */
     public boolean worthy(org.bukkit.entity.Player p) {
-        WeaponConfig k = plugin.config(WeaponType.BLUTMOND_KATANA);
-        if (k == null) return false;
-        for (String n : k.yaml().getStringList("worthy_players")) if (n.equalsIgnoreCase(p.getName())) return true;
+        if (worthyPlayers == null) worthyPlayers = plugin.config(WeaponType.BLUTMOND_KATANA).yaml().getStringList("worthy_players");
+        for (String n : worthyPlayers) if (n.equalsIgnoreCase(p.getName())) return true;
         return false;
     }
 
-    private int rebuild(org.bukkit.entity.Player p, boolean onlyWrongLanguage) {
+    private int rebuild(org.bukkit.entity.Player p, ItemStack[] contents, boolean onlyWrongLanguage) {
         Lang lang = plugin.languages().of(p);
         int want = worthy(p) ? 1 : 0;
         org.bukkit.inventory.PlayerInventory inv = p.getInventory();
-        ItemStack[] contents = inv.getContents();
         int n = 0;
         for (int i = 0; i < contents.length; i++) {
             ItemStack it = contents[i];
             if (it == null || onlyWrongLanguage && !materials().contains(it.getType())) continue;
             var pdc = it.getPersistentDataContainer();
             if (WeaponType.byId(pdc.get(idKey, PersistentDataType.STRING)) == null) continue;
-            int has = pdc.getOrDefault(worthyKey(), PersistentDataType.INTEGER, -1);   // -1 = altes Item, einmal neu bauen
+            int has = pdc.getOrDefault(worthyKey, PersistentDataType.INTEGER, -1);   // -1 = altes Item, einmal neu bauen
             if (onlyWrongLanguage && has == want && lang.code.equals(pdc.get(langKey, PersistentDataType.STRING))) continue;
             if (has != want) {
                 it = it.clone();
                 ItemMeta im = it.getItemMeta();
-                im.getPersistentDataContainer().set(worthyKey(), PersistentDataType.INTEGER, want);
+                im.getPersistentDataContainer().set(worthyKey, PersistentDataType.INTEGER, want);
                 it.setItemMeta(im);
             }
             inv.setItem(i, rebuild(it, lang));
@@ -279,7 +280,7 @@ public final class WeaponItems {
         return null;
     }
 
-    private Set<Material> materials() {
+    Set<Material> materials() {
         if (materials != null) return materials;
         Set<Material> set = EnumSet.noneOf(Material.class);
         for (WeaponType t : WeaponType.values()) {
@@ -292,6 +293,7 @@ public final class WeaponItems {
     /** nach dem Neuladen der Waffen-Configs */
     void configChanged() {
         materials = null;
+        worthyPlayers = null;
     }
 
     static String roman(int n) {

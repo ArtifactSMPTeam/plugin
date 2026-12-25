@@ -131,9 +131,8 @@ public final class MaceManager implements Listener {
     /** Vanilla-Mace = Mace, der keine ArtifactSMP-Waffe ist (also nicht der Donnerhammer). */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onHitMonitor(EntityDamageByEntityEvent e) {
-        if (!plugin.getConfig().getBoolean("debug.mace", true)) return;
         if (!(e.getDamager() instanceof Player p) || !(e.getEntity() instanceof Player v)) return;
-        if (!vanillaMace(p.getInventory().getItemInMainHand())) return;
+        if (!vanillaMace(p.getInventory().getItemInMainHand()) || !plugin.getConfig().getBoolean("debug.mace", true)) return;
         StringBuilder sb = new StringBuilder();
         for (EntityDamageEvent.DamageModifier m : EntityDamageEvent.DamageModifier.values()) {
             if (e.isApplicable(m)) sb.append(m.name()).append('=').append(String.format(java.util.Locale.ROOT, "%.2f", e.getDamage(m))).append(' ');
@@ -203,10 +202,9 @@ public final class MaceManager implements Listener {
                 logCleared(p.getName() + " (Inventar)");
                 continue;
             }
-            if (nr == null) continue;
+            if (nr == null || it.getEnchantments().equals(wanted(nr)) && lang.code.equals(it.getPersistentDataContainer().get(langKey, PersistentDataType.STRING))) continue;
             ItemMeta m = it.getItemMeta();
-            boolean fixed = applyEnchants(m, nr);          // feste Verzauberungen erzwingen (nicht mehr, nicht weniger)
-            if (!fixed && lang.code.equals(m.getPersistentDataContainer().get(langKey, PersistentDataType.STRING))) continue;
+            applyEnchants(m, nr);                          // feste Verzauberungen erzwingen (nicht mehr, nicht weniger)
             m.lore(lore(nr, lang));
             m.getPersistentDataContainer().set(langKey, PersistentDataType.STRING, lang.code);
             it.setItemMeta(m);
@@ -231,9 +229,8 @@ public final class MaceManager implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onOpenClear(org.bukkit.event.inventory.InventoryOpenEvent e) {
-        if (!plugin.rulesFor(e.getPlayer())) return;
         org.bukkit.inventory.Inventory inv = e.getInventory();
-        if (inv.getLocation() == null) return;         // Menue eines Plugins (z. B. Kit-Editor der Apostel), keine echte Kiste
+        if (inv.getLocation() == null || !inv.contains(Material.MACE) || !plugin.rulesFor(e.getPlayer())) return;      // ohne Ort: Menue eines Plugins (z. B. Kit-Editor der Apostel), keine echte Kiste
         for (int i = 0; i < inv.getSize(); i++) {
             if (illegal(inv.getItem(i))) {
                 inv.setItem(i, null);
@@ -244,8 +241,7 @@ public final class MaceManager implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onPickupClear(org.bukkit.event.entity.EntityPickupItemEvent e) {
-        if (!plugin.rulesFor(e.getEntity())) return;
-        if (!illegal(e.getItem().getItemStack())) return;
+        if (!illegal(e.getItem().getItemStack()) || !plugin.rulesFor(e.getEntity())) return;
         e.setCancelled(true);
         e.getItem().remove();
         logCleared("aufgehoben von " + e.getEntity().getName());
@@ -253,9 +249,9 @@ public final class MaceManager implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onSpawnClear(org.bukkit.event.entity.ItemSpawnEvent e) {
-        java.util.UUID thrower = e.getEntity().getThrower();
-        if (!plugin.rulesFor(thrower == null ? null : Bukkit.getPlayer(thrower))) return;
         if (!illegal(e.getEntity().getItemStack())) return;
+        UUID thrower = e.getEntity().getThrower();
+        if (!plugin.rulesFor(thrower == null ? null : Bukkit.getPlayer(thrower))) return;
         e.setCancelled(true);
         logCleared("als Item bei " + e.getLocation().getBlockX() + " " + e.getLocation().getBlockY() + " " + e.getLocation().getBlockZ());
     }
@@ -297,13 +293,10 @@ public final class MaceManager implements Listener {
         return out;
     }
 
-    /** Setzt genau die Soll-Verzauberungen. true = es wurde etwas geaendert. */
-    private boolean applyEnchants(ItemMeta m, int nr) {
-        Map<Enchantment, Integer> want = wanted(nr);
-        if (m.getEnchants().equals(want)) return false;
+    /** Setzt genau die Soll-Verzauberungen. */
+    private void applyEnchants(ItemMeta m, int nr) {
         for (Enchantment e : java.util.List.copyOf(m.getEnchants().keySet())) m.removeEnchant(e);
-        want.forEach((e, lvl) -> m.addEnchant(e, lvl, true));
-        return true;
+        wanted(nr).forEach((e, lvl) -> m.addEnchant(e, lvl, true));
     }
 
     /** Ergebnis im Werkbank-Feld ausblenden, wenn das Limit erreicht ist. */
@@ -413,10 +406,9 @@ public final class MaceManager implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onHit(EntityDamageByEntityEvent e) {
-        if (!plugin.rulesFor(e.getDamager())) return;
         if (!(e.getDamager() instanceof Player p) || e.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
         ItemStack hand = p.getInventory().getItemInMainHand();
-        if (!vanillaMace(hand)) return;
+        if (!vanillaMace(hand) || !plugin.rulesFor(p)) return;
         boolean vsPlayer = e.getEntity() instanceof Player;
         // Waehrend der Abklingzeit macht der Streitkolben gar nichts: kein Schaden, kein Windstoss, keine Effekte
         long nowMs = System.currentTimeMillis();

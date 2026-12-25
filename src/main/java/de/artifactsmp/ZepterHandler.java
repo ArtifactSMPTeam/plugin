@@ -6,6 +6,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
+import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.attribute.AttributeModifier;
@@ -18,6 +19,7 @@ import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.inventory.EquipmentSlotGroup;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.util.Vector;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -42,7 +44,7 @@ public final class ZepterHandler extends BaseHandler {
         final boolean mobs;
         final long end;
         final long startMs = System.currentTimeMillis();
-        final Set<UUID> inside = new HashSet<>();
+        Set<UUID> inside = new HashSet<>();
         final Set<UUID> slowedProjectiles = new HashSet<>();
         int age;
 
@@ -105,23 +107,26 @@ public final class ZepterHandler extends BaseHandler {
                 continue;
             }
             z.age++;
-            Set<UUID> now_inside = new HashSet<>();
+            Player owner = Bukkit.getPlayer(z.owner);
+            double cx = z.center.getX(), cy = z.center.getY(), cz = z.center.getZ();
+            Set<UUID> nowInside = new HashSet<>();
             for (Entity e : z.center.getWorld().getNearbyEntities(z.center, z.radius, z.radius, z.radius)) {
-                if (e.getLocation().distanceSquared(z.center) > z.radius * z.radius) continue;
+                double dx = e.getX() - cx, dy = e.getY() - cy, dz = e.getZ() - cz;
+                if (dx * dx + dy * dy + dz * dz > z.radius * z.radius) continue;
+                UUID id = e.getUniqueId();
                 if (e instanceof Projectile pr) {
-                    boolean own = pr.getShooter() instanceof Player sh && (sh.getUniqueId().equals(z.owner) || TrustManager.trusted(sh, Bukkit.getPlayer(z.owner)));
-                    if (!own && z.slowedProjectiles.add(pr.getUniqueId())) pr.setVelocity(pr.getVelocity().multiply(1 - z.slow));
+                    boolean own = pr.getShooter() instanceof Player sh && (sh.getUniqueId().equals(z.owner) || TrustManager.trusted(sh, owner));
+                    if (!own && z.slowedProjectiles.add(id)) pr.setVelocity(pr.getVelocity().multiply(1 - z.slow));
                     continue;
                 }
-                if (!(e instanceof LivingEntity le) || e.getUniqueId().equals(z.owner) || !Fx.valid(e, Bukkit.getPlayer(z.owner))) continue;
+                if (!(e instanceof LivingEntity le) || id.equals(z.owner) || !Fx.valid(e, owner)) continue;
                 if (!(e instanceof Player) && !z.mobs) continue;
-                now_inside.add(e.getUniqueId());
-                if (!z.inside.contains(e.getUniqueId())) slowDown(le, z);
+                nowInside.add(id);
+                if (!z.inside.contains(id)) slowDown(le, z);
                 if (z.age % 10 == 0 && le instanceof Player pl) pl.sendActionBar(Component.text(Messages.t(plugin.languages().of(pl), "slow_motion"), C));
             }
-            for (UUID id : z.inside) if (!now_inside.contains(id)) release(Bukkit.getEntity(id), z);
-            z.inside.clear();
-            z.inside.addAll(now_inside);
+            for (UUID id : z.inside) if (!nowInside.contains(id)) release(Bukkit.getEntity(id), z);
+            z.inside = nowInside;
             if (z.age % 3 == 0) drawClock(z, now);
         }
         if (zones.isEmpty() && zoneTask != null) {
@@ -155,29 +160,25 @@ public final class ZepterHandler extends BaseHandler {
 
     /** Uhr auf dem Boden: zwei Ringe, Stundenstriche, zwei langsam drehende Zeiger. */
     private void drawClock(Zone z, long now) {
-        Location c = z.center.clone().add(0, 0.15, 0);
-        double r = z.radius;
+        World w = z.center.getWorld();
+        double x = z.center.getX(), y = z.center.getY() + 0.15, k = z.center.getZ(), r = z.radius;
         int ring = (int) Math.max(24, r * 2 * Math.PI / 0.35);
         for (int i = 0; i < ring; i++) {
-            double a = 2 * Math.PI * i / ring;
-            Fx.dust(c.clone().add(Math.cos(a) * r, 0, Math.sin(a) * r), 255, 30, 110, 1.5f, 1, 0);
-            if (i % 2 == 0) Fx.dust(c.clone().add(Math.cos(a) * r * 0.86, 0, Math.sin(a) * r * 0.86), 255, 60, 140, 1.1f, 1, 0);
+            double a = 2 * Math.PI * i / ring, cos = Math.cos(a), sin = Math.sin(a);
+            Fx.dot(w, x + cos * r, y, k + sin * r, 0xFF1E6E, 1.5f);
+            if (i % 2 == 0) Fx.dot(w, x + cos * r * 0.86, y, k + sin * r * 0.86, 0xFF3C8C, 1.1f);
         }
-        for (int h = 0; h < 12; h++) {
-            double a = 2 * Math.PI * h / 12;
-            for (double d = r * 0.86; d <= r; d += 0.25) Fx.dust(c.clone().add(Math.cos(a) * d, 0, Math.sin(a) * d), 255, 30, 110, 1.3f, 1, 0);
-        }
+        for (int h = 0; h < 12; h++) flatLine(w, x, y, k, 2 * Math.PI * h / 12, r * 0.86, r, 0.25, 0xFF1E6E, 1.3f);
         double t = (now - z.startMs) / 1000.0;
-        hand(c, -Math.PI / 2 + t * 0.6, r * 0.9, 160, 60, 255);   // Minutenzeiger
-        hand(c, -Math.PI / 2 + t * 0.1, r * 0.55, 120, 40, 230);  // Stundenzeiger
-        Fx.dust(c, 255, 200, 255, 2.0f, 2, 0.05);
+        flatLine(w, x, y, k, -Math.PI / 2 + t * 0.6, 0, r * 0.9, 0.3, 0xA03CFF, 1.6f);     // Minutenzeiger
+        flatLine(w, x, y, k, -Math.PI / 2 + t * 0.1, 0, r * 0.55, 0.3, 0x7828E6, 1.6f);    // Stundenzeiger
+        Particles.add(w, Particles.dust(0xFFC8FF, 2.0f), x, y, k, 2, 0.05, 0.05, 0.05, 0);
     }
 
-    private void hand(Location c, double a, double len, int rr, int g, int b) {
-        for (double d = 0; d <= len; d += 0.3) Fx.dust(c.clone().add(Math.cos(a) * d, 0, Math.sin(a) * d), rr, g, b, 1.6f, 1, 0);
+    /** Waagerechte Linie im Winkel a, von/bis (einschliesslich) in Bloecken vom Mittelpunkt. */
+    private static void flatLine(World w, double x, double y, double z, double a, double from, double to, double step, int rgb, float size) {
+        Fx.dustLine(w, x, y, z, new Vector(Math.cos(a), 0, Math.sin(a)), from, Math.nextUp(to), step, rgb, size);
     }
-
-    // ------------------------------------------------------------------ weitere Faehigkeiten
 
     // ------------------------------------------------------------------ Zeitfessel: anvisierten Gegner in der Zeit einfrieren
 
@@ -192,12 +193,9 @@ public final class ZepterHandler extends BaseHandler {
         start(p, "zeitfessel", 60);
         plugin.stun().stun(t, ticks);
         Location from = p.getEyeLocation();
-        org.bukkit.util.Vector d = t.getEyeLocation().toVector().subtract(from.toVector());
+        Vector d = t.getEyeLocation().toVector().subtract(from.toVector());
         double len = d.length();
-        if (len > 0.1) {
-            d.normalize();
-            for (double s = 0.8; s < len; s += 0.5) Fx.dust(from.clone().add(d.clone().multiply(s)), 255, 210, 120, 1.0f, 1, 0);
-        }
+        if (len > 0.1) Fx.dustLine(from.getWorld(), from.getX(), from.getY(), from.getZ(), d.normalize(), 0.8, len, 0.5, 0xFFD278, 1.0f);
         Fx.sound(t.getLocation(), Sound.BLOCK_BELL_RESONATE, 1f, 1.3f);
         Fx.sound(t.getLocation(), Sound.ENTITY_ILLUSIONER_CAST_SPELL, 1f, 0.6f);
         if (t instanceof Player tp) tp.sendActionBar(Component.text(msg(tp, "time_locked", fmtSec(ticks / 20.0)), C));
@@ -211,17 +209,14 @@ public final class ZepterHandler extends BaseHandler {
                     cancel();
                     return;
                 }
-                Location c = t.getLocation().add(0, 0.1, 0);
-                double r = Math.max(0.8, t.getWidth() * 1.2);
-                for (int i = 0; i < 16; i++) {
-                    double a = 2 * Math.PI * i / 16;
-                    Fx.dust(c.clone().add(Math.cos(a) * r, 0, Math.sin(a) * r), 255, 200, 90, 1.1f, 1, 0);
-                }
-                double hand = -Math.PI / 2 + k * 0.35;
-                for (double s = 0; s <= r; s += 0.25) Fx.dust(c.clone().add(Math.cos(hand) * s, 0, Math.sin(hand) * s), 79, 227, 255, 1.0f, 1, 0);
+                Location c = t.getLocation();
+                World w = c.getWorld();
+                double r = Math.max(0.8, t.getWidth() * 1.2), up = c.getY() + 0.4 + (k % 10) * t.getHeight() / 10;
+                Fx.dustRing(c, r, 16, 0.1, 0xFFC85A, 1.1f);
+                flatLine(w, c.getX(), c.getY() + 0.1, c.getZ(), -Math.PI / 2 + k * 0.35, 0, r, 0.25, 0x4FE3FF, 1.0f);
                 for (int i = 0; i < 3; i++) {
                     double a = k * 0.3 + i * 2 * Math.PI / 3;
-                    Fx.dust(t.getLocation().add(Math.cos(a) * r, 0.4 + (k % 10) * t.getHeight() / 10, Math.sin(a) * r), 255, 240, 200, 0.9f, 1, 0);
+                    Fx.dot(w, c.getX() + Math.cos(a) * r, up, c.getZ() + Math.sin(a) * r, 0xFFF0C8, 0.9f);
                 }
             }
         }.runTaskTimer(plugin, 0L, 2L);
@@ -290,12 +285,12 @@ public final class ZepterHandler extends BaseHandler {
         Location from = p.getLocation();
         Location dest = spotBehind(t);
         // Blick auf den Gegner
-        org.bukkit.util.Vector look = t.getEyeLocation().toVector().subtract(dest.clone().add(0, p.getEyeHeight(), 0).toVector());
+        Vector look = t.getEyeLocation().toVector().subtract(dest.clone().add(0, p.getEyeHeight(), 0).toVector());
         if (look.lengthSquared() > 1e-6) dest.setDirection(look);
         p.setFallDistance(0f);
         plugin.fallGuard().add(p.getUniqueId(), 5000);
         p.teleport(dest);
-        p.setVelocity(new org.bukkit.util.Vector(0, 0, 0));
+        p.setVelocity(new Vector(0, 0, 0));
         double before = t.getHealth();
         Dmg.deal(t, p, num("zeitkette", "damage", 6.0));
         c.hits++;
@@ -305,12 +300,10 @@ public final class ZepterHandler extends BaseHandler {
         c.hoverUntil = now + intv("zeitkette", "hover_ticks", 20) * 50L;
         hover(p, c);
         // Effekte: Zeit-Spur vom Start zum Ziel, Uhr-Ring am Ziel
-        org.bukkit.util.Vector d = dest.toVector().subtract(from.toVector());
+        Vector d = dest.toVector().subtract(from.toVector());
         double len = d.length();
-        if (from.getWorld() == dest.getWorld() && len > 0.1) {
-            d.normalize();
-            for (double s = 0; s < len; s += 0.6) Fx.dust(from.clone().add(0, 1, 0).add(d.clone().multiply(s)), 79, 227, 255, 1.2f, 1, 0);
-        }
+        if (from.getWorld() == dest.getWorld() && len > 0.1)
+            Fx.dustLine(from.getWorld(), from.getX(), from.getY() + 1, from.getZ(), d.normalize(), 0, len, 0.6, 0x4FE3FF, 1.2f);
         Fx.particle("REVERSE_PORTAL", t.getLocation().add(0, 1, 0), 40, 0.3, 0.6, 0.3, 0.05);
         Fx.ring("END_ROD", dest, 1.0, 16, 0.05);
         Fx.sound(dest, Sound.ENTITY_ENDERMAN_TELEPORT, 1f, 1.4f);
@@ -327,14 +320,14 @@ public final class ZepterHandler extends BaseHandler {
     /** Freier Platz hinter dem Gegner (etwas erhoeht, man schwebt kurz). Sonst vor/neben ihm, sonst ueber ihm. */
     private Location spotBehind(LivingEntity t) {
         Location base = t.getLocation();
-        org.bukkit.util.Vector back = base.getDirection().setY(0);
-        if (back.lengthSquared() < 1e-6) back = new org.bukkit.util.Vector(0, 0, 1);
+        Vector back = base.getDirection().setY(0);
+        if (back.lengthSquared() < 1e-6) back = new Vector(0, 0, 1);
         back.normalize().multiply(-1.6);
         double up = num("zeitkette", "hover_height", 1.0);
-        org.bukkit.util.Vector[] tries = {back, back.clone().multiply(-1), new org.bukkit.util.Vector(-back.getZ(), 0, back.getX()),
-                new org.bukkit.util.Vector(back.getZ(), 0, -back.getX())};
+        Vector[] tries = {back, back.clone().multiply(-1), new Vector(-back.getZ(), 0, back.getX()),
+                new Vector(back.getZ(), 0, -back.getX())};
         for (double dy : new double[]{up, 0.0}) {
-            for (org.bukkit.util.Vector off : tries) {
+            for (Vector off : tries) {
                 Location l = base.clone().add(off).add(0, dy, 0);
                 if (free(l)) return l;
             }
@@ -381,11 +374,8 @@ public final class ZepterHandler extends BaseHandler {
         org.bukkit.Location c = p.getLocation().add(0, 1, 0);
         Fx.particle("REVERSE_PORTAL", c, 80, 0.4, 0.8, 0.4, 0.08);
         Fx.particle("END_ROD", c, 25, 0.3, 0.6, 0.3, 0.06);
-        for (int i = 0; i < 24; i++) {
-            double ang = 2 * Math.PI * i / 24;
-            Fx.dust(c.clone().add(Math.cos(ang) * 1.3, -0.2, Math.sin(ang) * 1.3), 255, 213, 79, 1.4f, 1, 0);
-            Fx.dust(c.clone().add(Math.cos(ang) * 1.0, 0.6, Math.sin(ang) * 1.0), 126, 87, 194, 1.2f, 1, 0);
-        }
+        Fx.dustRing(c, 1.3, 24, -0.2, 0xFFD54F, 1.4f);
+        Fx.dustRing(c, 1.0, 24, 0.6, 0x7E57C2, 1.2f);
         Fx.sound(p.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1.2f, 0.6f);
         Fx.sound(p.getLocation(), Sound.BLOCK_BEACON_DEACTIVATE, 0.9f, 1.8f);
         Fx.sound(p.getLocation(), Sound.ITEM_TRIDENT_RETURN, 1f, 0.6f);

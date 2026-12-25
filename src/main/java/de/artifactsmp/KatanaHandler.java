@@ -4,6 +4,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Location;
 import org.bukkit.Sound;
+import org.bukkit.World;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -173,10 +174,10 @@ public final class KatanaHandler extends BaseHandler {
                     return;
                 }
                 double r = 2.2 - t * 0.06;
-                ring(base.clone().add(0, 0.1, 0), r, pl.dark(), 1.4f);
+                Fx.dustRing(base, r, 24, 0.1, pl.dark(), 1.4f);
                 for (int i = 0; i < lvl + 2; i++) {
                     double a = t * 0.4 + i * 2 * Math.PI / (lvl + 2);
-                    dust(base.clone().add(Math.cos(a) * r, 0.1 + t * 0.1, Math.sin(a) * r), pl.main(), 1.3f, 1, 0);
+                    Fx.dot(base.getWorld(), base.getX() + Math.cos(a) * r, base.getY() + 0.1 + t * 0.1, base.getZ() + Math.sin(a) * r, pl.main(), 1.3f);
                 }
                 if (t % 5 == 0) Fx.sound(base, Sound.ENTITY_WARDEN_HEARTBEAT, 0.9f, 0.8f);
                 if (t == 20) dust(p.getLocation().add(0, 1, 0), pl.accent(), 1.6f, 40, 0.6);
@@ -203,19 +204,18 @@ public final class KatanaHandler extends BaseHandler {
     }
 
     /** Partikelfarben: normal Blutrot, fuer "worthy_players" Rot-Weiss. */
-    private record Pal(int[] main, int[] accent, int[] dark, boolean worthy) {
+    private record Pal(int main, int accent, int dark, boolean worthy) {
     }
 
-    private static final Pal BLOOD = new Pal(new int[]{230, 25, 55}, new int[]{255, 225, 230}, new int[]{150, 10, 30}, false);
-    private static final Pal WORTHY = new Pal(new int[]{255, 255, 255}, new int[]{205, 8, 35}, new int[]{235, 235, 242}, true);
+    private static final Pal BLOOD = new Pal(0xE61937, 0xFFE1E6, 0x960A1E, false);
+    private static final Pal WORTHY = new Pal(0xFFFFFF, 0xCD0823, 0xEBEBF2, true);
 
     private Pal pal(Player p) {
-        for (String n : cfg().yaml().getStringList("worthy_players")) if (n.equalsIgnoreCase(p.getName())) return WORTHY;
-        return BLOOD;
+        return plugin.items().worthy(p) ? WORTHY : BLOOD;
     }
 
-    private static void dust(Location l, int[] c, float size, int count, double spread) {
-        Fx.dust(l, c[0], c[1], c[2], size, count, spread);
+    private static void dust(Location l, int rgb, float size, int count, double spread) {
+        Fx.dust(l, rgb, size, count, spread);
     }
 
     @Override
@@ -277,22 +277,33 @@ public final class KatanaHandler extends BaseHandler {
 
     /** Sichelfoermiger Schnitt quer vor dem Spieler (tilt = Neigung in Grad). */
     private static void slash(Location center, Vector dir, double radius, double tilt, Pal pl) {
-        Vector fwd = dir.clone().normalize();
-        Vector side = fwd.clone().crossProduct(new Vector(0, 1, 0));
-        if (side.lengthSquared() < 1.0E-4) side = new Vector(1, 0, 0);
-        side.normalize();
-        double tr = Math.toRadians(tilt);
-        Vector up = new Vector(0, 1, 0);
-        Vector s2 = side.clone().multiply(Math.cos(tr)).add(up.clone().multiply(Math.sin(tr)));
+        Vector fwd = dir.clone().normalize(), side = side(fwd);
+        double tr = Math.toRadians(tilt), ct = Math.cos(tr);
+        double fx = fwd.getX(), fy = fwd.getY(), fz = fwd.getZ();
+        double sx = side.getX() * ct, sy = side.getY() * ct + Math.sin(tr), sz = side.getZ() * ct;
+        World w = center.getWorld();
+        double cx = center.getX(), cy = center.getY(), cz = center.getZ();
+        int ca = pl.worthy() ? pl.accent() : pl.main(), cb = pl.worthy() ? pl.main() : pl.accent();
         for (double a = -80; a <= 80; a += 6) {
             double r = Math.toRadians(a);
             double thick = 1 - Math.abs(a) / 95.0;
-            Vector off = s2.clone().multiply(Math.sin(r) * radius).add(fwd.clone().multiply((Math.cos(r) - 0.7) * radius * 0.6));
-            Location pt = center.clone().add(off);
-            int[] ca = pl.worthy() ? pl.accent() : pl.main(), cb = pl.worthy() ? pl.main() : pl.accent();
-            dust(pt, ca, (float) (0.8 + 1.2 * thick), 1, 0);
-            dust(pt.clone().add(fwd.clone().multiply(0.18)), cb, (float) (0.5 + 0.6 * thick), 1, 0);
+            double out = Math.sin(r) * radius, ahead = (Math.cos(r) - 0.7) * radius * 0.6;
+            double x = cx + sx * out + fx * ahead, y = cy + sy * out + fy * ahead, z = cz + sz * out + fz * ahead;
+            Fx.dot(w, x, y, z, ca, (float) (0.8 + 1.2 * thick));
+            Fx.dot(w, x + fx * 0.18, y + fy * 0.18, z + fz * 0.18, cb, (float) (0.5 + 0.6 * thick));
         }
+    }
+
+    /** Waagerecht nach rechts, quer zur Blickrichtung (Laenge 1). */
+    private static Vector side(Vector fwd) {
+        Vector side = fwd.clone().crossProduct(new Vector(0, 1, 0));
+        return side.lengthSquared() < 1.0E-4 ? new Vector(1, 0, 0) : side.normalize();
+    }
+
+    /** Punkt auf einem Kreis, der senkrecht zur Blickrichtung steht. */
+    private static void circleDot(Location c, Vector side, Vector up, double a, double r, int rgb, float size) {
+        double u = Math.cos(a) * r, v = Math.sin(a) * r;
+        Fx.dot(c.getWorld(), c.getX() + side.getX() * u + up.getX() * v, c.getY() + side.getY() * u + up.getY() * v, c.getZ() + side.getZ() * u + up.getZ() * v, rgb, size);
     }
 
     private void parade(Player p) {
@@ -307,7 +318,7 @@ public final class KatanaHandler extends BaseHandler {
         for (int i = 0; i < 2; i++) {
             final int k = i;
             plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
-                if (p.isOnline()) ring(p.getLocation().add(0, 0.2 + k * 1.4, 0), 1.3 - k * 0.2, k == 0 ? pl.main() : pl.accent(), 1.2f);
+                if (p.isOnline()) Fx.dustRing(p.getLocation(), 1.3 - k * 0.2, 24, 0.2 + k * 1.4, k == 0 ? pl.main() : pl.accent(), 1.2f);
             }, i * 2L);
         }
         used(p, "parade", "Parade", C);
@@ -328,30 +339,16 @@ public final class KatanaHandler extends BaseHandler {
         }.runTaskTimer(plugin, 1L, 2L);
     }
 
-    /** Kreis aus Staub um einen Punkt (waagerecht). */
-    private static void ring(Location c, double r, int[] col, float size) {
-        for (int i = 0; i < 24; i++) {
-            double a = 2 * Math.PI * i / 24;
-            dust(c.clone().add(Math.cos(a) * r, 0, Math.sin(a) * r), col, size, 1, 0);
-        }
-    }
-
     /** Abwehr-Kreis vor dem Spieler: zwei gegenlaeufige Klingenbogen, senkrecht zur Blickrichtung. */
     private static void guard(Player p, int t, Pal pl) {
         Location eye = p.getEyeLocation();
-        Vector fwd = eye.getDirection().normalize();
-        Vector side = fwd.clone().crossProduct(new Vector(0, 1, 0));
-        if (side.lengthSquared() < 1.0E-4) side = new Vector(1, 0, 0);
-        side.normalize();
-        Vector up = side.clone().crossProduct(fwd).normalize();
+        Vector fwd = eye.getDirection().normalize(), side = side(fwd), up = side.clone().crossProduct(fwd).normalize();
         Location c = eye.clone().add(fwd.clone().multiply(0.9)).add(0, -0.35, 0);
         double r = 0.75;
         for (int arc = 0; arc < 2; arc++) {
             double base = (arc == 0 ? 1 : -1) * t * 0.55 + arc * Math.PI;
             for (int i = 0; i < 7; i++) {
-                double a = base + i * 0.22;
-                Location pt = c.clone().add(side.clone().multiply(Math.cos(a) * r)).add(up.clone().multiply(Math.sin(a) * r));
-                dust(pt, arc == 0 ? pl.main() : pl.accent(), (float) (1.1 - i * 0.1), 1, 0);
+                circleDot(c, side, up, base + i * 0.22, r, arc == 0 ? pl.main() : pl.accent(), (float) (1.1 - i * 0.1));
             }
         }
         if (t % 3 == 0) Fx.particle("CRIT", c, 2, 0.3, 0.3, 0.3, 0.02);
@@ -361,7 +358,7 @@ public final class KatanaHandler extends BaseHandler {
     private void parryFlash(Player victim) {
         Pal pl = pal(victim);
         Location eye = victim.getEyeLocation();
-        Vector fwd = eye.getDirection().normalize();
+        Vector fwd = eye.getDirection().normalize(), side = side(fwd), up = side.clone().crossProduct(fwd).normalize();
         Location c = eye.clone().add(fwd.clone().multiply(0.8)).add(0, -0.3, 0);
         Fx.particle("CRIT", c, 25, 0.25, 0.25, 0.25, 0.45);
         Fx.particle("ENCHANTED_HIT", c, 15, 0.2, 0.2, 0.2, 0.3);
@@ -376,16 +373,7 @@ public final class KatanaHandler extends BaseHandler {
                     cancel();
                     return;
                 }
-                Vector side = fwd.clone().crossProduct(new Vector(0, 1, 0));
-                if (side.lengthSquared() < 1.0E-4) side = new Vector(1, 0, 0);
-                side.normalize();
-                Vector up = side.clone().crossProduct(fwd).normalize();
-                double r = 0.4 + t * 0.35;
-                for (int i = 0; i < 20; i++) {
-                    double a = 2 * Math.PI * i / 20;
-                    Location pt = c.clone().add(side.clone().multiply(Math.cos(a) * r)).add(up.clone().multiply(Math.sin(a) * r));
-                    dust(pt, i % 2 == 0 ? pl.main() : pl.accent(), (float) (1.3 - t * 0.2), 1, 0);
-                }
+                for (int i = 0; i < 20; i++) circleDot(c, side, up, 2 * Math.PI * i / 20, 0.4 + t * 0.35, i % 2 == 0 ? pl.main() : pl.accent(), (float) (1.3 - t * 0.2));
             }
         }.runTaskTimer(plugin, 0L, 1L);
     }
@@ -432,6 +420,7 @@ public final class KatanaHandler extends BaseHandler {
     /** Parade sichtbar halten. */
     @Override
     public void tick() {
+        if (parade.isEmpty()) return;
         long now = System.currentTimeMillis();
         parade.entrySet().removeIf(en -> en.getValue() < now);
         for (UUID id : parade.keySet()) {

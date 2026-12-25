@@ -22,13 +22,15 @@ import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.BundleMeta;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
- * Hoechstzahl eines Items im Inventar (z. B. hoechstens 4 verzauberte Goldaepfel).
+ * Hoechstzahl eines Items im Inventar (hoechstens 4 verzauberte Goldaepfel, hoechstens 8 Endkristalle).
  * Inventar, Zweithand, Maus-Cursor und Buendel zaehlen; Shulkerkisten und Endertruhe nicht.
- * Ueberzaehlige landen in der gerade geoeffneten Kiste oder fallen vor die Fuesse. Gilt nicht im Kreativ-/Zuschauermodus
+ * Ueberzaehlige landen in der gerade geoeffneten Kiste oder fallen vor die Fuesse. Gilt nicht im Kreativ-/Zuschauermodus,
  * nicht fuer Apostel und nicht bei /a rules off.
  */
 public final class ItemLimit implements Listener {
@@ -131,24 +133,24 @@ public final class ItemLimit implements Listener {
         tell(p, max);
     }
 
-    public void sweep() {
-        if (!plugin.rulesOn() || max() <= 0) return;
-        for (Player p : Bukkit.getOnlinePlayers()) enforce(p);
-    }
+    private final Set<Player> later = new LinkedHashSet<>();
 
+    /** Nach einem Klick erst im naechsten Tick zaehlen, wenn das Item angekommen ist. */
     private void later(Player p) {
-        Bukkit.getScheduler().runTask(plugin, () -> enforce(p));
+        if (later.isEmpty()) Bukkit.getScheduler().runTask(plugin, () -> {
+            List<Player> all = List.copyOf(later);
+            later.clear();
+            all.forEach(this::enforce);
+        });
+        later.add(p);
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onPickup(EntityPickupItemEvent e) {
-        if (!plugin.rulesOn()) return;
-        if (!(e.getEntity() instanceof Player p) || exempt(p)) return;
-        int max = max();
-        if (max <= 0) return;
+        if (!(e.getEntity() instanceof Player p)) return;
         ItemStack it = e.getItem().getItemStack();
-        int add = ItemScan.count(it, mat);
-        if (add <= 0) return;
+        int add = ItemScan.count(it, mat), max = max();
+        if (add <= 0 || max <= 0 || !plugin.rulesOn() || exempt(p)) return;
         int room = max - count(p);
         if (room >= add) return;
         e.setCancelled(true);

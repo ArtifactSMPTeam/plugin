@@ -1,10 +1,11 @@
 package de.artifactsmp;
 
 import net.kyori.adventure.text.format.TextColor;
-import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
+import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Display;
@@ -16,6 +17,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
@@ -34,10 +36,13 @@ import java.util.UUID;
 public final class TridentHandler extends BaseHandler implements Listener {
 
     private static final TextColor C = TextColor.color(0x3FB6E8);
+    private static final Particles.Kind SPLASH = Particles.named("SPLASH"), BUBBLES = Particles.named("BUBBLE_POP"), DROPS = Particles.named("FALLING_WATER");
     private final Set<BlockDisplay> displays = new HashSet<>();
+    private final NamespacedKey modeKey;
 
     public TridentHandler(ArtifactSMP plugin) {
         super(plugin, WeaponType.POSEIDONS_TRIDENT);
+        this.modeKey = new NamespacedKey(plugin, "trident_mode");
     }
 
     /** Rechtsklick schickt die Welle, solange sie bereit ist - sonst wird ganz normal geworfen (Loyalty). */
@@ -62,14 +67,10 @@ public final class TridentHandler extends BaseHandler implements Listener {
 
     // ------------------------------------------------------------------ Meeresgunst (passiv)
 
-    private org.bukkit.NamespacedKey modeKey() {
-        return new org.bukkit.NamespacedKey(plugin, "trident_mode");
-    }
-
     /** Gezeitenwechsel: im Riptide-Modus wird Loyalty durch Riptide ersetzt. */
     @Override
     public java.util.Map<String, Integer> enchantments(org.bukkit.persistence.PersistentDataContainer pdc, java.util.Map<String, Integer> fromConfig) {
-        if (!"riptide".equals(pdc.get(modeKey(), org.bukkit.persistence.PersistentDataType.STRING))) return fromConfig;
+        if (!"riptide".equals(pdc.get(modeKey, PersistentDataType.STRING))) return fromConfig;
         java.util.Map<String, Integer> m = new java.util.LinkedHashMap<>(fromConfig);
         m.remove("loyalty");
         m.put("riptide", Math.max(1, intv("gezeitenwechsel", "riptide_level", 4)));
@@ -77,27 +78,17 @@ public final class TridentHandler extends BaseHandler implements Listener {
     }
 
     /** Dreizack in der Haupthand passend zum Wasser umbauen (Loyalty an Land, Riptide im Wasser). */
-    private void updateMode(Player p, ItemStack it) {
+    @Override
+    public void visit(Player p) {
+        ItemStack it = p.getInventory().getItemInMainHand();
+        if (plugin.items().identify(it) != type) return;
         boolean wantRiptide = underwaterMode(p);
-        org.bukkit.inventory.meta.ItemMeta meta = it.getItemMeta();
-        boolean isRiptide = "riptide".equals(meta.getPersistentDataContainer().get(modeKey(), org.bukkit.persistence.PersistentDataType.STRING));
-        if (wantRiptide == isRiptide || p.isHandRaised()) return;   // nicht waehrend man auflaedt
-        meta.getPersistentDataContainer().set(modeKey(), org.bukkit.persistence.PersistentDataType.STRING, wantRiptide ? "riptide" : "loyalty");
-        it.setItemMeta(meta);
+        if (wantRiptide == "riptide".equals(it.getPersistentDataContainer().get(modeKey, PersistentDataType.STRING)) || p.isHandRaised()) return;   // nicht waehrend man auflaedt
+        it.editPersistentDataContainer(c -> c.set(modeKey, PersistentDataType.STRING, wantRiptide ? "riptide" : "loyalty"));
         p.getInventory().setItemInMainHand(plugin.items().rebuild(it, plugin.items().langOf(it)));
         Fx.particle("BUBBLE_POP", p.getLocation().add(0, 1, 0), 15, 0.4, 0.5, 0.4, 0.05);
         Fx.sound(p.getLocation(), wantRiptide ? Sound.ITEM_TRIDENT_RIPTIDE_1 : Sound.ITEM_TRIDENT_RETURN, 0.6f, 1.3f);
     }
-
-    @Override
-    public void tick() {
-        for (Player p : Bukkit.getOnlinePlayers()) {
-            ItemStack hand = p.getInventory().getItemInMainHand();
-            if (plugin.items().identify(hand) != type) continue;
-            updateMode(p, hand);
-        }
-    }
-
 
     // ------------------------------------------------------------------ Gezeitengriff: Treffer verlangsamen
 
@@ -189,19 +180,18 @@ public final class TridentHandler extends BaseHandler implements Listener {
                 cur.setX(next.getX());
                 cur.setY(next.getY());
                 cur.setZ(next.getZ());
+                World w = cur.getWorld();
                 for (int i = 0; i < parts.size(); i++) {
                     BlockDisplay d = parts.get(i);
-                    if (!d.isValid()) continue;
-                    Location l = cur.clone().add(side.clone().multiply(offsets.get(i)));
-                    l.setYaw(yaw);
-                    d.teleport(l);
+                    double off = offsets.get(i);
+                    if (d.isValid()) d.teleport(new Location(w, cur.getX() + side.getX() * off, cur.getY(), cur.getZ() + side.getZ() * off, yaw, 0));
                 }
                 // Gischt und Tropfen
                 for (int i = 0; i < cols; i++) {
-                    Location l = cur.clone().add(side.clone().multiply(i - (cols - 1) / 2.0));
-                    Fx.particle("SPLASH", l.clone().add(0, 0.3, 0), 6, 0.4, 0.2, 0.4, 0.2);
-                    Fx.particle("FALLING_WATER", l.clone().add(0, 2.2, 0), 2, 0.4, 0.2, 0.3, 0);
-                    if (t % 2 == 0) Fx.particle("BUBBLE_POP", l.clone().add(0, 1.2, 0), 3, 0.4, 0.6, 0.3, 0.05);
+                    double off = i - (cols - 1) / 2.0, x = cur.getX() + side.getX() * off, y = cur.getY(), z = cur.getZ() + side.getZ() * off;
+                    Particles.add(w, SPLASH, x, y + 0.3, z, 6, 0.4, 0.2, 0.4, 0.2);
+                    Particles.add(w, DROPS, x, y + 2.2, z, 2, 0.4, 0.2, 0.3, 0);
+                    if (t % 2 == 0) Particles.add(w, BUBBLES, x, y + 1.2, z, 3, 0.4, 0.6, 0.3, 0.05);
                 }
                 if (t % 4 == 0) Fx.sound(cur, Sound.ENTITY_GENERIC_SPLASH, 0.9f, 0.8f);
                 // Treffer
@@ -286,8 +276,8 @@ public final class TridentHandler extends BaseHandler implements Listener {
                     for (int k = 0; k < 6; k++) {
                         double rr = radius * (1 - k / 6.0) + 0.3;
                         double ang = t * 0.35 + arm * 2.094 + k * 0.5;
-                        Location pt = center.clone().add(Math.cos(ang) * rr, 0.15 + k * 0.12, Math.sin(ang) * rr);
-                        Fx.particle(k % 2 == 0 ? "SPLASH" : "BUBBLE_POP", pt, 2, 0.05, 0.05, 0.05, 0.02);
+                        Particles.add(center.getWorld(), k % 2 == 0 ? SPLASH : BUBBLES, center.getX() + Math.cos(ang) * rr, center.getY() + 0.15 + k * 0.12,
+                                center.getZ() + Math.sin(ang) * rr, 2, 0.05, 0.05, 0.05, 0.02);
                     }
                 }
                 if (t % 3 == 0) Fx.particle("FALLING_WATER", center.clone().add(0, 0.5, 0), 8, radius * 0.5, 0.3, radius * 0.5, 0);

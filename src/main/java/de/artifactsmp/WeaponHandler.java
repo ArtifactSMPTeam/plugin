@@ -52,6 +52,10 @@ public interface WeaponHandler {
     default void tick() {
     }
 
+    /** Alle 10 Ticks fuer jeden Spieler, der diese Waffe irgendwo im Inventar hat. */
+    default void visit(Player p) {
+    }
+
     default void shutdown() {
     }
 }

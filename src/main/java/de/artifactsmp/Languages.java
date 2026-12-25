@@ -30,8 +30,16 @@ public final class Languages implements Listener, CommandExecutor, TabCompleter 
         this.key = new NamespacedKey(plugin, "language");
     }
 
+    private String defText;
+    private Lang def = Lang.EN;
+
     public Lang def() {
-        return Lang.parse(plugin.getConfig().getString("language.default", "en"), Lang.EN);
+        String text = plugin.getConfig().getString("language.default", "en");
+        if (text != defText) {                       // Config neu geladen
+            defText = text;
+            def = Lang.parse(text, Lang.EN);
+        }
+        return def;
     }
 
     public Lang of(CommandSender s) {
@@ -39,7 +47,8 @@ public final class Languages implements Listener, CommandExecutor, TabCompleter 
     }
 
     public Lang of(Player p) {
-        return Lang.parse(p.getPersistentDataContainer().get(key, PersistentDataType.STRING), def());
+        Lang own = Lang.parse(p.getPersistentDataContainer().get(key, PersistentDataType.STRING), null);
+        return own != null ? own : def();
     }
 
     public boolean chosen(Player p) {

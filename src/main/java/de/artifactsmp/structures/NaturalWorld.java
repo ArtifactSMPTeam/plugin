@@ -59,9 +59,10 @@ final class NaturalWorld {
         lastUse = System.nanoTime();
     }
 
-    /** jeden Tick ohne Auftrag: nach einer Weile schliessen */
-    void idle() {
+    /** Jeden Tick ohne Auftrag: nach einer Weile schliessen. true = ist zu */
+    boolean idle() {
         if (temp != null && System.nanoTime() - lastUse > KEEP_NANOS) close(false);
+        return temp == null;
     }
 
     void close(boolean wait) {

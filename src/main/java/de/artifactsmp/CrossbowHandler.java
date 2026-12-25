@@ -1,5 +1,7 @@
 package de.artifactsmp;
 
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.ChargedProjectiles;
 import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.FluidCollisionMode;
@@ -22,7 +24,6 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityShootBowEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.CrossbowMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
@@ -66,7 +67,9 @@ public final class CrossbowHandler extends BaseHandler implements Listener {
 
     /** Geladene Armbrust schiesst zuerst ihren normalen Pfeil ab. */
     private static boolean charged(ItemStack item) {
-        return item != null && item.getItemMeta() instanceof CrossbowMeta m && m.hasChargedProjectiles();
+        if (item == null || item.getType() != Material.CROSSBOW) return false;
+        ChargedProjectiles c = item.getData(DataComponentTypes.CHARGED_PROJECTILES);
+        return c != null && !c.projectiles().isEmpty();
     }
 
     @Override
@@ -126,8 +129,9 @@ public final class CrossbowHandler extends BaseHandler implements Listener {
                     cancel();
                     return;
                 }
-                Fx.particle("FLAME", pr.getLocation(), big ? 4 : 1, 0.05, 0.05, 0.05, 0.01);
-                if (big) Fx.particle("SMALL_FLAME", pr.getLocation(), 2, 0.1, 0.1, 0.1, 0.01);
+                Location at = pr.getLocation();
+                Fx.particle("FLAME", at, big ? 4 : 1, 0.05, 0.05, 0.05, 0.01);
+                if (big) Fx.particle("SMALL_FLAME", at, 2, 0.1, 0.1, 0.1, 0.01);
             }
         }.runTaskTimer(plugin, 1L, 1L);
     }
@@ -162,6 +166,7 @@ public final class CrossbowHandler extends BaseHandler implements Listener {
         proj.getPersistentDataContainer().set(arrowKey, PersistentDataType.INTEGER, NORMAL);
         if (proj instanceof Projectile pr) trail(pr, false);
         addHeat((Player) e.getEntity(), e.getBow());
+        Particles.now();
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

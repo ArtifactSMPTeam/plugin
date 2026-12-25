@@ -3,7 +3,6 @@ package de.artifactsmp;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
-import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Sound;
@@ -136,7 +135,7 @@ public final class BergspalterHandler extends BaseHandler {
 
     /** Traegt der Spieler den Bergspalter irgendwo im Inventar? */
     public boolean carries(Player p) {
-        for (ItemStack it : p.getInventory().getContents()) if (plugin.items().identify(it) == type) return true;
+        for (ItemStack it : p.getInventory().getContents()) if (it != null && plugin.items().identify(it) == type) return true;
         return false;
     }
 
@@ -146,21 +145,16 @@ public final class BergspalterHandler extends BaseHandler {
 
     /** Zweihaender: Resistenz solange im Inventar, Schild aus der Zweithand nehmen. */
     @Override
-    public void tick() {
+    public void visit(Player p) {
         if (!enabled("zweihand")) return;
-        int amp = Math.max(0, intv("zweihand", "resistance_level", 1) - 1);
-        boolean noShield = flag("zweihand", "block_shield", true);
-        for (Player p : Bukkit.getOnlinePlayers()) {
-            if (!carries(p)) continue;
-            p.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 40, amp, true, false, true));
-            if (!noShield) continue;
-            ItemStack off = p.getInventory().getItemInOffHand();
-            if (off.getType() != Material.SHIELD) continue;
-            p.getInventory().setItemInOffHand(null);
-            for (ItemStack rest : p.getInventory().addItem(off).values()) p.getWorld().dropItemNaturally(p.getLocation(), rest);
-            String weapon = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(
-                    net.kyori.adventure.text.minimessage.MiniMessage.miniMessage().deserialize(cfg().loc("item.name", lang(p), "Bergspalter")));
-            p.sendActionBar(Component.text(msg(p, "two_hands", weapon), NamedTextColor.RED));
-        }
+        p.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 40, Math.max(0, intv("zweihand", "resistance_level", 1) - 1), true, false, true));
+        if (!flag("zweihand", "block_shield", true)) return;
+        ItemStack off = p.getInventory().getItemInOffHand();
+        if (off.getType() != Material.SHIELD) return;
+        p.getInventory().setItemInOffHand(null);
+        for (ItemStack rest : p.getInventory().addItem(off).values()) p.getWorld().dropItemNaturally(p.getLocation(), rest);
+        String weapon = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(
+                net.kyori.adventure.text.minimessage.MiniMessage.miniMessage().deserialize(cfg().loc("item.name", lang(p), "Bergspalter")));
+        p.sendActionBar(Component.text(msg(p, "two_hands", weapon), NamedTextColor.RED));
     }
 }

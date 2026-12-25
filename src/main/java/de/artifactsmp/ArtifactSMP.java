@@ -29,7 +29,7 @@ public final class ArtifactSMP extends JavaPlugin {
     private CombatManager combat;
     private de.artifactsmp.structures.StructuresPlugin structures;
     private TempBlocks tempBlocks;
-    private CrystalLimit crystals;
+    private PlayerChecks checks;
     private WeaponTracker tracker;
     private AdminMenu adminMenu;
     private MasterAchievement achievement;
@@ -90,23 +90,21 @@ public final class ArtifactSMP extends JavaPlugin {
         stun = new StunManager(this);
         fallGuard = new FallGuard();
         items = new WeaponItems(this);
+        new Particles().start(this);
+        getServer().getPluginManager().registerEvents(apostles, this);
         tempBlocks = new TempBlocks(this);
-        getServer().getPluginManager().registerEvents(tempBlocks, this);
         tempBlocks.load();
-        getServer().getScheduler().runTaskTimer(this, () -> tempBlocks.tick(), 20L, 20L);
-        crystals = new CrystalLimit(this);
+        getServer().getPluginManager().registerEvents(new CrystalLimit(this), this);
+        // hoechstens 8 Endkristalle und 4 verzauberte Goldaepfel (OP-Gapples) im Inventar
+        ItemLimit crystals = new ItemLimit(this, Material.END_CRYSTAL, "end_crystals.max_in_inventory", 8, "crystal_limit");
+        ItemLimit gapples = new ItemLimit(this, Material.ENCHANTED_GOLDEN_APPLE, "enchanted_golden_apples.max_in_inventory", 4, "gap_limit");
         getServer().getPluginManager().registerEvents(crystals, this);
-        getServer().getScheduler().runTaskTimer(this, () -> crystals.sweep(), 40L, 40L);
-        // hoechstens 4 verzauberte Goldaepfel (OP-Gapples) im Inventar
-        ItemLimit gaps = new ItemLimit(this, Material.ENCHANTED_GOLDEN_APPLE, "enchanted_golden_apples.max_in_inventory", 4, "gap_limit");
-        getServer().getPluginManager().registerEvents(gaps, this);
-        getServer().getScheduler().runTaskTimer(this, gaps::sweep, 40L, 40L);
+        getServer().getPluginManager().registerEvents(gapples, this);
         tracker = new WeaponTracker(this);
         getServer().getPluginManager().registerEvents(tracker, this);
         tracker.load();
         adminMenu = new AdminMenu(this);
         getServer().getPluginManager().registerEvents(adminMenu, this);
-        getServer().getScheduler().runTaskTimer(this, () -> tracker.scanSome(), 100L, 5L);
 
         register(new BergspalterHandler(this));
         register(new KatanaHandler(this));
@@ -128,7 +126,8 @@ public final class ArtifactSMP extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new ZeitlupeKnockback(this), this);
         combat = new CombatManager(this);
         getServer().getPluginManager().registerEvents(combat, this);
-        getServer().getPluginManager().registerEvents(new BanManager(this), this);
+        BanManager bans = new BanManager(this);
+        getServer().getPluginManager().registerEvents(bans, this);
         maces = new MaceManager(this);
         getServer().getPluginManager().registerEvents(maces, this);
         getServer().getPluginManager().registerEvents(languages, this);
@@ -145,22 +144,16 @@ public final class ArtifactSMP extends JavaPlugin {
             langCmd.setExecutor(languages);
             langCmd.setTabCompleter(languages);
         }
-        // Waffen und Streitkolben in die Sprache ihres Besitzers bringen
         achievement = new MasterAchievement(this);
         compass = new WeaponCompass(this);
         getServer().getPluginManager().registerEvents(achievement, this);
-        getServer().getScheduler().runTaskTimer(this, () -> getServer().getOnlinePlayers().forEach(p -> {
-            relocalize(p);
-            achievement.check(p);
-            compass.update(p);
-        }), 40L, 20L);
+        checks = new PlayerChecks(this, bans, crystals, gapples);
+        getServer().getPluginManager().registerEvents(checks, this);
         nametags = new NametagManager(this);
         getServer().getPluginManager().registerEvents(nametags, this);
         ingredients = new IngredientItems(this);
         getServer().getPluginManager().registerEvents(ingredients, this);
         ingredients.registerRecipes();
-        // Datapack-Neuladen (z. B. durch andere Plugins) loescht Plugin-Rezepte -> regelmaessig pruefen
-        getServer().getScheduler().runTaskTimer(this, () -> ingredients.ensureRecipes(), 100L, 200L);
         altars = new AltarManager(this);
         // Strukturen (frueher eigenes Plugin ArtifactSMP-Structures) - werden nur per /astructure gebaut
         try {
@@ -182,9 +175,8 @@ public final class ArtifactSMP extends JavaPlugin {
         // (der Plugin-Scheduler laeuft sonst in Echtzeit weiter und Partikel stauen sich)
         getServer().getScheduler().runTaskTimer(this, () -> {
             if (getServer().getServerTickManager().isRunningNormally()) altars.tick();
-        }, 20L, 2L);
+        }, 20L, 1L);
         cooldownBars = new CooldownBars(this);
-        getServer().getScheduler().runTaskTimer(this, () -> cooldownBars.tick(), 20L, 5L);
         packs = new ResourcePackManager(this);
         packs.start();
         getServer().getPluginManager().registerEvents(packs, this);
@@ -200,9 +192,33 @@ public final class ArtifactSMP extends JavaPlugin {
             art.setTabCompleter(ac);
         }
 
-        getServer().getScheduler().runTaskTimer(this, () -> handlers.values().forEach(WeaponHandler::tick), 20L, 10L);
+        getServer().getScheduler().runTaskTimer(this, this::tick, 20L, 1L);
         getLogger().info("ArtifactSMP aktiv - " + handlers.size() + " Waffen geladen.");
         afterHotSwap();
+    }
+
+    private int ticks;
+
+    /** Alles Regelmaessige: die Spieler reihum, der Rest auf verschiedene Ticks verteilt, damit nie alles zusammenkommt. */
+    private void tick() {
+        int t = ticks++;
+        checks.tick();
+        switch (t % 5) {
+            case 0 -> cooldownBars.tick();
+            case 1 -> nametags.tick();
+            case 2 -> {
+                if (t % 10 == 2) handlers.values().forEach(WeaponHandler::tick);
+                else stun.tick();
+            }
+            case 3 -> {
+                if (t % 10 == 3) combat.tick();
+                else if (t % 20 == 8) tempBlocks.tick();
+            }
+            default -> {
+                if (t % 200 == 4) ingredients.tick();
+                else if (t % 200 == 104) tracker.tick();
+            }
+        }
     }
 
     /** Wurde diese Version per /load eingewechselt: Items/Pack der Online-Spieler aktualisieren und Bescheid geben. */
@@ -244,6 +260,7 @@ public final class ArtifactSMP extends JavaPlugin {
         handlers.values().forEach(WeaponHandler::shutdown);
         if (combat != null) combat.shutdown();
         if (packs != null) packs.stop();
+        Particles.stop();
         if (files != null) files.close();
     }
 
@@ -312,6 +329,8 @@ public final class ArtifactSMP extends JavaPlugin {
         WeaponConfig.moveOldBackups(this);
         for (WeaponType t : WeaponType.values()) configs.put(t, WeaponConfig.load(this, t));
         if (items != null) items.configChanged();
+        if (tracker != null) tracker.configChanged();
+        if (checks != null) checks.configChanged();
     }
 
     private void register(WeaponHandler h) {
@@ -327,7 +346,6 @@ public final class ArtifactSMP extends JavaPlugin {
     public de.artifactsmp.structures.StructuresPlugin structures() { return structures; }
     public IngredientItems ingredients() { return ingredients; }
     public TempBlocks tempBlocks() { return tempBlocks; }
-    public CrystalLimit crystals() { return crystals; }
     public WeaponTracker tracker() { return tracker; }
     public AdminMenu adminMenu() { return adminMenu; }
     MasterAchievement achievement() { return achievement; }
@@ -339,7 +357,6 @@ public final class ArtifactSMP extends JavaPlugin {
         return structures != null && structures.inStructure(b);
     }
 
-    /** Waffen- und Streitkolben-Texte im Inventar an die Sprache des Spielers anpassen. */
     /** Regeln/Beschraenkungen an (Bans, Kristall-Limit, Streitkolben-Regeln, Kampfmodus). /a rules on|off */
     public boolean rulesOn() {
         return getConfig().getBoolean("rules_enabled", true);
@@ -357,9 +374,10 @@ public final class ArtifactSMP extends JavaPlugin {
         getLogger().info("[Regeln] Beschraenkungen " + (on ? "AN" : "AUS"));
     }
 
+    /** Waffen- und Streitkolben-Texte im Inventar sofort an die Sprache des Spielers anpassen (sonst passiert das einmal pro Sekunde). */
     public void relocalize(org.bukkit.entity.Player p) {
-        if (items != null) items.relocalize(p);
-        if (maces != null) maces.relocalize(p);
+        items.relocalize(p);
+        maces.relocalize(p);
     }
     public WeaponHandler handler(WeaponType t) { return handlers.get(t); }
     public Collection<WeaponHandler> handlers() { return handlers.values(); }

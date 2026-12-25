@@ -276,6 +276,13 @@ public final class IngredientItems implements Listener {
         if (!Bukkit.getOnlinePlayers().isEmpty()) Bukkit.savePlayers();
     }
 
+    private int next;
+
+    /** Alle 10 Sekunden reihum ein Rezept pruefen: Laedt etwas die Rezepte neu, sind immer alle weg. */
+    void tick() {
+        if (recipeKeys.isEmpty() || Bukkit.getRecipe(recipeKeys.get(next++ % recipeKeys.size())) == null) ensureRecipes();
+    }
+
     /** Fehlt eines unserer Rezepte auf dem Server oder wurde die Stapelgroesse geaendert? Dann alle neu registrieren. */
     public void ensureRecipes() {
         boolean missing = recipeKeys.isEmpty() || recipeStack != maxStack();

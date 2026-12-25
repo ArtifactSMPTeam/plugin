@@ -184,11 +184,14 @@ public final class StructuresPlugin implements TabExecutor {
 
     /** Liegt der Block im geschuetzten Umkreis eines Altarplatzes (Goldblock)? */
     boolean nearAltar(org.bukkit.block.Block b) {
+        return nearAltar(b.getWorld(), b.getX(), b.getY(), b.getZ());
+    }
+
+    boolean nearAltar(World w, int x, int y, int z) {
         int r = altarRadius;
         if (r <= 0) return false;
-        int x = b.getX(), z = b.getZ();
         for (Zone q : zones)
-            if (q.altar && Math.abs(x - q.goldX) <= r && Math.abs(z - q.goldZ) <= r && Math.abs(b.getY() - q.goldY) <= r && b.getWorld().getName().equals(q.world)) return true;
+            if (q.altar && Math.abs(x - q.goldX) <= r && Math.abs(z - q.goldZ) <= r && Math.abs(y - q.goldY) <= r && w.getName().equals(q.world)) return true;
         return false;
     }
 
@@ -222,7 +225,6 @@ public final class StructuresPlugin implements TabExecutor {
         host.getServer().getPluginManager().registerEvents(new GoldProtection(this), host);
         var cmd = host.getCommand("astructure");
         if (cmd != null) { cmd.setExecutor(this); cmd.setTabCompleter(this); }
-        Bukkit.getScheduler().runTaskTimer(host, this::tickBuilder, 40L, 1L);
         // nach dem Laden der Welten: nur Bereich pruefen - gebaut wird ausschliesslich per Befehl
         Bukkit.getScheduler().runTaskLater(host, () -> {
             Plugin legacy = Bukkit.getPluginManager().getPlugin("ArtifactSMP-Structures");
@@ -280,7 +282,7 @@ public final class StructuresPlugin implements TabExecutor {
             if (isQueued(s.id)) continue;       // laeuft schon (Befehl direkt nach dem Start)
             if (s.built && s.removing && defs.containsKey(s.id) && Bukkit.getWorld(s.world) != null) {
                 getLogger().info(defs.get(s.id).name + ": Entfernen wurde beim letzten Stopp unterbrochen und wird fortgesetzt.");
-                jobs.add(new StructureJob(this, def(s), null, s, Bukkit.getWorld(s.world), false, () -> removed(null, s)));
+                start(new StructureJob(this, def(s), null, s, Bukkit.getWorld(s.world), false, () -> removed(null, s)));
                 continue;
             }
             // Drehen wurde durch einen Neustart unterbrochen: noch einmal von vorn (Gelaende wiederherstellen, gedreht bauen)
@@ -470,7 +472,7 @@ public final class StructuresPlugin implements TabExecutor {
     private void enqueue(StructureDef d, Site s, World w) {
         s.started = true;
         saveSites();
-        jobs.add(new StructureJob(this, null, d, s, w, false, null));
+        start(new StructureJob(this, null, d, s, w, false, null));
     }
 
     private final Map<String, StructureDef> turned = new java.util.HashMap<>();
@@ -522,7 +524,7 @@ public final class StructuresPlugin implements TabExecutor {
         s.turns = s.rotateTo;
         StructureDef turnedDef = def(s);
         s.turns = now;
-        jobs.add(new StructureJob(this, old, turnedDef, s, w, keepLoot, null));
+        start(new StructureJob(this, old, turnedDef, s, w, keepLoot, null));
     }
 
     /** Altaere am Goldblock wandern beim Drehen mit. */
@@ -542,6 +544,15 @@ public final class StructuresPlugin implements TabExecutor {
         return false;
     }
 
+    private org.bukkit.scheduler.BukkitTask builder;       // laeuft nur, solange es etwas zu bauen gibt
+
+    private void start(StructureJob j) {
+        jobs.add(j);
+        if (builder != null) return;
+        lastTick = System.nanoTime();
+        builder = Bukkit.getScheduler().runTaskTimer(host, this::tickBuilder, 1L, 1L);
+    }
+
     private long budget, lastTick;
 
     /** Rechenzeit fuer diesen Tick: hoechstens generation.ms_per_tick; kommt der Server nicht nach, schnell weniger, sonst langsam wieder mehr */
@@ -556,7 +567,9 @@ public final class StructuresPlugin implements TabExecutor {
         long now = System.nanoTime();
         if (current == null && (current = jobs.poll()) == null) {
             lastTick = now;
-            nature.idle();
+            if (!nature.idle()) return;
+            builder.cancel();
+            builder = null;
             return;
         }
         boolean done = current.tick(now + budget(now));
@@ -692,7 +705,7 @@ public final class StructuresPlugin implements TabExecutor {
                 if (!s.built || sw == null) { after.run(); return true; }
                 s.removing = true;
                 saveSites();
-                jobs.add(new StructureJob(this, d, null, s, sw, false, after));
+                start(new StructureJob(this, d, null, s, sw, false, after));
                 sender.sendMessage(ChatColor.YELLOW + d.name + " wird entfernt und durch die natuerliche Generierung ersetzt ...");
             }
             case "rotate", "drehen" -> rotate(sender, args);

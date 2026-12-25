@@ -2,6 +2,8 @@ package de.artifactsmp;
 
 import com.destroystokyo.paper.event.entity.EntityAddToWorldEvent;
 import com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent;
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.ItemContainerContents;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
@@ -205,50 +207,60 @@ public final class WeaponTracker implements Listener {
 
     // ------------------------------------------------------------------ Waffen in Items finden (auch in Shulkern/Buendeln)
 
-    private void each(ItemStack it, String where, BiConsumer<WeaponType, String> f, int depth) {
-        if (it == null || it.getType().isAir()) return;
+    /**
+     * Kisteninhalte, in denen sicher keine Waffe steckt. Der Inhalt einer Shulkerkiste im Inventar ist unveraenderlich (aendert er sich, gibt es
+     * einen neuen) - so muss jede Kiste nur einmal ausgepackt werden und nicht bei jeder Suche.
+     */
+    private final Set<ItemContainerContents> harmless = new HashSet<>();
+
+    private boolean each(ItemStack it, String where, BiConsumer<WeaponType, String> f, int depth) {
+        if (it == null || it.isEmpty()) return false;
         WeaponType t = plugin.items().identify(it);
         if (t != null) {
             f.accept(t, where);
-            return;
+            return true;
         }
-        if (depth > 2) return;
-        for (ItemStack in : ItemScan.inBundle(it)) each(in, "bundle", f, depth + 1);
-        for (ItemStack in : ItemScan.inContainer(it)) each(in, "shulker", f, depth + 1);
+        if (depth > 2) return false;
+        boolean found = false;
+        for (ItemStack in : ItemScan.inBundle(it)) found |= each(in, "bundle", f, depth + 1);
+        ItemContainerContents box = it.hasData(DataComponentTypes.CONTAINER) ? it.getData(DataComponentTypes.CONTAINER) : null;
+        if (box == null || harmless.contains(box)) return found;
+        boolean inside = false;
+        for (ItemStack in : box.contents()) inside |= each(in, "shulker", f, depth + 1);
+        if (!inside && depth == 0) {
+            if (harmless.size() >= 1000) harmless.clear();
+            harmless.add(box);
+        }
+        return found | inside;
     }
 
-    private void eachIn(Inventory inv, String where, BiConsumer<WeaponType, String> f) {
-        if (inv == null) return;
-        for (ItemStack it : inv.getContents()) each(it, where, f, 0);
+    private void eachIn(ItemStack[] items, String where, BiConsumer<WeaponType, String> f) {
+        for (ItemStack it : items) each(it, where, f, 0);
     }
 
-    private static final int ROUNDS = 40;
-    private int round;
+    /** nach dem Neuladen der Waffen-Configs: was eine Waffe ist, kann sich geaendert haben */
+    void configChanged() {
+        harmless.clear();
+    }
 
-    /** 40-mal in 10 Sekunden aufrufen: jedes Mal ein paar Spieler, damit nie alle Inventare im selben Tick durchsucht werden */
-    public void scanSome() {
-        int i = round;
-        for (Player p : Bukkit.getOnlinePlayers()) if (i++ % ROUNDS == 0) scan(p);
-        round = (round + 1) % ROUNDS;
-        if (round == 0) {
-            followAll();
-            save();
-        }
+    /** Alle 10 Sekunden. */
+    void tick() {
+        followAll();
+        save();
     }
 
     /** Alle Online-Spieler (Inventar, Cursor, Endertruhe) durchsehen. */
     public void scanOnline() {
         for (Player p : Bukkit.getOnlinePlayers()) scan(p);
-        followAll();
-        save();
+        tick();
     }
 
-    private void scan(Player p) {
+    void scan(Player p) {
         Location at = p.getLocation();
         BiConsumer<WeaponType, String> inv = (t, w) -> record(t, Kind.PLAYER, p.getUniqueId(), p.getName(), at, w.equals("inv") ? "" : w);
-        eachIn(p.getInventory(), "inv", inv);
+        eachIn(p.getInventory().getContents(), "inv", inv);
         each(p.getItemOnCursor(), "inv", inv, 0);
-        eachIn(p.getEnderChest(), "ender", (t, w) -> record(t, Kind.ENDER_CHEST, p.getUniqueId(), p.getName(), at, w.equals("ender") ? "" : w));
+        eachIn(p.getEnderChest().getContents(), "ender", (t, w) -> record(t, Kind.ENDER_CHEST, p.getUniqueId(), p.getName(), at, w.equals("ender") ? "" : w));
     }
 
     /** Waffen, die gerade online bei Spielern sind (live). */
@@ -256,7 +268,7 @@ public final class WeaponTracker implements Listener {
         Map<WeaponType, List<Player>> out = new EnumMap<>(WeaponType.class);
         for (Player p : Bukkit.getOnlinePlayers()) {
             BiConsumer<WeaponType, String> f = (t, w) -> out.computeIfAbsent(t, k -> new ArrayList<>()).add(p);
-            eachIn(p.getInventory(), "inv", f);
+            eachIn(p.getInventory().getContents(), "inv", f);
             each(p.getItemOnCursor(), "inv", f, 0);
         }
         return out;
@@ -280,7 +292,7 @@ public final class WeaponTracker implements Listener {
         if (at == null) return;
         Player p = e.getPlayer() instanceof Player pl ? pl : null;
         String what = tt.name().toLowerCase(java.util.Locale.ROOT);
-        eachIn(top, what, (t, w) -> {
+        eachIn(top.getContents(), what, (t, w) -> {
             record(t, Kind.CONTAINER, p == null ? null : p.getUniqueId(), p == null ? null : p.getName(), at, w.equals(what) ? what : what + "/" + w);
             if (top.getHolder() instanceof Entity cart) carrier.put(t, cart);
         });
@@ -346,7 +358,7 @@ public final class WeaponTracker implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onRemove(EntityRemoveFromWorldEvent e) {
-        if (carrier.containsValue(e.getEntity())) for (WeaponType t : WeaponType.values()) if (carrier.get(t) == e.getEntity()) {
+        if (!carrier.isEmpty() && carrier.containsValue(e.getEntity())) for (WeaponType t : WeaponType.values()) if (carrier.get(t) == e.getEntity()) {
             follow(t);                                 // letzter Ort, bevor der Chunk entladen wird
             carrier.remove(t);
             if (dirty) save();

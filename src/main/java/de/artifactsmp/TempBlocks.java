@@ -8,6 +8,7 @@ import org.bukkit.block.data.BlockData;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
+import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockBurnEvent;
@@ -45,11 +46,19 @@ public final class TempBlocks implements Listener {
 
     private final Map<Pos, Entry> pending = new LinkedHashMap<>();
     private final File file;
-    private boolean dirty;
+    private boolean dirty, listening;
 
     public TempBlocks(ArtifactSMP plugin) {
         this.plugin = plugin;
         this.file = new File(plugin.getDataFolder(), "temp-blocks.yml");
+    }
+
+    /** Fliessendes Wasser, Feuer, Kolben ... melden sich staendig. Deshalb nur zuhoeren, solange es ueberhaupt einen Krater gibt. */
+    private void listen() {
+        if (listening == !pending.isEmpty()) return;
+        listening = !listening;
+        if (listening) Bukkit.getPluginManager().registerEvents(this, plugin);
+        else HandlerList.unregisterAll(this);
     }
 
     private static Pos key(Block b) {
@@ -72,10 +81,12 @@ public final class TempBlocks implements Listener {
         b.setType(to, false);
         pending.put(k, new Entry(b.getWorld().getName(), b.getX(), b.getY(), b.getZ(), original, to, System.currentTimeMillis() + millis));
         dirty = true;
+        listen();
     }
 
     /** jede Sekunde: abgelaufene Bloecke zuruecksetzen, Liste fuer einen Neustart sichern */
     public void tick() {
+        if (pending.isEmpty() && !dirty) return;
         long now = System.currentTimeMillis();
         for (Iterator<Entry> it = pending.values().iterator(); it.hasNext(); ) {
             Entry e = it.next();
@@ -85,6 +96,7 @@ public final class TempBlocks implements Listener {
             dirty = true;
         }
         if (dirty) save();
+        listen();
     }
 
     private void restore(Entry e) {
@@ -107,9 +119,13 @@ public final class TempBlocks implements Listener {
         for (Entry e : pending.values()) restore(e);
         pending.clear();
         save();
+        listen();
     }
 
     public void load() {
+        // einmal an- und abmelden: Der Server legt dafuer Klassen an, das soll beim Start passieren und nicht beim ersten Meteor
+        Bukkit.getPluginManager().registerEvents(this, plugin);
+        HandlerList.unregisterAll(this);
         if (!file.exists()) return;
         YamlConfiguration y = YamlConfiguration.loadConfiguration(file);
         List<Map<?, ?>> list = y.getMapList("blocks");
@@ -124,6 +140,7 @@ public final class TempBlocks implements Listener {
         // Krater von vor dem Neustart: sofort zuruecksetzen
         if (!pending.isEmpty()) {
             plugin.getLogger().info(pending.size() + " Kraterbloecke von vor dem Neustart werden zurueckgesetzt.");
+            listen();
             Bukkit.getScheduler().runTask(plugin, this::restoreAll);
         }
     }

@@ -10,7 +10,6 @@ import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
-import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.command.Command;
@@ -89,6 +88,46 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
         static Mover fixed(String part, float radius, float height, float phase) {
             return new Mover(part, 1, 0f, 0f, radius, height, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 1f, phase);
         }
+
+        /** Uhrzeiger: springt alle so viele Ticks weiter (Sekundenzeiger jede Sekunde, der kurze alle 10 Sekunden). 0 = kein Uhrzeiger */
+        int clock() {
+            return part.equals("hand_s") ? 20 : part.startsWith("hand") ? 200 : 0;
+        }
+
+        /** Teile, die steigen oder fallen und dann von vorn anfangen: zurueckgelegter Weg in Durchgaengen (ganze Zahl = neuer Durchgang) */
+        double laps(int i, int t) {
+            return (double) t * rise / range + (double) i / count;
+        }
+
+        /**
+         * Der Client bewegt ein Teil von selbst geradeaus zum naechsten Ziel. So viele Ticks darf das hoechstens dauern, damit es nie mehr
+         * als 5 mm (ein Zwoelftel Pixel) neben der gedachten Bahn ist - je laenger, desto weniger Pakete.
+         */
+        int step() {
+            int best = 2;
+            for (int h = 3; h <= 40; h++) {
+                double off = radius * (1 - Math.cos(Math.toRadians(speed) * h / 2)) + bob * (1 - Math.cos(0.05 * h));
+                if (off > 0.005 || Math.abs(spin) * h > 90) break;
+                best = h;
+            }
+            return best;
+        }
+    }
+
+    /** Ein bewegliches Teil auf einem gesetzten Altar. */
+    private static final class Part {
+        final Mover mv;
+        final int i, k, step;          // Nummer in seiner Gruppe, Nummer auf dem Altar, laengstes Stueck Weg
+        final ItemDisplay d;
+        int next;                      // in diesem Tick hat es sein Ziel erreicht
+
+        Part(Mover mv, int i, int k, ItemDisplay d) {
+            this.mv = mv;
+            this.i = i;
+            this.k = k;
+            this.d = d;
+            this.step = mv.step();
+        }
     }
 
     private static final Map<WeaponType, List<Mover>> MOVERS = new HashMap<>();
@@ -133,14 +172,16 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
         int x, y, z;
         float angle;           // Drehung in Grad (Vorderseite zum Spieler)
         ItemDisplay base, item;
-        final List<ItemDisplay> movers = new ArrayList<>();
+        final List<Part> parts = new ArrayList<>();
         final Map<Lang, TextDisplay> labels = new java.util.EnumMap<>(Lang.class);
         Interaction hitbox;
         org.bukkit.entity.Shulker solid;   // unsichtbarer, fester Block: man kann nicht durch den Altar laufen
         ItemDisplay beam;                  // Leuchtstrahl in den Himmel (in der Naehe ausgeblendet)
         boolean busy;
-        boolean near;                      // Spieler in der Naehe (alle 10 Spiel-Ticks geprueft)
-        int flashIdx = -1, flashLeft;   // Donnerhammer: gerade sichtbarer Blitz zwischen zwei Spulen
+        boolean near;                      // Spieler in der Naehe (alle 10 Ticks geprueft)
+        int itemNext;                      // in diesem Tick braucht die schwebende Waffe ein neues Ziel
+        Part flash;                        // Donnerhammer: gerade sichtbarer Blitz zwischen zwei Spulen ...
+        int flashLeft;                     // ... und wie lange noch (mal 2 Ticks)
 
         Location ground(World w) {
             return new Location(w, x + 0.5, y, z + 0.5);
@@ -159,7 +200,8 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
     private final Map<WeaponType, Integer> crafts = new HashMap<>();
     private final Map<UUID, Long> lastClick = new HashMap<>();
     private YamlConfiguration cfg;
-    private int tick;
+    private double beamHide;                                            // naeher als so viele Bloecke: Leuchtstrahl ausgeblendet
+    private int now;
 
     public AltarManager(ArtifactSMP plugin) {
         this.plugin = plugin;
@@ -190,6 +232,7 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
         } catch (Exception ex) {
             plugin.getLogger().warning("altars.yml-Update fehlgeschlagen: " + ex.getMessage());
         }
+        beamHide = cfg.getDouble("beam.hide_radius", 24.0);
         recipes.clear();
         maxCrafts.clear();
         ConfigurationSection ws = cfg.getConfigurationSection("weapons");
@@ -368,15 +411,15 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
             part.setItemMeta(pm);
             for (int i = 0; i < mv.count(); i++) {
                 final int idx = i;
-                final int k = a.movers.size();
-                a.movers.add(w.spawn(g.clone(), ItemDisplay.class, d -> {
+                final int k = a.parts.size();
+                a.parts.add(new Part(mv, i, k, w.spawn(g.clone(), ItemDisplay.class, d -> {
                     mark(d, a);
                     d.setItemStack(part);
                     d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
-                    d.setTransformation(done ? restTransform(a, mv, k) : isFlash(mv) ? hidden(a, mv, idx) : moverTransform(a, mv, idx, 0));
+                    d.setTransformation(done ? restTransform(a, mv, k) : isFlash(mv) ? hidden(a, mv, idx) : moverTransform(a, mv, idx, now));
                     d.setViewRange(1.5f);
                     d.setInterpolationDuration(2);
-                }));
+                })));
             }
         }
         // ein Schild pro Sprache, jeder Spieler sieht nur das in seiner Sprache (/language)
@@ -427,19 +470,22 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
         });
     }
 
-    /** Strahl fuer Spieler in der Naehe (beam.hide_radius, Standard 24 Bloecke) ausblenden, fuer alle anderen zeigen. */
-    private void updateBeams() {
-        double r = cfg.getDouble("beam.hide_radius", 24.0);
-        for (Altar a : altars.values()) {
-            if (a.beam == null || !a.beam.isValid()) continue;
-            Location g = a.hitbox == null ? a.beam.getLocation() : a.hitbox.getLocation();
-            for (Player p : g.getWorld().getPlayers()) {
-                double dx = p.getX() - g.getX(), dy = p.getY() - g.getY(), dz = p.getZ() - g.getZ();
-                boolean close = dx * dx + dz * dz + dy * dy < r * r;
-                if (close != p.canSee(a.beam)) continue;
-                if (close) p.hideEntity(plugin, a.beam);
-                else p.showEntity(plugin, a.beam);
-            }
+    /**
+     * Ist jemand nah genug, dass sich die Animation lohnt? Und: Strahl fuer Spieler in der Naehe (beam.hide_radius, Standard 24 Bloecke)
+     * ausblenden, fuer alle anderen zeigen.
+     */
+    private void look(Altar a, boolean beam) {
+        double x = a.hitbox.getX(), y = a.hitbox.getY(), z = a.hitbox.getZ();
+        beam &= a.beam != null && a.beam.isValid();
+        a.near = false;
+        for (Player p : a.hitbox.getWorld().getPlayers()) {
+            double dx = p.getX() - x, dy = p.getY() - y, dz = p.getZ() - z, d = dx * dx + dy * dy + dz * dz;
+            if (d < 48 * 48) a.near = true;
+            else if (!beam) continue;
+            boolean close = d < beamHide * beamHide;
+            if (!beam || close != p.canSee(a.beam)) continue;
+            if (close) p.hideEntity(plugin, a.beam);
+            else p.showEntity(plugin, a.beam);
         }
     }
 
@@ -454,6 +500,7 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
                 sh.setGravity(false);
                 sh.setSilent(true);
                 sh.setInvisible(true);
+                sh.setInvulnerable(true);      // steckt zur Haelfte im Boden: sonst meldet der Server ununterbrochen Erstickungsschaden
                 sh.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.INVISIBILITY,
                         org.bukkit.potion.PotionEffect.INFINITE_DURATION, 0, false, false, false));
                 sh.setRemoveWhenFarAway(false);
@@ -477,21 +524,17 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
 
     /** Position/Drehung eines beweglichen Teils zum Zeitpunkt t (Spiel-Ticks). */
     private Transformation moverTransform(Altar a, Mover mv, int i, int t) {
-        double deg = i * 360.0 / mv.count() + mv.speed() * t + mv.phase();
+        double deg = i * 360.0 / mv.count() + (double) mv.speed() * t + mv.phase(), laps = mv.laps(i, t);
         double th = Math.toRadians(deg);
         Vector3f pos = new Vector3f((float) (mv.cx() + mv.radius() * Math.cos(th)),
                 (float) (mv.height() + i * mv.heightStep() + mv.bob() * Math.sin(t * 0.1 + i)
-                        + (mv.rise() != 0 ? (((t * mv.rise() + i * mv.range() / mv.count()) % mv.range()) + mv.range()) % mv.range() : 0)),
+                        + (mv.rise() != 0 ? (laps - Math.floor(laps)) * mv.range() : 0)),
                 (float) (mv.cz() + mv.radius() * Math.sin(th)));
         yaw(a.angle + 180f).transform(pos);
         boolean radial = mv.speed() == 0 && mv.spin() == 0 && mv.radius() > 0;
-        double yawDeg = radial ? -deg : mv.spin() * t + i * 37;
+        double yawDeg = radial ? -deg : (double) mv.spin() * t % 360 + i * 37;
         if (mv.part().equals("drip")) yawDeg = 0;          // Lavatropfen bleiben flach vor der Lava
-        if (mv.part().startsWith("hand")) {
-            // Uhrzeiger: Sekundenzeiger springt jede Sekunde 6 Grad, der kurze alle 10 Sekunden (im Uhrzeigersinn = negativ)
-            int step = mv.part().equals("hand_s") ? 20 : 200;
-            yawDeg = -(Math.floor(t / (double) step) * 6 + mv.phase());
-        }
+        if (mv.clock() > 0) yawDeg = -(Math.floorDiv(t, mv.clock()) * 6 + mv.phase());       // springt jeweils 6 Grad im Uhrzeigersinn (= negativ)
         Quaternionf rot = yaw(a.angle).rotateY((float) Math.toRadians(yawDeg))
                 .rotateX((float) Math.toRadians(mv.tilt()));
         return new Transformation(pos, rot, new Vector3f(mv.scale(), mv.scale(), mv.scale()), new Quaternionf());
@@ -511,7 +554,7 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
 
     /** Nach dem Schmieden: Teil liegt neben dem Altar auf dem Boden. k = laufende Nummer aller Teile. */
     private Transformation restTransform(Altar a, Mover mv, int k) {
-        if (mv.part().startsWith("hand")) return moverTransform(a, mv, 0, 0);   // Uhrzeiger bleiben auf dem Zifferblatt
+        if (mv.clock() > 0) return moverTransform(a, mv, 0, 0);   // Uhrzeiger bleiben auf dem Zifferblatt
         int total = 0;
         for (Mover m : MOVERS.getOrDefault(a.weapon, List.of())) total += m.count();
         double th = Math.toRadians(k * 360.0 / Math.max(1, total) + 23);
@@ -531,29 +574,18 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
         if (!a.spawned()) return;
         World w = a.hitbox.getWorld();
         Location g = a.hitbox.getLocation();
-        List<Mover> mvs = MOVERS.getOrDefault(a.weapon, List.of());
-        int k = 0;
-        for (Mover mv : mvs) {
-            for (int i = 0; i < mv.count(); i++, k++) {
-                if (k >= a.movers.size()) break;
-                ItemDisplay d = a.movers.get(k);
-                if (!d.isValid()) continue;
-                d.setInterpolationDelay(0);
-                d.setInterpolationDuration(10 + (k % 4) * 3);
-                d.setTransformation(restTransform(a, mv, k));
-            }
-        }
+        for (Part p : a.parts) if (p.d.isValid()) moveTo(p.d, restTransform(a, p.mv, p.k), 10 + (p.k % 4) * 3);
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             w.playSound(g, Sound.BLOCK_STONE_FALL, 1.2f, 0.7f);
             w.playSound(g, Sound.BLOCK_ANVIL_LAND, 0.4f, 0.6f);
-            w.spawnParticle(Particle.CLOUD, g.clone().add(0, 0.2, 0), 30, 1.4, 0.1, 1.4, 0.02);
+            Fx.particle("CLOUD", g.clone().add(0, 0.2, 0), 30, 1.4, 0.1, 1.4, 0.02);
         }, 14L);
     }
 
     /** Gehoert dieses Entity zum aktuell gespawnten Satz des Altars? */
     private static boolean owned(Altar a, Entity e) {
         if (e.equals(a.base) || e.equals(a.item) || e.equals(a.hitbox) || e.equals(a.solid) || e.equals(a.beam)) return true;
-        if (a.movers.contains(e)) return true;
+        for (Part p : a.parts) if (e.equals(p.d)) return true;
         return a.labels.containsValue(e);
     }
 
@@ -575,8 +607,10 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
     }
 
     private void despawn(Altar a) {
-        for (ItemDisplay m : a.movers) if (m != null && m.isValid()) m.remove();
-        a.movers.clear();
+        for (Part p : a.parts) if (p.d.isValid()) p.d.remove();
+        a.parts.clear();
+        a.flash = null;
+        a.flashLeft = 0;
         for (TextDisplay td : a.labels.values()) if (td != null && td.isValid()) td.remove();
         a.labels.clear();
         for (Entity e : new Entity[]{a.base, a.item, a.hitbox, a.solid, a.beam}) if (e != null && e.isValid()) e.remove();
@@ -609,83 +643,91 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
         }
     }
 
-    /** Alle 2 Ticks: Waffe schweben lassen, Partikel. */
+    /** Jeden Tick: Teile und Waffe bewegen, Partikel. Nur Altaere mit jemandem in der Naehe. */
     public void tick() {
-        tick++;
-        if (tick % 10 == 0) updateBeams();
+        now++;
+        int turn = 0;
         for (Altar a : altars.values()) {
+            int t = now + 7 * turn++;                       // nicht alle Altaere im selben Tick pruefen
             if (!a.spawned()) continue;
-            if (tick % 50 == 0) sweep(a);   // alle 5 Sekunden aufraeumen
-            if (tick % 5 == 0) a.near = playerNear(a.hitbox, 48);
+            if (t % 100 == 0) sweep(a);                     // alle 5 Sekunden aufraeumen
+            if (t % 10 == 0) look(a, t % 20 == 0);
             if (!a.near) continue;
             Style s = STYLES.get(a.weapon);
-            Location g = a.hitbox.getLocation();
-            if (!a.busy && (s.bob() > 0 || s.spin() != 0) && a.item != null && a.item.isValid() && tick % 2 == 0) {
-                a.item.setInterpolationDelay(0);
-                a.item.setInterpolationDuration(4);
-                a.item.setTransformation(itemTransform(a, s, s.bob() * Math.sin(tick * 0.08), s.spin() * tick * 2));
+            if (!a.busy && now >= a.itemNext && (s.bob() > 0 || s.spin() != 0) && a.item != null && a.item.isValid()) {
+                int from = now - 4, to = from + (now > a.itemNext ? 4 : 10);
+                moveTo(a.item, itemTransform(a, s, s.bob() * Math.sin(to * 0.04), (float) ((double) s.spin() * to % 360)), to - from);
+                a.itemNext = now + to - from;
             }
-            List<Mover> mvs = MOVERS.getOrDefault(a.weapon, List.of());
-            boolean done = claimed(a.weapon);
-            if (!done && a.flashLeft > 0 && --a.flashLeft == 0) a.flashIdx = -1;
-            int k = 0;
-            for (Mover mv : mvs) {
-                for (int i = 0; i < mv.count(); i++, k++) {
-                    if (k >= a.movers.size()) break;
-                    if (done) continue;
-                    ItemDisplay d = a.movers.get(k);
-                    if (!d.isValid()) continue;
-                    if (isFlash(mv)) {
-                        if (a.flashIdx < 0 && !a.busy && java.util.concurrent.ThreadLocalRandom.current().nextDouble() < 0.1 / mv.count()) {
-                            a.flashIdx = k;
-                            a.flashLeft = 1 + java.util.concurrent.ThreadLocalRandom.current().nextInt(2);
-                            Transformation t = moverTransform(a, mv, i, 0);
-                            Quaternionf r = new Quaternionf(t.getLeftRotation());
-                            if (java.util.concurrent.ThreadLocalRandom.current().nextBoolean()) r.rotateX((float) Math.PI);
-                            d.setInterpolationDuration(0);
-                            d.setTransformation(new Transformation(t.getTranslation(), r, t.getScale(), new Quaternionf()));
-                            Location mid = g.clone().add(new org.bukkit.util.Vector(t.getTranslation().x, t.getTranslation().y, t.getTranslation().z));
-                            g.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, mid, 14, 0.4, 0.15, 0.4, 0.05);
-                            if (java.util.concurrent.ThreadLocalRandom.current().nextInt(3) == 0)
-                                g.getWorld().playSound(mid, Sound.BLOCK_COPPER_BULB_TURN_ON, 0.6f, 1.6f);
-                        } else if (a.flashIdx != k) {
-                            d.setInterpolationDuration(0);
-                            d.setTransformation(hidden(a, mv, i));
-                        }
-                        continue;
-                    }
-                    Transformation nt = moverTransform(a, mv, i, tick * 2);
-                    // faellt ein Teil nach unten und springt wieder nach oben: ohne Uebergang (sonst sieht man es hochfliegen)
-                    boolean jump = mv.rise() < 0 && nt.getTranslation().y > d.getTransformation().getTranslation().y + 0.01f;
-                    d.setInterpolationDelay(0);
-                    d.setInterpolationDuration(jump ? 0 : 2);
-                    d.setTransformation(nt);
+            if (!claimed(a.weapon)) {
+                boolean arcs = false;
+                for (Part p : a.parts) {
+                    if (isFlash(p.mv)) arcs = true;
+                    else if (now >= p.next && p.d.isValid()) advance(a, p);
                 }
+                if (arcs && t % 2 == 0) flash(a);
             }
-            if (tick % 5 == 0) ambient(a, s, g);
+            if (t % 10 == 5) ambient(a, s);
         }
     }
 
-    private static boolean playerNear(Entity e, double r) {
-        double x = e.getX(), y = e.getY(), z = e.getZ();
-        for (Player p : e.getWorld().getPlayers()) {
-            double dx = p.getX() - x, dy = p.getY() - y, dz = p.getZ() - z;
-            if (dx * dx + dy * dy + dz * dz < r * r) return true;
-        }
-        return false;
+    /** Der Client gleitet in so vielen Ticks geradeaus dorthin. 0 = sofort dort */
+    private static void moveTo(ItemDisplay d, Transformation t, int ticks) {
+        d.setInterpolationDelay(0);
+        d.setInterpolationDuration(ticks);
+        d.setTransformation(t);
     }
 
-    private void ambient(Altar a, Style s, Location g) {
-        Location c = g.clone().add(0, s.oy() + 0.2, 0);
-        World w = g.getWorld();
-        try {
-            if ("DUST".equals(s.particle())) {
-                w.spawnParticle(Particle.DUST, c, 4, 0.5, 0.6, 0.5, 0, new Particle.DustOptions(s.color(), 1.2f));
-            } else {
-                w.spawnParticle(Particle.valueOf(s.particle()), c, 3, 0.6, 0.6, 0.6, 0.01);
-            }
-        } catch (Throwable ignored) {
+    /** Naechstes Stueck Weg. Zu sehen ist immer der Stand von vor 2 Ticks. */
+    private void advance(Altar a, Part p) {
+        Mover mv = p.mv;
+        if (mv.clock() > 0) {                               // Uhrzeiger: nur, wenn er weiterspringt
+            p.next = (now / mv.clock() + 1) * mv.clock();
+            moveTo(p.d, moverTransform(a, mv, p.i, now), 2);
+            return;
         }
+        int from = now - 2, to = from + (now > p.next ? 2 + p.k % p.step : p.step);      // nach einer Pause schnell aufholen, dabei gleich versetzt
+        boolean jump = false;
+        if (mv.rise() != 0) {                               // oben bzw. unten angekommen: von vorn
+            int last = from;
+            while (last < to && Math.floor(mv.laps(p.i, last + 1)) == Math.floor(mv.laps(p.i, from))) last++;
+            if (last == from) {
+                to = from + 2;
+                jump = mv.rise() < 0;                       // faellt ein Teil und springt nach oben: ohne Uebergang (sonst sieht man es hochfliegen)
+            } else to = last;
+        }
+        moveTo(p.d, moverTransform(a, mv, p.i, to), jump ? 0 : to - from);
+        p.next = now + to - from;
+    }
+
+    /** Lichtboegen am Donnerhammer: zufaellig blitzt kurz einer auf. */
+    private void flash(Altar a) {
+        java.util.concurrent.ThreadLocalRandom rnd = java.util.concurrent.ThreadLocalRandom.current();
+        if (a.flashLeft > 0 && --a.flashLeft == 0) {
+            if (a.flash.d.isValid()) a.flash.d.setTransformation(hidden(a, a.flash.mv, a.flash.i));
+            a.flash = null;
+        }
+        if (a.flash != null || a.busy) return;
+        for (Part p : a.parts) {
+            if (!isFlash(p.mv) || rnd.nextDouble() >= 0.1 / p.mv.count() || !p.d.isValid()) continue;
+            a.flash = p;
+            a.flashLeft = 1 + rnd.nextInt(2);
+            Transformation t = moverTransform(a, p.mv, p.i, 0);
+            Quaternionf r = new Quaternionf(t.getLeftRotation());
+            if (rnd.nextBoolean()) r.rotateX((float) Math.PI);
+            p.d.setInterpolationDuration(0);
+            p.d.setTransformation(new Transformation(t.getTranslation(), r, t.getScale(), new Quaternionf()));
+            Location mid = a.hitbox.getLocation().add(t.getTranslation().x, t.getTranslation().y, t.getTranslation().z);
+            Fx.particle("ELECTRIC_SPARK", mid, 14, 0.4, 0.15, 0.4, 0.05);
+            if (rnd.nextInt(3) == 0) Fx.sound(mid, Sound.BLOCK_COPPER_BULB_TURN_ON, 0.6f, 1.6f);
+            return;
+        }
+    }
+
+    private void ambient(Altar a, Style s) {
+        double x = a.hitbox.getX(), y = a.hitbox.getY() + s.oy() + 0.2, z = a.hitbox.getZ();
+        if ("DUST".equals(s.particle())) Particles.add(a.hitbox.getWorld(), Particles.dust(s.color().asRGB(), 1.2f), x, y, z, 4, 0.5, 0.6, 0.5, 0);
+        else Particles.add(a.hitbox.getWorld(), Particles.named(s.particle()), x, y, z, 3, 0.6, 0.6, 0.6, 0.01);
     }
 
     // ------------------------------------------------------------------ Klicks
@@ -873,16 +915,16 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
                 for (int i = 0; i < 3; i++) {
                     double ang = k * 0.35 + i * 2.094;
                     double r = 2.2 - Math.min(2.0, k / 30.0);
-                    Location pt = c.clone().add(Math.cos(ang) * r, -0.6 + (k % 20) / 20.0, Math.sin(ang) * r);
-                    w.spawnParticle(Particle.DUST, pt, 2, 0.05, 0.05, 0.05, 0, new Particle.DustOptions(s.color(), 1.5f));
+                    Particles.add(w, Particles.dust(s.color().asRGB(), 1.5f), c.getX() + Math.cos(ang) * r, c.getY() - 0.6 + (k % 20) / 20.0, c.getZ() + Math.sin(ang) * r,
+                            2, 0.05, 0.05, 0.05, 0);
                 }
-                w.spawnParticle(Particle.ENCHANT, c, 10, 1.2, 1.0, 1.2, 0.5);
+                Fx.particle("ENCHANT", c, 10, 1.2, 1.0, 1.2, 0.5);
                 if (k % 10 == 0) w.playSound(g, Sound.BLOCK_AMETHYST_BLOCK_RESONATE, 1.2f, 0.6f + k / 60f);
                 if (k >= 60) {
                     cancel();
                     w.strikeLightningEffect(c);
-                    w.spawnParticle(Particle.EXPLOSION_EMITTER, c, 1);
-                    w.spawnParticle(Particle.TOTEM_OF_UNDYING, c, 80, 0.6, 0.8, 0.6, 0.5);
+                    Fx.particle("EXPLOSION_EMITTER", c, 1, 0, 0, 0, 1);
+                    Fx.particle("TOTEM_OF_UNDYING", c, 80, 0.6, 0.8, 0.6, 0.5);
                     w.playSound(g, Sound.UI_TOAST_CHALLENGE_COMPLETE, 1.2f, 1f);
                     a.busy = false;
                     finish(p, a);
@@ -913,9 +955,7 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
         }
         refreshLabels();
         if (claimed(a.weapon)) collapse(a);
-        for (Altar o : altars.values()) {
-            if (o.spawned() && o.item != null && o.item.isValid()) o.item.setTransformation(itemTransform(o, STYLES.get(o.weapon), 0, 0));
-        }
+        if (a.item != null && a.item.isValid()) a.item.setTransformation(itemTransform(a, STYLES.get(a.weapon), 0, 0));      // noch eine zu haben: zurueck an ihren Platz
     }
 
     private void refreshLabels() {

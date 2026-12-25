@@ -85,7 +85,10 @@ final class GoldProtection implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onFlow(BlockFromToEvent e) {
-        if (protectedBlock(e.getToBlock())) e.setCancelled(true);
+        Block from = e.getBlock();
+        org.bukkit.block.BlockFace f = e.getFace();
+        if (f == org.bukkit.block.BlockFace.SELF ? protectedBlock(e.getToBlock())        // Drachenei springt weg
+                : plugin.nearAltar(from.getWorld(), from.getX() + f.getModX(), from.getY() + f.getModY(), from.getZ() + f.getModZ())) e.setCancelled(true);
     }
 
     @EventHandler(ignoreCancelled = true)

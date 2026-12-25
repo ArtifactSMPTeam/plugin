@@ -47,6 +47,7 @@ public final class CombatManager implements Listener {
     private final Map<UUID, Long> until = new HashMap<>();
     private final Map<UUID, BossBar> bars = new HashMap<>();        // genau eine Bossbar pro Spieler, wird wiederverwendet
     private final Set<UUID> barShown = new HashSet<>();
+    private final Map<UUID, Integer> barText = new HashMap<>();     // Sekunden und Gegner, die gerade auf der Leiste stehen
     private final Map<UUID, Set<UUID>> opponents = new HashMap<>();  // gegen wen kaempft der Spieler gerade
     private final Set<UUID> kicked = new HashSet<>();
     private final Map<UUID, UUID> lastAttacker = new HashMap<>();   // wer hat den Spieler zuletzt getroffen
@@ -57,7 +58,6 @@ public final class CombatManager implements Listener {
         this.plugin = plugin;
         this.file = new File(plugin.getDataFolder(), "combatlog.yml");
         this.loggers = YamlConfiguration.loadConfiguration(file);
-        Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 20L, 10L);
     }
 
     private FileConfiguration cfg() {
@@ -198,8 +198,9 @@ public final class CombatManager implements Listener {
         if (tntRule() && e.getEntity() instanceof Player p && inCombat(p) && tnt(e.getItem().getItemStack())) e.setCancelled(true);
     }
 
-    /** Bossbar mit Restzeit; abgelaufene Kaempfe beenden. */
-    private void tick() {
+    /** Alle 10 Ticks: Bossbar mit Restzeit; abgelaufene Kaempfe beenden. */
+    void tick() {
+        if (until.isEmpty()) return;
         long now = System.currentTimeMillis();
         int total = Math.max(1, cfg().getInt("combat.duration_seconds", 20));
         for (UUID id : Set.copyOf(until.keySet())) {
@@ -208,6 +209,7 @@ public final class CombatManager implements Listener {
                 until.remove(id);
                 bars.remove(id);
                 barShown.remove(id);
+                barText.remove(id);
                 continue;
             }
             long left = until.get(id) - now;
@@ -218,10 +220,11 @@ public final class CombatManager implements Listener {
             dropHotbarTnt(p);                       // Sicherheitsnetz, falls doch eine in die Hotbar kam
             int sec = (int) ((left + 999) / 1000);
             int foes = opponents.getOrDefault(id, Set.of()).size();
-            Component title = Component.text(foes > 1 ? t(p, "combat_bar_multi", sec, foes) : t(p, "combat_bar", sec), NamedTextColor.RED);
             float progress = Math.max(0f, Math.min(1f, left / (total * 1000f)));
-            BossBar bar = bars.computeIfAbsent(id, k -> BossBar.bossBar(title, progress, BossBar.Color.RED, BossBar.Overlay.PROGRESS));
-            bar.name(title);
+            BossBar bar = bars.computeIfAbsent(id, k -> BossBar.bossBar(Component.empty(), progress, BossBar.Color.RED, BossBar.Overlay.PROGRESS));
+            int text = sec * 1000 + foes;
+            if (!Integer.valueOf(text).equals(barText.put(id, text)))
+                bar.name(Component.text(foes > 1 ? t(p, "combat_bar_multi", sec, foes) : t(p, "combat_bar", sec), NamedTextColor.RED));
             bar.progress(progress);
             if (barShown.add(id)) p.showBossBar(bar);
         }
@@ -305,6 +308,7 @@ public final class CombatManager implements Listener {
         UUID lastHit = lastAttacker.remove(p.getUniqueId());
         untag(p, false);
         bars.remove(p.getUniqueId());
+        barText.remove(p.getUniqueId());
         opponentGone(p.getUniqueId());
         if (!enabled() || !fight || wasKicked || Bukkit.isStopping()) return;
         if (!cfg().getBoolean("combat.punish_combat_log", true)) return;

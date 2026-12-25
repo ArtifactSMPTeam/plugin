@@ -15,7 +15,7 @@ import java.util.Set;
  * Shulkerkiste sehr viel) - hier wird zuerst die Item-Art geprueft und dann nur das gelesen, was gebraucht wird.
  */
 final class ItemScan {
-    private static final Set<Material> BUNDLES = EnumSet.noneOf(Material.class);
+    static final Set<Material> BUNDLES = EnumSet.noneOf(Material.class);
 
     static {
         for (Material m : Material.values()) if (!m.isLegacy() && m.name().endsWith("BUNDLE")) BUNDLES.add(m);
@@ -32,13 +32,6 @@ final class ItemScan {
     static List<ItemStack> inBundle(ItemStack it) {
         if (!bundle(it)) return List.of();
         var c = it.getData(DataComponentTypes.BUNDLE_CONTENTS);
-        return c == null ? List.of() : c.contents();
-    }
-
-    /** Inhalt einer Shulkerkiste (oder anderer Behaelter mit gespeichertem Inhalt), leer bei allen anderen Items */
-    static List<ItemStack> inContainer(ItemStack it) {
-        if (it == null || !it.hasData(DataComponentTypes.CONTAINER)) return List.of();
-        var c = it.getData(DataComponentTypes.CONTAINER);
         return c == null ? List.of() : c.contents();
     }
 

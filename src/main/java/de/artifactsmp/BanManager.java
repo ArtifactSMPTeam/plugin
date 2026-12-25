@@ -51,7 +51,6 @@ public final class BanManager implements Listener {
     public BanManager(ArtifactSMP plugin) {
         this.plugin = plugin;
         this.lunge = Registry.ENCHANTMENT.get(NamespacedKey.minecraft("lunge"));
-        Bukkit.getScheduler().runTaskTimer(plugin, this::sweepPlayers, 40L, 40L);
     }
 
     private boolean spearsBanned() {
@@ -262,41 +261,48 @@ public final class BanManager implements Listener {
             EntityEquipment held = le.getEquipment();
             if (held == null || !isSpear(held.getItemInMainHand().getType()) && !isSpear(held.getItemInOffHand().getType())) return;
         }
-        Bukkit.getScheduler().runTask(plugin, () -> {
+        if (spawned.isEmpty()) Bukkit.getScheduler().runTask(plugin, this::disarm);
+        spawned.add(le);
+    }
+
+    private final List<LivingEntity> spawned = new java.util.ArrayList<>();       // Mobs aus diesem Tick, eine Aufgabe fuer alle
+
+    private void disarm() {
+        List<LivingEntity> all = List.copyOf(spawned);
+        spawned.clear();
+        for (LivingEntity le : all) {
             EntityEquipment eq = le.getEquipment();
-            if (eq == null || !le.isValid()) return;
+            if (eq == null || !le.isValid()) continue;
             if (isSpear(eq.getItemInMainHand().getType())) eq.setItemInMainHand(null);
             if (isSpear(eq.getItemInOffHand().getType())) eq.setItemInOffHand(null);
-        });
+        }
     }
 
     // ------------------------------------------------------------------ Spieler
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onPickup(EntityPickupItemEvent e) {
-        if (!plugin.rulesFor(e.getEntity())) return;
         ItemStack s = e.getItem().getItemStack();
-        if (spear(s) || bannedPotion(s)) {
+        boolean potion = bannedPotion(s), banned = potion || spear(s);
+        if (!banned && !hasLunge(s) || !plugin.rulesFor(e.getEntity())) return;
+        if (banned) {
             e.setCancelled(true);
             e.getItem().remove();
-            if (e.getEntity() instanceof Player p && bannedPotion(s)) tell(p, "potion_banned");
+            if (potion && e.getEntity() instanceof Player p) tell(p, "potion_banned");
             return;
         }
-        if (hasLunge(s)) {
-            ItemStack fixed = stripLunge(s.clone());
-            if (fixed == null) {
-                e.setCancelled(true);
-                e.getItem().setItemStack(new ItemStack(Material.BOOK, s.getAmount()));
-            } else if (!fixed.equals(s)) {
-                e.getItem().setItemStack(fixed);
-            }
+        ItemStack fixed = stripLunge(s.clone());
+        if (fixed == null) {
+            e.setCancelled(true);
+            e.getItem().setItemStack(new ItemStack(Material.BOOK, s.getAmount()));
+        } else if (!fixed.equals(s)) {
+            e.getItem().setItemStack(fixed);
         }
     }
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onUse(PlayerInteractEvent e) {
-        if (!plugin.rulesFor(e.getPlayer())) return;
-        if (e.getAction() == Action.PHYSICAL || !spear(e.getItem())) return;
+        if (e.getAction() == Action.PHYSICAL || !spear(e.getItem()) || !plugin.rulesFor(e.getPlayer())) return;
         e.setCancelled(true);
         e.getPlayer().getInventory().remove(e.getItem().getType());
         tell(e.getPlayer(), "spear_banned");
@@ -304,8 +310,7 @@ public final class BanManager implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onHit(EntityDamageByEntityEvent e) {
-        if (!plugin.rulesFor(e.getDamager())) return;
-        if (e.getDamager() instanceof LivingEntity d && d.getEquipment() != null && spear(d.getEquipment().getItemInMainHand())) {
+        if (e.getDamager() instanceof LivingEntity d && d.getEquipment() != null && spear(d.getEquipment().getItemInMainHand()) && plugin.rulesFor(d)) {
             e.setCancelled(true);
             if (d instanceof Player p) tell(p, "spear_banned");
         }
@@ -334,33 +339,29 @@ public final class BanManager implements Listener {
     }
 
     /** Speere aus Inventaren entfernen, Lunge von Items entfernen (alle 2 s). */
-    private void sweepPlayers() {
-        if (!plugin.rulesOn()) return;                 // /a rules off: keine Beschraenkungen
-        for (Player p : Bukkit.getOnlinePlayers()) {
-            if (plugin.apostles().is(p)) continue;
-            PlayerInventory inv = p.getInventory();
-            ItemStack[] contents = inv.getContents();
-            boolean removed = false, potion = false;
-            for (int i = 0; i < contents.length; i++) {
-                ItemStack s = contents[i];
-                if (s == null || s.getType().isAir()) continue;
-                if (spear(s)) {
-                    inv.setItem(i, null);
-                    removed = true;
-                } else if (bannedPotion(s)) {
-                    inv.setItem(i, null);
-                    potion = true;
-                } else if (hasLunge(s)) {
-                    ItemStack fixed = stripLunge(s.clone());
-                    if (fixed == null) inv.setItem(i, new ItemStack(Material.BOOK, s.getAmount()));
-                    else if (!fixed.equals(s)) inv.setItem(i, fixed);
-                }
+    void check(Player p, ItemStack[] contents) {
+        if (!plugin.rulesFor(p)) return;
+        PlayerInventory inv = p.getInventory();
+        boolean noLunge = lungeBanned(), removed = false, potion = false;
+        for (int i = 0; i < contents.length; i++) {
+            ItemStack s = contents[i];
+            if (s == null) continue;
+            if (spear(s)) {
+                inv.setItem(i, null);
+                removed = true;
+            } else if (bannedPotion(s)) {
+                inv.setItem(i, null);
+                potion = true;
+            } else if (noLunge && ItemScan.enchanted(s, lunge)) {
+                ItemStack fixed = stripLunge(s.clone());
+                if (fixed == null) inv.setItem(i, new ItemStack(Material.BOOK, s.getAmount()));
+                else if (!fixed.equals(s)) inv.setItem(i, fixed);
             }
-            if (removed) tell(p, "spear_banned");
-            if (potion) {
-                tell(p, "potion_banned");
-                if (plugin.getConfig().getBoolean("debug.traenke", true)) plugin.getLogger().info("[Trank-Debug] gebannten Trank aus dem Inventar von " + p.getName() + " entfernt");
-            }
+        }
+        if (removed) tell(p, "spear_banned");
+        if (potion) {
+            tell(p, "potion_banned");
+            if (plugin.getConfig().getBoolean("debug.traenke", true)) plugin.getLogger().info("[Trank-Debug] gebannten Trank aus dem Inventar von " + p.getName() + " entfernt");
         }
     }
 }

@@ -73,7 +73,7 @@ public final class ScytheHandler extends BaseHandler {
                 Fx.ring("SNOWFLAKE", c, rad, (int) (rad * 8) + 8, 0.2);
                 for (int i = 0; i < 12; i++) {
                     double a = 2 * Math.PI * i / 12 + rad;
-                    Fx.dust(c.clone().add(Math.cos(a) * rad, 0.3, Math.sin(a) * rad), 170, 225, 255, 1.4f, 1, 0.05);
+                    Particles.add(c.getWorld(), Particles.dust(0xAAE1FF, 1.4f), c.getX() + Math.cos(a) * rad, c.getY() + 0.3, c.getZ() + Math.sin(a) * rad, 1, 0.05, 0.05, 0.05, 0);
                 }
                 rad += 0.9;
             }
@@ -121,7 +121,7 @@ public final class ScytheHandler extends BaseHandler {
                 Location cur = disp.getLocation();
                 Location next;
                 if (phase == 0) {
-                    next = cur.clone().add(dir.clone());
+                    next = cur.clone().add(dir);
                     travelled += 1.0;
                     if (!next.getBlock().isPassable()) {
                         phase = 1;
@@ -155,8 +155,9 @@ public final class ScytheHandler extends BaseHandler {
                 disp.setInterpolationDuration(1);
                 disp.setTransformation(spin(spin, size));
                 for (LivingEntity le : Fx.nearby(next, hitR + 1.0, p)) {
-                    double d = le.getLocation().add(0, le.getHeight() / 2, 0).distance(next);
-                    if (d <= hitR + le.getWidth() / 2 + 0.3 && hit.add(le.getUniqueId())) Dmg.deal(le, p, dmg);
+                    double dx = le.getX() - next.getX(), dy = le.getY() + le.getHeight() / 2 - next.getY(), dz = le.getZ() - next.getZ();
+                    double reach = hitR + le.getWidth() / 2 + 0.3;
+                    if (dx * dx + dy * dy + dz * dz <= reach * reach && hit.add(le.getUniqueId())) Dmg.deal(le, p, dmg);
                 }
                 Fx.particle("SNOWFLAKE", next, 4, 0.2, 0.2, 0.2, 0.01);
             }

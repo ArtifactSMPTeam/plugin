@@ -16,7 +16,6 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerAdvancementDoneEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
-import org.bukkit.inventory.ItemStack;
 
 import java.io.File;
 import java.io.IOException;
@@ -68,17 +67,12 @@ final class MasterAchievement implements Listener {
         Bukkit.getOnlinePlayers().forEach(this::syncQuiet);        // /a load mit neuer Version
     }
 
-    /** Jede Sekunde fuer jeden Spieler; sobald es vergeben ist, kostet das nichts mehr. */
-    void check(Player p) {
-        if (winner != null || unreadable || failed) return;
+    /** Jede Sekunde fuer jeden Spieler mit einer Waffe. weapons = ein Bit fuer jede Waffe, die er gerade im Inventar hat */
+    void check(Player p, int weapons) {
+        if (weapons != ALL || winner != null || unreadable || failed) return;
         // im Kreativmodus kann man sich alles holen, das zaehlt nicht
         if (p.getGameMode() != GameMode.SURVIVAL && p.getGameMode() != GameMode.ADVENTURE) return;
-        int have = 0;
-        for (ItemStack it : p.getInventory().getContents()) {
-            WeaponType t = plugin.items().identify(it);
-            if (t != null) have |= 1 << t.ordinal();
-        }
-        if (have != ALL || !loaded()) return;
+        if (!loaded()) return;
         winner = p.getUniqueId();
         winnerName = p.getName();
         time = System.currentTimeMillis();

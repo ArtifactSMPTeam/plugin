@@ -92,12 +92,13 @@ public final class ShadowBladeHandler extends BaseHandler implements org.bukkit.
         double ca = Math.cos(angle), sa = Math.sin(angle);
         Vector a = right.clone().multiply(ca).add(up.clone().multiply(sa));
         Vector b = right.clone().multiply(-sa).add(up.clone().multiply(ca));
-        Vector d1 = a.clone().add(b).normalize(), d2 = a.clone().subtract(b).normalize();
+        Vector d1 = a.clone().add(b).normalize(), d2 = a.subtract(b).normalize();
+        double x = c.getX(), y = c.getY(), z = c.getZ();
         for (double s = -0.9; s <= 0.9; s += 0.15) {
-            Fx.dust(c.clone().add(d1.clone().multiply(s)), 150, 60, 255, 1.3f, 1, 0);
-            Fx.dust(c.clone().add(d2.clone().multiply(s)), 150, 60, 255, 1.3f, 1, 0);
+            Fx.dot(c.getWorld(), x + d1.getX() * s, y + d1.getY() * s, z + d1.getZ() * s, 0x963CFF, 1.3f);
+            Fx.dot(c.getWorld(), x + d2.getX() * s, y + d2.getY() * s, z + d2.getZ() * s, 0x963CFF, 1.3f);
         }
-        Fx.dust(c, 40, 0, 70, 1.8f, 1, 0);
+        Fx.dot(c.getWorld(), x, y, z, 0x280046, 1.8f);
     }
 
     private void leap(Player p) {
@@ -215,6 +216,7 @@ public final class ShadowBladeHandler extends BaseHandler implements org.bukkit.
     /** Markierungen zeichnen - nur der markierende Spieler sieht sie. */
     @Override
     public void tick() {
+        if (marks.isEmpty()) return;
         long now = System.currentTimeMillis();
         marks.entrySet().removeIf(en -> en.getValue().until() < now);
         for (Map.Entry<UUID, Mark> en : marks.entrySet()) {
