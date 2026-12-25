@@ -16,7 +16,7 @@
 #  max_crafts: wie oft die Waffe insgesamt auf dem Server geschmiedet werden kann (0 = unbegrenzt).
 #  Zaehler zuruecksetzen: /a altar reset <waffe>
 # ===================================================================
-config_version: 3
+config_version: 4
 
 # Ruft der ganze Server, wenn jemand eine Waffe schmiedet
 broadcast: true
@@ -43,7 +43,6 @@ weapons:
   shadow_blade:
     max_crafts: 1
     ingredients:
-      NETHER_STAR: 1
       PLAYER_HEAD: 3
       custom:shadow_essence: 1
       ECHO_SHARD: 16
@@ -80,7 +79,6 @@ weapons:
       custom:essence_of_time: 1
       PLAYER_HEAD: 3
       ECHO_SHARD: 32
-      NETHER_STAR: 1
       GOLDEN_APPLE: 32
       MUSIC_DISC_CREATOR: 1
   frost_scythe:

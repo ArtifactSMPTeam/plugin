@@ -214,6 +214,15 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
         return new File(plugin.getDataFolder(), "altars-data.yml");
     }
 
+    /** Umstellung 2.0.45: nur noch das Blutmond-Katana braucht einen Netherstern. */
+    private void dropNetherStars() {
+        for (WeaponType t : WeaponType.values()) {
+            ConfigurationSection ing = t == WeaponType.BLUTMOND_KATANA ? null : cfg.getConfigurationSection("weapons." + t.id + ".ingredients");
+            if (ing == null) continue;
+            for (String key : ing.getKeys(false)) if (Material.matchMaterial(key) == Material.NETHER_STAR) ing.set(key, null);
+        }
+    }
+
     public void load() {
         File f = new File(plugin.getDataFolder(), "altars.yml");
         if (!f.isFile()) plugin.saveResource("altars.yml", false);
@@ -221,12 +230,19 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
         // neue Rezepte aus Plugin-Updates: alte Datei sichern und ersetzen
         try (java.io.Reader r = new java.io.InputStreamReader(plugin.getResource("altars.yml"), java.nio.charset.StandardCharsets.UTF_8)) {
             int newest = YamlConfiguration.loadConfiguration(r).getInt("config_version", 1);
-            if (cfg.getInt("config_version", 0) < newest) {
+            int version = cfg.getInt("config_version", 0);
+            if (version < newest) {
                 File dir = WeaponConfig.backupDir(plugin);
                 dir.mkdirs();
                 java.nio.file.Files.copy(f.toPath(), new File(dir, "altars.yml." + System.currentTimeMillis() + ".bak").toPath());
-                plugin.saveResource("altars.yml", true);
-                cfg = YamlConfiguration.loadConfiguration(f);
+                if (version == 3) {
+                    dropNetherStars();                                  // nur diese Zutat, eigene Aenderungen in der Datei bleiben
+                    cfg.set("config_version", newest);
+                    cfg.save(f);
+                } else {
+                    plugin.saveResource("altars.yml", true);
+                    cfg = YamlConfiguration.loadConfiguration(f);
+                }
                 plugin.getLogger().info("altars.yml auf Version " + newest + " aktualisiert (alte Datei in backups/).");
             }
         } catch (Exception ex) {

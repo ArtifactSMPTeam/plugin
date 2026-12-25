@@ -145,7 +145,6 @@ async function main () {
 
   // ---------------------------------------------------------------- Schmieden
   await cmd(a, 'clear TestBot')
-  await cmd(a, 'give TestBot nether_star 1')
   await cmd(a, 'give TestBot player_head 3')
   await cmd(a, 'give TestBot echo_shard 16')
   await cmd(a, 'give TestBot silence_armor_trim_smithing_template 2')

@@ -123,11 +123,11 @@ Artefakte zählen nie als normale Zutat. Modelle: `python3 tools/models/altars.p
 |---|---|
 | Donnerhammer | Storm Core, 3 Spielerköpfe, 2 Netherite, 64 Erfahrungsfläschchen, 2 verzauberte Goldäpfel, 2 Ominous Trial Keys, 1 Heavy Core |
 | Blutmond-Katana | 3 Blood Infused Netherite, Netherite-Schwert, 16 Redstone-Blöcke, 8 Eisenblöcke, 1 Netherstern |
-| Shadow Blade | 1 Netherstern, 3 Spielerköpfe, Shadow Essence, 16 Echo Shards, 2 Silence Armor Trims |
+| Shadow Blade | 3 Spielerköpfe, Shadow Essence, 16 Echo Shards, 2 Silence Armor Trims |
 | Poseidons Dreizack | Tidal Heart, 4 Conduits, 32 Seelaternen, 64 Dark Prismarine, 2 Wassereimer, Dreizack, 3 Spielerköpfe |
 | Drachen-Armbrust | 4 Netherite, 4 Spielerköpfe, 4 Lavaeimer, 16 Lohenruten, Molten Core |
 | Bergspalter | 2 Molten Netherite, 3 Spielerköpfe, 64 Stein, 4 Lavaeimer, 32 Lohenruten |
-| Chronos-Zepter | Essence of Time, 3 Spielerköpfe, 32 Echo Shards, 1 Netherstern, 32 Goldäpfel, Musikplatte „Creator“ |
+| Chronos-Zepter | Essence of Time, 3 Spielerköpfe, 32 Echo Shards, 32 Goldäpfel, Musikplatte „Creator“ |
 | Frost-Sense | Northstar, 64 Blaueis, 16 Diamantblöcke, 32 Lapislazuli, 3 Spielerköpfe |
 
 Zwischen-Items (Werkbank, oben/Mitte/unten; im Rezeptbuch). Sie basieren auf Speeren, sind aber vom Speer-Bann
