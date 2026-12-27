@@ -133,6 +133,7 @@ bans:
   # poison/long_poison = Gift I, strong_poison = Gift II, harming = Schaden I, strong_harming = Schaden II
   potions: [poison, long_poison, strong_poison, harming, strong_harming]
   potions_tipped_arrows: false   # true = auch Pfeile mit diesen Wirkungen bannen
+  netherite_upgrade: true   # Schmiedetisch: Diamant-Sachen kann man nicht zu Netherit aufwerten (Vorlagen und Ruestungsbesaetze bleiben)
 
 # Endkristalle (gilt nicht im Kreativ-Modus)
 end_crystals:

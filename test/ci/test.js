@@ -866,6 +866,48 @@ async function main () {
       for (const x of [40, 42, 44]) con(`setblock ${x} -60 40 air`)
       con('kill @e[type=item]')
     }
+    // ---------------------------------------------------------------- Schmiedetisch: Diamant wird nicht zu Netherit, Vorlagen und Besaetze bleiben
+    try {
+      con('gamemode survival TestBot2'); con('clear TestBot2'); con('tp TestBot2 36 -60 36'); con('setblock 36 -60 38 smithing_table')
+      const V = require('vec3')
+      const smith = async (base, template, addition, take) => {
+        con('clear TestBot2'); con(`give TestBot2 ${base}`); con(`give TestBot2 ${template}`); con(`give TestBot2 ${addition}`)
+        await sleep(1500)
+        const win = await c2.openBlock(c2.blockAt(new V(36, -60, 38)))
+        for (const [name, slot] of [[template, 0], [base, 1], [addition, 2]]) await c2.moveSlotItem(win.slots.findIndex((it, i) => i >= 4 && it && it.name === name), slot)
+        await sleep(1200)
+        const out = win.slots[3] ? win.slots[3].name : 'nichts'
+        if (take) { await c2.clickWindow(3, 0, 1).catch(() => {}); await sleep(800) }
+        c2.closeWindow(win)
+        await sleep(1000)                                           // der Server legt die Sachen erst zurueck
+        a.chatLog.length = 0                                        // den Server fragen: der Bot verzaehlt sich nach dem Shift-Klick
+        await cmd(a, 'data get entity TestBot2 Inventory', 1000)
+        return out + ' / ' + [...a.chatLog.filter(m => /entity data/.test(m)).join(' ').matchAll(/\bid: "minecraft:(\w+)"/g)].map(m => m[1]).sort().join(',')
+      }
+      const T = 'netherite_upgrade_smithing_template', all = b => [b, 'netherite_ingot', T].sort().join(',')
+      const up = []
+      for (const b of ['diamond_chestplate', 'diamond_sword', 'diamond_horse_armor']) up.push(await smith(b, T, 'netherite_ingot', true) === 'nichts / ' + all(b))
+      ok('Schmiedetisch: Diamant wird nicht zu Netherit, Vorlage und Barren bleiben', up.every(x => x), JSON.stringify(up))
+      const trim = await smith('netherite_chestplate', 'coast_armor_trim_smithing_template', 'diamond', true)
+      ok('Schmiedetisch: Ruestungsbesatz geht weiter', trim === 'netherite_chestplate / netherite_chestplate', trim)
+      con('a rules off'); await sleep(1000)
+      const free = await smith('diamond_chestplate', T, 'netherite_ingot', true)
+      con('a rules on'); await sleep(1000)
+      ok('Schmiedetisch: mit /a rules off geht die Aufwertung', free === 'netherite_chestplate / netherite_chestplate', free)
+      // Vorlage an der Werkbank kopieren
+      con('setblock 36 -60 38 crafting_table'); con('clear TestBot2'); con(`give TestBot2 ${T}`); con('give TestBot2 diamond 7'); con('give TestBot2 netherrack')
+      await sleep(1500)
+      const table = c2.blockAt(new V(36, -60, 38)), id = c2.registry.itemsByName[T].id
+      const copy = c2.recipesFor(id, null, 1, table)
+      if (copy.length) await c2.craft(copy[0], 1, table)
+      await sleep(1000)
+      const have = c2.inventory.items().filter(i => i.name === T).reduce((n, i) => n + i.count, 0)
+      ok('Schmiedevorlage laesst sich an der Werkbank kopieren', have === 2, `${have} Vorlagen, ${copy.length} Rezepte`)
+    } catch (err) {
+      ok('Schmiedetisch', false, 'Fehler: ' + err.message)
+    }
+    con('setblock 36 -60 38 air'); con('clear TestBot2'); con('a rules on')
+
     // ---------------------------------------------------------------- /a rules off: keine Beschraenkungen, kein Kampfmodus
     {
       con('a rules off')

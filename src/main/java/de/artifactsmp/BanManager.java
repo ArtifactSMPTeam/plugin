@@ -26,12 +26,14 @@ import org.bukkit.event.entity.VillagerAcquireTradeEvent;
 import org.bukkit.event.inventory.CraftItemEvent;
 import org.bukkit.event.inventory.PrepareItemCraftEvent;
 import org.bukkit.event.inventory.PrepareSmithingEvent;
+import org.bukkit.event.inventory.SmithItemEvent;
 import org.bukkit.event.player.PlayerFishEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.world.LootGenerateEvent;
 import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.inventory.SmithingInventory;
 import org.bukkit.inventory.meta.EnchantmentStorageMeta;
 import org.bukkit.inventory.meta.ItemMeta;
 
@@ -41,6 +43,7 @@ import java.util.List;
 /**
  * Gebannte Items: Speere (alle *_SPEAR, ab Minecraft 1.21.11) komplett, Verzauberung "Lunge" aus allem Loot,
  * Traenke aus bans.potions (Gift, Schaden ...): nicht braubar, kein Loot, werden aus Inventaren entfernt.
+ * Schmiedetisch: aus Diamant-Ausruestung wird kein Netherit (die Vorlagen selbst, Ruestungsbesaetze und fertiges Netherit bleiben).
  * Speere und Lunge werden ueber ihre Namen erkannt, damit das Plugin auch auf Versionen ohne sie laeuft.
  */
 public final class BanManager implements Listener {
@@ -197,7 +200,24 @@ public final class BanManager implements Listener {
     @EventHandler(priority = EventPriority.HIGH)
     public void onSmithing(PrepareSmithingEvent e) {
         if (!plugin.rulesFor(e.getView().getPlayer())) return;
-        if (spear(e.getResult())) e.setResult(null);
+        boolean upgrade = netheriteUpgrade(e.getInventory(), e.getResult());
+        if (upgrade || spear(e.getResult())) e.setResult(null);
+        if (upgrade && e.getView().getPlayer() instanceof Player p) tell(p, "netherite_banned");
+    }
+
+    /** Falls das Ergebnis schon im Schmiedetisch lag, als die Regeln angingen. */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onSmith(SmithItemEvent e) {
+        if (!netheriteUpgrade(e.getInventory(), e.getInventory().getResult()) || !plugin.rulesFor(e.getWhoClicked())) return;
+        e.setCancelled(true);
+        if (e.getWhoClicked() instanceof Player p) tell(p, "netherite_banned");
+    }
+
+    /** Diamant rein, Netherit raus: Werkzeug, Waffen, Ruestung, auch fuer Pferd und Nautilus. */
+    private boolean netheriteUpgrade(SmithingInventory inv, ItemStack result) {
+        ItemStack base = inv.getInputEquipment();
+        return result != null && base != null && result.getType().name().startsWith("NETHERITE_") && base.getType().name().startsWith("DIAMOND_")
+                && plugin.getConfig().getBoolean("bans.netherite_upgrade", true);
     }
 
     // ------------------------------------------------------------------ Loot, Handel, Angeln, Mobs
