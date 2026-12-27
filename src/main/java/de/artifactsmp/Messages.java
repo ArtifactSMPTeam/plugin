@@ -148,6 +148,8 @@ public final class Messages {
         put("reloaded", "ArtifactSMP reloaded:", "ArtifactSMP neu geladen:");
         put("config_error", " - config.yml has a typo in line {0}. The file was not changed and the previous settings stay active. Fix it and run /a load again.",
                 " - config.yml hat in Zeile {0} einen Tippfehler. Die Datei wurde nicht verändert, die bisherigen Werte gelten weiter. Bitte beheben und noch einmal /a load eingeben.");
+        put("recipe_error", " - Wrong entry in a weapon recipe (config.yml, weapon_recipes): {0}. This weapon uses the default recipe until it is fixed.",
+                " - Fehler in einem Waffen-Rezept (config.yml, weapon_recipes): {0}. Bis das behoben ist, gilt für diese Waffe das Standardrezept.");
         put("reloaded_configs", " - config.yml + {0} weapon configs", " - config.yml + {0} Waffen-Configs");
         put("reloaded_items", " - {0} weapons in inventories updated", " - {0} Waffen in Inventaren aktualisiert");
         put("reloaded_pack", " - Resource pack: {0}", " - Resourcepack: {0}");

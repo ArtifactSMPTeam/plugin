@@ -52,7 +52,7 @@ import java.util.UUID;
 /**
  * Altaere: grosse Modelle (ItemDisplay) mit der schwebenden Waffe. Rechtsklick zieht die Zutaten aus dem Inventar
  * und gibt die Waffe, Schleichen + Rechtsklick zeigt nur das Rezept.
- * Rezepte: altars.yml, gesetzte Altaere + Zaehler: altars-data.yml (beides im Plugin-Ordner).
+ * Rezepte: config.yml (weapon_recipes), Einstellungen: altars.yml, gesetzte Altaere + Zaehler: altars-data.yml (beides im Plugin-Ordner).
  */
 public final class AltarManager implements Listener, CommandExecutor, TabCompleter {
 
@@ -160,10 +160,6 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
         MOVERS.put(WeaponType.FROST_SCYTHE, List.of(new Mover("shard", 4, 0f, 0f, 1.35f, 1.75f, 0.2f, 1.0f, 3f, 0.12f, 1f, 10f, 0f, 1f)));
     }
 
-    /** Eine Zutat: Vanilla-Material oder Zwischen-Item. */
-    private record Ingredient(Material material, String custom, int amount) {
-    }
-
     /** Ein gesetzter Altar und seine Entities (solange der Chunk geladen ist). */
     private static final class Altar {
         String id;
@@ -195,7 +191,7 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
     private final ArtifactSMP plugin;
     private final NamespacedKey tag;
     private final Map<String, Altar> altars = new LinkedHashMap<>();
-    private final Map<WeaponType, List<Ingredient>> recipes = new HashMap<>();
+    private final AltarRecipes recipes;
     private final Map<WeaponType, Integer> maxCrafts = new HashMap<>();
     private final Map<WeaponType, Integer> crafts = new HashMap<>();
     private final Map<UUID, Long> lastClick = new HashMap<>();
@@ -206,6 +202,7 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
     public AltarManager(ArtifactSMP plugin) {
         this.plugin = plugin;
         this.tag = new NamespacedKey(plugin, "altar");
+        this.recipes = new AltarRecipes(plugin);
     }
 
     // ------------------------------------------------------------------ Laden / Speichern
@@ -214,74 +211,13 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
         return new File(plugin.getDataFolder(), "altars-data.yml");
     }
 
-    /** Umstellung 2.0.45: nur noch das Blutmond-Katana braucht einen Netherstern. */
-    private void dropNetherStars() {
-        for (WeaponType t : WeaponType.values()) {
-            ConfigurationSection ing = t == WeaponType.BLUTMOND_KATANA ? null : cfg.getConfigurationSection("weapons." + t.id + ".ingredients");
-            if (ing == null) continue;
-            for (String key : ing.getKeys(false)) if (Material.matchMaterial(key) == Material.NETHER_STAR) ing.set(key, null);
-        }
-    }
-
     public void load() {
         File f = new File(plugin.getDataFolder(), "altars.yml");
         if (!f.isFile()) plugin.saveResource("altars.yml", false);
         cfg = YamlConfiguration.loadConfiguration(f);
-        // neue Rezepte aus Plugin-Updates: alte Datei sichern und ersetzen
-        try (java.io.Reader r = new java.io.InputStreamReader(plugin.getResource("altars.yml"), java.nio.charset.StandardCharsets.UTF_8)) {
-            int newest = YamlConfiguration.loadConfiguration(r).getInt("config_version", 1);
-            int version = cfg.getInt("config_version", 0);
-            if (version < newest) {
-                File dir = WeaponConfig.backupDir(plugin);
-                dir.mkdirs();
-                java.nio.file.Files.copy(f.toPath(), new File(dir, "altars.yml." + System.currentTimeMillis() + ".bak").toPath());
-                if (version == 3) {
-                    dropNetherStars();                                  // nur diese Zutat, eigene Aenderungen in der Datei bleiben
-                    cfg.set("config_version", newest);
-                    cfg.save(f);
-                } else {
-                    plugin.saveResource("altars.yml", true);
-                    cfg = YamlConfiguration.loadConfiguration(f);
-                }
-                plugin.getLogger().info("altars.yml auf Version " + newest + " aktualisiert (alte Datei in backups/).");
-            }
-        } catch (Exception ex) {
-            plugin.getLogger().warning("altars.yml-Update fehlgeschlagen: " + ex.getMessage());
-        }
         beamHide = cfg.getDouble("beam.hide_radius", 24.0);
-        recipes.clear();
-        maxCrafts.clear();
-        ConfigurationSection ws = cfg.getConfigurationSection("weapons");
-        for (WeaponType t : WeaponType.values()) {
-            ConfigurationSection s = ws == null ? null : ws.getConfigurationSection(t.id);
-            List<Ingredient> list = new ArrayList<>();
-            if (s != null) {
-                maxCrafts.put(t, s.getInt("max_crafts", 1));
-                ConfigurationSection ing = s.getConfigurationSection("ingredients");
-                if (ing != null) {
-                    for (String key : ing.getKeys(false)) {
-                        int n = Math.max(1, ing.getInt(key, 1));
-                        if (key.toLowerCase(Locale.ROOT).startsWith("custom:")) {
-                            String id = key.substring(7).toLowerCase(Locale.ROOT);
-                            if (!IngredientItems.DEFS.containsKey(id)) {
-                                plugin.getLogger().warning("altars.yml " + t.id + ": unbekanntes Zwischen-Item " + key);
-                                continue;
-                            }
-                            list.add(new Ingredient(null, id, n));
-                        } else {
-                            Material m = Material.matchMaterial(key);
-                            if (m == null) {
-                                plugin.getLogger().warning("altars.yml " + t.id + ": " + key + " gibt es auf diesem Server nicht - Zutat ignoriert.");
-                                continue;
-                            }
-                            list.add(new Ingredient(m, null, n));
-                        }
-                    }
-                }
-            }
-            list.sort(java.util.Comparator.comparingInt(i -> i.custom() != null ? 0 : 1));   // Zwischen-Items immer oben
-            recipes.put(t, list);
-        }
+        recipes.load();
+        for (WeaponType t : WeaponType.values()) maxCrafts.put(t, cfg.getInt("weapons." + t.id + ".max_crafts", 1));
         YamlConfiguration d = YamlConfiguration.loadConfiguration(dataFile());
         crafts.clear();
         ConfigurationSection c = d.getConfigurationSection("crafts");
@@ -373,7 +309,7 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
             if (max > 0) c = c.append(Component.newline()).append(Component.text(Messages.t(l, "altar_label_count", done, max), NamedTextColor.GRAY));
             // Rezept: Namen kommen als Uebersetzung vom Client (jeder sieht sie in seiner Sprache)
             c = c.append(Component.newline()).append(Component.text("─── " + Messages.t(l, "altar_recipe") + " ───", NamedTextColor.DARK_GRAY));
-            for (Ingredient ing : recipes.getOrDefault(a.weapon, List.of())) {
+            for (AltarRecipes.Ingredient ing : recipes.of(a.weapon)) {
                 c = c.append(Component.newline()).append(Component.text(ing.amount() + "× ", NamedTextColor.GOLD))
                         .append(ingredientName(ing, l));
             }
@@ -798,7 +734,7 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
 
     // ------------------------------------------------------------------ Rezept pruefen / schmieden
 
-    private boolean matches(ItemStack it, Ingredient ing) {
+    private boolean matches(ItemStack it, AltarRecipes.Ingredient ing) {
         if (it == null || it.getType().isAir()) return false;
         String custom = IngredientItems.idOf(it);
         if (ing.custom() != null) return ing.custom().equals(custom);
@@ -814,7 +750,7 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
         return s;
     }
 
-    private int count(PlayerInventory inv, Ingredient ing) {
+    private int count(PlayerInventory inv, AltarRecipes.Ingredient ing) {
         int n = 0;
         for (int i : slots(inv)) {
             ItemStack it = inv.getItem(i);
@@ -823,7 +759,7 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
         return n;
     }
 
-    private void take(PlayerInventory inv, Ingredient ing) {
+    private void take(PlayerInventory inv, AltarRecipes.Ingredient ing) {
         int left = ing.amount();
         for (int i : slots(inv)) {
             if (left <= 0) break;
@@ -839,7 +775,7 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
         }
     }
 
-    private Component ingredientName(Ingredient ing, Lang lang) {
+    private Component ingredientName(AltarRecipes.Ingredient ing, Lang lang) {
         if (ing.custom() != null) {
             IngredientItems.Def d = IngredientItems.DEFS.get(ing.custom());
             return MM.deserialize("<!italic>" + d.color() + MM.escapeTags(lang == Lang.DE ? d.nameDe() : d.nameEn()));
@@ -862,11 +798,11 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
             p.sendMessage(Component.text(Messages.t(l, "altar_busy"), NamedTextColor.GRAY));
             return;
         }
-        List<Ingredient> rec = recipes.getOrDefault(a.weapon, List.of());
+        List<AltarRecipes.Ingredient> rec = recipes.of(a.weapon);
         PlayerInventory inv = p.getInventory();
         boolean complete = !rec.isEmpty();
         List<Component> lines = new ArrayList<>();
-        for (Ingredient ing : rec) {
+        for (AltarRecipes.Ingredient ing : rec) {
             int have = count(inv, ing);
             boolean ok = have >= ing.amount();
             complete &= ok;
@@ -890,7 +826,7 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
         }
         // alles da: Zutaten nehmen (leere Eimer zurueck) und Ritual starten
         int buckets = 0;
-        for (Ingredient ing : rec) {
+        for (AltarRecipes.Ingredient ing : rec) {
             take(inv, ing);
             if (ing.material() == Material.WATER_BUCKET || ing.material() == Material.LAVA_BUCKET) buckets += ing.amount();
         }
@@ -1006,6 +942,11 @@ public final class AltarManager implements Listener, CommandExecutor, TabComplet
     /** /load: Waffen-Items auf den Altaeren und Texte neu aufbauen. */
     public void reload() {
         load();
+    }
+
+    /** Tippfehler in den Rezepten der config.yml */
+    List<String> recipeErrors() {
+        return recipes.errors();
     }
 
     // ------------------------------------------------------------------ /altar

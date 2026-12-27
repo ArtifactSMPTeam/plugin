@@ -303,6 +303,8 @@ public final class ArtifactSMP extends JavaPlugin {
         s.sendMessage(net.kyori.adventure.text.Component.text(Messages.t(l, "reloaded"), g));
         if (configError != null) s.sendMessage(net.kyori.adventure.text.Component.text(Messages.t(l, "config_error", configError),
                 net.kyori.adventure.text.format.NamedTextColor.RED));
+        if (altars != null) for (String wrong : altars.recipeErrors())
+            s.sendMessage(net.kyori.adventure.text.Component.text(Messages.t(l, "recipe_error", wrong), net.kyori.adventure.text.format.NamedTextColor.RED));
         s.sendMessage(net.kyori.adventure.text.Component.text(Messages.t(l, "reloaded_configs", configs.size()), g));
         s.sendMessage(net.kyori.adventure.text.Component.text(Messages.t(l, "reloaded_items", items), g));
         s.sendMessage(net.kyori.adventure.text.Component.text(Messages.t(l, "reloaded_pack", packs == null ? "-" : packs.status()),
@@ -313,6 +315,7 @@ public final class ArtifactSMP extends JavaPlugin {
     /** Neue Einstellungen aus Plugin-Updates in die bestehende config.yml schreiben (vorhandene Werte bleiben). */
     private void addNewConfigKeys() {
         org.bukkit.configuration.file.FileConfiguration c = getConfig();
+        if (configError == null) AltarRecipes.moveOld(this);           // vor den Standardwerten, sonst gaelten die statt der eigenen Rezepte
         c.options().copyDefaults(true);
         org.bukkit.configuration.Configuration d = c.getDefaults();
         if (d != null) for (String key : d.getKeys(true)) {

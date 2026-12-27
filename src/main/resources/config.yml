@@ -49,6 +49,66 @@ sneak_hides_nametag: true
 lore:
   wrap_width: 58     # Zeichen pro Zeile in den Tooltips (kleiner = schmaler, passt auch bei grosser GUI-Skalierung)
 
+# Rezepte der Waffen am Altar, eine Zeile pro Zutat:  - ITEM: Anzahl   (Item-Namen wie bei /give, gross oder klein ist egal)
+# Zutat entfernen = Zeile loeschen, Zutat dazu = neue Zeile. Danach /a load, die Schilder an den Altaeren aendern sich mit.
+# Custom-Items haben custom: davor. Es gibt custom:storm_core, custom:blood_infused_netherite, custom:shadow_essence, custom:tidal_heart,
+# custom:molten_core, custom:molten_netherite, custom:essence_of_time und custom:northstar.
+# Bei Wasser- und Lavaeimern bekommt man die leeren Eimer zurueck. ENCHANTED_GOLDEN_APPLE = OP-Goldapfel.
+# Bei einem Tippfehler gilt fuer diese Waffe das Standardrezept, und /a load sagt, was falsch ist. [] = Waffe nicht schmiedbar.
+# Wie oft es eine Waffe geben darf, steht in altars.yml (max_crafts).
+weapon_recipes:
+  donnerhammer:
+    - custom:storm_core: 1
+    - PLAYER_HEAD: 3
+    - NETHERITE_INGOT: 2
+    - EXPERIENCE_BOTTLE: 64
+    - ENCHANTED_GOLDEN_APPLE: 2
+    - OMINOUS_TRIAL_KEY: 2
+    - HEAVY_CORE: 1
+  blutmond_katana:
+    - custom:blood_infused_netherite: 3
+    - ENCHANTED_GOLDEN_APPLE: 2
+    - REDSTONE_BLOCK: 16
+    - IRON_BLOCK: 8
+    - NETHER_STAR: 1
+  shadow_blade:
+    - PLAYER_HEAD: 3
+    - custom:shadow_essence: 1
+    - ECHO_SHARD: 16
+    - SILENCE_ARMOR_TRIM_SMITHING_TEMPLATE: 2
+  poseidons_trident:
+    - custom:tidal_heart: 1
+    - CONDUIT: 4
+    - SEA_LANTERN: 32
+    - DARK_PRISMARINE: 64
+    - WATER_BUCKET: 2
+    - TRIDENT: 1
+    - PLAYER_HEAD: 3
+  dragons_crossbow:
+    - NETHERITE_INGOT: 4
+    - PLAYER_HEAD: 4
+    - LAVA_BUCKET: 4
+    - BLAZE_ROD: 16
+    - custom:molten_core: 1
+  bergspalter:
+    - custom:molten_netherite: 2
+    - PLAYER_HEAD: 3
+    - STONE: 64
+    - LAVA_BUCKET: 4
+    - BLAZE_ROD: 32
+  chronos_zepter:
+    - custom:essence_of_time: 1
+    - PLAYER_HEAD: 3
+    - ECHO_SHARD: 32
+    - GOLDEN_APPLE: 32
+    - MUSIC_DISC_CREATOR: 1
+  frost_scythe:
+    - custom:northstar: 1
+    - BLUE_ICE: 64
+    - DIAMOND_BLOCK: 16
+    - LAPIS_LAZULI: 32
+    - PLAYER_HEAD: 3
+
 # "Im Kampf": wer einen Spieler trifft oder von einem Spieler getroffen wird
 combat:
   enabled: true

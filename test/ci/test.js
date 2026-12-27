@@ -164,6 +164,67 @@ async function main () {
   const movers = near(a, pos, 6).filter(e => e.name === 'item_display')
   ok('Nach dem Schmieden: keine doppelten Teile', d3 <= expectDisplays)
 
+  // ---------------------------------------------------------------- Waffen-Rezepte aus der config.yml (weapon_recipes)
+  {
+    const dir = require('path').join(require('path').dirname(process.env.SERVER_LOG), 'plugins', 'ArtifactSMP-plugin')
+    const cfgFile = dir + '/config.yml', altFile = dir + '/altars.yml'
+    const read = f => fs.readFileSync(f, 'utf8')
+    const block = (c, id) => (c.match(new RegExp(`^  ${id}:.*\\n(?: +- .*\\n)*`, 'm')) || [''])[0]
+    const withRecipe = (c, id, lines) => c.replace(block(c, id), `  ${id}:\n` + lines.map(l => `    - ${l}\n`).join(''))
+    const cfg0 = read(cfgFile), alt0 = read(altFile)
+    const kat = block(cfg0, 'blutmond_katana')
+    ok('Rezepte: Blutmond-Katana braucht 2 verzauberte Goldaepfel statt Netheritschwert', /ENCHANTED_GOLDEN_APPLE: 2/.test(kat) && !/NETHERITE_SWORD/.test(kat), kat.replace(/\n/g, ' '))
+    await cmd(a, 'tp TestBot 8 -60 40', 2000)
+    await cmd(a, 'a altar place frost_scythe', 3000)
+    const at = a.entity.position.clone()
+    const click = async ms => {
+      a.chatLog.length = 0
+      const h = near(a, at, 6).find(e => e.name === 'interaction')
+      if (h) {
+        await a.lookAt(h.position.offset(0, 1, 0))
+        a.activateEntity(h)
+      }
+      await sleep(ms)
+      return a.chatLog.join(' | ')
+    }
+    const load = async c => { fs.writeFileSync(cfgFile, c); a.chatLog.length = 0; await cmd(a, 'a load', 5000); return a.chatLog.join(' | ') }
+
+    // eigenes Rezept in allen erlaubten Schreibweisen, 0 = Zutat faellt weg
+    await load(withRecipe(cfg0, 'frost_scythe', ['dirt: 2', '3x Stone', 'custom:storm_core', 'BLUE_ICE: 0']))
+    await cmd(a, 'clear TestBot')
+    const shown = await click(1500)
+    ok('Rezepte: eigenes Rezept aus der Config gilt am Altar', ['(0/2)', '(0/3)', '(0/1)'].every(x => shown.includes(x)) && (shown.match(/\(0\//g) || []).length === 3, shown.slice(0, 260))
+    await cmd(a, 'give TestBot dirt 5')
+    await cmd(a, 'give TestBot stone 3')
+    await cmd(a, 'a item give storm_core TestBot 1')
+    const done = await click(6500)
+    const left = a.inventory.items().map(i => i.name + ':' + i.count)
+    ok('Rezepte: Schmieden mit eigenem Rezept', left.includes('dirt:3') && !left.some(x => x.startsWith('stone:')) && left.length === 2, left.join(',') + ' ' + done.slice(0, 120))
+    await cmd(a, 'a altar reset frost_scythe', 1500)
+
+    // Tippfehler: Standardrezept gilt, /a load nennt den Eintrag
+    const typo = await load(withRecipe(cfg0, 'frost_scythe', ['DIRT: 1', 'NETHERIT_INGOT: 4']))
+    await cmd(a, 'clear TestBot')
+    const std = await click(1500)
+    ok('Rezepte: Tippfehler wird gemeldet, Standardrezept gilt', /frost_scythe: NETHERIT_INGOT/.test(typo) && ['(0/1)', '(0/64)', '(0/16)', '(0/32)', '(0/3)'].every(x => std.includes(x)), typo.slice(0, 200) + ' || ' + std.slice(0, 200))
+
+    // alte altars.yml (bis 2.0.45): eigene Rezepte ziehen in die config.yml um
+    const w = '    max_crafts: 1\n    ingredients:\n'
+    fs.writeFileSync(altFile, 'config_version: 4\nbroadcast: true\nweapons:\n  blutmond_katana:\n' + w + '      custom:blood_infused_netherite: 3\n      NETHERITE_SWORD: 1\n      IRON_BLOCK: 5\n  frost_scythe:\n    max_crafts: 7\n    ingredients:\n      DIRT: 9\n')
+    await load(cfg0.replace(/^weapon_recipes:\n(?:  .*\n)+/m, ''))
+    const c4 = read(cfgFile), a4 = read(altFile), mk = block(c4, 'blutmond_katana'), mf = block(c4, 'frost_scythe'), md = block(c4, 'donnerhammer')
+    ok('Rezepte: Umzug aus der alten altars.yml uebernimmt eigene Werte', /ENCHANTED_GOLDEN_APPLE: 2/.test(mk) && /IRON_BLOCK: 5/.test(mk) && !/NETHERITE_SWORD|REDSTONE/.test(mk) && /DIRT: 9/.test(mf) && !/BLUE_ICE/.test(mf) && /HEAVY_CORE: 1/.test(md)
+      && !/ingredients/.test(a4) && /max_crafts: 7/.test(a4), (mk + mf + '||' + a4.slice(-200)).replace(/\n/g, ' '))
+
+    fs.writeFileSync(altFile, alt0)
+    await load(cfg0)
+    await click(1500)
+    ok('Rezepte: Standard wiederhergestellt', read(cfgFile) === cfg0 && a.chatLog.join('').includes('(0/64)'))
+    await cmd(a, 'a altar remove frost_scythe')
+    await cmd(a, 'clear TestBot')
+    await cmd(a, 'tp TestBot 8.5 -60 8.5', 2000)
+  }
+
   // ---------------------------------------------------------------- Cooldown-Befehle
   a.chatLog.length = 0
   await cmd(a, 'a cooldown aus TestBot')

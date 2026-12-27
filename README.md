@@ -117,12 +117,14 @@ Altäre sind fest: ein unsichtbarer, vergrößerter Shulker sorgt dafür, dass m
 Jeder Altar hat einen Leuchtstrahl in seiner Farbe, der aus der Ferne den Weg zeigt und innerhalb von 24 Blöcken ausgeblendet wird (`beam.enabled`, `beam.hide_radius`, `beam.start_height`, `beam.view_range` in `altars.yml`).
 Rechtsklick auf den Altar zieht die Zutaten aus dem Inventar und schmiedet die Waffe (leere Eimer gibt es zurück),
 Schleichen + Rechtsklick zeigt das Rezept mit ✔/✘. Jede Waffe gibt es nur **einmal pro Server** (`max_crafts` in `altars.yml`).
+Die Rezepte sind einstellbar: `config.yml` unter `weapon_recipes`, eine Zeile pro Zutat (`- ITEM: Anzahl`, Custom-Items mit `custom:` davor), danach `/a load`.
+Bei einem Tippfehler gilt für diese Waffe das Standardrezept, und `/a load` nennt den falschen Eintrag.
 Artefakte zählen nie als normale Zutat. Modelle: `python3 tools/models/altars.py`.
 
 | Waffe | Zutaten |
 |---|---|
 | Donnerhammer | Storm Core, 3 Spielerköpfe, 2 Netherite, 64 Erfahrungsfläschchen, 2 verzauberte Goldäpfel, 2 Ominous Trial Keys, 1 Heavy Core |
-| Blutmond-Katana | 3 Blood Infused Netherite, Netherite-Schwert, 16 Redstone-Blöcke, 8 Eisenblöcke, 1 Netherstern |
+| Blutmond-Katana | 3 Blood Infused Netherite, 2 verzauberte Goldäpfel, 16 Redstone-Blöcke, 8 Eisenblöcke, 1 Netherstern |
 | Shadow Blade | 3 Spielerköpfe, Shadow Essence, 16 Echo Shards, 2 Silence Armor Trims |
 | Poseidons Dreizack | Tidal Heart, 4 Conduits, 32 Seelaternen, 64 Dark Prismarine, 2 Wassereimer, Dreizack, 3 Spielerköpfe |
 | Drachen-Armbrust | 4 Netherite, 4 Spielerköpfe, 4 Lavaeimer, 16 Lohenruten, Molten Core |
