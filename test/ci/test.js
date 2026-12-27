@@ -376,6 +376,7 @@ async function main () {
       ok('Amboss: Buch auf Streitkolben zeigt "Zu teuer!"', cost >= 40 && !result, `Kosten ${cost}, Ergebnis ${result ? result.name : 'keins'}`)
       c2.closeWindow(win)
       c2._client.removeListener('craft_progress_bar', onProp); c2._client.removeListener('window_data', onProp)
+      await sleep(1000)                                             // der Server legt die Sachen aus dem Amboss erst zurueck
       con('setblock 36 -60 38 air'); con('clear TestBot2')
     } catch (err) {
       ok('Amboss: Buch auf Streitkolben zeigt "Zu teuer!"', false, 'Fehler: ' + err.message)
@@ -516,6 +517,7 @@ async function main () {
       await cmd(a, 'a achievement', 800)
       ok('Achievement: /a achievement nennt den Gewinner', a.chatLog.some(m => /Master of the Artifacts.*TestBot2/.test(m)), a.chatLog.join(' | '))
       con('clear TestBot2')
+      await sleep(1500)                                             // erst muss die Konsole das Inventar geleert haben
       await cmd(a, 'a achievement reset', 2500)
       ok('Achievement: nach reset wieder frei, der Naechste bekommt es', !await has('TestBot2') && await has('TestBot') && news === 2, `${news} Meldungen`)
       a.removeListener('messagestr', count)
