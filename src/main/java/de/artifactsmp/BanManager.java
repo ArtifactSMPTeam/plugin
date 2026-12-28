@@ -8,6 +8,7 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.enchantments.EnchantmentOffer;
+import org.bukkit.entity.AbstractVillager;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -28,10 +29,12 @@ import org.bukkit.event.inventory.PrepareItemCraftEvent;
 import org.bukkit.event.inventory.PrepareSmithingEvent;
 import org.bukkit.event.inventory.SmithItemEvent;
 import org.bukkit.event.player.PlayerFishEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.world.LootGenerateEvent;
 import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.MerchantRecipe;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.SmithingInventory;
 import org.bukkit.inventory.meta.EnchantmentStorageMeta;
@@ -123,6 +126,15 @@ public final class BanManager implements Listener {
         Material m = it.getType();
         boolean arrow = m == Material.TIPPED_ARROW && plugin.getConfig().getBoolean("bans.potions_tipped_arrows", false);
         if (m != Material.POTION && m != Material.SPLASH_POTION && m != Material.LINGERING_POTION && !arrow) return false;
+        return bannedEffect(it);
+    }
+
+    /** Pfeil mit gebannter Wirkung, den Dorfbewohner (Pfeilmacher) nicht verkaufen sollen. */
+    private boolean bannedVillagerArrow(ItemStack it) {
+        return it != null && it.getType() == Material.TIPPED_ARROW && plugin.getConfig().getBoolean("bans.villager_arrows", true) && bannedEffect(it);
+    }
+
+    private boolean bannedEffect(ItemStack it) {
         java.util.Set<String> banned = bannedPotionTypes();
         if (banned.isEmpty()) return false;
         io.papermc.paper.datacomponent.item.PotionContents pm = it.getData(io.papermc.paper.datacomponent.DataComponentTypes.POTION_CONTENTS);
@@ -234,20 +246,28 @@ public final class BanManager implements Listener {
     public void onTrade(VillagerAcquireTradeEvent e) {
         if (!plugin.rulesOn()) return;                 // /a rules off: keine Beschraenkungen
         ItemStack res = e.getRecipe().getResult();
-        if (spear(res) || stripLunge(res.clone()) == null) {
+        if (spear(res) || bannedVillagerArrow(res) || stripLunge(res.clone()) == null) {
             e.setCancelled(true);
             return;
         }
         if (hasLunge(res)) {
             ItemStack fixed = stripLunge(res.clone());
             if (fixed != null && !fixed.equals(res)) {
-                org.bukkit.inventory.MerchantRecipe r = e.getRecipe();
-                org.bukkit.inventory.MerchantRecipe nr = new org.bukkit.inventory.MerchantRecipe(fixed, r.getUses(), r.getMaxUses(),
+                MerchantRecipe r = e.getRecipe();
+                MerchantRecipe nr = new MerchantRecipe(fixed, r.getUses(), r.getMaxUses(),
                         r.hasExperienceReward(), r.getVillagerExperience(), r.getPriceMultiplier());
                 nr.setIngredients(r.getIngredients());
                 e.setRecipe(nr);
             }
         }
+    }
+
+    /** Dorfbewohner, die so einen Pfeil schon im Angebot haben, verlieren ihn beim Anklicken - bevor sich das Fenster oeffnet. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onVillager(PlayerInteractEntityEvent e) {
+        if (!(e.getRightClicked() instanceof AbstractVillager v) || !plugin.rulesFor(e.getPlayer())) return;
+        List<MerchantRecipe> trades = new java.util.ArrayList<>(v.getRecipes());
+        if (trades.removeIf(r -> bannedVillagerArrow(r.getResult()))) v.setRecipes(trades);
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
