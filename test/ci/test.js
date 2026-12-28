@@ -866,6 +866,46 @@ async function main () {
       for (const x of [40, 42, 44]) con(`setblock ${x} -60 40 air`)
       con('kill @e[type=item]')
     }
+    // ---------------------------------------------------------------- Dorfbewohner verkaufen keine Gift- und Schadenspfeile
+    try {
+      const count = async (sel) => {
+        a.chatLog.length = 0
+        await cmd(a, `execute if entity @e[type=villager,${sel}]`, 700)
+        const m = a.chatLog.join(' ').match(/Count: (\d+)/i)
+        return m ? Number(m[1]) : 0
+      }
+      const sells = (p) => `nbt={Offers:{Recipes:[{sell:{id:"minecraft:tipped_arrow"${p ? `,components:{"minecraft:potion_contents":{potion:"minecraft:${p}"}}` : ''}}}]}}`
+      const BAD = ['poison', 'long_poison', 'strong_poison', 'harming', 'strong_harming']
+      con('clear TestBot2'); con('gamemode survival TestBot2'); con('tp TestBot2 36 -60 36')
+      for (let i = 0; i < 60; i++) con('summon villager 36 -60 38 {Tags:["pfeil"],NoAI:1b,Silent:1b,VillagerData:{profession:"minecraft:fletcher",level:5,type:"minecraft:plains"}}')
+      await sleep(4000)
+      for (const e of Object.values(c2.entities).filter(e => e.name === 'villager')) {      // das Angebot entsteht erst beim Anklicken
+        c2.activateEntity(e)
+        await sleep(80)
+      }
+      await sleep(1500)
+      if (c2.currentWindow) c2.closeWindow(c2.currentWindow)
+      const all = await count('tag=pfeil,' + sells())
+      let bad = 0
+      for (const p of BAD) bad += await count('tag=pfeil,' + sells(p))
+      ok('Pfeilmacher: neue Angebote ohne Gift- und Schadenspfeile', all > 15 && bad === 0, `${all} mit Pfeil-Handel, davon ${bad} verboten`)
+      con('kill @e[type=villager,tag=pfeil]')
+      await sleep(2500)
+      const trade = (p) => `{buy:{id:"minecraft:emerald",count:2},sell:{id:"minecraft:tipped_arrow",count:5,components:{"minecraft:potion_contents":{potion:"minecraft:${p}"}}},maxUses:12}`
+      con(`summon villager 36 -60 38 {Tags:["alt"],NoAI:1b,VillagerData:{profession:"minecraft:fletcher",level:5,type:"minecraft:plains"},Offers:{Recipes:[${trade('strong_harming')},${trade('swiftness')},${trade('long_poison')}]}}`)
+      await sleep(2000)
+      const before = await count('tag=alt,' + sells('strong_harming')) + await count('tag=alt,' + sells('long_poison'))
+      const vil = Object.values(c2.entities).find(e => e.name === 'villager')
+      if (vil) { await c2.lookAt(vil.position.offset(0, 1, 0), true); c2.activateEntity(vil) }
+      await sleep(1500)
+      const after = [await count('tag=alt,' + sells('strong_harming')), await count('tag=alt,' + sells('long_poison')), await count('tag=alt,' + sells('swiftness'))]
+      if (c2.currentWindow) c2.closeWindow(c2.currentWindow)
+      ok('Pfeilmacher: alte Gift- und Schadenspfeile verschwinden, andere bleiben', before === 2 && after.join() === '0,0,1', `vorher ${before}, nachher ${after}`)
+    } catch (err) {
+      ok('Pfeilmacher', false, 'Fehler: ' + err.message)
+    }
+    con('kill @e[type=villager,tag=alt]'); con('kill @e[type=item]')
+
     // ---------------------------------------------------------------- Schmiedetisch: Diamant wird nicht zu Netherit, Vorlagen und Besaetze bleiben
     try {
       con('gamemode survival TestBot2'); con('clear TestBot2'); con('tp TestBot2 36 -60 36'); con('setblock 36 -60 38 smithing_table')

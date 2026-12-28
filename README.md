@@ -197,6 +197,7 @@ auch nach einem Absturz/Neustart zurückgesetzt (`temp-blocks.yml`).
 - **Speere** (ab 1.21.11): nicht craftbar, nicht im Loot, Mobs spawnen ohne Speer, aus Inventaren entfernt, Angriffe mit Speer zählen nicht.
 - **Lunge:** aus Truhen-Loot, Handel, Angeln, Mob-Drops und Zaubertisch entfernt. Stattdessen gibt es
   **Blutung I–V** als eigene Verzauberung, aber nur auf dem Blutmond-Katana.
+- **Gift- und Schadenspfeile von Dorfbewohnern:** Pfeilmacher bieten sie nicht mehr an, auch nicht, wenn sie den Handel schon hatten.
 - **Netherit-Aufwertung:** Diamant-Ausrüstung lässt sich am Schmiedetisch nicht zu Netherit aufwerten. Die Schmiedevorlagen gibt es weiter,
   auch das Kopieren an der Werkbank und Rüstungsbesätze gehen. Schon vorhandenes Netherit bleibt.
 
